@@ -1,3 +1,4 @@
+import { Schema } from "effect";
 import { z } from "zod";
 
 export const adminSearchMaxLength = 512;
@@ -5,6 +6,12 @@ export const adminPageSchema = z.object({
   offset: z.number().int().min(0),
   query: z.string().trim().max(adminSearchMaxLength).optional(),
 });
+
+/** Paging and search fields every dashboard list accepts. */
+export const AdminPageFields = {
+  offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  query: Schema.optional(Schema.Trim.check(Schema.isMaxLength(adminSearchMaxLength))),
+};
 
 /** URL search for dashboard lists; `q` holds the committed (debounced) search. */
 export const adminListSearchSchema = z.object({

@@ -1,3 +1,6 @@
+import { Schema } from "effect";
+
+/** The `code` each review failure carries to the client. */
 export const REVIEW_ERRORS = Object.freeze({
   INVALID: "invalid",
   UNAVAILABLE: "unavailable",
@@ -5,20 +8,56 @@ export const REVIEW_ERRORS = Object.freeze({
   CAPTCHA: "captcha",
 });
 
-export type ReviewOperationError = (typeof REVIEW_ERRORS)[keyof typeof REVIEW_ERRORS];
+/** The captcha token did not verify. */
+export class CaptchaRejected extends Schema.TaggedError<CaptchaRejected>()("CaptchaRejected", {}) {
+  readonly status = 400;
+  readonly code = REVIEW_ERRORS.CAPTCHA;
+}
 
-export type ReviewOperationResult<T> =
-  | { data: T; error: null }
-  | { data: null; error: Exclude<ReviewOperationError, typeof REVIEW_ERRORS.RATE_LIMIT> }
-  | { data: null; error: typeof REVIEW_ERRORS.RATE_LIMIT; resetAt: number };
+/** The requester's IP is unknown, so rate limits cannot apply. */
+export class RequesterUnknown extends Schema.TaggedError<RequesterUnknown>()(
+  "RequesterUnknown",
+  {},
+) {
+  readonly status = 503;
+  readonly code = REVIEW_ERRORS.UNAVAILABLE;
+}
 
-export const MODERATION_ERRORS = Object.freeze({
-  FORBIDDEN: "FORBIDDEN",
-  // Includes missing, deleted, and otherwise ineligible reviews for the requested transition.
-  REVIEW_ACTION_UNAVAILABLE: "REVIEW_ACTION_UNAVAILABLE",
-});
+/** The submitted lecturer or course does not exist or was deleted. */
+export class ReviewReferenceNotFound extends Schema.TaggedError<ReviewReferenceNotFound>()(
+  "ReviewReferenceNotFound",
+  {},
+) {
+  readonly status = 400;
+  readonly code = REVIEW_ERRORS.INVALID;
+}
 
-export type ModerationOperationError = (typeof MODERATION_ERRORS)[keyof typeof MODERATION_ERRORS];
+/** The review is missing or not publicly visible. */
+export class ReviewNotFound extends Schema.TaggedError<ReviewNotFound>()("ReviewNotFound", {}) {
+  readonly status = 404;
+  readonly code = REVIEW_ERRORS.INVALID;
+}
 
-export type ModerationOperationResult<T> =
-  { data: T; error: null } | { data: null; error: ModerationOperationError };
+/** The requester used up this hour's allowance; it resets at `resetAt`. */
+export class ReviewRateLimited extends Schema.TaggedError<ReviewRateLimited>()(
+  "ReviewRateLimited",
+  { resetAt: Schema.Number },
+) {
+  readonly status = 429;
+  readonly code = REVIEW_ERRORS.RATE_LIMIT;
+  get details() {
+    return { resetAt: this.resetAt };
+  }
+  get headers() {
+    return { "Retry-After": String(Math.max(0, Math.ceil((this.resetAt - Date.now()) / 1_000))) };
+  }
+}
+
+/** The review is missing, deleted, or not in a state this moderation action accepts. */
+export class ReviewActionUnavailable extends Schema.TaggedError<ReviewActionUnavailable>()(
+  "ReviewActionUnavailable",
+  {},
+) {
+  readonly status = 409;
+  readonly code = "REVIEW_ACTION_UNAVAILABLE";
+}

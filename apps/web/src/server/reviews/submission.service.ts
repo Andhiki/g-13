@@ -1,14 +1,19 @@
-import type { createDatabase } from "@g13/db/client";
+import { Clock, Effect } from "effect";
 import type { ReviewPendingReason } from "@g13/db/schema/lecturer-reviews";
+import { Database } from "../database";
 import { dispatchNotification } from "../notifications/dispatch";
-
-import { allowReviewAction, reviewRateLimitResetAt } from "./rate-limit";
+import { ClientIp } from "../request-identity";
+import {
+  CaptchaRejected,
+  RequesterUnknown,
+  ReviewRateLimited,
+  ReviewReferenceNotFound,
+} from "./errors";
+import { ReviewRateLimit, reviewRateLimitResetAt } from "./rate-limit";
 import { createReview, getReviewReferences } from "./repository";
-import { REVIEW_ERRORS, type ReviewOperationResult } from "./errors";
 import type { ReviewSubmission } from "./schemas";
-import { screenReviewText, type ReviewModerationProvider } from "./screening";
-
-type Database = ReturnType<typeof createDatabase>;
+import { ReviewScreening } from "./screening";
+import { Captcha } from "./turnstile";
 
 /** Any rating of 2 or lower holds a review for moderation. */
 function hasLowRating(review: ReviewSubmission) {
@@ -21,74 +26,71 @@ function hasLowRating(review: ReviewSubmission) {
  * publish-or-hold decision. A failed step never consumes a later one (a
  * rejected captcha does not use up the rate limit).
  */
-export async function submitReview(
-  db: Database,
+export const submitReview = Effect.fn("submitReview")(function* (
   review: ReviewSubmission,
-  context: {
-    ip: string | null;
-    browserId?: string | null;
-    secret: string;
-    now?: number;
-    /** Verifies this submission's captcha token; fails closed. */
-    verifyCaptcha: () => Promise<boolean>;
-    provider: ReviewModerationProvider;
-  },
-): Promise<ReviewOperationResult<{ reviewId: string; status: "pending" | "published" }>> {
-  if (!(await context.verifyCaptcha())) return { data: null, error: REVIEW_ERRORS.CAPTCHA };
-  const ip = context.ip;
-  if (!ip) return { data: null, error: REVIEW_ERRORS.UNAVAILABLE };
-  const references = await getReviewReferences(db, review);
-  if (!references) return { data: null, error: REVIEW_ERRORS.INVALID };
-  const now = context.now ?? Date.now();
-  if (
-    !(await allowReviewAction(
-      db,
-      { ip, browserId: context.browserId, secret: context.secret, now },
-      "submission",
-    ))
-  ) {
-    return { data: null, error: REVIEW_ERRORS.RATE_LIMIT, resetAt: reviewRateLimitResetAt(now) };
+  submission: { turnstileToken: string; browserId?: string | null },
+) {
+  const ip = yield* ClientIp;
+  const captcha = yield* Captcha;
+  if (!(yield* captcha.verify(submission.turnstileToken, ip))) return yield* new CaptchaRejected();
+  if (!ip) return yield* new RequesterUnknown();
+  const references = yield* Database.query((db) => getReviewReferences(db, review));
+  if (!references) return yield* new ReviewReferenceNotFound();
+  const rateLimit = yield* ReviewRateLimit;
+  if (!(yield* rateLimit.allow({ ip, browserId: submission.browserId }, "submission"))) {
+    const now = yield* Clock.currentTimeMillis;
+    return yield* new ReviewRateLimited({ resetAt: reviewRateLimitResetAt(now) });
   }
-  const { anonymous, ...values } = review;
+
   const reviewId = crypto.randomUUID();
-  const authorName = anonymous ? "Anonymous" : review.authorName;
-  const screeningInput = anonymous
-    ? { body: review.body }
-    : { body: review.body, displayName: authorName };
-  const screening = await screenReviewText(screeningInput, context.provider);
+  const authorName = review.anonymous ? "Anonymous" : review.authorName;
+  const screening = yield* (yield* ReviewScreening).screen(
+    review.anonymous ? { body: review.body } : { body: review.body, displayName: authorName },
+  );
   const pendingReasons: ReviewPendingReason[] = [
     ...(hasLowRating(review) ? (["low-rating"] as const) : []),
     ...(screening === "clear" ? [] : [screening]),
   ];
   const status = pendingReasons.length ? "pending" : "published";
-  await createReview(db, {
-    ...values,
-    id: reviewId,
-    authorName,
-    pendingReasons: pendingReasons.length ? pendingReasons : null,
-    status,
-  });
+  const { lecturerId, courseId, termLabel, clarity, support, organization, body } = review;
+  yield* Database.query((db) =>
+    createReview(db, {
+      id: reviewId,
+      lecturerId,
+      courseId,
+      termLabel,
+      authorName,
+      clarity,
+      support,
+      organization,
+      body,
+      pendingReasons: pendingReasons.length ? pendingReasons : null,
+      status,
+    }),
+  );
   if (status === "pending") {
-    try {
-      await dispatchNotification(db, {
-        type: "review.created",
-        resourceType: "lecturer_review",
-        resourceId: reviewId,
-        payload: {
-          lecturerId: review.lecturerId,
-          lecturerName: references.lecturerName,
-          courseCode: references.courseCode,
-          termLabel: review.termLabel,
-          authorName,
-          anonymous,
-        },
-        dedupeKey: `review.created:${reviewId}`,
-        recipients: { roles: ["admin", "maintainer"] },
-        now: context.now,
-      });
-    } catch {
-      // Notification delivery is non-blocking for review submission.
-    }
+    const now = yield* Clock.currentTimeMillis;
+    // Notification delivery never blocks a submission.
+    yield* Effect.exit(
+      Database.query((db) =>
+        dispatchNotification(db, {
+          type: "review.created",
+          resourceType: "lecturer_review",
+          resourceId: reviewId,
+          payload: {
+            lecturerId,
+            lecturerName: references.lecturerName,
+            courseCode: references.courseCode,
+            termLabel,
+            authorName,
+            anonymous: review.anonymous,
+          },
+          dedupeKey: `review.created:${reviewId}`,
+          recipients: { roles: ["admin", "maintainer"] },
+          now,
+        }),
+      ),
+    );
   }
-  return { data: { reviewId, status }, error: null };
-}
+  return { reviewId, status };
+});

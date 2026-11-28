@@ -6,33 +6,61 @@ import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { notificationEvents } from "@g13/db/schema/notifications";
-import { moderateLecturerReview } from "./moderation.service";
+import { Exit, Schema } from "effect";
+import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
 import { REVIEW_ERRORS } from "./errors";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
-import { REVIEW_BODY_MIN_LENGTH, submissionInputSchema } from "./schemas";
+import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
 import { allowReviewAction } from "./rate-limit";
-import { setReviewLike } from "./likes.service";
+import { setReviewLike as setReviewLikeEffect } from "./likes.service";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
-import { getLecturerReviewsPage } from "./read.service";
+import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { getBrowserReviewLikes, getCoursePickerPage, getOwnPendingReviews } from "./repository";
-import { lecturerReviewsInputSchema, reviewOrders, type CoursePickerCursor } from "./schemas";
+import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
 import { createOmniModerationProvider, type ReviewModerationProvider } from "./screening";
-import { submitReview as submitReviewWithCaptcha } from "./submission.service";
+import { submitReview as submitReviewEffect } from "./submission.service";
+import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
 
-type SubmissionContext = Parameters<typeof submitReviewWithCaptcha>[2];
+type Database = ReturnType<typeof createDatabase>;
+type SubmissionContext = ReviewTestContext & { browserId?: string | null };
+
+const decodeSubmission = Schema.decodeUnknownSync(ReviewSubmission);
+const acceptsSubmission = (input: unknown) =>
+  Exit.isSuccess(Schema.decodeUnknownExit(ReviewSubmission)(input));
 
 /** Submits with a passing captcha unless the test supplies its own verifier. */
-function submitReview(
-  db: Parameters<typeof submitReviewWithCaptcha>[0],
-  review: Parameters<typeof submitReviewWithCaptcha>[1],
-  context: Omit<SubmissionContext, "verifyCaptcha"> &
-    Partial<Pick<SubmissionContext, "verifyCaptcha">>,
-) {
-  return submitReviewWithCaptcha(db, review, { verifyCaptcha: async () => true, ...context });
+function submitReview(db: Database, review: ReviewSubmission, context: SubmissionContext) {
+  const { browserId, ...rest } = context;
+  return runReviewProgram(
+    db,
+    submitReviewEffect(review, { turnstileToken: "test-token", browserId }),
+    rest,
+  );
 }
 
-const firstReviewPage = lecturerReviewsInputSchema.parse({ lecturerId: "p" });
+function setReviewLike(
+  db: Database,
+  input: Parameters<typeof setReviewLikeEffect>[0],
+  context: ReviewTestContext,
+) {
+  return runReviewProgram(db, setReviewLikeEffect(input), context);
+}
+
+async function getLecturerReviewsPage(db: Database, input: LecturerReviewsInput) {
+  const result = await runReviewProgram(db, getLecturerReviewsPageEffect(input));
+  if (result.error !== null) throw new Error(result.error);
+  return result.data;
+}
+
+function moderateLecturerReview(
+  db: Database,
+  ...args: Parameters<typeof moderateLecturerReviewEffect>
+) {
+  return runReviewProgram(db, moderateLecturerReviewEffect(...args));
+}
+
+const firstReviewPage = Schema.decodeUnknownSync(LecturerReviewsInput)({ lecturerId: "p" });
 
 const clearScreening: { provider: ReviewModerationProvider } = {
   provider: async () => "clear",
@@ -52,14 +80,11 @@ const rawInput = {
 
 it("rejects review bodies shorter than the minimum after trimming", () => {
   const minimum = "A".repeat(REVIEW_BODY_MIN_LENGTH);
-  expect(submissionInputSchema.safeParse({ ...rawInput, body: minimum }).success).toBe(true);
-  expect(
-    submissionInputSchema.safeParse({ ...rawInput, body: "A".repeat(REVIEW_BODY_MIN_LENGTH - 1) })
-      .success,
-  ).toBe(false);
-  expect(
-    submissionInputSchema.safeParse({ ...rawInput, body: ` ${minimum.slice(1)} ` }).success,
-  ).toBe(false);
+  expect(acceptsSubmission({ ...rawInput, body: minimum })).toBe(true);
+  expect(acceptsSubmission({ ...rawInput, body: "A".repeat(REVIEW_BODY_MIN_LENGTH - 1) })).toBe(
+    false,
+  );
+  expect(acceptsSubmission({ ...rawInput, body: ` ${minimum.slice(1)} ` })).toBe(false);
 });
 
 it("returns only requested, live pending reviews for the matching lecturer", async () => {
@@ -76,7 +101,7 @@ it("returns only requested, live pending reviews for the matching lecturer", asy
       nameId: "Dasar Komputer",
       nameEn: "Computer Basics",
     });
-    const input = submissionInputSchema.parse({ ...rawInput, organization: 2 });
+    const input = decodeSubmission({ ...rawInput, organization: 2 });
     const result = await submitReview(db, input, {
       ip: "192.0.2.1",
       secret: "test-secret-".repeat(4),
@@ -133,7 +158,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       updatedAt: deletedAt,
     });
 
-    const input = submissionInputSchema.parse(rawInput);
+    const input = decodeSubmission(rawInput);
     let classifierCalls = 0;
     const context = {
       ip: "192.0.2.1",
@@ -167,17 +192,13 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       error: null,
     });
     expect(
-      await submitReview(
-        db,
-        submissionInputSchema.parse({ ...rawInput, anonymous: true }),
-        context,
-      ),
+      await submitReview(db, decodeSubmission({ ...rawInput, anonymous: true }), context),
     ).toMatchObject({ data: { reviewId: expect.any(String), status: "published" }, error: null });
     expect(classifierCalls).toBe(2);
     expect(await db.select().from(notificationEvents)).toEqual([]);
 
     // Any rating of 2 or lower waits for moderation and never reaches public reads.
-    const pendingInput = submissionInputSchema.parse({
+    const pendingInput = decodeSubmission({
       ...rawInput,
       organization: 2,
       body: "Pending feedback needs a closer look",
@@ -329,14 +350,10 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
       { authorName: "Asshole!" },
     ];
     for (const [index, review] of reviews.entries()) {
-      const result = await submitReview(
-        db,
-        submissionInputSchema.parse({ ...rawInput, ...review }),
-        {
-          ...context,
-          ip: `192.0.2.${31 + index}`,
-        },
-      );
+      const result = await submitReview(db, decodeSubmission({ ...rawInput, ...review }), {
+        ...context,
+        ip: `192.0.2.${31 + index}`,
+      });
       expect(result.data?.status).toBe("pending");
     }
     expect(screened).toHaveBeenCalledTimes(reviews.length);
@@ -348,7 +365,7 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
 
     const body = "Kelas membahas anjing dan sex determination. The class moved too fast.";
-    const result = await submitReview(db, submissionInputSchema.parse({ ...rawInput, body }), {
+    const result = await submitReview(db, decodeSubmission({ ...rawInput, body }), {
       ...context,
       ip: "192.0.2.34",
     });
@@ -379,7 +396,7 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
         return outcomes[outcomeIndex++] ?? "clear";
       },
     });
-    const input = submissionInputSchema.parse({
+    const input = decodeSubmission({
       ...rawInput,
       body: "The lecturer ignored questions. I would not recommend the class.",
     });
@@ -404,7 +421,7 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
 
     const anonymous = await submitReview(
       db,
-      submissionInputSchema.parse({ ...input, anonymous: true, authorName: "" }),
+      decodeSubmission({ ...input, anonymous: true, authorName: "" }),
       context("192.0.2.35"),
     );
     expect(anonymous.data?.status).toBe("published");
@@ -458,7 +475,7 @@ https://t.me/example`;
     for (const body of [campaign, courseFeedback]) {
       const result = await submitReview(
         db,
-        submissionInputSchema.parse({ ...rawInput, ...ratings, body }),
+        decodeSubmission({ ...rawInput, ...ratings, body }),
         context,
       );
       if (result.error !== null) throw new Error(result.error);
@@ -510,7 +527,7 @@ it("a failed captcha stops before screening, rate limits and storage", async () 
       nameId: "Dasar Komputer",
       nameEn: "Computer Basics",
     });
-    const input = submissionInputSchema.parse(rawInput);
+    const input = decodeSubmission(rawInput);
     const context = {
       ip: "198.51.100.40",
       browserId: crypto.randomUUID(),
@@ -549,7 +566,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
       nameId: "Dasar Komputer",
       nameEn: "Computer Basics",
     });
-    const input = submissionInputSchema.parse(rawInput);
+    const input = decodeSubmission(rawInput);
     const secret = "test-secret-".repeat(4);
     const now = 7_200_000;
     const ip = "198.51.100.23";
@@ -814,7 +831,7 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     });
 
     // Likes use a separate bucket; exhausting them must not consume submissions.
-    expect(await submitReview(db, submissionInputSchema.parse(rawInput), context)).toMatchObject({
+    expect(await submitReview(db, decodeSubmission(rawInput), context)).toMatchObject({
       data: { reviewId: expect.any(String) },
       error: null,
     });

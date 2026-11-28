@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import { Context, Effect, Layer } from "effect";
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
@@ -49,4 +50,16 @@ export async function verifyTurnstileToken({
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/** Verifies a review's captcha token for the requester. Fails closed: errors count as unverified. */
+export class Captcha extends Context.Service<
+  Captcha,
+  { verify(token: string, remoteip: string | null): Effect.Effect<boolean> }
+>()("g13/reviews/Captcha") {
+  static readonly layer = (verify: (token: string, remoteip: string | null) => Promise<boolean>) =>
+    Layer.succeed(
+      Captcha,
+      Captcha.of({ verify: (token, remoteip) => Effect.promise(() => verify(token, remoteip)) }),
+    );
 }

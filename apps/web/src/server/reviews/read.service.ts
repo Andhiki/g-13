@@ -1,8 +1,7 @@
-import type { createDatabase } from "@g13/db/client";
+import { Effect } from "effect";
+import { Database } from "../database";
 import type { LecturerReviewsInput } from "./schemas";
 import { getLecturerReviewRows } from "./repository";
-
-type Database = ReturnType<typeof createDatabase>;
 
 export function equalWeightAverage(clarity: number, support: number, organization: number): number;
 export function equalWeightAverage(
@@ -19,8 +18,10 @@ export function equalWeightAverage(
   return (Number(clarity) + Number(support) + Number(organization)) / 3;
 }
 
-export async function getLecturerReviewsPage(db: Database, input: LecturerReviewsInput) {
-  const page = await getLecturerReviewRows(db, input);
+export const getLecturerReviewsPage = Effect.fn("getLecturerReviewsPage")(function* (
+  input: LecturerReviewsInput,
+) {
+  const page = yield* Database.query((db) => getLecturerReviewRows(db, input));
   return {
     ...page,
     reviews: page.reviews.map((review) => ({
@@ -28,4 +29,4 @@ export async function getLecturerReviewsPage(db: Database, input: LecturerReview
       overall: equalWeightAverage(review.clarity, review.support, review.organization),
     })),
   };
-}
+});

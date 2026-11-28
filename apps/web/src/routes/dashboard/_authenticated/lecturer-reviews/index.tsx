@@ -14,7 +14,7 @@ import {
 } from "@/server/reviews/moderation";
 import { changeReviewVisibility, type loadModerationReviews } from "@/server/reviews/handler";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
-import { reviewStatusSchema, type ReviewStatus } from "@/server/reviews/schemas";
+import { reviewStatuses, type ReviewStatus } from "@/server/reviews/schemas";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
@@ -390,7 +390,7 @@ function LecturerReviewsPage() {
       <AdminPageHeader title="Lecturer reviews" />
       <AdminFilterBar
         ariaLabel="Review status filters"
-        tabs={reviewStatusSchema.options.map((value) => ({
+        tabs={reviewStatuses.map((value) => ({
           value,
           label: value === "all" ? "All reviews" : value,
           count: counts[value],

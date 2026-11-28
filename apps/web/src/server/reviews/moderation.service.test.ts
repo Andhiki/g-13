@@ -4,10 +4,28 @@ import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
-import { getLecturerReviewsPage } from "./read.service";
+import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { createTestPlatformProxy } from "@/test/database";
-import { MODERATION_ERRORS, type ModerationOperationResult } from "./errors";
-import { inspectReview, inspectReviews, moderateLecturerReview } from "./moderation.service";
+import * as moderation from "./moderation.service";
+import { runReviewProgram, type ReviewTestResult } from "./review.test-support";
+
+type Database = ReturnType<typeof createDatabase>;
+
+const inspectReviews = (db: Database, ...args: Parameters<typeof moderation.inspectReviews>) =>
+  runReviewProgram(db, moderation.inspectReviews(...args));
+const inspectReview = (db: Database, ...args: Parameters<typeof moderation.inspectReview>) =>
+  runReviewProgram(db, moderation.inspectReview(...args));
+const moderateLecturerReview = (
+  db: Database,
+  ...args: Parameters<typeof moderation.moderateLecturerReview>
+) => runReviewProgram(db, moderation.moderateLecturerReview(...args));
+
+async function getLecturerReviewsPage(
+  db: Database,
+  input: Parameters<typeof getLecturerReviewsPageEffect>[0],
+) {
+  return resultData(await runReviewProgram(db, getLecturerReviewsPageEffect(input)));
+}
 
 const firstReviewPage = {
   lecturerId: "lecturer",
@@ -16,7 +34,7 @@ const firstReviewPage = {
   courseId: null,
 } as const;
 
-function resultData<T>(result: ModerationOperationResult<T>): T {
+function resultData<T>(result: ReviewTestResult<T>): T {
   if (result.error !== null) throw new Error(result.error);
   return result.data;
 }
@@ -45,11 +63,11 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
       const actor = { id: "user", role };
       expect(await inspectReviews(db, actor)).toEqual({
         data: null,
-        error: MODERATION_ERRORS.FORBIDDEN,
+        error: "FORBIDDEN",
       });
       expect(
         await moderateLecturerReview(db, actor, { reviewId: "review", action: "hide" }),
-      ).toEqual({ data: null, error: MODERATION_ERRORS.FORBIDDEN });
+      ).toEqual({ data: null, error: "FORBIDDEN" });
     }
 
     expect(resultData(await inspectReview(db, admin, "review"))).toMatchObject({
@@ -116,12 +134,12 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
     for (const action of ["restore", "hide", "delete"] as const) {
       expect(await moderateLecturerReview(db, admin, { reviewId: "review", action })).toEqual({
         data: null,
-        error: MODERATION_ERRORS.REVIEW_ACTION_UNAVAILABLE,
+        error: "REVIEW_ACTION_UNAVAILABLE",
       });
     }
     expect(
       await moderateLecturerReview(db, admin, { reviewId: "missing-review", action: "hide" }),
-    ).toEqual({ data: null, error: MODERATION_ERRORS.REVIEW_ACTION_UNAVAILABLE });
+    ).toEqual({ data: null, error: "REVIEW_ACTION_UNAVAILABLE" });
   } finally {
     await platform.dispose();
   }
@@ -253,7 +271,7 @@ it("accepts only legal moderation moves", async () => {
       if (expected === null) {
         expect(result, move).toEqual({
           data: null,
-          error: MODERATION_ERRORS.REVIEW_ACTION_UNAVAILABLE,
+          error: "REVIEW_ACTION_UNAVAILABLE",
         });
         expect(review?.status, move).toBe(from);
         expect(review?.deletedAt, move).toBeNull();

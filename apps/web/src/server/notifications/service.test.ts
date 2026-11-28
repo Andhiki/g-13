@@ -6,6 +6,7 @@ import { lecturers } from "@g13/db/schema/lecturers";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
 import { approveUserRole } from "../users/service";
 import { submitReview } from "../reviews/submission.service";
+import { runReviewProgram } from "../reviews/review.test-support";
 import { dispatchNotification, pruneOldNotifications } from "./dispatch";
 import { createTestPlatformProxy } from "@/test/database";
 import { NOTIFICATION_ERRORS } from "./errors";
@@ -60,19 +61,21 @@ test("dispatches, deduplicates, isolates, filters, and hides notifications after
     await seedFixtures(db);
 
     const baseNow = Date.parse("2026-11-19T01:00:00Z");
-    const review = await submitReview(
+    const review = await runReviewProgram(
       db,
-      {
-        lecturerId: "afiahayati",
-        courseId: "review-2026-PACS262102",
-        termLabel: "2026/2027 Ganjil",
-        anonymous: true,
-        authorName: "",
-        clarity: 2,
-        support: 4,
-        organization: 5,
-        body: "Clear lectures and helpful feedback.",
-      },
+      submitReview(
+        {
+          lecturerId: "afiahayati",
+          courseId: "review-2026-PACS262102",
+          termLabel: "2026/2027 Ganjil",
+          anonymous: true,
+          clarity: 2,
+          support: 4,
+          organization: 5,
+          body: "Clear lectures and helpful feedback.",
+        },
+        { turnstileToken: "test-token" },
+      ),
       {
         ip: "127.0.0.1",
         secret: "a".repeat(32),
