@@ -12,7 +12,7 @@ import { useAnnouncementClock } from "@/ui/announcement-countdown";
 import { dateTimePartsToTimestamp, type DateTimeParts } from "@/ui/date-time-value";
 import { toast } from "@/ui/toast";
 import { useTranslation } from "react-i18next";
-import { resolveAnnouncementStatus } from "@/routes/-announcements/schedule";
+import { resolveAnnouncementStatus } from "@/server/announcements/schedule";
 import { AnnouncementStatusBadge } from "./AdminAnnouncementRow";
 
 export function AnnouncementPreview({

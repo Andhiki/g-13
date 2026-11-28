@@ -4,7 +4,7 @@ import { canModerate } from "@g13/auth";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { authClient } from "@/routes/-auth/client/auth";
-import type { loadAdminIdentity } from "@/routes/-auth/server/identity";
+import type { loadAdminIdentity } from "@/server/auth/handler";
 
 type Identity = Awaited<ReturnType<typeof loadAdminIdentity>>;
 

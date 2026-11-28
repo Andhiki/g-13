@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { CourseStatus } from "../-shared/schemas";
-import { loadAdminCourses } from "../-server/handler";
+import type { CourseStatus } from "@/server/courses/schemas";
+import { loadAdminCourses } from "@/server/courses/handler";
 import {
   ADMIN_STALE_TIME,
   adminRefetchOnFocus,

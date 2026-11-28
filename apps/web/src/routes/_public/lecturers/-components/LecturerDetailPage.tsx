@@ -23,8 +23,8 @@ import { ReviewFeedPagination } from "./ReviewFeedPagination";
 import { ReviewList } from "./ReviewList";
 import { ReviewSortMenu } from "./ReviewSortMenu";
 import { RatingStars } from "./LecturerReviewCard";
-import { courseDisplayName } from "../-shared/course-search";
-import { defaultReviewOrder, type ReviewOrder } from "../-shared/review-order";
+import { courseDisplayName } from "@/server/reviews/course-search";
+import { defaultReviewOrder, type ReviewOrder } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,

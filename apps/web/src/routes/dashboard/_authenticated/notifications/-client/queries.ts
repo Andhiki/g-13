@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { loadNotifications } from "../-server/handler";
-import type { NotificationCursor, NotificationFilter } from "../-shared/schemas";
+import { loadNotifications } from "@/server/notifications/handler";
+import type { NotificationCursor, NotificationFilter } from "@/server/notifications/schemas";
 import {
   ADMIN_STALE_TIME,
   adminRefetchOnFocus,

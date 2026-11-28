@@ -10,9 +10,9 @@ import { CatalogRowActions } from "@/routes/dashboard/_authenticated/-components
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import type { loadAdminResources } from "../-server/handler";
+import type { loadAdminResources } from "@/server/resources/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import { resourceSearchFields, type ResourceLifecycleInput } from "../-shared/schemas";
+import { resourceSearchFields, type ResourceLifecycleInput } from "@/server/resources/schemas";
 import { ResourceFavicon, resourceHost } from "./ResourceFavicon";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { serverAdapters } from "@/server/adapters";
-import { verifyTurnstileToken } from "@/routes/_public/lecturers/-server/turnstile";
+import { verifyTurnstileToken } from "@/server/reviews/turnstile";
 import { e2eAdapters, e2eAlumniOutageHeader, e2eCaptcha, e2eClientIp } from ".";
 
 test("non-e2e builds use the production adapters", () => {

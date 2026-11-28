@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "../-shared/admin-search";
+import { adminListSearchSchema } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -11,10 +11,10 @@ import {
   reviewTransitions,
   type ModerateReviewInput,
   type ReviewState,
-} from "./-shared/moderation";
-import { changeReviewVisibility, type loadModerationReviews } from "./-server/handler";
+} from "@/server/reviews/moderation";
+import { changeReviewVisibility, type loadModerationReviews } from "@/server/reviews/handler";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
-import { reviewStatusSchema, type ReviewStatus } from "./-shared/schemas";
+import { reviewStatusSchema, type ReviewStatus } from "@/server/reviews/schemas";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";

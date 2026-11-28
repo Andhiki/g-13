@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "../-shared/admin-search";
+import { adminListSearchSchema } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -48,15 +48,15 @@ import {
   loadAdminResources,
   reorderAdminResources,
   updateAdminResource,
-} from "./-server/handler";
-import { resourceMutationErrorMessage } from "./-shared/errors";
+} from "@/server/resources/handler";
+import { resourceMutationErrorMessage } from "@/server/resources/errors";
 import {
   resourceStatusSchema,
   type ReorderResourcesInput,
   type ResourceFieldsInput,
   type ResourceLifecycleInput,
   type ResourceStatus,
-} from "./-shared/schemas";
+} from "@/server/resources/schemas";
 
 export const Route = createFileRoute("/dashboard/_authenticated/resources/")({
   validateSearch: adminListSearchSchema,

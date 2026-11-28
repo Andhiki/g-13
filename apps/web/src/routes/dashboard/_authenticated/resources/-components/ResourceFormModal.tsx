@@ -12,7 +12,7 @@ import {
   resourceFieldsSchema,
   resourceUrlSchema,
   type ResourceFieldsInput,
-} from "../-shared/schemas";
+} from "@/server/resources/schemas";
 import type { AdminResource } from "./AdminResourceRow";
 import { ResourceFavicon, resourceHost } from "./ResourceFavicon";
 

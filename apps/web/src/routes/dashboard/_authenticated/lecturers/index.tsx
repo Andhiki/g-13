@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "../-shared/admin-search";
+import { adminListSearchSchema } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -31,13 +31,13 @@ import {
   changeAdminLecturerLifecycle,
   createAdminLecturer,
   updateAdminLecturer,
-} from "./-server/handler";
+} from "@/server/lecturers/handler";
 import {
   lecturerStatusSchema,
   type LecturerFieldsInput,
   type LecturerLifecycleInput,
   type LecturerStatus,
-} from "./-shared/schemas";
+} from "@/server/lecturers/schemas";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturers/")({
   validateSearch: adminListSearchSchema,

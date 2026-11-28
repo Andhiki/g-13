@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "../-shared/admin-search";
+import { adminListSearchSchema } from "@/server/admin/schemas";
 import { RiMegaphoneLine } from "@remixicon/react";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,14 +27,14 @@ import {
   changeAdminAnnouncementLifecycle,
   createAdminAnnouncement,
   updateAdminAnnouncement,
-} from "./-server/handler";
+} from "@/server/announcements/handler";
 import {
   announcementStatusSchema,
   type AnnouncementFieldsInput,
   type AnnouncementLifecycleInput,
   type AnnouncementStatus,
-} from "./-shared/schemas";
-import type { AnnouncementConflict } from "./-shared/errors";
+} from "@/server/announcements/schemas";
+import type { AnnouncementConflict } from "@/server/announcements/errors";
 import { announcementStatusLabel } from "./-shared/status";
 
 const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: string }> = {

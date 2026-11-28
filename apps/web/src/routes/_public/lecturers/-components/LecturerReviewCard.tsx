@@ -5,7 +5,7 @@ import { RatingStars } from "@/ui/rating-stars";
 import { CourseChip } from "@/ui/course-chip";
 import { Typography } from "@/ui/typography";
 import type { lecturerDirectoryQueryOptions } from "../-client/queries";
-import { courseDisplayName } from "../-shared/course-search";
+import { courseDisplayName } from "@/server/reviews/course-search";
 import { Button } from "@/ui/button";
 
 export { RatingStars };

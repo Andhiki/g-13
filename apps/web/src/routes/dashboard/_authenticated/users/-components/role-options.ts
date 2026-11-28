@@ -4,7 +4,7 @@ import {
   RiShieldCrossLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import type { AssignRoleInput } from "../-shared/schemas";
+import type { AssignRoleInput } from "@/server/users/schemas";
 
 export type AssignableRole = AssignRoleInput["role"];
 

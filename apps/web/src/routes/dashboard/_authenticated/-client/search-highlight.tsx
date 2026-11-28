@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { adminSearchSegments } from "../-shared/admin-search";
+import { adminSearchSegments } from "@/server/admin/schemas";
 
 const AdminSearchNeedle = createContext("");
 

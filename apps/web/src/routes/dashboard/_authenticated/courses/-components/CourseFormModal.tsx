@@ -5,7 +5,7 @@ import {
   AdminFormModal,
   AdminFormRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
-import { courseFieldsSchema, type CourseFieldsInput } from "../-shared/schemas";
+import { courseFieldsSchema, type CourseFieldsInput } from "@/server/courses/schemas";
 import type { AdminCourse } from "./AdminCourseRow";
 
 type FieldErrors = Partial<Record<keyof CourseFieldsInput, string>>;

@@ -1,4 +1,4 @@
-import { REVIEW_ERRORS } from "../-shared/errors";
+import { REVIEW_ERRORS } from "@/server/reviews/errors";
 
 const SUBMISSION_ERROR_MESSAGES: Record<string, string> = {
   [REVIEW_ERRORS.CAPTCHA]: "Security verification failed. Please try again.",

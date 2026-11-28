@@ -19,14 +19,14 @@ import { Modal } from "@/ui/modal";
 import { useLocale } from "@/useLocale";
 import { StarRatingField } from "./StarRatingField";
 import { ReviewCourseField } from "./ReviewCourseField";
-import type { ReviewCourseOption } from "../-shared/course-search";
+import type { ReviewCourseOption } from "@/server/reviews/course-search";
 import { TurnstileField, type TurnstileFieldHandle } from "./TurnstileField";
 import { submissionErrorMessage } from "../-client/submission-error-message";
 import {
   REVIEW_BODY_MAX_LENGTH,
   REVIEW_BODY_MIN_LENGTH,
   type ReviewSubmissionInput,
-} from "../-shared/submission-schema";
+} from "@/server/reviews/schemas";
 import { getSubmissionErrors, type SubmissionErrors } from "../-shared/submission-errors";
 import { publishLecturerReviewMutationOptions, type SubmittedReview } from "../-client/mutations";
 import { turnstileSiteKeyQueryOptions } from "../-client/queries";

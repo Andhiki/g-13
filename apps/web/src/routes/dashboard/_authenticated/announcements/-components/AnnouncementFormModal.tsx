@@ -26,7 +26,7 @@ import {
   ANNOUNCEMENT_CTA_LINK_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
   type AnnouncementFieldsInput,
-} from "../-shared/schemas";
+} from "@/server/announcements/schemas";
 import type { AdminAnnouncement } from "./AdminAnnouncementRow";
 import { announcementSurfaces } from "@/ui/announcement-banner";
 import { AnnouncementPreview } from "./AnnouncementPreview";

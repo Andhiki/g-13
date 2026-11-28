@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { loadLearningResources } from "../-server/handler";
+import { loadLearningResources } from "@/server/resources/handler";
 
 const publicDataStaleTime = 5 * 60 * 1000;
 

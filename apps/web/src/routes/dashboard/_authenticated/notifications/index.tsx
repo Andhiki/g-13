@@ -20,12 +20,12 @@ import { SmallLoading } from "@/ui/small-loading";
 import { notificationsQuery } from "./-client/queries";
 import { useNotificationActions } from "./-client/useNotificationActions";
 import { usePendingNotificationReadIds } from "./-client/usePendingNotificationReads";
-import type { NotificationItem } from "./-server/repository";
+import type { NotificationItem } from "@/server/notifications/repository";
 import {
   getNotificationPresentation,
   notificationFilterSchema,
   type NotificationFilter,
-} from "./-shared/schemas";
+} from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({

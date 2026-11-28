@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { loadDashboardHome } from "../server/handler";
+import { loadDashboardHome } from "@/server/dashboard/handler";
 import {
   ADMIN_STALE_TIME,
   adminRefetchOnFocus,

@@ -8,7 +8,7 @@ import {
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { formatMonthYear } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import type { loadAdminUsers } from "../-server/handler";
+import type { loadAdminUsers } from "@/server/users/handler";
 import { AccountAvatar } from "./AccountAvatar";
 
 const userTableColumns = "lg:grid-cols-[minmax(0,1fr)_104px_120px]";

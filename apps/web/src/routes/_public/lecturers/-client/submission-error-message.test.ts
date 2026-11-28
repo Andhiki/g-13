@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { REVIEW_ERRORS } from "../-shared/errors";
+import { REVIEW_ERRORS } from "@/server/reviews/errors";
 import { likeErrorMessage, submissionErrorMessage } from "./submission-error-message";
 
 const text = (key: string, values?: Record<string, unknown>) =>

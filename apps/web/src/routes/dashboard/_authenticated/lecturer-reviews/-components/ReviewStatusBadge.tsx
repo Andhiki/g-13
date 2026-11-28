@@ -1,5 +1,5 @@
 import { Badge } from "@/ui/badge";
-import type { ReviewState } from "../-shared/moderation";
+import type { ReviewState } from "@/server/reviews/moderation";
 
 const badges = {
   pending: { label: "Pending", variant: "warning" },

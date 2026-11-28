@@ -4,7 +4,7 @@ import {
   AdminFormField,
   AdminFormModal,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
-import { lecturerFieldsSchema, type LecturerFieldsInput } from "../-shared/schemas";
+import { lecturerFieldsSchema, type LecturerFieldsInput } from "@/server/lecturers/schemas";
 import type { AdminLecturer } from "./AdminLecturerRow";
 
 export function LecturerFormModal({

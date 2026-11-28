@@ -4,7 +4,7 @@ The lecturer directory (`/lecturers` and `/lecturers/$lecturerId`) accepts commu
 reviews without an account. Submissions use an hourly per-browser limit with a per-IP
 backstop, [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), and
 server-side text moderation. These checks run through the `publishLecturerReview`
-server function in [`handler.ts`](../apps/web/src/routes/_public/lecturers/-server/handler.ts);
+server function in [`handler.ts`](../apps/web/src/server/reviews/handler.ts);
 the browser never calls Cloudflare Siteverify or OpenAI Moderations directly.
 
 ## Submission flow
@@ -120,7 +120,7 @@ a deterministic clear result and does not contact OpenAI.
 ## Fail-closed behavior
 
 `verifyTurnstileToken` in
-[`turnstile.ts`](../apps/web/src/routes/_public/lecturers/-server/turnstile.ts)
+[`turnstile.ts`](../apps/web/src/server/reviews/turnstile.ts)
 returns `false` — and the submission is rejected — when:
 
 - the secret or token is empty;
@@ -197,5 +197,5 @@ Open a lecturer detail page, submit a review, and confirm it is stored. Then set
 `TURNSTILE_SECRET_KEY` to the "always fails" secret (or blank) and confirm the
 submission is rejected with the security message. Automated tests cover token
 verification in
-[`turnstile.test.ts`](../apps/web/src/routes/_public/lecturers/-server/turnstile.test.ts)
+[`turnstile.test.ts`](../apps/web/src/server/reviews/turnstile.test.ts)
 and the rate limit in `service.test.ts`; the widget itself is verified manually.

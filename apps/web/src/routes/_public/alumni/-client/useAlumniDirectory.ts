@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { parseAlumniDirectory, type AlumniDirectoryData } from "../-shared/directory";
+import { parseAlumniDirectory, type AlumniDirectoryData } from "@/server/alumni/directory";
 
 export type AlumniDirectoryState =
   | { status: "loading" }

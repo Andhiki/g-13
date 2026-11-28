@@ -7,7 +7,7 @@ import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-comp
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import type { LecturerLifecycleInput } from "../-shared/schemas";
+import type { LecturerLifecycleInput } from "@/server/lecturers/schemas";
 import type { AdminLecturer } from "./AdminLecturerRow";
 
 export function LecturerInspector({

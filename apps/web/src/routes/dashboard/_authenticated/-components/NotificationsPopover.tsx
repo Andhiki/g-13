@@ -16,8 +16,8 @@ import { useLocale } from "@/useLocale";
 import { notificationPopoverQuery } from "../notifications/-client/queries";
 import { useNotificationActions } from "../notifications/-client/useNotificationActions";
 import { usePendingNotificationReadIds } from "../notifications/-client/usePendingNotificationReads";
-import type { NotificationItem } from "../notifications/-server/repository";
-import { getNotificationPresentation } from "../notifications/-shared/schemas";
+import type { NotificationItem } from "@/server/notifications/repository";
+import { getNotificationPresentation } from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 
 function NotificationPopoverItem({
