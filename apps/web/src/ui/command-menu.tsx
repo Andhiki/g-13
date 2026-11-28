@@ -19,7 +19,7 @@ import {
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { cn } from "cn";
 import { tv, type VariantProps } from "tailwind-variants";
-import { AlignModal } from "./modal";
+import { Modal } from "./modal";
 
 // The wrappers merge static classes, so callers pass class strings, not render functions.
 type ClassProps<State> = Omit<PartProps<"div", State>, "className" | "children"> & {
@@ -39,7 +39,7 @@ type DialogProps = CommandProps & {
   children: React.ReactNode;
   className?: string;
   overlayClassName?: string;
-  onCloseAutoFocus?: React.ComponentProps<typeof AlignModal.Content>["onCloseAutoFocus"];
+  onCloseAutoFocus?: React.ComponentProps<typeof Modal.Content>["onCloseAutoFocus"];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
@@ -54,8 +54,8 @@ function Dialog({
   ...props
 }: DialogProps) {
   return (
-    <AlignModal.Root open={open} onOpenChange={onOpenChange} presentation="dialog">
-      <AlignModal.Content
+    <Modal.Root open={open} onOpenChange={onOpenChange} presentation="dialog">
+      <Modal.Content
         overlayClassName={overlayClassName}
         showClose={false}
         onCloseAutoFocus={onCloseAutoFocus}
@@ -73,13 +73,13 @@ function Dialog({
         >
           {children}
         </Command>
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
 
-const DialogTitle = AlignModal.Title;
-const DialogDescription = AlignModal.Description;
+const DialogTitle = Modal.Title;
+const DialogDescription = Modal.Description;
 
 function Input({ className, ...props }: InputProps) {
   return (
@@ -138,7 +138,7 @@ function Shortcut({ className, ...props }: ClassProps<CommandShortcutState>) {
   );
 }
 
-export const AlignCommandMenu = {
+export const CommandMenu = {
   Root: Command,
   Dialog,
   DialogTitle,

@@ -6,9 +6,8 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { formatAbsoluteTime } from "@/date-format";
-import { useLocale } from "@/useLocale";
-import { AlignButton } from "@/ui/button";
-import { AlignFancyButton } from "@/ui/fancy-button";
+import { Button } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
 import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
@@ -133,13 +132,13 @@ function AnnouncementsListBody({
   }
   if (queryState.isPending) return <DashboardPending />;
   const emptyAction = needle ? (
-    <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
+    <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
       Clear search
-    </AlignButton.Root>
+    </Button.Root>
   ) : status === "live" ? (
-    <AlignFancyButton.Root size="small" onClick={onOpenCreate}>
+    <FancyButton.Root size="small" onClick={onOpenCreate}>
       Add announcement
-    </AlignFancyButton.Root>
+    </FancyButton.Root>
   ) : undefined;
 
   return (
@@ -335,8 +334,6 @@ function AnnouncementReplacementModal({
   onClose: () => void;
   onConfirm: (ids: string[]) => void;
 }) {
-  const { language } = useLocale("notifications");
-
   return (
     <ConfirmActionModal
       open
@@ -355,8 +352,8 @@ function AnnouncementReplacementModal({
               {titleEn}
             </Typography>
             <Typography variant="caption" color="muted">
-              {formatAbsoluteTime(startsAt.getTime(), language)}{" "}
-              {endsAt ? `→ ${formatAbsoluteTime(endsAt.getTime(), language)}` : "· No expiry"}
+              {formatAbsoluteTime(startsAt.getTime(), "en")}{" "}
+              {endsAt ? `→ ${formatAbsoluteTime(endsAt.getTime(), "en")}` : "· No expiry"}
             </Typography>
           </li>
         ))}
@@ -490,9 +487,9 @@ function AdminAnnouncementsPage() {
       <AdminPageHeader
         title="Announcements"
         action={
-          <AlignFancyButton.Root size="xxsmall" onClick={openCreateModal}>
+          <FancyButton.Root size="xxsmall" onClick={openCreateModal}>
             Add announcement
-          </AlignFancyButton.Root>
+          </FancyButton.Root>
         }
       />
       <AdminFilterBar

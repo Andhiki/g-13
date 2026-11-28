@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { RiStarFill, RiThumbUpFill, RiThumbUpLine } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
-import { AlignBadge } from "@/ui/badge";
-import { AlignButton } from "@/ui/button";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
 import { CourseChip } from "@/ui/course-chip";
 import { Typography } from "@/ui/typography";
 import type { loadLecturerReviewsPage } from "../-server/handler";
@@ -125,9 +125,9 @@ export function ReviewList({
           language={language}
           pending
           action={
-            <AlignBadge.Root variant="information" size="medium">
+            <Badge.Root variant="warning" size="medium">
               {text("Pending moderator review")}
-            </AlignBadge.Root>
+            </Badge.Root>
           }
         />
       ))}
@@ -175,7 +175,7 @@ function ReviewLikeButton({
   const { text } = useLocale("lecturers");
   const Icon = liked ? RiThumbUpFill : RiThumbUpLine;
   return (
-    <AlignButton.Root
+    <Button.Root
       size="xsmall"
       variant="neutral"
       mode="stroke"
@@ -191,6 +191,6 @@ function ReviewLikeButton({
     >
       <Icon className="size-4" aria-hidden="true" />
       {count}
-    </AlignButton.Root>
+    </Button.Root>
   );
 }

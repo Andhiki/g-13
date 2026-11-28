@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { RiSearchLine } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
 import * as Accordion from "@/ui/accordion";
-import { AlignKbd } from "@/ui/kbd";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
-import { AlignLinkButton } from "@/ui/link-button";
+import { LinkButton } from "@/ui/link-button";
+import { EmptyState } from "@/ui/empty-state";
+import { SearchField } from "@/ui/search-field";
 import { Typography } from "@/ui/typography";
 
 const sections = [
@@ -239,7 +239,7 @@ function FaqFilterBar({
   return (
     <div className="mt-6">
       <div role="group" aria-label={text("FAQ topic filters")} className="flex flex-wrap gap-2">
-        <AlignLinkButton.Root
+        <LinkButton.Root
           type="button"
           variant={selectedSection === "all" ? "primary" : "gray"}
           underline={selectedSection === "all"}
@@ -247,9 +247,9 @@ function FaqFilterBar({
           onClick={() => onSelectSection("all")}
         >
           {text("All topics")} ({searchResultCount})
-        </AlignLinkButton.Root>
+        </LinkButton.Root>
         {matchingGroups.map((section) => (
-          <AlignLinkButton.Root
+          <LinkButton.Root
             key={section.id}
             type="button"
             className="h-auto max-w-full text-left whitespace-normal"
@@ -259,7 +259,7 @@ function FaqFilterBar({
             onClick={() => onSelectSection(section.id)}
           >
             {text(section.title)} ({section.items.length})
-          </AlignLinkButton.Root>
+          </LinkButton.Root>
         ))}
       </div>
     </div>
@@ -274,14 +274,12 @@ function FaqResults({
   const { text } = useLocale("faq");
   if (!groups.length) {
     return (
-      <div className="mt-7 rounded-xl border border-dashed border-stroke-soft-200 px-5 py-8 text-center">
-        <Typography as="p" variant="subtitle2" color="strong" className="m-0">
-          {text("No matching questions")}
-        </Typography>
-        <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-2">
+      <EmptyState.Root align="center" className="mt-7">
+        <EmptyState.Title>{text("No matching questions")}</EmptyState.Title>
+        <EmptyState.Description>
           {text("Try a different word or clear your search.")}
-        </Typography>
-      </div>
+        </EmptyState.Description>
+      </EmptyState.Root>
     );
   }
   return (
@@ -306,25 +304,15 @@ function FaqSearchInput({
 }) {
   const { text } = useLocale("faq");
   return (
-    <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-stroke-soft-200 px-3 text-text-sub-600">
-      <RiSearchLine className="size-4 shrink-0" aria-hidden="true" />
-      <input
-        ref={searchInput}
-        type="search"
-        className="w-full min-w-0 bg-transparent text-paragraph-sm text-text-strong-950 outline-none placeholder:text-text-soft-400"
-        aria-label={text("Search questions and answers")}
-        placeholder={text("Search questions and answers")}
-        value={query}
-        onChange={(event) => onQueryChange(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.currentTarget.blur();
-          }
-        }}
-      />
-      <AlignKbd.Root aria-hidden="true">{hintText}</AlignKbd.Root>
-    </label>
+    <SearchField
+      inputRef={searchInput}
+      label={text("Search questions and answers")}
+      placeholder={text("Search questions and answers")}
+      clearLabel={text("Clear search")}
+      hint={hintText}
+      value={query}
+      onValueChange={onQueryChange}
+    />
   );
 }
 

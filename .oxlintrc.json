@@ -77,7 +77,7 @@
                 ]
               },
               {
-                "pattern": "^(AlignButtonRoot|AlignFancyButtonRoot)$",
+                "pattern": "^(ButtonRoot|FancyButtonRoot)$",
                 "allow": [
                   "layout"
                 ]

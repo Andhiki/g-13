@@ -1,6 +1,6 @@
 import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
 
@@ -47,7 +47,7 @@ export function ReviewFeedPagination({ query }: { query: PaginationQuery }) {
       )}
       {(hasNextPage || query.isError) && (
         <div ref={nextPage} className="mt-3">
-          <AlignButton.Root
+          <Button.Root
             size="small"
             variant="neutral"
             mode="stroke"
@@ -58,7 +58,7 @@ export function ReviewFeedPagination({ query }: { query: PaginationQuery }) {
             }}
           >
             {text(query.isError ? "Retry loading reviews" : "Load more reviews")}
-          </AlignButton.Root>
+          </Button.Root>
         </div>
       )}
     </>

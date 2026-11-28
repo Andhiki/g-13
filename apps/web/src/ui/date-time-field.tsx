@@ -34,7 +34,7 @@ import {
 } from "@ui-sdk/react/time-input";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import {
   EMPTY_DATE_TIME_PARTS,
   resolveDateTimeControlIssue,
@@ -284,7 +284,7 @@ export function DateTimeField({
           {renderTimeSegments}
         </TimeInput>
         {optional && hasValue && (
-          <AlignButton.Root
+          <Button.Root
             size="xsmall"
             variant="neutral"
             mode="ghost"
@@ -294,7 +294,7 @@ export function DateTimeField({
             onClick={clearDateTime}
           >
             <RiCloseLine aria-hidden="true" className="size-4" />
-          </AlignButton.Root>
+          </Button.Root>
         )}
       </div>
       {error && (

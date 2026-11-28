@@ -2,9 +2,9 @@ import { useLocale } from "@/useLocale";
 import { CopyCourseButton } from "@/courses/CopyCourseButton";
 import { Typography } from "@/ui/typography";
 import { useId } from "react";
-import { AlignBadge } from "@/ui/badge";
-import { AlignButton } from "@/ui/button";
-import { AlignTable } from "@/ui/table";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
+import { Table } from "@/ui/table";
 import { courseLabels, semesterLabel } from "@/courses/course-utils";
 import type { CourseSection } from "../shared/list-groups";
 
@@ -45,14 +45,14 @@ function describeCourseRow(
 function CourseCodeCell({ code }: { code: string }) {
   const { text } = useLocale();
   return (
-    <AlignTable.Cell className="h-10 max-[640px]:hidden">
+    <Table.Cell className="h-10 max-[640px]:hidden">
       <div className="flex items-center gap-1 whitespace-nowrap">
         {code && <CopyCourseButton value={code} label={text("kode mata kuliah")} />}
         <Typography as="span" variant="caption" color="muted">
           {code || "—"}
         </Typography>
       </div>
-    </AlignTable.Cell>
+    </Table.Cell>
   );
 }
 
@@ -77,9 +77,9 @@ function CourseMobileMeta({
         </div>
       )}
       {categoryLabels.map((label) => (
-        <AlignBadge.Root key={label} variant="light" size="medium" shape="tag">
+        <Badge.Root key={label} variant="light" size="medium" shape="tag">
           {label}
-        </AlignBadge.Root>
+        </Badge.Root>
       ))}
       {groups && (
         <Typography as="span" variant="caption" color="muted">
@@ -108,7 +108,7 @@ function CourseTableRow({
     text,
   );
   return (
-    <AlignTable.Row
+    <Table.Row
       className="cursor-[var(--interactive-cursor)] max-[640px]:border-b max-[640px]:border-stroke-soft-200"
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("button")) return;
@@ -116,8 +116,8 @@ function CourseTableRow({
       }}
     >
       <CourseCodeCell code={course.code} />
-      <AlignTable.Cell className="h-10">
-        <AlignButton.Root
+      <Table.Cell className="h-10">
+        <Button.Root
           variant="link"
           size="small"
           className="min-h-9 w-full justify-start whitespace-normal text-left"
@@ -128,15 +128,15 @@ function CourseTableRow({
           <Typography as="span" variant="label" color="strong">
             {courseName(course)}
           </Typography>
-        </AlignButton.Root>
+        </Button.Root>
         <CourseMobileMeta code={course.code} categoryLabels={categoryLabels} groups={groups} />
         {showSemesters && (
           <Typography as="span" variant="caption" color="muted" className="mb-1 block">
             {semesterLabel(course, text)}
           </Typography>
         )}
-      </AlignTable.Cell>
-      <AlignTable.Cell className="h-10 max-[640px]:hidden">
+      </Table.Cell>
+      <Table.Cell className="h-10 max-[640px]:hidden">
         <Typography as="span" variant="caption" color="muted" className="block">
           {categories}
         </Typography>
@@ -145,14 +145,14 @@ function CourseTableRow({
             {groups}
           </Typography>
         )}
-      </AlignTable.Cell>
-      <AlignTable.Cell className="h-10 whitespace-nowrap text-right max-[640px]:align-top max-[640px]:pt-3">
+      </Table.Cell>
+      <Table.Cell className="h-10 whitespace-nowrap text-right max-[640px]:align-top max-[640px]:pt-3">
         <Typography as="span" variant="paragraph" color="muted" className="tabular-nums">
           {credits || "—"}
           <span className="min-[640px]:hidden"> {text("SKS")}</span>
         </Typography>
-      </AlignTable.Cell>
-    </AlignTable.Row>
+      </Table.Cell>
+    </Table.Row>
   );
 }
 
@@ -182,22 +182,22 @@ export function CourseTable({
           {text("courseCount", { count: section.courses.length })}
         </Typography>
       </div>
-      <AlignTable.Root aria-labelledby={headingId}>
-        <AlignTable.Header>
-          <AlignTable.Row>
-            <AlignTable.Head scope="col" className="w-40 max-[640px]:hidden">
+      <Table.Root aria-labelledby={headingId}>
+        <Table.Header>
+          <Table.Row>
+            <Table.Head scope="col" className="w-40 max-[640px]:hidden">
               {text("Kode")}
-            </AlignTable.Head>
-            <AlignTable.Head scope="col">{text("Mata kuliah")}</AlignTable.Head>
-            <AlignTable.Head scope="col" className="w-44 max-[640px]:hidden">
+            </Table.Head>
+            <Table.Head scope="col">{text("Mata kuliah")}</Table.Head>
+            <Table.Head scope="col" className="w-44 max-[640px]:hidden">
               {text("Kategori")}
-            </AlignTable.Head>
-            <AlignTable.Head scope="col" className="w-16 text-right">
+            </Table.Head>
+            <Table.Head scope="col" className="w-16 text-right">
               {text("SKS")}
-            </AlignTable.Head>
-          </AlignTable.Row>
-        </AlignTable.Header>
-        <AlignTable.Body>
+            </Table.Head>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
           {section.courses.map((course) => (
             <CourseTableRow
               key={course.id}
@@ -207,8 +207,8 @@ export function CourseTable({
               onSelect={() => select(course.id)}
             />
           ))}
-        </AlignTable.Body>
-      </AlignTable.Root>
+        </Table.Body>
+      </Table.Root>
     </section>
   );
 }

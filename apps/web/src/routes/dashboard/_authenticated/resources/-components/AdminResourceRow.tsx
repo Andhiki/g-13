@@ -10,11 +10,11 @@ import { CatalogRowActions } from "@/routes/dashboard/_authenticated/-components
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
 import type { loadAdminResources } from "../-server/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
 import { resourceSearchFields, type ResourceLifecycleInput } from "../-shared/schemas";
 import { ResourceFavicon, resourceHost } from "./ResourceFavicon";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const Highlight = createSearchHighlight(resourceSearchFields);
 
@@ -37,11 +37,10 @@ export function AdminResourceRow({
   onEdit: (resource: AdminResource) => void;
   onLifecycle: (input: ResourceLifecycleInput, label: string) => void;
 }) {
-  const { language } = useLocale("notifications");
   const deleted = resource.deletedAt !== null;
   const label = resource.titleId;
   const host = resourceHost(resource.url);
-  const updated = formatRelativeTime(resource.updatedAt.getTime(), language);
+  const updated = formatRelativeTime(resource.updatedAt.getTime(), "en");
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: resource.id,
     disabled: !sortable,
@@ -54,8 +53,7 @@ export function AdminResourceRow({
   const resourceIdentity = (
     <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1 lg:gap-2">
-        <button
-          type="button"
+        <ButtonPrimitive
           className={`flex size-11 shrink-0 touch-none max-lg:-ml-2 lg:size-6 items-center justify-center rounded text-text-sub-600 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base ${
             sortable
               ? "cursor-grab hover:bg-bg-soft-200/60 hover:text-text-strong-950 active:cursor-grabbing"
@@ -68,7 +66,7 @@ export function AdminResourceRow({
           {...listeners}
         >
           <RiDraggable aria-hidden="true" className="size-4 max-lg:size-5" />
-        </button>
+        </ButtonPrimitive>
         <ResourceRowIdentity
           resource={resource}
           selected={selected}

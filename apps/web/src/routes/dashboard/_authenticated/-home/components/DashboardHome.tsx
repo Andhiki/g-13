@@ -1,11 +1,10 @@
 import { useId, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { AlignBadge } from "@/ui/badge";
-import { AlignButton } from "@/ui/button";
+import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
 import { HalftoneIllustration } from "@/ui/halftone";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { AdminPageHeader } from "../../-components/AdminPageHeader";
 import { pendingReasonLabels } from "../../lecturer-reviews/-shared/moderation";
@@ -43,14 +42,14 @@ function QueueSection({
             {title}
           </Typography>
           {total > 0 && (
-            <AlignBadge.Root variant="lighter" size="medium">
+            <Badge.Root variant="lighter" size="medium">
               {total}
-            </AlignBadge.Root>
+            </Badge.Root>
           )}
         </div>
-        <AlignButton.Root asChild size="xxsmall" variant="neutral" mode="ghost" compact>
+        <Button.Root asChild size="xxsmall" variant="neutral" mode="ghost" compact>
           {link}
-        </AlignButton.Root>
+        </Button.Root>
       </div>
       <div className="overflow-hidden rounded-xl border border-stroke-soft-200 bg-bg-white-0">
         {total === 0 ? (
@@ -72,7 +71,6 @@ function QueueSection({
 }
 
 function QueueTime({ date }: { date: Date }) {
-  const { language } = useLocale("notifications");
   const ms = date.getTime();
   return (
     <Typography
@@ -81,9 +79,9 @@ function QueueTime({ date }: { date: Date }) {
       color="muted"
       className="text-right tabular-nums"
       dateTime={date.toISOString()}
-      title={formatAbsoluteTime(ms, language)}
+      title={formatAbsoluteTime(ms, "en")}
     >
-      {formatRelativeTime(ms, language)}
+      {formatRelativeTime(ms, "en")}
     </Typography>
   );
 }

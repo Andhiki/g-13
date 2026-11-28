@@ -2,7 +2,7 @@ import { Typography } from "../ui/typography";
 import { useLocale } from "../useLocale";
 import { useState } from "react";
 import { m, useReducedMotion } from "motion/react";
-import { AlignButton } from "../ui/button";
+import { Button } from "../ui/button";
 
 function SemesterPill({
   semester,
@@ -15,7 +15,7 @@ function SemesterPill({
 }) {
   const { text } = useLocale();
   return (
-    <AlignButton.Root
+    <Button.Root
       variant={active ? "primary" : "neutral"}
       mode="ghost"
       size="xsmall"
@@ -27,7 +27,7 @@ function SemesterPill({
       onClick={() => onNavigate(Number(semester))}
     >
       {semester}
-    </AlignButton.Root>
+    </Button.Root>
   );
 }
 

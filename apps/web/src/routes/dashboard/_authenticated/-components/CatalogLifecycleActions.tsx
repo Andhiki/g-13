@@ -1,7 +1,6 @@
 import { RiDeleteBinLine, RiEditLine, RiRestartLine } from "@remixicon/react";
+import { AdminInspectorActions } from "./AdminInspector";
 import { AdminTableAction } from "./AdminTable";
-import { AlignButton } from "@/ui/button";
-import { AlignFancyButton } from "@/ui/fancy-button";
 
 export function CatalogRowActions({
   deleted,
@@ -47,39 +46,16 @@ export function CatalogInspectorActions({
   onDelete: () => void;
   onRestore: () => void;
 }) {
-  if (!deleted) {
-    return (
-      <div className="grid grid-cols-2 gap-2">
-        <AlignButton.Root
-          size="small"
-          variant="neutral"
-          mode="stroke"
-          compact
-          className="w-full"
-          onClick={onEdit}
-        >
-          <RiEditLine className="size-3.5" />
-          Edit
-        </AlignButton.Root>
-        <AlignButton.Root
-          size="small"
-          variant="error"
-          mode="lighter"
-          compact
-          className="w-full"
-          onClick={onDelete}
-        >
-          <RiDeleteBinLine className="size-3.5" />
-          Delete
-        </AlignButton.Root>
-      </div>
-    );
-  }
-
   return (
-    <AlignFancyButton.Root size="small" compact className="w-full" onClick={onRestore}>
-      <RiRestartLine className="size-3.5" />
-      {restoreLabel}
-    </AlignFancyButton.Root>
+    <AdminInspectorActions
+      actions={
+        deleted
+          ? [{ label: restoreLabel, Icon: RiRestartLine, tone: "primary", onClick: onRestore }]
+          : [
+              { label: "Edit", Icon: RiEditLine, tone: "neutral", onClick: onEdit },
+              { label: "Delete", Icon: RiDeleteBinLine, tone: "error", onClick: onDelete },
+            ]
+      }
+    />
   );
 }

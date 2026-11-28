@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 
 export function AdminTableHeader({
@@ -60,7 +60,7 @@ export function AdminTableInspectButton({
 }) {
   return (
     <Typography as={as} variant="labelSmall" className={className}>
-      <AlignButton.Root
+      <Button.Root
         variant="link"
         size="xxsmall"
         onClick={onSelect}
@@ -69,7 +69,7 @@ export function AdminTableInspectButton({
         aria-pressed={selected}
       >
         {children}
-      </AlignButton.Root>
+      </Button.Root>
     </Typography>
   );
 }
@@ -94,7 +94,7 @@ export function AdminTableAction({
   onClick: ComponentProps<"button">["onClick"];
 }) {
   return (
-    <AlignButton.Root
+    <Button.Root
       size="xxsmall"
       variant={variant}
       mode="ghost"
@@ -105,6 +105,6 @@ export function AdminTableAction({
     >
       {children}
       {label}
-    </AlignButton.Root>
+    </Button.Root>
   );
 }

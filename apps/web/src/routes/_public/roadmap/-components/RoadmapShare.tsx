@@ -1,12 +1,13 @@
 import { useSharedLink } from "@/ui/use-shared-link";
 import { useLocale } from "@/useLocale";
-import { AlignTooltip } from "@/ui/tooltip";
+import { Tooltip } from "@/ui/tooltip";
 import { toast, SuccessToast } from "@/ui/toast";
 import { m, useReducedMotion } from "motion/react";
 import { Typography } from "@/ui/typography";
 import { RiShareLine, RiCheckLine } from "@remixicon/react";
-import { AlignModal } from "@/ui/modal";
-import { AlignButton } from "@/ui/button";
+import { Modal } from "@/ui/modal";
+import { Button } from "@/ui/button";
+import { FormInput } from "@/ui/form-control";
 
 function ShareIconToggle({
   copied,
@@ -43,36 +44,36 @@ function ShareIconToggle({
 function ManualShareModal({ url, onDismiss }: { url: string | null; onDismiss: () => void }) {
   const { text } = useLocale("roadmap");
   return (
-    <AlignModal.Root
+    <Modal.Root
       open={url !== null}
       onOpenChange={(open) => {
         if (!open) onDismiss();
       }}
     >
-      <AlignModal.Content>
-        <AlignModal.Header>
-          <AlignModal.Title asChild>
+      <Modal.Content>
+        <Modal.Header>
+          <Modal.Title asChild>
             <Typography as="h2" variant="subtitle1">
               {text("Bagikan roadmap")}
             </Typography>
-          </AlignModal.Title>
-        </AlignModal.Header>
-        <AlignModal.Body>
-          <AlignModal.Description asChild>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Modal.Description asChild>
             <Typography as="p" variant="paragraph" color="muted">
               {text("Salin tautan ini untuk membuka rencana yang sama.")}
             </Typography>
-          </AlignModal.Description>
-          <input
+          </Modal.Description>
+          <FormInput
             aria-label={text("Tautan roadmap")}
             readOnly
             value={url ?? ""}
             onFocus={(event) => event.currentTarget.select()}
-            className="mt-4 block w-full rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-3 text-paragraph-sm"
+            className="mt-4"
           />
-        </AlignModal.Body>
-      </AlignModal.Content>
-    </AlignModal.Root>
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
 
@@ -88,10 +89,10 @@ export function RoadmapShare({ selection }: { selection: string }) {
   return (
     <>
       <div className="flex items-center justify-end gap-2">
-        <AlignTooltip.Provider>
-          <AlignTooltip.Root>
-            <AlignTooltip.Trigger asChild>
-              <AlignButton.Root
+        <Tooltip.Provider>
+          <Tooltip.Root>
+            <Tooltip.Trigger asChild>
+              <Button.Root
                 variant="neutral"
                 mode="stroke"
                 onClick={() => void sharePlan()}
@@ -99,13 +100,13 @@ export function RoadmapShare({ selection }: { selection: string }) {
               >
                 <ShareIconToggle copied={copied} reducedMotion={reducedMotion} />
                 <span>{copied ? text("Tautan disalin") : text("Bagikan")}</span>
-              </AlignButton.Root>
-            </AlignTooltip.Trigger>
-            <AlignTooltip.Content size="xsmall" side="bottom">
+              </Button.Root>
+            </Tooltip.Trigger>
+            <Tooltip.Content size="xsmall" side="bottom">
               {copied ? text("Tautan disalin") : text("Salin tautan roadmap")}
-            </AlignTooltip.Content>
-          </AlignTooltip.Root>
-        </AlignTooltip.Provider>
+            </Tooltip.Content>
+          </Tooltip.Root>
+        </Tooltip.Provider>
       </div>
       <span className="sr-only" role="status">
         {copied ? text("Tautan roadmap disalin.") : ""}

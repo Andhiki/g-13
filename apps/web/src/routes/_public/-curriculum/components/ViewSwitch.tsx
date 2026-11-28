@@ -1,7 +1,7 @@
 import { useLocale } from "@/useLocale";
 import { RiListUnordered, RiNodeTree } from "@remixicon/react";
-import { AlignTooltip } from "@/ui/tooltip";
-import { AlignButton } from "@/ui/button";
+import { Tooltip } from "@/ui/tooltip";
+import { Button } from "@/ui/button";
 
 export function ViewSwitch({
   view,
@@ -15,10 +15,10 @@ export function ViewSwitch({
   const Icon = view === "map" ? RiListUnordered : RiNodeTree;
 
   return (
-    <AlignTooltip.Provider>
-      <AlignTooltip.Root>
-        <AlignTooltip.Trigger asChild>
-          <AlignButton.Root
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <Button.Root
             variant="neutral"
             mode="stroke"
             size="medium"
@@ -31,12 +31,12 @@ export function ViewSwitch({
             <span className="flex" aria-hidden="true">
               <Icon className="size-5" />
             </span>
-          </AlignButton.Root>
-        </AlignTooltip.Trigger>
-        <AlignTooltip.Content size="xsmall" side="bottom">
+          </Button.Root>
+        </Tooltip.Trigger>
+        <Tooltip.Content size="xsmall" side="bottom">
           {text(label)}
-        </AlignTooltip.Content>
-      </AlignTooltip.Root>
-    </AlignTooltip.Provider>
+        </Tooltip.Content>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }

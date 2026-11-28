@@ -4,7 +4,7 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import { toast, SuccessToast } from "../ui/toast";
 import { CompactButton } from "../ui/compact-button";
-import { AlignTooltip } from "../ui/tooltip";
+import { Tooltip } from "../ui/tooltip";
 
 export function CopyCourseButton({ value, label }: { value: string; label: string }) {
   const { text } = useLocale();
@@ -37,9 +37,9 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
     }
   };
   return (
-    <AlignTooltip.Provider>
-      <AlignTooltip.Root>
-        <AlignTooltip.Trigger asChild>
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
           <CompactButton aria-label={statusLabel} onClick={copyValue}>
             <span className="grid size-4" aria-hidden="true">
               <AnimatePresence initial={false}>
@@ -58,14 +58,14 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
               </AnimatePresence>
             </span>
           </CompactButton>
-        </AlignTooltip.Trigger>
-        <AlignTooltip.Content size="xsmall" side="bottom">
+        </Tooltip.Trigger>
+        <Tooltip.Content size="xsmall" side="bottom">
           {statusLabel}
-        </AlignTooltip.Content>
-      </AlignTooltip.Root>
+        </Tooltip.Content>
+      </Tooltip.Root>
       <span role="status" className="sr-only">
         {status === "idle" ? "" : statusLabel}
       </span>
-    </AlignTooltip.Provider>
+    </Tooltip.Provider>
   );
 }

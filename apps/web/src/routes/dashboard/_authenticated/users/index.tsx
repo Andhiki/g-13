@@ -6,7 +6,7 @@ import { canModerate } from "@g13/auth";
 import { changeUserRole, type loadAdminUsers } from "./-server/handler";
 import { adminUsersQuery } from "./-client/queries";
 import { userStatusSchema, type AssignRoleInput, type UserStatus } from "./-shared/schemas";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { useAdminLayout } from "../-components/AdminLayoutContext";
@@ -85,9 +85,9 @@ function UsersTableBody({
           description={USER_EMPTY_DESCRIPTIONS[userStatus]}
           action={
             userStatus !== "all" && allCount > 0 ? (
-              <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onShowAll}>
+              <Button.Root size="small" variant="neutral" mode="stroke" onClick={onShowAll}>
                 View all accounts
-              </AlignButton.Root>
+              </Button.Root>
             ) : undefined
           }
         />

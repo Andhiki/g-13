@@ -9,7 +9,7 @@ import {
   RiExternalLinkLine,
   RiNotification3Line,
 } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
@@ -74,15 +74,15 @@ function NotificationRowActions({
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       {linkTarget && (
-        <AlignButton.Root asChild size="xxsmall" variant="neutral" mode="stroke" compact>
+        <Button.Root asChild size="xxsmall" variant="neutral" mode="stroke" compact>
           <Link to={linkTarget.to} search={linkTarget.search}>
             <RiExternalLinkLine className="size-3.5" />
             {text("action.open")}
           </Link>
-        </AlignButton.Root>
+        </Button.Root>
       )}
       {unread && (
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -92,10 +92,10 @@ function NotificationRowActions({
           onClick={() => onMarkRead(itemId)}
         >
           {text("action.markRead")}
-        </AlignButton.Root>
+        </Button.Root>
       )}
       {!archived && (
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -106,7 +106,7 @@ function NotificationRowActions({
           onClick={() => onArchive(itemId)}
         >
           {text("action.archive")}
-        </AlignButton.Root>
+        </Button.Root>
       )}
     </div>
   );
@@ -279,9 +279,9 @@ function NotificationsFeed({
         description={text(`empty.${filter}.contextDescription`)}
         action={
           filter !== "all" && hasInitialRows ? (
-            <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onViewAll}>
+            <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewAll}>
               {text("action.viewAll")}
-            </AlignButton.Root>
+            </Button.Root>
           ) : undefined
         }
       />
@@ -308,14 +308,9 @@ function NotificationsFeed({
           {isFetchingNextPage ? (
             <SmallLoading label={text("status.loading")} />
           ) : isFetchNextPageError ? (
-            <AlignButton.Root
-              variant="neutral"
-              mode="stroke"
-              size="small"
-              onClick={onRetryNextPage}
-            >
+            <Button.Root variant="neutral" mode="stroke" size="small" onClick={onRetryNextPage}>
               {text("action.retry")}
-            </AlignButton.Root>
+            </Button.Root>
           ) : null}
         </div>
       )}
@@ -377,7 +372,7 @@ function NotificationsPage() {
           scrollArea.current?.scrollTo({ top: 0 });
         }}
       >
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -388,7 +383,7 @@ function NotificationsPage() {
           onClick={() => readAllMutation.mutate()}
         >
           {text("action.markAllRead")}
-        </AlignButton.Root>
+        </Button.Root>
       </AdminFilterBar>
       <div
         ref={scrollArea}

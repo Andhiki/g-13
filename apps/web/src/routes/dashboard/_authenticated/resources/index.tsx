@@ -20,8 +20,8 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { RiLinksLine } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
-import { AlignFancyButton } from "@/ui/fancy-button";
+import { Button } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
 import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
@@ -90,23 +90,23 @@ function resourceEmptyAction({
 }) {
   if (needle) {
     return (
-      <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
+      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
         Clear search
-      </AlignButton.Root>
+      </Button.Root>
     );
   }
   if (status === "deleted" && activeCount > 0) {
     return (
-      <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
+      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
         View active resources
-      </AlignButton.Root>
+      </Button.Root>
     );
   }
   if (status === "active") {
     return (
-      <AlignFancyButton.Root size="small" onClick={onCreate}>
+      <FancyButton.Root size="small" onClick={onCreate}>
         Add resource
-      </AlignFancyButton.Root>
+      </FancyButton.Root>
     );
   }
   return undefined;
@@ -415,9 +415,9 @@ function ResourcesToolbar({
       <AdminPageHeader
         title="Learning resources"
         action={
-          <AlignFancyButton.Root size="xxsmall" onClick={onCreate}>
+          <FancyButton.Root size="xxsmall" onClick={onCreate}>
             Add resource
-          </AlignFancyButton.Root>
+          </FancyButton.Root>
         }
       />
       <AdminFilterBar

@@ -1,6 +1,6 @@
 import { useSharedLink } from "@/ui/use-shared-link";
 import { useLocale } from "@/useLocale";
-import { AlignTooltip } from "@/ui/tooltip";
+import { Tooltip } from "@/ui/tooltip";
 import { toast, SuccessToast } from "@/ui/toast";
 import { useRef } from "react";
 import {
@@ -10,20 +10,21 @@ import {
   RiFileCopyLine,
   RiDriveLine,
 } from "@remixicon/react";
-import { AlignButton, buttonVariants } from "@/ui/button";
-import { AlignModal } from "@/ui/modal";
+import { Button, buttonVariants } from "@/ui/button";
+import { Modal } from "@/ui/modal";
 import { Typography } from "@/ui/typography";
 import { paperLinks } from "../-shared/archive";
 import type { ExamPaper, ArchiveLocation } from "../-shared/contracts";
 import type { RefObject } from "react";
+import { FormInput } from "@/ui/form-control";
 
 function PaperShareButton({ copied, onShare }: { copied: boolean; onShare: () => void }) {
   const { text } = useLocale("exam");
   return (
-    <AlignTooltip.Provider>
-      <AlignTooltip.Root>
-        <AlignTooltip.Trigger asChild>
-          <AlignButton.Root
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <Button.Root
             variant="neutral"
             mode="stroke"
             size="xsmall"
@@ -44,13 +45,13 @@ function PaperShareButton({ copied, onShare }: { copied: boolean; onShare: () =>
             ) : (
               <RiFileCopyLine key="copy" className="size-4" aria-hidden="true" />
             )}
-          </AlignButton.Root>
-        </AlignTooltip.Trigger>
-        <AlignTooltip.Content size="xsmall" side="bottom">
+          </Button.Root>
+        </Tooltip.Trigger>
+        <Tooltip.Content size="xsmall" side="bottom">
           {copied ? text("Tautan disalin") : text("Salin tautan")}
-        </AlignTooltip.Content>
-      </AlignTooltip.Root>
-    </AlignTooltip.Provider>
+        </Tooltip.Content>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }
 
@@ -93,8 +94,8 @@ function PaperPreviewActions({
       >
         <RiDriveLine className="size-4" aria-hidden="true" />
       </a>
-      <AlignModal.Close asChild>
-        <AlignButton.Root
+      <Modal.Close asChild>
+        <Button.Root
           variant="neutral"
           mode="stroke"
           size="xsmall"
@@ -103,8 +104,8 @@ function PaperPreviewActions({
           title={text("Tutup")}
         >
           <RiCloseLine className="size-4" aria-hidden="true" />
-        </AlignButton.Root>
-      </AlignModal.Close>
+        </Button.Root>
+      </Modal.Close>
     </div>
   );
 }
@@ -124,8 +125,8 @@ function PaperPreviewHeader({
 }) {
   const { text } = useLocale("exam");
   return (
-    <AlignModal.Header className="flex min-w-0 items-center justify-between gap-4 p-4">
-      <AlignModal.Title asChild>
+    <Modal.Header className="flex min-w-0 items-center justify-between gap-4 p-4">
+      <Modal.Title asChild>
         <Typography
           ref={modalTitle}
           as="h2"
@@ -139,12 +140,12 @@ function PaperPreviewHeader({
         >
           {paperName}
         </Typography>
-      </AlignModal.Title>
+      </Modal.Title>
       {links && <PaperPreviewActions links={links} copied={copied} onShare={onShare} />}
       <span className="sr-only" role="status" aria-live="polite">
         {copied ? text("Tautan berhasil disalin") : ""}
       </span>
-    </AlignModal.Header>
+    </Modal.Header>
   );
 }
 
@@ -171,14 +172,14 @@ export function PaperPreview({
       toast.custom(() => <SuccessToast message={text("Tautan arsip ujian disalin")} />);
   }
   return (
-    <AlignModal.Root
+    <Modal.Root
       presentation="dialog"
       open={paper !== null}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <AlignModal.Content
+      <Modal.Content
         className="flex h-[90dvh] max-w-5xl flex-col overflow-hidden"
         showClose={false}
         aria-describedby={undefined}
@@ -208,12 +209,12 @@ export function PaperPreview({
             <Typography variant="caption" role="status">
               {text("Gagal menyalin otomatis. Salin tautan berikut.")}
             </Typography>
-            <input
+            <FormInput
               aria-label={text("Tautan berkas")}
               readOnly
               value={share.url}
               onFocus={(event) => event.currentTarget.select()}
-              className="mt-2 w-full rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-3 text-paragraph-sm"
+              className="mt-2"
             />
           </div>
         )}
@@ -225,7 +226,7 @@ export function PaperPreview({
             allow="fullscreen"
           />
         )}
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }

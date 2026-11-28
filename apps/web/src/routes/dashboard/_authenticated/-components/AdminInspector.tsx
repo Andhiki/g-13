@@ -1,7 +1,9 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { RiCloseLine } from "@remixicon/react";
+import { RiCloseLine, type RemixiconComponentType } from "@remixicon/react";
+import { Button } from "@/ui/button";
 import { CompactButton } from "@/ui/compact-button";
-import { AlignDrawer } from "@/ui/drawer";
+import { Drawer } from "@/ui/drawer";
+import { FancyButton } from "@/ui/fancy-button";
 
 export const desktopInspectorQuery = "(min-width: 80rem)";
 
@@ -56,18 +58,18 @@ export function AdminInspectorLayout({
           {content}
         </div>
       ) : (
-        <AlignDrawer.Root
+        <Drawer.Root
           open={entered && mobileOpen && !!content}
           onOpenChange={onMobileOpenChange}
           side="bottom"
         >
-          <AlignDrawer.Content
+          <Drawer.Content
             aria-describedby={undefined}
             className="h-[min(85dvh,40rem)] [&>div>aside]:min-h-0 [&>div>aside]:w-full [&>div>aside]:flex-1 [&>div>aside]:border-0"
           >
-            <AlignDrawer.Grip />
-            <AlignDrawer.Title className="sr-only">{title}</AlignDrawer.Title>
-            <AlignDrawer.Close asChild>
+            <Drawer.Grip />
+            <Drawer.Title className="sr-only">{title}</Drawer.Title>
+            <Drawer.Close asChild>
               <CompactButton
                 data-drawer-no-drag=""
                 className="absolute top-3 right-3 z-10"
@@ -75,10 +77,10 @@ export function AdminInspectorLayout({
               >
                 <RiCloseLine aria-hidden="true" />
               </CompactButton>
-            </AlignDrawer.Close>
+            </Drawer.Close>
             {content}
-          </AlignDrawer.Content>
-        </AlignDrawer.Root>
+          </Drawer.Content>
+        </Drawer.Root>
       )}
     </div>
   );
@@ -165,6 +167,42 @@ export function AdminInspectorMetaRow({
       <dd title={title} className={valueClassName}>
         {children}
       </dd>
+    </div>
+  );
+}
+
+export type AdminInspectorAction = {
+  label: string;
+  Icon: RemixiconComponentType;
+  tone: "primary" | "neutral" | "error";
+  onClick: () => void;
+};
+
+/** The inspector footer's action row: equal-width buttons, one style per tone. */
+export function AdminInspectorActions({ actions }: { actions: AdminInspectorAction[] }) {
+  return (
+    <div className="grid auto-cols-fr grid-flow-col gap-2">
+      {actions.map(({ label, Icon, tone, onClick }) =>
+        tone === "primary" ? (
+          <FancyButton.Root key={label} size="small" compact className="w-full" onClick={onClick}>
+            <Icon className="size-3.5" />
+            {label}
+          </FancyButton.Root>
+        ) : (
+          <Button.Root
+            key={label}
+            size="small"
+            variant={tone}
+            mode={tone === "error" ? "lighter" : "stroke"}
+            compact
+            className="w-full"
+            onClick={onClick}
+          >
+            <Icon className="size-3.5" />
+            {label}
+          </Button.Root>
+        ),
+      )}
     </div>
   );
 }

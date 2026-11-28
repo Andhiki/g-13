@@ -6,11 +6,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { RiChatCheckLine } from "@remixicon/react";
-import type { ModerateReviewInput } from "./-shared/moderation";
+import {
+  reviewState,
+  reviewTransitions,
+  type ModerateReviewInput,
+  type ReviewState,
+} from "./-shared/moderation";
 import { changeReviewVisibility, type loadModerationReviews } from "./-server/handler";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
 import { reviewStatusSchema, type ReviewStatus } from "./-shared/schemas";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
 import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
@@ -49,7 +54,7 @@ type ModerationReview = Awaited<ReturnType<typeof loadModerationReviews>>["rows"
 type ReviewConfirmation = {
   input: ModerateReviewInput;
   label: string;
-  status: "pending" | "published" | "hidden";
+  state: ReviewState;
 };
 
 function reviewEmptyTitle(needle: string, status: ReviewStatus): string {
@@ -121,14 +126,14 @@ function ReviewsListBody({
           description={reviewEmptyDescription(needle, status)}
           action={
             showReset ? (
-              <AlignButton.Root
+              <Button.Root
                 size="small"
                 variant="neutral"
                 mode="stroke"
                 onClick={needle ? onClearSearch : onViewAll}
               >
                 {needle ? "Clear search" : "View all reviews"}
-              </AlignButton.Root>
+              </Button.Root>
             ) : undefined
           }
         />
@@ -198,17 +203,8 @@ function ReviewConfirmModal({
     >
       {confirmation && (
         <ConfirmationChange
-          from={<ReviewStatusBadge status={confirmation.status} deleted={false} />}
-          to={
-            <ReviewStatusBadge
-              status={
-                confirmation.input.action === "hide" || confirmation.input.action === "delete"
-                  ? "hidden"
-                  : "published"
-              }
-              deleted={confirmation.input.action === "delete"}
-            />
-          }
+          from={<ReviewStatusBadge state={confirmation.state} />}
+          to={<ReviewStatusBadge state={reviewTransitions[confirmation.input.action].to} />}
         />
       )}
     </ConfirmActionModal>
@@ -370,7 +366,7 @@ function LecturerReviewsPage() {
         : visibleRows.find(({ id }) => id === input.reviewId);
     if (!review) return;
     mutation.reset();
-    setConfirmation({ input, label, status: review.status });
+    setConfirmation({ input, label, state: reviewState(review) });
   }
 
   const searchAndDetails = (

@@ -3,8 +3,8 @@ import { Typography } from "../ui/typography";
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { m, useReducedMotion } from "motion/react";
 import { RiCloseLine, RiStackLine } from "@remixicon/react";
-import { AlignButton } from "../ui/button";
-import { AlignDrawer } from "../ui/drawer";
+import { Button } from "../ui/button";
+import { Drawer } from "../ui/drawer";
 import { useKeyboardShortcuts } from "../ui/shortcuts";
 
 const compactQuery = "(width < 1100px)";
@@ -33,19 +33,19 @@ function MapControlDrawerHeader({ copy }: { copy: PanelCopy }) {
   return (
     <div className="flex items-start gap-3 px-5 pt-2 pb-4">
       <div className="min-w-0 flex-1">
-        <AlignDrawer.Title asChild>
+        <Drawer.Title asChild>
           <Typography as="h2" variant="label" color="strong">
             {text(copy.title)}
           </Typography>
-        </AlignDrawer.Title>
-        <AlignDrawer.Description asChild>
+        </Drawer.Title>
+        <Drawer.Description asChild>
           <Typography as="p" variant="caption" color="muted" className="mt-1">
             {text(copy.description)}
           </Typography>
-        </AlignDrawer.Description>
+        </Drawer.Description>
       </div>
-      <AlignDrawer.Close asChild>
-        <AlignButton.Root
+      <Drawer.Close asChild>
+        <Button.Root
           data-drawer-no-drag=""
           variant="neutral"
           mode="ghost"
@@ -56,8 +56,8 @@ function MapControlDrawerHeader({ copy }: { copy: PanelCopy }) {
           })}
         >
           <RiCloseLine className="size-5" aria-hidden="true" />
-        </AlignButton.Root>
-      </AlignDrawer.Close>
+        </Button.Root>
+      </Drawer.Close>
     </div>
   );
 }
@@ -76,9 +76,9 @@ function MapControlDrawer({
   const { text } = useLocale();
   const Icon = copy.icon;
   return (
-    <AlignDrawer.Root open={open} onOpenChange={onOpenChange} side="bottom">
-      <AlignDrawer.Trigger asChild>
-        <AlignButton.Root
+    <Drawer.Root open={open} onOpenChange={onOpenChange} side="bottom">
+      <Drawer.Trigger asChild>
+        <Button.Root
           variant="neutral"
           mode="stroke"
           size="medium"
@@ -89,16 +89,16 @@ function MapControlDrawer({
           aria-keyshortcuts="F"
         >
           <Icon className="size-5" aria-hidden="true" />
-        </AlignButton.Root>
-      </AlignDrawer.Trigger>
-      <AlignDrawer.Content>
-        <AlignDrawer.Grip />
+        </Button.Root>
+      </Drawer.Trigger>
+      <Drawer.Content>
+        <Drawer.Grip />
         <MapControlDrawerHeader copy={copy} />
         <div className="flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pb-5">
           {children}
         </div>
-      </AlignDrawer.Content>
-    </AlignDrawer.Root>
+      </Drawer.Content>
+    </Drawer.Root>
   );
 }
 
@@ -255,7 +255,7 @@ export function MapControlPanel({
         transition={reducedMotion ? { duration: 0 } : { duration: 0.1 }}
         className={`absolute right-0 ${anchor === "bottom" ? "bottom-0" : "top-0"} size-10 rounded-10 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200`}
       />
-      <AlignButton.Root
+      <Button.Root
         ref={toggle}
         variant="neutral"
         mode="ghost"
@@ -269,7 +269,7 @@ export function MapControlPanel({
         onClick={() => onOpenChange(!open)}
       >
         <PanelToggleIcons icon={icon} open={open} reducedMotion={reducedMotion} />
-      </AlignButton.Root>
+      </Button.Root>
       <MapControlPanelBody
         controlsId={controlsId}
         open={open}

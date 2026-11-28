@@ -110,4 +110,4 @@ function Root({
   );
 }
 
-export const AlignFancyButton = { Root };
+export const FancyButton = { Root };

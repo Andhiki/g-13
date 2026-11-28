@@ -1,33 +1,20 @@
-import { AlignBadge } from "@/ui/badge";
+import { Badge } from "@/ui/badge";
+import type { ReviewState } from "../-shared/moderation";
 
-export function ReviewStatusBadge({
-  status,
-  deleted,
-}: {
-  status: "pending" | "published" | "hidden";
-  deleted: boolean;
-}) {
+const badges = {
+  pending: { label: "Pending", variant: "warning" },
+  published: { label: "Published", variant: "success" },
+  hidden: { label: "Hidden", variant: "light" },
+  deleted: { label: "Deleted", variant: "error" },
+} as const satisfies Record<
+  ReviewState,
+  { label: string; variant: "warning" | "success" | "light" | "error" }
+>;
+
+export function ReviewStatusBadge({ state }: { state: ReviewState }) {
   return (
-    <AlignBadge.Root
-      size="medium"
-      variant={
-        deleted
-          ? "light"
-          : status === "pending"
-            ? "information"
-            : status === "hidden"
-              ? "warning"
-              : "light"
-      }
-      className={`shrink-0 ${deleted ? "bg-error-lighter text-error-dark" : status === "published" ? "bg-success-lighter text-success-dark" : ""}`}
-    >
-      {deleted
-        ? "Deleted"
-        : status === "pending"
-          ? "Pending"
-          : status === "hidden"
-            ? "Hidden"
-            : "Published"}
-    </AlignBadge.Root>
+    <Badge.Root size="medium" variant={badges[state].variant} className="shrink-0">
+      {badges[state].label}
+    </Badge.Root>
   );
 }

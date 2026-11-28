@@ -304,7 +304,7 @@ const Content = React.forwardRef<HTMLDivElement, ModalContentProps>(
 );
 Content.displayName = "ModalContent";
 
-export const AlignModal = {
+export const Modal = {
   Root,
   Trigger,
   Close,

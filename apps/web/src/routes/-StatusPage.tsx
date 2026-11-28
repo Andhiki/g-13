@@ -1,7 +1,7 @@
 import { defaultCurriculumId } from "@g13/curriculum/ids";
 import { HalftoneIllustration } from "../ui/halftone";
 import { Typography } from "../ui/typography";
-import { AlignButton } from "../ui/button";
+import { Button } from "../ui/button";
 import { RiArrowLeftLine, RiRefreshLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -23,12 +23,12 @@ export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?
         </Typography>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {kind === "error" && (
-            <AlignButton.Root onClick={reset}>
+            <Button.Root onClick={reset}>
               <RiRefreshLine className="size-5" />
               {t("error.retry")}
-            </AlignButton.Root>
+            </Button.Root>
           )}
-          <AlignButton.Root
+          <Button.Root
             asChild
             variant={kind === "error" ? "neutral" : "primary"}
             mode={kind === "error" ? "stroke" : "filled"}
@@ -37,7 +37,7 @@ export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?
               <RiArrowLeftLine className="size-5" />
               {t("notFound.home")}
             </Link>
-          </AlignButton.Root>
+          </Button.Root>
         </div>
       </div>
     </main>

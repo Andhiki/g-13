@@ -1,8 +1,8 @@
 import { useLocale } from "@/useLocale";
 import { RiLinkedinBoxFill } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
-import { AlignFancyButton } from "@/ui/fancy-button";
-import { AlignButton } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 
 type AlumniProfile = {
@@ -114,7 +114,7 @@ function AlumniStoryHeader({ story }: { story: AlumniProfile }) {
           </Typography>
         </div>
       </div>
-      <AlignButton.Root asChild variant="neutral" mode="stroke" iconOnly className="shrink-0">
+      <Button.Root asChild variant="neutral" mode="stroke" iconOnly className="shrink-0">
         <a
           href={story.linkedinUrl}
           target="_blank"
@@ -124,7 +124,7 @@ function AlumniStoryHeader({ story }: { story: AlumniProfile }) {
         >
           <RiLinkedinBoxFill aria-hidden="true" className="size-5" />
         </a>
-      </AlignButton.Root>
+      </Button.Root>
     </div>
   );
 }
@@ -170,9 +170,9 @@ export function AlumniPage() {
           <Typography as="h1" variant="pageTitle" className="m-0">
             {text("Meet Our Alumni")}
           </Typography>
-          <AlignFancyButton.Root asChild className="mt-6">
+          <FancyButton.Root asChild className="mt-6">
             <Link to="/alumni/all">{text("Jelajahi semua alumni")}</Link>
-          </AlignFancyButton.Root>
+          </FancyButton.Root>
         </header>
         <section aria-label={text("Alumni stories")} className="grid content-start gap-4">
           {alumniProfiles.map((story) => (

@@ -11,9 +11,9 @@ import {
   RiSettings3Line,
   RiUser3Line,
 } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
-import { AlignDrawer } from "@/ui/drawer";
-import { AlignDropdown } from "@/ui/dropdown";
+import { Button } from "@/ui/button";
+import { Drawer } from "@/ui/drawer";
+import { Dropdown } from "@/ui/dropdown";
 import { SettingsModal } from "@/ui/settings";
 import { Typography } from "@/ui/typography";
 import { authClient } from "@/routes/-auth/client/auth";
@@ -76,9 +76,9 @@ function AccountMenuDropdown({
   onSignOut: () => void;
 }) {
   return (
-    <AlignDropdown.Root>
-      <AlignDropdown.Trigger asChild>
-        <AlignButton.Root
+    <Dropdown.Root>
+      <Dropdown.Trigger asChild>
+        <Button.Root
           variant="nav"
           size="xsmall"
           className="min-w-0 justify-start"
@@ -91,9 +91,9 @@ function AccountMenuDropdown({
           />
           <span className="truncate font-medium">{firstName}</span>
           <RiArrowDownSLine aria-hidden="true" className="size-3.5 shrink-0 text-text-sub-600" />
-        </AlignButton.Root>
-      </AlignDropdown.Trigger>
-      <AlignDropdown.Content
+        </Button.Root>
+      </Dropdown.Trigger>
+      <Dropdown.Content
         side="top"
         align="start"
         sideOffset={8}
@@ -102,26 +102,26 @@ function AccountMenuDropdown({
         {userEmail && (
           <div className="truncate px-2 py-1 text-xs text-text-sub-600">{userEmail}</div>
         )}
-        <AlignDropdown.Item asChild className="px-2 py-1">
+        <Dropdown.Item asChild className="px-2 py-1">
           <Link to="/lecturers">
             <RiExternalLinkLine className="size-4 shrink-0 text-text-sub-600" />
             Public view
           </Link>
-        </AlignDropdown.Item>
-        <AlignDropdown.Item className="px-2 py-1" onSelect={onOpenSettings}>
+        </Dropdown.Item>
+        <Dropdown.Item className="px-2 py-1" onSelect={onOpenSettings}>
           <RiSettings3Line className="size-4 shrink-0 text-text-sub-600" />
           Settings
-        </AlignDropdown.Item>
-        <AlignDropdown.Separator className="my-0.5" />
-        <AlignDropdown.Item
+        </Dropdown.Item>
+        <Dropdown.Separator className="my-0.5" />
+        <Dropdown.Item
           className="px-2 py-1 text-error-base data-[highlighted]:bg-error-lighter"
           onSelect={onSignOut}
         >
           <RiLogoutBoxLine className="size-4 shrink-0" />
           Sign out
-        </AlignDropdown.Item>
-      </AlignDropdown.Content>
-    </AlignDropdown.Root>
+        </Dropdown.Item>
+      </Dropdown.Content>
+    </Dropdown.Root>
   );
 }
 
@@ -198,7 +198,7 @@ function ModerationNavItem({
     </Link>
   );
   if (!closeOnNavigate) return link;
-  return <AlignDrawer.Close asChild>{link}</AlignDrawer.Close>;
+  return <Drawer.Close asChild>{link}</Drawer.Close>;
 }
 
 function ModerationNavSections({
@@ -321,14 +321,14 @@ export function ModerationSidebar({ identity }: { identity?: DashboardIdentity }
 
 function MobileDrawerContent({ identity }: { identity?: DashboardIdentity }) {
   return (
-    <AlignDrawer.Content className="max-w-[220px]">
-      <AlignDrawer.Title className="sr-only">Moderation navigation</AlignDrawer.Title>
-      <AlignDrawer.Description className="sr-only">
+    <Drawer.Content className="max-w-[220px]">
+      <Drawer.Title className="sr-only">Moderation navigation</Drawer.Title>
+      <Drawer.Description className="sr-only">
         Choose a moderation section or return to public reviews.
-      </AlignDrawer.Description>
-      <AlignDrawer.Header className="justify-end px-2 py-1.5">
-        <AlignDrawer.Close asChild>
-          <AlignButton.Root
+      </Drawer.Description>
+      <Drawer.Header className="justify-end px-2 py-1.5">
+        <Drawer.Close asChild>
+          <Button.Root
             variant="neutral"
             mode="ghost"
             size="xsmall"
@@ -337,10 +337,10 @@ function MobileDrawerContent({ identity }: { identity?: DashboardIdentity }) {
             aria-label="Close navigation"
           >
             <RiCloseLine className="size-5" />
-          </AlignButton.Root>
-        </AlignDrawer.Close>
-      </AlignDrawer.Header>
-      <AlignDrawer.Body className="flex min-h-0 flex-1 flex-col px-2 pb-2">
+          </Button.Root>
+        </Drawer.Close>
+      </Drawer.Header>
+      <Drawer.Body className="flex min-h-0 flex-1 flex-col px-2 pb-2">
         {identity ? (
           <>
             <ModerationNavSections role={identity.role} closeOnNavigate />
@@ -354,17 +354,17 @@ function MobileDrawerContent({ identity }: { identity?: DashboardIdentity }) {
         ) : (
           <ModerationSidebarSkeleton mobile />
         )}
-      </AlignDrawer.Body>
-    </AlignDrawer.Content>
+      </Drawer.Body>
+    </Drawer.Content>
   );
 }
 
 export function MobileModerationMenu() {
   const identity = useDashboardIdentity();
   return (
-    <AlignDrawer.Root side="left">
-      <AlignDrawer.Trigger asChild>
-        <AlignButton.Root
+    <Drawer.Root side="left">
+      <Drawer.Trigger asChild>
+        <Button.Root
           variant="neutral"
           mode="ghost"
           size="xsmall"
@@ -373,9 +373,9 @@ export function MobileModerationMenu() {
           aria-label="Open navigation"
         >
           <RiMenuLine className="size-5" />
-        </AlignButton.Root>
-      </AlignDrawer.Trigger>
+        </Button.Root>
+      </Drawer.Trigger>
       <MobileDrawerContent identity={identity} />
-    </AlignDrawer.Root>
+    </Drawer.Root>
   );
 }

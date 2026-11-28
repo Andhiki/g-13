@@ -1,4 +1,4 @@
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 
 export function AdminPagination({
@@ -24,7 +24,7 @@ export function AdminPagination({
         {count ? `${offset + 1}–${offset + count} of ${total} ${label}` : `0 ${label}`}
       </Typography>
       <div className="flex gap-1.5">
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -33,8 +33,8 @@ export function AdminPagination({
           onClick={onPrevious}
         >
           Previous
-        </AlignButton.Root>
-        <AlignButton.Root
+        </Button.Root>
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -43,7 +43,7 @@ export function AdminPagination({
           onClick={onNext}
         >
           Next
-        </AlignButton.Root>
+        </Button.Root>
       </div>
     </footer>
   );

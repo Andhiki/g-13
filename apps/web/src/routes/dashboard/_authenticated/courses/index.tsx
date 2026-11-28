@@ -5,8 +5,8 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RiBookOpenLine } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
-import { AlignFancyButton } from "@/ui/fancy-button";
+import { Button } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
 import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
@@ -67,23 +67,23 @@ function courseEmptyAction({
 }) {
   if (needle) {
     return (
-      <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
+      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
         Clear search
-      </AlignButton.Root>
+      </Button.Root>
     );
   }
   if (status === "deleted" && activeCount > 0) {
     return (
-      <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
+      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
         View active courses
-      </AlignButton.Root>
+      </Button.Root>
     );
   }
   if (status === "active") {
     return (
-      <AlignFancyButton.Root size="small" onClick={onCreate}>
+      <FancyButton.Root size="small" onClick={onCreate}>
         Add course
-      </AlignFancyButton.Root>
+      </FancyButton.Root>
     );
   }
   return undefined;
@@ -424,9 +424,9 @@ function AdminCoursesPage() {
       <AdminPageHeader
         title="Courses"
         action={
-          <AlignFancyButton.Root size="xxsmall" onClick={openCreateModal}>
+          <FancyButton.Root size="xxsmall" onClick={openCreateModal}>
             Add course
-          </AlignFancyButton.Root>
+          </FancyButton.Root>
         }
       />
       <AdminFilterBar

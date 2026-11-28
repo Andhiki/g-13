@@ -7,7 +7,6 @@ import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-comp
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
 import type { CourseLifecycleInput } from "../-shared/schemas";
 import type { AdminCourse } from "./AdminCourseRow";
 
@@ -20,7 +19,6 @@ export function CourseInspector({
   onEdit: (course: AdminCourse) => void;
   onLifecycle: (input: CourseLifecycleInput, label: string) => void;
 }) {
-  const { language } = useLocale("notifications");
   const deleted = course.deletedAt !== null;
   const label = `${course.code} · ${course.nameId}`;
 
@@ -62,9 +60,9 @@ export function CourseInspector({
         {course.deletedAt && (
           <AdminInspectorMetaRow
             label="Deleted"
-            title={formatAbsoluteTime(course.deletedAt.getTime(), language)}
+            title={formatAbsoluteTime(course.deletedAt.getTime(), "en")}
           >
-            {formatRelativeTime(course.deletedAt.getTime(), language)}
+            {formatRelativeTime(course.deletedAt.getTime(), "en")}
           </AdminInspectorMetaRow>
         )}
       </AdminInspectorMeta>

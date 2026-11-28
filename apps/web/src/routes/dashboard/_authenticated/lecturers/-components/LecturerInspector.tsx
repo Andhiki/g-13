@@ -7,7 +7,6 @@ import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-comp
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
 import type { LecturerLifecycleInput } from "../-shared/schemas";
 import type { AdminLecturer } from "./AdminLecturerRow";
 
@@ -20,7 +19,6 @@ export function LecturerInspector({
   onEdit: (lecturer: AdminLecturer) => void;
   onLifecycle: (input: LecturerLifecycleInput, label: string) => void;
 }) {
-  const { language } = useLocale("notifications");
   const deleted = lecturer.deletedAt !== null;
 
   return (
@@ -55,9 +53,9 @@ export function LecturerInspector({
         {lecturer.deletedAt && (
           <AdminInspectorMetaRow
             label="Deleted"
-            title={formatAbsoluteTime(lecturer.deletedAt.getTime(), language)}
+            title={formatAbsoluteTime(lecturer.deletedAt.getTime(), "en")}
           >
-            {formatRelativeTime(lecturer.deletedAt.getTime(), language)}
+            {formatRelativeTime(lecturer.deletedAt.getTime(), "en")}
           </AdminInspectorMetaRow>
         )}
       </AdminInspectorMeta>

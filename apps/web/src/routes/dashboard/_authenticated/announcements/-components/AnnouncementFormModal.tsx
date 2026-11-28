@@ -1,7 +1,7 @@
 import { announcementVariants, type AnnouncementVariant } from "@g13/db/schema/announcements";
 import { useRef, useState, type ReactNode } from "react";
 import * as SegmentedControl from "@/ui/segmented-control";
-import * as AlignSwitch from "@/ui/switch";
+import * as Switch from "@/ui/switch";
 import { DateTimeField, type DateTimeFieldHandle } from "@/ui/date-time-field";
 import {
   dateTimePartsToTimestamp,
@@ -369,7 +369,7 @@ function AnnouncementScheduleAndCtaFields({
                 <Typography as="label" htmlFor="announcement-cta-new-tab" variant="labelSmall">
                   Open in new tab
                 </Typography>
-                <AlignSwitch.Root
+                <Switch.Root
                   id="announcement-cta-new-tab"
                   checked={ctaOpenInNewTab}
                   onCheckedChange={onCtaOpenInNewTabChange}
@@ -428,7 +428,7 @@ function AnnouncementScheduleAndCtaFields({
                 <Typography as="label" htmlFor="announcement-enabled" variant="labelSmall">
                   Enabled
                 </Typography>
-                <AlignSwitch.Root
+                <Switch.Root
                   id="announcement-enabled"
                   name="enabled"
                   checked={enabled}

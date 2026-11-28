@@ -10,11 +10,11 @@ import { useEffect, useId, useState, type ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
 import { CourseChip } from "@/ui/course-chip";
 import { useLocale } from "@/useLocale";
-import { AlignFancyButton } from "@/ui/fancy-button";
-import { AlignEmptyState } from "@/ui/empty-state";
-import { AlignButton } from "@/ui/button";
-import { AlignSelect } from "@/ui/select";
-import { AlignModal } from "@/ui/modal";
+import { FancyButton } from "@/ui/fancy-button";
+import { EmptyState } from "@/ui/empty-state";
+import { Button } from "@/ui/button";
+import { Select } from "@/ui/select";
+import { Modal } from "@/ui/modal";
 import { Typography } from "@/ui/typography";
 import { toast, SuccessToast } from "@/ui/toast";
 import { ReviewSubmissionDialog } from "./ReviewSubmissionDialog";
@@ -75,11 +75,11 @@ function LecturerDetailHeader({
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <AlignFancyButton.Root compact className="h-9" onClick={onWriteReview}>
+        <FancyButton.Root compact className="h-9" onClick={onWriteReview}>
           <Typography as="span" variant="paragraph">
             {text("Write a review")}
           </Typography>
-        </AlignFancyButton.Root>
+        </FancyButton.Root>
         <Typography as="span" variant="caption" color="muted">
           {text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
             count: lecturer.reviewCount,
@@ -182,35 +182,35 @@ function CourseFilterSelect({
 }) {
   const { text, language } = useLocale("lecturers");
   return (
-    <AlignSelect.Root
+    <Select.Root
       variant="compact"
       value={courseId ?? "all"}
       onValueChange={(value) => onCourseChange(value === "all" ? null : value)}
     >
-      <AlignSelect.Trigger
+      <Select.Trigger
         id={courseFilterId}
         aria-label={text("Course filter")}
         className="h-9 min-h-9 max-w-44 flex-1 sm:flex-none"
       >
         <span className="min-w-0 truncate">
-          <AlignSelect.Value>
+          <Select.Value>
             {selectedCourse
               ? `${selectedCourse.code} · ${courseDisplayName(selectedCourse, language)}`
               : text("All courses")}
-          </AlignSelect.Value>
+          </Select.Value>
         </span>
-      </AlignSelect.Trigger>
-      <AlignSelect.Content className="w-[min(20rem,var(--available-width))] max-w-[calc(100vw-1rem)]">
-        <AlignSelect.Item value="all">{text("All courses")}</AlignSelect.Item>
+      </Select.Trigger>
+      <Select.Content className="w-[min(20rem,var(--available-width))] max-w-[calc(100vw-1rem)]">
+        <Select.Item value="all">{text("All courses")}</Select.Item>
         {courses.map((course) => (
-          <AlignSelect.Item key={course.id} value={course.id}>
+          <Select.Item key={course.id} value={course.id}>
             <span className="min-w-0 wrap-anywhere whitespace-normal">
               {course.code} · {courseDisplayName(course, language)}
             </span>
-          </AlignSelect.Item>
+          </Select.Item>
         ))}
-      </AlignSelect.Content>
-    </AlignSelect.Root>
+      </Select.Content>
+    </Select.Root>
   );
 }
 
@@ -270,23 +270,23 @@ function EmptyReviewsState({
 }) {
   const { text } = useLocale("lecturers");
   return (
-    <AlignEmptyState.Root align="center">
-      <AlignEmptyState.Title>
+    <EmptyState.Root align="center">
+      <EmptyState.Title>
         {text(hasCourseFilter ? "No reviews for this course" : "No reviews yet")}
-      </AlignEmptyState.Title>
-      <AlignEmptyState.Actions>
-        <AlignFancyButton.Root compact className="h-9" onClick={onWriteReview}>
+      </EmptyState.Title>
+      <EmptyState.Actions>
+        <FancyButton.Root compact className="h-9" onClick={onWriteReview}>
           <Typography as="span" variant="paragraph">
             {text("Write a review")}
           </Typography>
-        </AlignFancyButton.Root>
+        </FancyButton.Root>
         {hasCourseFilter && (
-          <AlignButton.Root variant="neutral" mode="ghost" size="small" onClick={onClearFilter}>
+          <Button.Root variant="neutral" mode="ghost" size="small" onClick={onClearFilter}>
             {text("Clear course filter")}
-          </AlignButton.Root>
+          </Button.Root>
         )}
-      </AlignEmptyState.Actions>
-    </AlignEmptyState.Root>
+      </EmptyState.Actions>
+    </EmptyState.Root>
   );
 }
 
@@ -485,16 +485,16 @@ function PendingReviewConfirmation({
   onClose: () => void;
 }) {
   return (
-    <AlignModal.Root
+    <Modal.Root
       open={open}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <AlignModal.Content showClose={false}>
+      <Modal.Content showClose={false}>
         <PendingReviewConfirmationContent tracked={tracked} />
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
 
@@ -502,28 +502,28 @@ function PendingReviewConfirmationContent({ tracked }: { tracked: boolean }) {
   const { text } = useLocale("lecturers");
   return (
     <>
-      <AlignModal.Header>
-        <AlignModal.Title asChild>
+      <Modal.Header>
+        <Modal.Title asChild>
           <Typography as="h2" variant="subtitle2" className="m-0">
             {text("Your review is pending moderator review.")}
           </Typography>
-        </AlignModal.Title>
-      </AlignModal.Header>
-      <AlignModal.Body>
-        <AlignModal.Description asChild>
+        </Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <Modal.Description asChild>
           <Typography as="p" variant="paragraph" color="muted" className="m-0">
             {text("A moderator checks reviews before they appear publicly.")}
             {tracked && (
               <> {text("Your review will appear here marked as pending until it is approved.")}</>
             )}
           </Typography>
-        </AlignModal.Description>
-      </AlignModal.Body>
-      <AlignModal.Footer>
-        <AlignModal.Close asChild>
-          <AlignButton.Root>{text("Got it")}</AlignButton.Root>
-        </AlignModal.Close>
-      </AlignModal.Footer>
+        </Modal.Description>
+      </Modal.Body>
+      <Modal.Footer>
+        <Modal.Close asChild>
+          <Button.Root>{text("Got it")}</Button.Root>
+        </Modal.Close>
+      </Modal.Footer>
     </>
   );
 }

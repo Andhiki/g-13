@@ -2,7 +2,7 @@ import type { AnnouncementVariant } from "@g13/db/schema/announcements";
 import type { Language } from "@g13/i18n";
 import { RiArrowRightUpLine, RiCloseLine } from "@remixicon/react";
 import { cn } from "cn";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { AnnouncementCountdown } from "@/ui/announcement-countdown";
 
 export type AnnouncementCopySource = {
@@ -110,7 +110,7 @@ export function AnnouncementBannerRow({
       {ctaHref &&
         ctaLabel &&
         (interactiveCta ? (
-          <AlignButton.Root
+          <Button.Root
             asChild
             variant="neutral-inverse"
             mode="filled"
@@ -124,9 +124,9 @@ export function AnnouncementBannerRow({
               {ctaLabel}
               {ctaOpenInNewTab && <RiArrowRightUpLine aria-hidden="true" className="size-3.5" />}
             </a>
-          </AlignButton.Root>
+          </Button.Root>
         ) : (
-          <AlignButton.Root
+          <Button.Root
             variant="neutral-inverse"
             mode="filled"
             size="xxsmall"
@@ -135,9 +135,9 @@ export function AnnouncementBannerRow({
           >
             {ctaLabel}
             {ctaOpenInNewTab && <RiArrowRightUpLine aria-hidden="true" className="size-3.5" />}
-          </AlignButton.Root>
+          </Button.Root>
         ))}
-      <AlignButton.Root
+      <Button.Root
         variant="neutral"
         mode="ghost"
         size="xsmall"
@@ -150,7 +150,7 @@ export function AnnouncementBannerRow({
         onClick={onDismiss}
       >
         <RiCloseLine aria-hidden="true" className="size-4" />
-      </AlignButton.Root>
+      </Button.Root>
     </div>
   );
 }

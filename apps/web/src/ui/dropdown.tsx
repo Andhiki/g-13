@@ -123,7 +123,7 @@ function ItemIcon({ children, ...props }: ComponentProps<"div">) {
   );
 }
 
-export const AlignDropdown = {
+export const Dropdown = {
   Root,
   Trigger,
   RadioGroup,

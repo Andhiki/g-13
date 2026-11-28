@@ -1,35 +1,35 @@
 import { useLocale } from "@/useLocale";
-import { AlignTooltip } from "@/ui/tooltip";
+import { Tooltip } from "@/ui/tooltip";
 import { Typography } from "@/ui/typography";
 import { RiInformationLine } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
-import { AlignModal } from "@/ui/modal";
+import { Button } from "@/ui/button";
+import { Modal } from "@/ui/modal";
 import { formatConflict } from "../-shared/conflict-format";
 import type { Roadmap } from "../-shared/planner";
 
 function RoadmapNotesTrigger({ conflictCount }: { conflictCount: number }) {
   const { text } = useLocale("roadmap");
   return (
-    <AlignTooltip.Provider>
-      <AlignTooltip.Root>
-        <AlignTooltip.Trigger asChild>
-          <AlignModal.Trigger asChild>
-            <AlignButton.Root
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <Modal.Trigger asChild>
+            <Button.Root
               variant="neutral"
               mode="stroke"
               iconOnly
               aria-label={text("Catatan roadmap")}
             >
               <RiInformationLine className="size-5" aria-hidden="true" />
-            </AlignButton.Root>
-          </AlignModal.Trigger>
-        </AlignTooltip.Trigger>
-        <AlignTooltip.Content size="xsmall" side="left">
+            </Button.Root>
+          </Modal.Trigger>
+        </Tooltip.Trigger>
+        <Tooltip.Content size="xsmall" side="left">
           {text("Catatan roadmap")}
           {conflictCount ? text(" · {{v0}} hal perlu diperiksa", { v0: conflictCount }) : ""}
-        </AlignTooltip.Content>
-      </AlignTooltip.Root>
-    </AlignTooltip.Provider>
+        </Tooltip.Content>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }
 
@@ -117,26 +117,26 @@ export function RoadmapNotes({
 }) {
   const { text } = useLocale("roadmap");
   return (
-    <AlignModal.Root>
+    <Modal.Root>
       <RoadmapNotesTrigger conflictCount={plan.conflicts.length} />
-      <AlignModal.Content className="max-w-[560px]">
-        <AlignModal.Header>
-          <AlignModal.Title asChild>
+      <Modal.Content className="max-w-[560px]">
+        <Modal.Header>
+          <Modal.Title asChild>
             <Typography as="h2" variant="title" className="m-0">
               {text("Catatan roadmap")}
             </Typography>
-          </AlignModal.Title>
-          <AlignModal.Description asChild>
+          </Modal.Title>
+          <Modal.Description asChild>
             <Typography as="p" variant="caption" className="sr-only">
               {text("Pemeriksaan rencana, asumsi, dan sumber kurikulum.")}
             </Typography>
-          </AlignModal.Description>
-        </AlignModal.Header>
-        <AlignModal.Body className="space-y-6">
+          </Modal.Description>
+        </Modal.Header>
+        <Modal.Body className="space-y-6">
           <RoadmapConflictsSection conflicts={plan.conflicts} target={target} />
           <RoadmapAssumptionsSection sourceTitle={sourceTitle} notes={plan.notes} />
-        </AlignModal.Body>
-      </AlignModal.Content>
-    </AlignModal.Root>
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   );
 }

@@ -103,14 +103,14 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(function Trigg
     <DrawerTrigger
       ref={ref}
       className={className}
-      render={asChild ? childElementOf(children, "AlignDrawer.Trigger") : undefined}
+      render={asChild ? childElementOf(children, "Drawer.Trigger") : undefined}
       {...props}
     >
       {asChild ? undefined : children}
     </DrawerTrigger>
   );
 });
-Trigger.displayName = "AlignDrawerTrigger";
+Trigger.displayName = "DrawerTrigger";
 
 type ContentProps = Omit<
   PartProps<"div", DrawerContentState>,
@@ -156,7 +156,7 @@ const Content = React.forwardRef<HTMLDivElement, ContentProps>(function Content(
     </>
   );
 });
-Content.displayName = "AlignDrawerContent";
+Content.displayName = "DrawerContent";
 
 type HandleProps = Omit<PartProps<"button", DrawerHandleState>, "className" | "children"> & {
   className?: string;
@@ -201,7 +201,7 @@ function Title({ asChild, className, children, ...props }: TitleProps) {
   return (
     <DrawerTitle
       className={className}
-      render={asChild ? childElementOf(children, "AlignDrawer.Title") : undefined}
+      render={asChild ? childElementOf(children, "Drawer.Title") : undefined}
       {...props}
     >
       {asChild ? undefined : children}
@@ -220,7 +220,7 @@ function Description({ asChild, className, children, ...props }: DescriptionProp
   return (
     <DrawerDescription
       className={className}
-      render={asChild ? childElementOf(children, "AlignDrawer.Description") : undefined}
+      render={asChild ? childElementOf(children, "Drawer.Description") : undefined}
       {...props}
     >
       {asChild ? undefined : children}
@@ -246,14 +246,14 @@ const Close = React.forwardRef<HTMLButtonElement, CloseProps>(function Close(
     <DrawerClose
       ref={ref}
       className={className}
-      render={asChild ? childElementOf(children, "AlignDrawer.Close") : undefined}
+      render={asChild ? childElementOf(children, "Drawer.Close") : undefined}
       {...props}
     >
       {asChild ? undefined : children}
     </DrawerClose>
   );
 });
-Close.displayName = "AlignDrawerClose";
+Close.displayName = "DrawerClose";
 
 function Header({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
   return (
@@ -273,7 +273,7 @@ function Body({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
   );
 }
 
-export const AlignDrawer = {
+export const Drawer = {
   Root,
   Trigger,
   Close,

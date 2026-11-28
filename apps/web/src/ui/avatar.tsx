@@ -25,4 +25,4 @@ function Root({ size, className, ...props }: ComponentProps<"div"> & VariantProp
   return <div className={avatar({ size, className })} {...props} />;
 }
 
-export const AlignAvatar = { Root };
+export const Avatar = { Root };

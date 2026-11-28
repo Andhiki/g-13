@@ -1,14 +1,12 @@
-import { cn } from "cn";
-import { RiCloseLine, RiEditLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiEditLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import {
   AdminTableAction,
   AdminTableInspectButton,
   AdminTableMeta,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
-import { AlignBadge } from "@/ui/badge";
+import { Badge } from "@/ui/badge";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
 import { formatAbsoluteTime } from "@/date-format";
 import type { loadAdminAnnouncements } from "../-server/handler";
 import {
@@ -25,21 +23,18 @@ export const announcementTableColumns = "lg:grid-cols-[minmax(0,1fr)_200px_110px
 
 export type AdminAnnouncement = Awaited<ReturnType<typeof loadAdminAnnouncements>>["rows"][number];
 
+const statusBadgeVariants = {
+  live: "success",
+  scheduled: "information",
+  expired: "light",
+  disabled: "light",
+} as const satisfies Record<AnnouncementStatus, "success" | "information" | "light">;
+
 export function AnnouncementStatusBadge({ status }: { status: AnnouncementStatus }) {
   return (
-    <AlignBadge.Root
-      size="medium"
-      variant="light"
-      className={cn(
-        "shrink-0",
-        status === "live" && "bg-success-lighter text-success-dark",
-        status === "scheduled" && "bg-information-lighter text-information-base",
-        status === "expired" && "bg-bg-weak-50 text-text-sub-600",
-        status === "disabled" && "bg-error-lighter text-error-dark",
-      )}
-    >
+    <Badge.Root size="medium" variant={statusBadgeVariants[status]} className="shrink-0">
       {announcementStatusLabel(status)}
-    </AlignBadge.Root>
+    </Badge.Root>
   );
 }
 
@@ -56,17 +51,16 @@ export function AdminAnnouncementRow({
   onEdit: (announcement: AdminAnnouncement) => void;
   onLifecycle: (input: AnnouncementLifecycleInput, label: string) => void;
 }) {
-  const { language } = useLocale("notifications");
   const label = announcement.titleId;
-  const start = formatAbsoluteTime(announcement.startsAt.getTime(), language);
+  const start = formatAbsoluteTime(announcement.startsAt.getTime(), "en");
   const expiry =
     announcement.endsAt === null
       ? "No expiry"
-      : `→ ${formatAbsoluteTime(announcement.endsAt.getTime(), language)}`;
+      : `→ ${formatAbsoluteTime(announcement.endsAt.getTime(), "en")}`;
   const countdown =
     announcement.countdownAt === null
       ? null
-      : `Countdown · ${formatAbsoluteTime(announcement.countdownAt.getTime(), language)}`;
+      : `Countdown · ${formatAbsoluteTime(announcement.countdownAt.getTime(), "en")}`;
   const schedule = [start, expiry, countdown].filter(Boolean).join(" · ");
   const summary = `${schedule} · ${announcement.titleEn}`;
 
@@ -147,7 +141,7 @@ export function AdminAnnouncementRow({
           variant="error"
           onClick={() => onLifecycle({ announcementId: announcement.id, action: "delete" }, label)}
         >
-          <RiCloseLine aria-hidden="true" className="size-3.5" />
+          <RiDeleteBinLine aria-hidden="true" className="size-3.5" />
         </AdminTableAction>
       </div>
     </AdminTableRow>

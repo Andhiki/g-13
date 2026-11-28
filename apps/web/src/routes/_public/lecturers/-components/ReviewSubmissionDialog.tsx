@@ -1,4 +1,4 @@
-import { AlignModal } from "@/ui/modal";
+import { Modal } from "@/ui/modal";
 import type { SubmittedReview } from "../-client/mutations";
 import type { ReviewCourseOption } from "../-shared/course-search";
 import { ReviewSubmissionForm } from "./ReviewSubmissionForm";
@@ -23,13 +23,13 @@ export function ReviewSubmissionDialog({
   onSubmitted: (result: SubmittedReview) => void;
 }) {
   return (
-    <AlignModal.Root
+    <Modal.Root
       open={open}
       onOpenChange={(value) => {
         if (!value) onClose();
       }}
     >
-      <AlignModal.Content aria-describedby={undefined} className="max-w-[760px]">
+      <Modal.Content aria-describedby={undefined} className="max-w-[760px]">
         {open && (
           <ReviewSubmissionForm
             initialCourse={initialCourse}
@@ -41,7 +41,7 @@ export function ReviewSubmissionDialog({
             onSubmitted={onSubmitted}
           />
         )}
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }

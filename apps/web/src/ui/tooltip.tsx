@@ -1,6 +1,6 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import {
-  Tooltip,
+  Tooltip as TooltipPrimitive,
   TooltipArrow,
   TooltipContent as TooltipContentPrimitive,
   TooltipTrigger as TooltipTriggerPrimitive,
@@ -99,9 +99,9 @@ const Content = React.forwardRef<HTMLDivElement, TooltipContentProps>(
 );
 Content.displayName = "TooltipContent";
 
-export const AlignTooltip = {
+export const Tooltip = {
   Provider,
-  Root: Tooltip,
+  Root: TooltipPrimitive,
   Trigger,
   Content,
 };

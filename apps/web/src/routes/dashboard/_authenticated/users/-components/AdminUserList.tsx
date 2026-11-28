@@ -1,5 +1,5 @@
 import { canModerate } from "@g13/auth";
-import { AlignBadge } from "@/ui/badge";
+import { Badge } from "@/ui/badge";
 import {
   AdminTableHeader,
   AdminTableInspectButton,
@@ -7,7 +7,6 @@ import {
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { formatMonthYear } from "@/date-format";
-import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import type { loadAdminUsers } from "../-server/handler";
 import { AccountAvatar } from "./AccountAvatar";
@@ -20,17 +19,15 @@ function AdminUserRow({
   user,
   isSelf,
   selected,
-  language,
   onSelect,
 }: {
   user: Users[number];
   isSelf: boolean;
   selected: boolean;
-  language: string;
   onSelect: () => void;
 }) {
   const approved = canModerate(user.role);
-  const joined = formatMonthYear(user.createdAt, language);
+  const joined = formatMonthYear(user.createdAt, "en");
   const summary = `${user.email} · ${joined}`;
   return (
     <AdminTableRow
@@ -68,21 +65,19 @@ function AdminUserRow({
         {joined}
       </Typography>
       <div className="flex justify-end max-lg:self-start lg:justify-center">
-        <AlignBadge.Root
+        <Badge.Root
           size="medium"
           variant={approved ? "light" : "warning"}
-          className={`h-6 justify-center gap-1.5 ${approved ? "text-text-strong-950" : ""}`}
+          className="justify-center"
         >
           <span className="capitalize">{approved ? user.role : "Pending"}</span>
           {approved && isSelf && (
             <>
-              <span aria-hidden="true" className="text-text-sub-600">
-                ·
-              </span>
-              <span className="text-text-sub-600">You</span>
+              <span aria-hidden="true">·</span>
+              <span>You</span>
             </>
           )}
-        </AlignBadge.Root>
+        </Badge.Root>
       </div>
     </AdminTableRow>
   );
@@ -99,7 +94,6 @@ export function AdminUserList({
   selectedId?: string;
   onSelect: (userId: string) => void;
 }) {
-  const { language } = useLocale();
   return (
     <>
       <AdminTableHeader className={`hidden lg:sticky lg:top-0 lg:z-10 lg:grid ${userTableColumns}`}>
@@ -113,7 +107,6 @@ export function AdminUserList({
           user={user}
           isSelf={user.id === identityId}
           selected={selectedId === user.id}
-          language={language}
           onSelect={() => onSelect(user.id)}
         />
       ))}

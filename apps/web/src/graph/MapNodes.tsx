@@ -6,6 +6,7 @@ import { tv } from "tailwind-variants";
 import { courseLayout } from "../courses/layout";
 import { creditsFor, isCore } from "../courses/course-utils";
 import type { CourseNodeData, LaneNodeData } from "./model";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const courseStyles = tv({
   slots: {
@@ -115,9 +116,8 @@ export const CourseNode = memo(function CourseNode({
       {data.incoming.length > 0 && (
         <Handle id="in" type="target" position={Position.Left} className="invisible!" />
       )}
-      <button
+      <ButtonPrimitive
         data-course-button
-        type="button"
         style={{ height: courseLayout.cardHeight }}
         className={styles.button()}
         onClick={() => data.choose(course.id)}
@@ -142,7 +142,7 @@ export const CourseNode = memo(function CourseNode({
         >
           {courseName(course)}
         </Typography>
-      </button>
+      </ButtonPrimitive>
       {data.outgoing.length > 0 && (
         <Handle id="out" type="source" position={Position.Right} className="invisible!" />
       )}

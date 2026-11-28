@@ -1,13 +1,9 @@
-import { AlignBadge } from "@/ui/badge";
+import { Badge } from "@/ui/badge";
 
 export function RecordStatusBadge({ deleted }: { deleted: boolean }) {
   return (
-    <AlignBadge.Root
-      size="medium"
-      variant="light"
-      className={`shrink-0 ${deleted ? "bg-error-lighter text-error-dark" : "bg-success-lighter text-success-dark"}`}
-    >
+    <Badge.Root size="medium" variant={deleted ? "error" : "success"} className="shrink-0">
       {deleted ? "Deleted" : "Active"}
-    </AlignBadge.Root>
+    </Badge.Root>
   );
 }

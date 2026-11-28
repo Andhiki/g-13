@@ -4,8 +4,8 @@ import { useLocale } from "../useLocale";
 import { Panel, useReactFlow, useStore } from "@xyflow/react";
 import { RiAddLine, RiSubtractLine, RiFocus3Line, RiKeyboardLine } from "@remixicon/react";
 import { useReducedMotion } from "motion/react";
-import { AlignButton } from "../ui/button";
-import { AlignKbd } from "../ui/kbd";
+import { Button } from "../ui/button";
+import { Kbd } from "../ui/kbd";
 import { shortcuts } from "../ui/shortcuts";
 import { Typography } from "../ui/typography";
 
@@ -23,7 +23,7 @@ function ShortcutList({ items }: { items: ListedShortcut[] }) {
             </Typography>
           </dt>
           <dd className="m-0 justify-self-end">
-            <AlignKbd.Root>{item.hint}</AlignKbd.Root>
+            <Kbd.Root>{item.hint}</Kbd.Root>
           </dd>
         </div>
       ))}
@@ -99,7 +99,7 @@ function ZoomButtons({ onReset }: { onReset: () => void }) {
       aria-label={text("Kontrol zoom")}
       className="flex items-center gap-0 rounded-10 bg-bg-white-0 p-1 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200"
     >
-      <AlignButton.Root
+      <Button.Root
         variant="neutral"
         mode="ghost"
         size="xsmall"
@@ -110,8 +110,8 @@ function ZoomButtons({ onReset }: { onReset: () => void }) {
         onClick={() => zoomOut(options)}
       >
         <RiSubtractLine className="size-4" aria-hidden="true" />
-      </AlignButton.Root>
-      <AlignButton.Root
+      </Button.Root>
+      <Button.Root
         variant="neutral"
         mode="ghost"
         size="xsmall"
@@ -122,7 +122,7 @@ function ZoomButtons({ onReset }: { onReset: () => void }) {
         onClick={() => zoomIn(options)}
       >
         <RiAddLine className="size-4" aria-hidden="true" />
-      </AlignButton.Root>
+      </Button.Root>
       <Typography
         as="span"
         variant="label"
@@ -132,7 +132,7 @@ function ZoomButtons({ onReset }: { onReset: () => void }) {
       >
         {percent}%
       </Typography>
-      <AlignButton.Root
+      <Button.Root
         variant="neutral"
         mode="ghost"
         size="xsmall"
@@ -142,7 +142,7 @@ function ZoomButtons({ onReset }: { onReset: () => void }) {
         onClick={onReset}
       >
         <RiFocus3Line className="size-4" aria-hidden="true" />
-      </AlignButton.Root>
+      </Button.Root>
     </div>
   );
 }

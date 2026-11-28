@@ -1,7 +1,7 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import * as SegmentedControl from "@/ui/segmented-control";
-import { AlignSelect } from "@/ui/select";
+import { Select } from "@/ui/select";
 import type { RoadmapSearch } from "../-shared/search";
 
 export function RoadmapFilters({
@@ -39,20 +39,20 @@ export function RoadmapFilters({
           <Typography as="label" variant="labelSmall" color="muted" htmlFor="roadmap-exposure">
             {text("Semester exposure")}
           </Typography>
-          <AlignSelect.Root
+          <Select.Root
             value={String(answers.semesterPaparan)}
             onValueChange={(value) =>
               update({ ...answers, semesterPaparan: value === "7" ? 7 : 6 })
             }
           >
-            <AlignSelect.Trigger id="roadmap-exposure" aria-label={text("Semester exposure")}>
-              <AlignSelect.Value />
-            </AlignSelect.Trigger>
-            <AlignSelect.Content>
-              <AlignSelect.Item value="6">{text("Semester 6")}</AlignSelect.Item>
-              <AlignSelect.Item value="7">{text("Semester 7")}</AlignSelect.Item>
-            </AlignSelect.Content>
-          </AlignSelect.Root>
+            <Select.Trigger id="roadmap-exposure" aria-label={text("Semester exposure")}>
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value="6">{text("Semester 6")}</Select.Item>
+              <Select.Item value="7">{text("Semester 7")}</Select.Item>
+            </Select.Content>
+          </Select.Root>
         </div>
       )}
     </>

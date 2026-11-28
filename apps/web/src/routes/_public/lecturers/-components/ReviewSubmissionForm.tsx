@@ -11,11 +11,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import * as AlignSwitch from "@/ui/switch";
-import { AlignFancyButton } from "@/ui/fancy-button";
+import * as Switch from "@/ui/switch";
+import { FancyButton } from "@/ui/fancy-button";
 import { reviewTerms } from "../-client/review-terms";
-import { AlignButton } from "@/ui/button";
-import { AlignModal } from "@/ui/modal";
+import { Button } from "@/ui/button";
+import { Modal } from "@/ui/modal";
 import { useLocale } from "@/useLocale";
 import { StarRatingField } from "./StarRatingField";
 import { ReviewCourseField } from "./ReviewCourseField";
@@ -128,7 +128,7 @@ function AuthorNameField({
           htmlFor="review-anonymous"
           className="mt-2 flex min-h-9 cursor-interactive items-center gap-3 text-paragraph-sm sm:mt-1"
         >
-          <AlignSwitch.Root
+          <Switch.Root
             id="review-anonymous"
             checked={anonymous}
             onCheckedChange={onAnonymousChange}
@@ -268,7 +268,7 @@ function ReviewFormFooter({
 }) {
   const { text } = useLocale("lecturers");
   return (
-    <AlignModal.Footer className="block p-4">
+    <Modal.Footer className="block p-4">
       {message && (
         <div role="status" aria-live="polite" className="mb-3 text-paragraph-sm text-error-base">
           <Typography as="p" variant="paragraph" className="m-0">
@@ -277,7 +277,7 @@ function ReviewFormFooter({
         </div>
       )}
       <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
-        <AlignButton.Root
+        <Button.Root
           type="button"
           mode="stroke"
           variant="neutral"
@@ -286,8 +286,8 @@ function ReviewFormFooter({
           disabled={isSubmitting}
         >
           {text("Cancel")}
-        </AlignButton.Root>
-        <AlignFancyButton.Root
+        </Button.Root>
+        <FancyButton.Root
           type="submit"
           size="small"
           isLoading={isSubmitting}
@@ -297,9 +297,9 @@ function ReviewFormFooter({
           <Typography as="span" variant="paragraph">
             {text("Submit review")}
           </Typography>
-        </AlignFancyButton.Root>
+        </FancyButton.Root>
       </div>
-    </AlignModal.Footer>
+    </Modal.Footer>
   );
 }
 
@@ -347,7 +347,7 @@ function ReviewFormFields({
   };
 
   return (
-    <AlignModal.Body className="px-4 pt-4 pb-3 sm:pb-6">
+    <Modal.Body className="px-4 pt-4 pb-3 sm:pb-6">
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-4 disabled:opacity-70">
         <AuthorNameField
           anonymous={anonymous}
@@ -398,7 +398,7 @@ function ReviewFormFields({
         </div>
         <ReviewBodyField body={body} error={errors.body} onChange={handleBodyChange} />
       </fieldset>
-    </AlignModal.Body>
+    </Modal.Body>
   );
 }
 
@@ -483,8 +483,8 @@ export function ReviewSubmissionForm({
       className="flex min-h-0 flex-auto flex-col overflow-hidden"
       onSubmit={handleSubmit}
     >
-      <AlignModal.Header className="p-4 pr-12">
-        <AlignModal.Title asChild>
+      <Modal.Header className="p-4 pr-12">
+        <Modal.Title asChild>
           <Typography
             as="h2"
             tabIndex={-1}
@@ -497,8 +497,8 @@ export function ReviewSubmissionForm({
           >
             {text("Write a review for {{lecturerName}}", { lecturerName })}
           </Typography>
-        </AlignModal.Title>
-      </AlignModal.Header>
+        </Modal.Title>
+      </Modal.Header>
       <ReviewFormFields
         initialCourse={initialCourse}
         anonymous={anonymous}

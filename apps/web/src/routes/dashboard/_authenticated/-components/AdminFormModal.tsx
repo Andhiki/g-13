@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react";
-import { AlignButton } from "@/ui/button";
-import { AlignFancyButton } from "@/ui/fancy-button";
-import { AlignModal } from "@/ui/modal";
+import { Button } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
+import { Modal } from "@/ui/modal";
 import { FormInput, FormTextarea } from "@/ui/form-control";
 import { Typography } from "@/ui/typography";
 
@@ -19,16 +19,16 @@ export function AdminFormModal({
   children: ReactNode;
 }) {
   return (
-    <AlignModal.Root
+    <Modal.Root
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && !pending) onClose();
       }}
     >
-      <AlignModal.Content className={contentClassName} aria-describedby={undefined}>
+      <Modal.Content className={contentClassName} aria-describedby={undefined}>
         {open && children}
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
 
@@ -68,14 +68,14 @@ export function AdminForm({
         }
       }}
     >
-      <AlignModal.Header>
-        <AlignModal.Title asChild>
+      <Modal.Header>
+        <Modal.Title asChild>
           <Typography as="h2" variant="subtitle2" color="strong">
             {title}
           </Typography>
-        </AlignModal.Title>
-      </AlignModal.Header>
-      <AlignModal.Body className="p-0">
+        </Modal.Title>
+      </Modal.Header>
+      <Modal.Body className="p-0">
         {beforeFields}
         <fieldset disabled={pending} className="space-y-4 p-5 disabled:opacity-70">
           {children}
@@ -85,9 +85,9 @@ export function AdminForm({
             </Typography>
           )}
         </fieldset>
-      </AlignModal.Body>
-      <AlignModal.Footer>
-        <AlignButton.Root
+      </Modal.Body>
+      <Modal.Footer>
+        <Button.Root
           size="xsmall"
           variant="neutral"
           mode="stroke"
@@ -96,11 +96,11 @@ export function AdminForm({
           onClick={onClose}
         >
           Cancel
-        </AlignButton.Root>
-        <AlignFancyButton.Root type="submit" size="xsmall" isLoading={pending}>
+        </Button.Root>
+        <FancyButton.Root type="submit" size="xsmall" isLoading={pending}>
           {submitLabel}
-        </AlignFancyButton.Root>
-      </AlignModal.Footer>
+        </FancyButton.Root>
+      </Modal.Footer>
     </form>
   );
 }

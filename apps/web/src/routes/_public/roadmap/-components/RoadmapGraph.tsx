@@ -1,7 +1,7 @@
 import { RiRefreshLine } from "@remixicon/react";
 import { withCourseFocus } from "@/graph/graph-builder";
 import { useLocale } from "@/useLocale";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import {
   createContext,
@@ -62,7 +62,7 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
         {data.summary}
       </Typography>
       <div className="nodrag nopan mt-4 flex items-center gap-3">
-        <AlignButton.Root
+        <Button.Root
           variant="primary"
           mode="filled"
           className="pointer-events-auto"
@@ -70,7 +70,7 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
         >
           <RiRefreshLine className="size-5" />
           {text("Coba lagi")}
-        </AlignButton.Root>
+        </Button.Root>
         {title?.shareLink}
       </div>
     </div>

@@ -1,15 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { m, useReducedMotion } from "motion/react";
 import { RiRouteLine } from "@remixicon/react";
-import { AlignDrawer } from "./drawer";
+import { Drawer } from "./drawer";
 import { Link } from "@tanstack/react-router";
 import { defaultCurriculumId } from "@g13/curriculum/ids";
 import { Image } from "@unpic/react";
 import { themeMode, useThemeMode } from "./theme-preference";
 import { useKeyboardShortcuts } from "./shortcuts";
 import { Settings } from "./settings";
-import { AlignButton } from "./button";
-import { AlignLinkButton } from "./link-button";
+import { Button } from "./button";
+import { LinkButton } from "./link-button";
 import { useTranslation } from "react-i18next";
 
 function MenuIcon({ open }: { open: boolean }) {
@@ -130,11 +130,11 @@ function DesktopNav() {
   return (
     <nav aria-label={t("navigation.label")} className="hidden items-center gap-5 md:flex">
       {DESKTOP_NAV_ITEMS.map((item) => (
-        <AlignLinkButton.Root key={item.to} asChild>
+        <LinkButton.Root key={item.to} asChild>
           <Link to={item.to} activeProps={ACTIVE_NAV_PROPS}>
             {t(item.labelKey)}
           </Link>
-        </AlignLinkButton.Root>
+        </LinkButton.Root>
       ))}
     </nav>
   );
@@ -145,7 +145,7 @@ function DesktopActions() {
   return (
     <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
       <Settings />
-      <AlignButton.Root
+      <Button.Root
         asChild
         variant="neutral-inverse"
         mode="filled"
@@ -156,7 +156,7 @@ function DesktopActions() {
           <RiRouteLine aria-hidden="true" className="size-4" />
           {t("navigation.roadmap")}
         </Link>
-      </AlignButton.Root>
+      </Button.Root>
     </div>
   );
 }
@@ -164,15 +164,15 @@ function DesktopActions() {
 function MobileNavDrawer({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   return (
-    <AlignDrawer.Content
+    <Drawer.Content
       aria-describedby={undefined}
       className="w-[min(85vw,340px)] max-w-none pt-0 text-text-strong-950 md:hidden"
     >
-      <AlignDrawer.Title className="sr-only">{t("navigation.label")}</AlignDrawer.Title>
+      <Drawer.Title className="sr-only">{t("navigation.label")}</Drawer.Title>
       <div className="flex h-[var(--app-header-height)] shrink-0 items-center justify-between border-b border-stroke-soft-200 px-4 pt-[env(safe-area-inset-top)]">
         <BrandLogo onClick={onClose} />
-        <AlignDrawer.Close asChild>
-          <AlignButton.Root
+        <Drawer.Close asChild>
+          <Button.Root
             data-drawer-no-drag=""
             variant="neutral"
             mode="ghost"
@@ -180,15 +180,15 @@ function MobileNavDrawer({ menuOpen, onClose }: { menuOpen: boolean; onClose: ()
             aria-label={t("navigation.close")}
           >
             <MenuIcon open={menuOpen} />
-          </AlignButton.Root>
-        </AlignDrawer.Close>
+          </Button.Root>
+        </Drawer.Close>
       </div>
       <nav
         aria-label={t("navigation.mobileLabel")}
         className="flex flex-col divide-y divide-stroke-soft-200 px-6"
       >
         {MOBILE_NAV_ITEMS.map((item) => (
-          <AlignLinkButton.Root key={item.to} asChild className="h-14 justify-start text-lg">
+          <LinkButton.Root key={item.to} asChild className="h-14 justify-start text-lg">
             <Link
               to={item.to}
               search={"search" in item ? item.search : undefined}
@@ -197,13 +197,13 @@ function MobileNavDrawer({ menuOpen, onClose }: { menuOpen: boolean; onClose: ()
             >
               {t(item.labelKey)}
             </Link>
-          </AlignLinkButton.Root>
+          </LinkButton.Root>
         ))}
       </nav>
       <div className="mx-6 mt-auto flex justify-end gap-2 border-t border-stroke-soft-200 py-5">
         <Settings />
       </div>
-    </AlignDrawer.Content>
+    </Drawer.Content>
   );
 }
 
@@ -228,15 +228,15 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
   }, []);
 
   return (
-    <AlignDrawer.Root open={menuOpen} onOpenChange={setMenuOpen} side="right">
+    <Drawer.Root open={menuOpen} onOpenChange={setMenuOpen} side="right">
       <div className="fixed inset-x-0 top-0 z-60 pt-[env(safe-area-inset-top)] text-text-strong-950">
         {announcement}
         <header className="flex h-16 items-center gap-1 border-b border-stroke-soft-200 bg-bg-white-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:gap-6 md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))]">
           <BrandLogo />
           <DesktopNav />
           <DesktopActions />
-          <AlignDrawer.Trigger asChild>
-            <AlignButton.Root
+          <Drawer.Trigger asChild>
+            <Button.Root
               variant="neutral"
               mode="ghost"
               className="ml-auto size-11 p-2.5 md:hidden"
@@ -244,11 +244,11 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
               aria-expanded={menuOpen}
             >
               <MenuIcon open={menuOpen} />
-            </AlignButton.Root>
-          </AlignDrawer.Trigger>
+            </Button.Root>
+          </Drawer.Trigger>
         </header>
       </div>
       <MobileNavDrawer menuOpen={menuOpen} onClose={() => setMenuOpen(false)} />
-    </AlignDrawer.Root>
+    </Drawer.Root>
   );
 }

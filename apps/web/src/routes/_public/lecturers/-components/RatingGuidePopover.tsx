@@ -1,7 +1,7 @@
 import { Typography } from "@/ui/typography";
-import { AlignPopover } from "@/ui/popover";
+import { Popover } from "@/ui/popover";
 import { RiInformationLine, RiStarFill } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { useLocale } from "@/useLocale";
 
 const ratingDescriptions: [string, string][] = [
@@ -73,9 +73,9 @@ export function RatingGuidePopover() {
   const { text } = useLocale("lecturers");
 
   return (
-    <AlignPopover.Root>
-      <AlignPopover.Trigger asChild>
-        <AlignButton.Root
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <Button.Root
           variant="neutral"
           mode="ghost"
           size="xsmall"
@@ -85,9 +85,9 @@ export function RatingGuidePopover() {
           title={text("About ratings and reviews")}
         >
           <RiInformationLine aria-hidden="true" className="size-5" />
-        </AlignButton.Root>
-      </AlignPopover.Trigger>
-      <AlignPopover.Content
+        </Button.Root>
+      </Popover.Trigger>
+      <Popover.Content
         align="start"
         side="bottom"
         sideOffset={8}
@@ -96,7 +96,7 @@ export function RatingGuidePopover() {
         className="w-[min(24rem,calc(100vw-2.5rem))] max-h-[var(--available-height)] overflow-y-auto rounded-10 p-4 text-left focus:outline-none"
       >
         <RatingGuideBody />
-      </AlignPopover.Content>
-    </AlignPopover.Root>
+      </Popover.Content>
+    </Popover.Root>
   );
 }

@@ -2,8 +2,8 @@ import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
 import { useMemo } from "react";
 import { RiArrowRightLine, RiArrowRightUpLine } from "@remixicon/react";
-import { AlignBadge } from "../ui/badge";
-import { AlignDrawer } from "../ui/drawer";
+import { Badge } from "../ui/badge";
+import { Drawer } from "../ui/drawer";
 import { syllabusPoints } from "./syllabus-format";
 import * as Accordion from "../ui/accordion";
 import {
@@ -17,6 +17,7 @@ import { courseLabels, creditsFor, semesterLabel } from "./course-utils";
 import { SemesterIndicator } from "./SemesterIndicator";
 
 import type { CourseDetailsProps } from "./CourseDetails";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 function CoursePanelHeader({
   course,
@@ -29,7 +30,7 @@ function CoursePanelHeader({
 }) {
   const { text, courseName } = useLocale();
   return (
-    <AlignDrawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
+    <Drawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
       <div className="min-w-0 flex-1">
         <Typography as="p" variant="caption" color="muted" className="m-0">
           {course.code || text("Mata kuliah pilihan")}
@@ -46,21 +47,21 @@ function CoursePanelHeader({
               </Typography>
             </span>
           )}
-          <AlignDrawer.Title asChild>
+          <Drawer.Title asChild>
             <Typography as="h2" variant="subtitle1" color="strong" className="m-0 min-w-0">
               {courseName(course)}
             </Typography>
-          </AlignDrawer.Title>
+          </Drawer.Title>
         </div>
         <div className="mt-3 flex flex-wrap gap-2" aria-label={text("Kategori mata kuliah")}>
           {labels.map((label) => (
-            <AlignBadge.Root variant="light" size="medium" shape="tag" key={label}>
+            <Badge.Root variant="light" size="medium" shape="tag" key={label}>
               {text(label)}
-            </AlignBadge.Root>
+            </Badge.Root>
           ))}
         </div>
       </div>
-    </AlignDrawer.Header>
+    </Drawer.Header>
   );
 }
 
@@ -76,8 +77,7 @@ function RelatedCourseList({
     <ul className="-mx-2 divide-y divide-stroke-soft-200">
       {courses.map((item) => (
         <li key={item.id}>
-          <button
-            type="button"
+          <ButtonPrimitive
             className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
             onClick={() => select(item.id)}
             aria-label={text("Buka detail ") + courseName(item)}
@@ -86,7 +86,7 @@ function RelatedCourseList({
               {courseName(item)}
             </Typography>
             <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
-          </button>
+          </ButtonPrimitive>
         </li>
       ))}
     </ul>
@@ -144,12 +144,12 @@ export function CourseDetailsPanel({
   return (
     <>
       <CoursePanelHeader course={course} credit={credit} labels={labels} />
-      <AlignDrawer.Description asChild>
+      <Drawer.Description asChild>
         <Typography as="p" variant="caption" className="sr-only">
           {text("Informasi akademik mata kuliah")} {courseName(course)}.
         </Typography>
-      </AlignDrawer.Description>
-      <AlignDrawer.Body className="min-h-0 overflow-y-auto">
+      </Drawer.Description>
+      <Drawer.Body className="min-h-0 overflow-y-auto">
         <div className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
           <div className="mb-6">
             {credit === null && (
@@ -188,7 +188,7 @@ export function CourseDetailsPanel({
             </section>
           )}
         </div>
-      </AlignDrawer.Body>
+      </Drawer.Body>
       {footer && <div className="shrink-0 border-t border-stroke-soft-200 p-4">{footer}</div>}
     </>
   );

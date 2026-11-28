@@ -1,10 +1,4 @@
-import {
-  RiCheckLine,
-  RiDeleteBinLine,
-  RiEyeLine,
-  RiEyeOffLine,
-  RiStarFill,
-} from "@remixicon/react";
+import { RiStarFill } from "@remixicon/react";
 import { CourseChip } from "@/ui/course-chip";
 import {
   AdminTableAction,
@@ -16,8 +10,9 @@ import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
 import type { loadModerationReviews } from "../-server/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import type { ModerateReviewInput } from "../-shared/moderation";
+import { reviewActions, reviewState, type ModerateReviewInput } from "../-shared/moderation";
 import { reviewSearchFields } from "../-shared/schemas";
+import { reviewActionDisplay } from "./review-actions";
 import { ReviewStatusBadge } from "./ReviewStatusBadge";
 
 const Highlight = createSearchHighlight(reviewSearchFields);
@@ -38,7 +33,7 @@ export function AdminReviewRow({
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {
   const { language } = useLocale("notifications");
-  const deleted = review.deletedAt !== null;
+  const state = reviewState(review);
   const label = `${review.lecturerName} · ${review.authorName}`;
   const overall = (review.clarity + review.support + review.organization) / 3;
   const ratingDetails = `Clarity ${review.clarity}/5 · Support ${review.support}/5 · Organization ${review.organization}/5`;
@@ -60,7 +55,7 @@ export function AdminReviewRow({
           >
             <Highlight field="lecturerName">{review.lecturerName}</Highlight>
           </AdminTableInspectButton>
-          <ReviewStatusBadge status={review.status} deleted={deleted} />
+          <ReviewStatusBadge state={state} />
         </div>
         <ReviewMobileMeta
           review={review}
@@ -92,7 +87,21 @@ export function AdminReviewRow({
         <span>{overall.toFixed(1)}</span>
       </div>
 
-      {!deleted && <ReviewRowActions review={review} onAction={onAction} label={label} />}
+      <div className="hidden items-center justify-end gap-1 lg:flex">
+        {reviewActions(state).map((action) => {
+          const { label: actionLabel, Icon, tone } = reviewActionDisplay[action];
+          return (
+            <AdminTableAction
+              key={action}
+              label={actionLabel}
+              variant={tone}
+              onClick={() => onAction({ reviewId: review.id, action }, label)}
+            >
+              <Icon aria-hidden="true" className="size-3.5" />
+            </AdminTableAction>
+          );
+        })}
+      </div>
     </AdminTableRow>
   );
 }
@@ -145,59 +154,5 @@ function ReviewMobileMeta({
         <Highlight field="body">{review.body}</Highlight>
       </span>
     </AdminTableMeta>
-  );
-}
-
-function ReviewRowActions({
-  review,
-  onAction,
-  label,
-}: {
-  review: Review;
-  onAction: (input: ModerateReviewInput, label: string) => void;
-  label: string;
-}) {
-  const pending = review.status === "pending";
-  const hidden = review.status === "hidden";
-  const VisibilityIcon = hidden ? RiEyeLine : RiEyeOffLine;
-  return (
-    <div className="hidden items-center justify-end gap-1 lg:flex">
-      {pending ? (
-        <>
-          <AdminTableAction
-            label="Approve"
-            variant="primary"
-            onClick={() => onAction({ reviewId: review.id, action: "approve" }, label)}
-          >
-            <RiCheckLine aria-hidden="true" className="size-3.5" />
-          </AdminTableAction>
-          <AdminTableAction
-            label="Hide"
-            variant="neutral"
-            onClick={() => onAction({ reviewId: review.id, action: "hide" }, label)}
-          >
-            <RiEyeOffLine aria-hidden="true" className="size-3.5" />
-          </AdminTableAction>
-        </>
-      ) : (
-        <>
-          <AdminTableAction
-            label={hidden ? "Restore" : "Hide"}
-            onClick={() =>
-              onAction({ reviewId: review.id, action: hidden ? "restore" : "hide" }, label)
-            }
-          >
-            <VisibilityIcon aria-hidden="true" className="size-3.5" />
-          </AdminTableAction>
-          <AdminTableAction
-            label="Delete"
-            variant="error"
-            onClick={() => onAction({ reviewId: review.id, action: "delete" }, label)}
-          >
-            <RiDeleteBinLine aria-hidden="true" className="size-3.5" />
-          </AdminTableAction>
-        </>
-      )}
-    </div>
   );
 }

@@ -128,4 +128,4 @@ function ItemIcon({ children, ...props }: ComponentProps<"div">) {
   );
 }
 
-export const AlignSelect = { Root, Trigger, Value, Content, Item, ItemIcon };
+export const Select = { Root, Trigger, Value, Content, Item, ItemIcon };

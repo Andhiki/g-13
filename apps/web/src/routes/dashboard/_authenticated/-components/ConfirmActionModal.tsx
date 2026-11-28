@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { AlignButton } from "@/ui/button";
-import { AlignFancyButton } from "@/ui/fancy-button";
-import { AlignModal, useModalOpen } from "@/ui/modal";
+import { Button } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
+import { Modal, useModalOpen } from "@/ui/modal";
 import { Typography } from "@/ui/typography";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const HOLD_DURATION_MS = 850;
 const CANCEL_DURATION_MS = 150;
@@ -64,8 +65,7 @@ function HoldConfirmButton({
   };
 
   return (
-    <button
-      type="button"
+    <ButtonPrimitive
       disabled={pending}
       aria-busy={pending || undefined}
       aria-label={`Hold to ${confirmLabel}`}
@@ -98,7 +98,7 @@ function HoldConfirmButton({
         />
       </span>
       <span className="relative z-10">{confirmLabel}</span>
-    </button>
+    </ButtonPrimitive>
   );
 }
 
@@ -116,8 +116,8 @@ function ConfirmActionFooter({
   onConfirm: () => void;
 }) {
   return (
-    <AlignModal.Footer>
-      <AlignButton.Root
+    <Modal.Footer>
+      <Button.Root
         size="xsmall"
         variant="neutral"
         mode="stroke"
@@ -126,15 +126,15 @@ function ConfirmActionFooter({
         onClick={onClose}
       >
         Cancel
-      </AlignButton.Root>
+      </Button.Root>
       {destructive ? (
         <HoldConfirmButton confirmLabel={confirmLabel} pending={pending} onConfirm={onConfirm} />
       ) : (
-        <AlignFancyButton.Root size="xsmall" isLoading={pending} onClick={onConfirm}>
+        <FancyButton.Root size="xsmall" isLoading={pending} onClick={onConfirm}>
           {confirmLabel}
-        </AlignFancyButton.Root>
+        </FancyButton.Root>
       )}
-    </AlignModal.Footer>
+    </Modal.Footer>
   );
 }
 
@@ -162,33 +162,33 @@ export function ConfirmActionModal({
   onConfirm: () => void;
 }) {
   return (
-    <AlignModal.Root
+    <Modal.Root
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && !pending) onClose();
       }}
     >
-      <AlignModal.Content>
-        <AlignModal.Header>
-          <AlignModal.Title asChild>
+      <Modal.Content>
+        <Modal.Header>
+          <Modal.Title asChild>
             <Typography as="h2" variant="subtitle2" color="strong">
               {title}
             </Typography>
-          </AlignModal.Title>
-        </AlignModal.Header>
-        <AlignModal.Body>
-          <AlignModal.Description asChild>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Modal.Description asChild>
             <Typography variant="paragraph" color="muted">
               {description}
             </Typography>
-          </AlignModal.Description>
+          </Modal.Description>
           {children}
           {error && (
             <Typography role="alert" variant="caption" color="danger" className="mt-3">
               {error}
             </Typography>
           )}
-        </AlignModal.Body>
+        </Modal.Body>
         <ConfirmActionFooter
           destructive={destructive}
           confirmLabel={confirmLabel}
@@ -196,7 +196,7 @@ export function ConfirmActionModal({
           onClose={onClose}
           onConfirm={onConfirm}
         />
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }

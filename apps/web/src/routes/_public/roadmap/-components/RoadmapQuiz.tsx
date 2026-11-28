@@ -4,8 +4,8 @@ import { Typography } from "@/ui/typography";
 import { useEffect, useRef, type RefObject } from "react";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { m, useReducedMotion } from "motion/react";
-import { AlignKbd } from "@/ui/kbd";
-import { AlignButton } from "@/ui/button";
+import { Kbd } from "@/ui/kbd";
+import { Button } from "@/ui/button";
 import { answerQuestion, questionIndex, quizQuestions } from "../-shared/quiz";
 import { validateRoadmapSearch, type RoadmapSearch } from "../-shared/search";
 import { noteRoadmapCreated } from "@/ui/star-nudge";
@@ -34,7 +34,7 @@ function QuizChoiceCard({
       transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
       className="min-w-0"
     >
-      <AlignButton.Root
+      <Button.Root
         variant={selected ? "primary" : "neutral"}
         mode={selected ? "lighter" : "stroke"}
         aria-pressed={selected}
@@ -45,13 +45,13 @@ function QuizChoiceCard({
         aria-keyshortcuts={String(choiceIndex + 1)}
         onClick={onChoose}
       >
-        <AlignKbd.Root aria-hidden="true" className="absolute left-3 top-3">
+        <Kbd.Root aria-hidden="true" className="absolute left-3 top-3">
           {choiceIndex + 1}
-        </AlignKbd.Root>
+        </Kbd.Root>
         <span className="px-10 py-8 text-text-strong-950 text-label-sm sm:px-12">
           {text(choice.label)}
         </span>
-      </AlignButton.Root>
+      </Button.Root>
     </m.div>
   );
 }
@@ -157,7 +157,7 @@ function QuizFooter({
   const { text } = useLocale("roadmap");
   return (
     <footer className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-4 border-t border-stroke-soft-200 bg-bg-white-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mt-10 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-3">
-      <AlignButton.Root
+      <Button.Root
         variant="neutral"
         mode="ghost"
         disabled={!canGoBack}
@@ -165,11 +165,11 @@ function QuizFooter({
         onClick={onBack}
       >
         {text("Kembali")}
-        <AlignKbd.Root aria-hidden="true">
+        <Kbd.Root aria-hidden="true">
           <RiArrowLeftLine className="size-3" />
-        </AlignKbd.Root>
-      </AlignButton.Root>
-      <AlignButton.Root
+        </Kbd.Root>
+      </Button.Root>
+      <Button.Root
         variant="neutral"
         mode="filled"
         disabled={!canAdvance}
@@ -177,10 +177,10 @@ function QuizFooter({
         onClick={onAdvance}
       >
         {isLast ? text("Lihat roadmap") : text("Lanjut")}
-        <AlignKbd.Root aria-hidden="true">
+        <Kbd.Root aria-hidden="true">
           <RiCornerDownLeftLine className="size-3" />
-        </AlignKbd.Root>
-      </AlignButton.Root>
+        </Kbd.Root>
+      </Button.Root>
     </footer>
   );
 }

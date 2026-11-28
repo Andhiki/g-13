@@ -1,7 +1,7 @@
 import { Typography } from "@/ui/typography";
 import { RiBriefcaseLine, RiGraduationCapLine, RiLinkedinBoxFill } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { alumniAvatarTone, alumniInitials, type AlumniCard } from "../-shared/directory";
 import { companyLogo } from "../-shared/company-logo";
 
@@ -25,7 +25,7 @@ function AlumniCardHeader({ alumnus }: { alumnus: AlumniCard }) {
         {alumnus.name}
       </Typography>
       {alumnus.linkedin && (
-        <AlignButton.Root asChild variant="neutral" mode="ghost" iconOnly className="shrink-0">
+        <Button.Root asChild variant="neutral" mode="ghost" iconOnly className="shrink-0">
           <a
             href={alumnus.linkedin}
             target="_blank"
@@ -35,7 +35,7 @@ function AlumniCardHeader({ alumnus }: { alumnus: AlumniCard }) {
           >
             <RiLinkedinBoxFill aria-hidden="true" className="size-5" />
           </a>
-        </AlignButton.Root>
+        </Button.Root>
       )}
     </div>
   );
