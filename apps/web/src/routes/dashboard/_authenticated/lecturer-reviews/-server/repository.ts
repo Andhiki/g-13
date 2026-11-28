@@ -5,11 +5,10 @@ import { courses } from "@g13/db/schema/courses";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import type { createDatabase } from "@g13/db/client";
-import type { ModerateReviewInput } from "../-shared/moderation";
+import { reviewTransitions, type ModerateReviewInput } from "../-shared/moderation";
 import type { ReviewStatus } from "../-shared/schemas";
 
 type Database = ReturnType<typeof createDatabase>;
-type StoredReviewStatus = (typeof reviews.status.enumValues)[number];
 
 /** Which reviews each moderation tab holds. The list and its counts share this. */
 export function moderationStatusCondition(status: ReviewStatus): SQL | undefined {
@@ -17,20 +16,6 @@ export function moderationStatusCondition(status: ReviewStatus): SQL | undefined
   if (status === "deleted") return isNotNull(reviews.deletedAt);
   return and(eq(reviews.status, status), isNull(reviews.deletedAt));
 }
-
-/**
- * Legal moderation moves: the review states each action accepts and the state
- * it leaves. Deleting is permanent, so a deleted review accepts nothing.
- */
-const transitions = {
-  approve: { from: ["pending"], to: "published" },
-  hide: { from: ["pending", "published"], to: "hidden" },
-  restore: { from: ["hidden"], to: "published" },
-  delete: { from: ["pending", "published", "hidden"], to: null },
-} satisfies Record<
-  ModerateReviewInput["action"],
-  { from: StoredReviewStatus[]; to: StoredReviewStatus | null }
->;
 
 export const moderationSearchColumns = adminSearchColumns(reviewSearchFields, {
   lecturerName: lecturers.name,
@@ -106,10 +91,10 @@ export async function countModerationReviews(
  * act on a stale state. Returns false for a missing review or an illegal move.
  */
 export async function moderateReview(db: Database, input: ModerateReviewInput): Promise<boolean> {
-  const { from, to } = transitions[input.action];
+  const { from, to } = reviewTransitions[input.action];
   const [updated] = await db
     .update(reviews)
-    .set(to === null ? { deletedAt: new Date() } : { status: to })
+    .set(to === "deleted" ? { deletedAt: new Date() } : { status: to })
     .where(
       and(eq(reviews.id, input.reviewId), isNull(reviews.deletedAt), inArray(reviews.status, from)),
     )

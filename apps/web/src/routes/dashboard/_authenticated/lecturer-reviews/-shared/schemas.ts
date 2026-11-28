@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { adminPageSchema } from "../../-shared/admin-search";
+import { reviewStates } from "./moderation";
 
-export const reviewStatusSchema = z.enum(["all", "pending", "published", "hidden", "deleted"]);
+export const reviewStatusSchema = z.enum(["all", ...reviewStates]);
 export const moderationPageSchema = adminPageSchema.extend({ status: reviewStatusSchema });
 export type ReviewStatus = z.infer<typeof reviewStatusSchema>;
 const nonEmpty = z.string().trim().min(1);
