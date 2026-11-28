@@ -74,7 +74,7 @@ function CourseNodeMetadata({
         variant="caption"
         className={surface({ class: tab + " max-w-[calc(100%-72px)]" })}
       >
-        {course.code || (choice ? text("Slot pilihan") : courseName(course))}
+        {course.code || (choice ? text("Elective slot") : courseName(course))}
       </Typography>
       <Typography
         as="span"
@@ -83,7 +83,7 @@ function CourseNodeMetadata({
           class: tab + " -ml-px flex-none " + creditClass,
         })}
       >
-        {credit === null ? "—" : credit + text(" SKS")}
+        {credit === null ? "—" : credit + text(" credits")}
       </Typography>
     </div>
   );
@@ -121,7 +121,7 @@ export const CourseNode = memo(function CourseNode({
         style={{ height: courseLayout.cardHeight }}
         className={styles.button()}
         onClick={() => data.choose(course.id)}
-        aria-label={text("Buka detail ") + courseName(course)}
+        aria-label={text("Open details ") + courseName(course)}
         aria-pressed={data.state === "selected"}
       >
         <CourseNodeMetadata

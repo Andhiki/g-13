@@ -41,7 +41,7 @@ export function groupCoursesForList(courses: Course[], language: Language = "id"
   if (unassigned.length) {
     sections.push({
       id: "unassigned",
-      title: "Semester tidak dinyatakan",
+      title: "Semester unspecified",
       courses: unassigned,
       kind: "unassigned",
     });

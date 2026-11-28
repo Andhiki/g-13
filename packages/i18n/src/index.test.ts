@@ -11,6 +11,7 @@ const namespaces: MessageNamespace[] = [
   "alumni",
   "lecturers",
   "notifications",
+  "faq",
 ];
 for (const namespace of namespaces) {
   test(`${namespace} has matching ID/EN keys and interpolation values`, async () => {
@@ -45,6 +46,17 @@ for (const namespace of namespaces) {
         en[key].match(/\{\{\w+\}\}/g)?.sort() ?? [],
       );
     }
+  });
+}
+
+// UI copy is keyed by its English source text. Namespaces that also hold
+// Indonesian data values (common, exam, roadmap) or dotted IDs
+// (notifications) are left out; see the README.
+const englishKeyedNamespaces: MessageNamespace[] = ["alumni", "faq", "lecturers", "resources"];
+for (const namespace of englishKeyedNamespaces) {
+  test(`${namespace} keys are their English source text`, async () => {
+    const en = await loadMessages("en", namespace);
+    for (const [key, value] of Object.entries(en)) expect(value, key).toBe(key);
   });
 }
 

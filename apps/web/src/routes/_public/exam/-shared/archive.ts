@@ -125,7 +125,7 @@ export function browseArchive({
   searchIndex?: ReturnType<typeof prepareCourseSearch>;
 }) {
   const breadcrumbs: { name: string; location: ArchiveLocation }[] = [
-    { name: "Arsip Ujian", location: [] },
+    { name: "Exam archive", location: [] },
   ];
   const course = openedCourse?.id === location[0] ? openedCourse : null;
   let entries: ArchiveEntry[];

@@ -18,7 +18,7 @@ type AlumniProfile = {
 const alumniProfiles: AlumniProfile[] = [
   {
     name: "Daniel Winston Mandela Tulung",
-    cohort: "Angkatan 2023",
+    cohort: "Class of 2023",
     currentRole: "Data Product Management Intern · Shopee",
     achievement:
       "Selected for the CIMB Niaga Scholarship (2025–27), DiscoverNUS 2026, and TF-LEaRN NTU 2025. As GDGoC UGM Lead, he helped five community teams reach the 2025 Google Solution Challenge APAC Top 50.",
@@ -39,7 +39,7 @@ const alumniProfiles: AlumniProfile[] = [
   },
   {
     name: "Albert Cristianto Halim",
-    cohort: "Angkatan 2022",
+    cohort: "Class of 2022",
     currentRole: "Product Development Consultant · Masterhooks",
     achievement:
       "At OPPO Indonesia, he built tools that improved manufacturing process consistency from 63% to 80% and layout standardization from 64% to 80%.",
@@ -66,7 +66,7 @@ const alumniProfiles: AlumniProfile[] = [
   },
   {
     name: "Wenka Wendira Putri Bun",
-    cohort: "Angkatan 2022",
+    cohort: "Class of 2022",
     currentRole: "Associate Product Manager · tiket.com",
     achievement:
       "As OmahTI’s CEO in 2024, she led an organization of more than 80 members across eight divisions.",
@@ -171,7 +171,7 @@ export function AlumniPage() {
             {text("Meet Our Alumni")}
           </Typography>
           <FancyButton.Root asChild className="mt-6">
-            <Link to="/alumni/all">{text("Jelajahi semua alumni")}</Link>
+            <Link to="/alumni/all">{text("Explore all alumni")}</Link>
           </FancyButton.Root>
         </header>
         <section aria-label={text("Alumni stories")} className="grid content-start gap-4">

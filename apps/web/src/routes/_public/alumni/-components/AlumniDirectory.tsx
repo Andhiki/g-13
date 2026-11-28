@@ -72,8 +72,8 @@ function AlumniSearchBar({
         <SearchField
           size="hero"
           inputRef={searchRef}
-          label={text("Cari alumni")}
-          placeholder={text("Cari nama, instansi, atau posisi")}
+          label={text("Search alumni")}
+          placeholder={text("Search name, organisation, or role")}
           clearLabel={text("Clear search")}
           hint={hintText}
           value={query}
@@ -101,7 +101,7 @@ function AlumniResultsContent({
   return (
     <Tabs.Content value={batch}>
       <Typography as="p" variant="paragraph" color="muted" aria-live="polite" className="mt-6">
-        {status === "ready" && text("Menampilkan {{v0}} alumni", { v0: String(filtered.length) })}
+        {status === "ready" && text("Showing {{v0}} alumni", { v0: String(filtered.length) })}
       </Typography>
       {status === "loading" && (
         <div className="mt-6 flex min-h-64">
@@ -114,18 +114,18 @@ function AlumniResultsContent({
           className="mt-6 flex flex-col items-start gap-3 rounded-10 bg-bg-weak-50 p-6"
         >
           <Typography variant="label" className="m-0">
-            {text("Daftar alumni gagal dimuat.")}
+            {text("The alumni directory could not be loaded.")}
           </Typography>
           <Button.Root size="small" onClick={onReload}>
-            {text("Coba lagi")}
+            {text("Try again")}
           </Button.Root>
         </div>
       )}
       {status === "ready" && filtered.length === 0 && (
         <EmptyState.Root align="center" className="mt-6">
-          <EmptyState.Title>{text("Tidak ada alumni yang cocok.")}</EmptyState.Title>
+          <EmptyState.Title>{text("No alumni match.")}</EmptyState.Title>
           <EmptyState.Description>
-            {text("Coba kata kunci lain atau pilih semua angkatan.")}
+            {text("Try another keyword or select all classes.")}
           </EmptyState.Description>
         </EmptyState.Root>
       )}
@@ -153,15 +153,15 @@ function AlumniBatchTabs({ batches }: { batches: number[] }) {
   const { text } = useLocale("alumni");
   return (
     <Tabs.List
-      aria-label={text("Angkatan")}
+      aria-label={text("Class")}
       className="mt-5 flex w-full overflow-x-auto border-b border-stroke-soft-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <Tabs.Trigger value={allBatches} className={tabClassName}>
-        {text("Semua angkatan")}
+        {text("All")}
       </Tabs.Trigger>
       {batches.map((year) => (
         <Tabs.Trigger key={year} value={String(year)} className={tabClassName}>
-          {text("Angkatan {{v0}}", { v0: String(year) })}
+          {text("Class of {{v0}}", { v0: String(year) })}
         </Tabs.Trigger>
       ))}
     </Tabs.List>
@@ -179,7 +179,7 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
   const [isSticky, setIsSticky] = useState(false);
   const reducedMotion = useReducedMotion();
   useKeyboardShortcuts({
-    "/": { run: () => searchRef.current?.focus(), description: "Cari alumni" },
+    "/": { run: () => searchRef.current?.focus(), description: "Search alumni" },
   });
   const searchHint = useShortcutHint("/");
 
@@ -219,7 +219,7 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
     [filtered],
   );
   const letterLabel = useCallback(
-    (letter: string) => text("Ke huruf {{v0}}", { v0: letter }),
+    (letter: string) => text("Go to letter {{v0}}", { v0: letter }),
     [text],
   );
 
@@ -242,10 +242,10 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
             className="inline-flex items-center gap-1.5 rounded text-label-sm text-text-sub-600 transition hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-base"
           >
             <RiArrowLeftLine aria-hidden="true" className="size-4" />
-            {text("Kembali ke alumni")}
+            {text("Back to alumni")}
           </Link>
           <Typography as="h1" className="sr-only">
-            {text("Semua alumni")}
+            {text("All alumni")}
           </Typography>
         </header>
 
@@ -268,7 +268,7 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
         <AlphabetScrubber
           letters={letters}
           listRef={listRef}
-          label={text("Navigasi alfabet")}
+          label={text("Alphabet navigation")}
           letterLabel={letterLabel}
         />
       )}

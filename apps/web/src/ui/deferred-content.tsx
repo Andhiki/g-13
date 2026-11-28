@@ -11,9 +11,9 @@ function DownloadError() {
       role="alert"
       className="fixed inset-x-4 bottom-4 z-50 rounded-lg bg-bg-white-0 p-4 text-text-strong-950 shadow-regular-xs sm:right-auto"
     >
-      <Typography>{text("Konten gagal dimuat. Periksa koneksi internet.")}</Typography>
+      <Typography>{text("Could not load the content. Check your internet connection.")}</Typography>
       <Button.Root className="mt-3" onClick={() => window.location.reload()}>
-        {text("Muat ulang")}
+        {text("Reload")}
       </Button.Root>
     </div>
   );

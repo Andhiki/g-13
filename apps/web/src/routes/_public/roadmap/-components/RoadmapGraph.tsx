@@ -69,7 +69,7 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
           onClick={title?.restart}
         >
           <RiRefreshLine className="size-5" />
-          {text("Coba lagi")}
+          {text("Try again")}
         </Button.Root>
         {title?.shareLink}
       </div>
@@ -239,7 +239,7 @@ function RoadmapFlowCanvas({
       zoomOnScroll={false}
       fitView={false}
       proOptions={{ hideAttribution: true }}
-      aria-label={text("Roadmap mata kuliah per semester")}
+      aria-label={text("Course roadmap by semester")}
     >
       <RoadmapFocus
         resetVersion={resetVersion}
@@ -347,7 +347,7 @@ export function RoadmapGraph({
     <section
       ref={stage}
       className="absolute inset-0 overflow-hidden bg-bg-weak-25"
-      aria-label={text("Grafik roadmap personal")}
+      aria-label={text("Personal roadmap graph")}
     >
       <RoadmapTitleContext.Provider value={{ heading, restart, shareLink }}>
         <EdgeRouting>

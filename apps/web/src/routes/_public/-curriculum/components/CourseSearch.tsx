@@ -36,9 +36,9 @@ function CourseSearchResultItem({
 function CourseSearchFooter() {
   const { text } = useLocale();
   const hints = [
-    { key: "↓", label: "Turun", ariaLabel: text("Panah bawah") },
-    { key: "↑", label: "Naik", ariaLabel: text("Panah atas") },
-    { key: "Enter", label: "Buka mata kuliah", ariaLabel: undefined },
+    { key: "↓", label: "Down", ariaLabel: text("Down arrow") },
+    { key: "↑", label: "Up", ariaLabel: text("Up arrow") },
+    { key: "Enter", label: "Open course", ariaLabel: undefined },
   ];
   return (
     <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 bg-bg-weak-50 px-5 py-3 text-text-sub-600 min-[650px]:flex">
@@ -61,8 +61,8 @@ function CourseSearchInputRow({ onClose }: { onClose: () => void }) {
       <div className="min-w-0 flex-1">
         <CommandMenu.Input
           autoFocus
-          aria-label={text("Cari mata kuliah")}
-          placeholder={text("Nama, kode, prasyarat…")}
+          aria-label={text("Search courses")}
+          placeholder={text("Name, code, prerequisite…")}
         />
       </div>
       <div className="shrink-0 min-[650px]:hidden">
@@ -71,9 +71,9 @@ function CourseSearchInputRow({ onClose }: { onClose: () => void }) {
           mode="ghost"
           size="small"
           onClick={onClose}
-          aria-label={text("Tutup pencarian")}
+          aria-label={text("Close search")}
         >
-          {text("Batal")}
+          {text("Cancel")}
         </Button.Root>
       </div>
     </div>
@@ -112,10 +112,10 @@ function CourseSearchDialog({
       onQueryChange={onQueryChange}
     >
       <CommandMenu.DialogTitle className="sr-only">
-        {text("Cari mata kuliah")}
+        {text("Search courses")}
       </CommandMenu.DialogTitle>
       <CommandMenu.DialogDescription className="sr-only">
-        {text("Cari berdasarkan nama, kode, atau prasyarat.")}
+        {text("Search by name, code, or prerequisite.")}
       </CommandMenu.DialogDescription>
       <CourseSearchInputRow onClose={() => onOpenChange(false)} />
       <CommandMenu.List className="max-[650px]:max-h-none">
@@ -134,7 +134,7 @@ function CourseSearchDialog({
           </CommandMenu.Group>
         ) : query.trim() ? (
           <div className="px-5 py-4 text-text-sub-600" role="status">
-            <Typography>{text("Tidak ada mata kuliah yang cocok.")}</Typography>
+            <Typography>{text("No matching courses.")}</Typography>
           </div>
         ) : null}
       </CommandMenu.List>
@@ -159,7 +159,7 @@ export function CourseSearch({
     if (!nextOpen) setQuery("");
   };
   useKeyboardShortcuts({
-    "/": { run: () => setOpen(true), description: "Cari mata kuliah" },
+    "/": { run: () => setOpen(true), description: "Search courses" },
   });
   const searchHint = useShortcutHint("/");
   const results = useMemo(
@@ -174,13 +174,13 @@ export function CourseSearch({
         variant="neutral"
         mode="stroke"
         size="medium"
-        aria-label={text("Cari mata kuliah")}
+        aria-label={text("Search courses")}
         aria-haspopup="dialog"
         aria-keyshortcuts={searchHint.ariaKeyshortcuts}
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <span className="min-w-0 flex-1 truncate text-left">{text("Cari mata kuliah")}</span>
+        <span className="min-w-0 flex-1 truncate text-left">{text("Search courses")}</span>
         <Kbd.Root aria-hidden="true">{searchHint.text}</Kbd.Root>
       </Button.Root>
       <CourseSearchDialog

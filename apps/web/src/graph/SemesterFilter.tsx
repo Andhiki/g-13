@@ -23,7 +23,7 @@ function SemesterPill({
       aria-label={text("Semester {{v0}}", { v0: semester })}
       aria-pressed={active}
       aria-keyshortcuts={semester}
-      title={text("Ke semester {{v0}}", { v0: semester })}
+      title={text("Go to semester {{v0}}", { v0: semester })}
       onClick={() => onNavigate(Number(semester))}
     >
       {semester}
@@ -103,7 +103,7 @@ export function SemesterFilter({
     <div
       className="flex min-w-0 items-center gap-2 max-[1100px]:w-full max-[1100px]:max-w-[360px]"
       role="group"
-      aria-label={text("Navigasi semester")}
+      aria-label={text("Semester navigation")}
     >
       <m.span
         initial={reducedMotion ? false : { x: "120%", opacity: 0 }}

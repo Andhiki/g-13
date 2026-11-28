@@ -48,7 +48,7 @@ for (const timing of ["before", "concurrent"] as const) {
     };
     expect(
       findConflicts(plan, input, new Set()).some((conflict) =>
-        conflict.key.includes("urutan prasyarat"),
+        conflict.key.includes("prerequisite sequence"),
       ),
     ).toBe(false);
     const overlappingPlan: Roadmap = {
@@ -59,7 +59,7 @@ for (const timing of ["before", "concurrent"] as const) {
     };
     expect(
       findConflicts(overlappingPlan, input, new Set()).some((conflict) =>
-        conflict.key.includes("urutan prasyarat"),
+        conflict.key.includes("prerequisite sequence"),
       ),
     ).toBe(timing === "before");
   });

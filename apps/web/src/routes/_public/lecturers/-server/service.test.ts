@@ -854,7 +854,7 @@ it("paginates only published lecturer reviews in every sort order and course fil
     await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
     await db.insert(courses).values([
       { id: "c", code: "CS101", nameId: "Dasar", nameEn: "Basics" },
-      { id: "other", code: "CS102", nameId: "Lanjut", nameEn: "Advanced" },
+      { id: "other", code: "CS102", nameId: "Next", nameEn: "Advanced" },
     ]);
     const published = Array.from({ length: 44 }, (_, index) => ({
       id: `review-${String(index).padStart(2, "0")}`,

@@ -212,7 +212,7 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
   useKeyboardShortcuts({
     d: {
       run: () => themeMode.set(resolved === "dark" ? "light" : "dark"),
-      description: "Ganti tema",
+      description: "Switch theme",
     },
   });
   const [menuOpen, setMenuOpen] = useState(false);

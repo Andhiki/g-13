@@ -119,7 +119,7 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     totalCredits: totalRoadmapCredits(scheduled, activities),
     conflicts: [],
     notes: [
-      "Rencana dari semester 1, dengan asumsi mata kuliah selesai sesuai urutan. Batas perencanaan 24 SKS memerlukan hak SKS sesuai IP. Penawaran aktual, nilai, aturan KKN, dan persetujuan dosen belum diverifikasi.",
+      "The plan starts in semester 1 and assumes courses are completed in order. The 24-credit planning limit requires eligibility based on your GPA. Actual offerings, grades, community service rules, and advisor approval have not been verified.",
       ...notes,
       ...data.readingNotes,
     ],

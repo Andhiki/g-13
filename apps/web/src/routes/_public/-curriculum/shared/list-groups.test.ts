@@ -55,7 +55,7 @@ describe("semester table grouping", () => {
   test("retains required courses with no semester and omits empty sections", () => {
     const unassigned = course("unassigned", [{ section: "core", semester: null }]);
     expect(groupCoursesForList([unassigned])).toMatchObject([
-      { title: "Semester tidak dinyatakan", courses: [unassigned] },
+      { title: "Semester unspecified", courses: [unassigned] },
     ]);
     expect(groupCoursesForList([])).toEqual([]);
   });

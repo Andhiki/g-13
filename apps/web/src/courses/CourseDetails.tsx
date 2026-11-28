@@ -55,9 +55,9 @@ function CourseDrawerToolbar({
       data-drawer-no-drag=""
       className="absolute right-4 top-4 z-10 flex items-center gap-3 sm:right-5 sm:top-5"
     >
-      <CopyCourseButton key={courseId} value={courseId} label={text("ID mata kuliah")} />
+      <CopyCourseButton key={courseId} value={courseId} label={text("Course ID")} />
       <Drawer.Close asChild>
-        <CompactButton ref={closeButton} aria-label={text("Tutup detail mata kuliah")}>
+        <CompactButton ref={closeButton} aria-label={text("Close course details")}>
           <RiCloseLine className="size-5" aria-hidden="true" />
         </CompactButton>
       </Drawer.Close>
@@ -80,7 +80,7 @@ function CourseDrawerContent({
   return (
     <Drawer.Content
       aria-describedby={undefined}
-      aria-label={text("Detail {{v0}}", { v0: courseName(content.course) })}
+      aria-label={text("Details for {{v0}}", { v0: courseName(content.course) })}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
         closeButton.current?.focus();
@@ -92,15 +92,12 @@ function CourseDrawerContent({
       }
       className="min-[650px]:mt-[var(--app-header-height)] min-[650px]:max-w-[var(--course-details-width)] pt-0 max-[650px]:h-[75dvh]"
     >
-      <Drawer.Handle
-        aria-label={text("Tinggi detail mata kuliah")}
-        className="min-[650px]:hidden"
-      />
+      <Drawer.Handle aria-label={text("Course details height")} className="min-[650px]:hidden" />
       <CourseDrawerToolbar courseId={content.course.id} closeButton={closeButton} />
       <DeferredContent
         fallback={
           <>
-            <Drawer.Title className="sr-only">{text("Memuat detail mata kuliah…")}</Drawer.Title>
+            <Drawer.Title className="sr-only">{text("Loading course details…")}</Drawer.Title>
             <Loading />
           </>
         }

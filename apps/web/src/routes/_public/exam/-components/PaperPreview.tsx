@@ -33,7 +33,7 @@ function PaperShareButton({ copied, onShare }: { copied: boolean; onShare: () =>
               // oxlint-disable-next-line shadcn/no-restyle -- copy-link press feedback: a deliberate quick transform scale with its own timing
               "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.98]"
             }
-            aria-label={copied ? text("Tautan berhasil disalin") : text("Salin tautan")}
+            aria-label={copied ? text("Link copied successfully") : text("Copy link")}
             onClick={onShare}
           >
             {copied ? (
@@ -48,7 +48,7 @@ function PaperShareButton({ copied, onShare }: { copied: boolean; onShare: () =>
           </Button.Root>
         </Tooltip.Trigger>
         <Tooltip.Content size="xsmall" side="bottom">
-          {copied ? text("Tautan disalin") : text("Salin tautan")}
+          {copied ? text("Link copied") : text("Copy link")}
         </Tooltip.Content>
       </Tooltip.Root>
     </Tooltip.Provider>
@@ -72,13 +72,17 @@ function PaperPreviewActions({
     iconOnly: true,
   });
   return (
-    <div className="flex shrink-0 items-center gap-1" role="group" aria-label={text("Aksi berkas")}>
+    <div
+      className="flex shrink-0 items-center gap-1"
+      role="group"
+      aria-label={text("File actions")}
+    >
       <a
         href={links.download}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={text("Unduh")}
-        title={text("Unduh")}
+        aria-label={text("Download")}
+        title={text("Download")}
         className={iconButton}
       >
         <RiDownloadLine className="size-4" aria-hidden="true" />
@@ -88,8 +92,8 @@ function PaperPreviewActions({
         href={links.drive}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={text("Buka di Drive")}
-        title={text("Buka di Drive")}
+        aria-label={text("Open in Drive")}
+        title={text("Open in Drive")}
         className={iconButton}
       >
         <RiDriveLine className="size-4" aria-hidden="true" />
@@ -100,8 +104,8 @@ function PaperPreviewActions({
           mode="stroke"
           size="xsmall"
           iconOnly
-          aria-label={text("Tutup dialog")}
-          title={text("Tutup")}
+          aria-label={text("Close dialog")}
+          title={text("Close")}
         >
           <RiCloseLine className="size-4" aria-hidden="true" />
         </Button.Root>
@@ -143,7 +147,7 @@ function PaperPreviewHeader({
       </Modal.Title>
       {links && <PaperPreviewActions links={links} copied={copied} onShare={onShare} />}
       <span className="sr-only" role="status" aria-live="polite">
-        {copied ? text("Tautan berhasil disalin") : ""}
+        {copied ? text("Link copied successfully") : ""}
       </span>
     </Modal.Header>
   );
@@ -169,7 +173,7 @@ export function PaperPreview({
   const links = paper ? paperLinks(paper) : null;
   async function sharePaper() {
     if (await copyLink())
-      toast.custom(() => <SuccessToast message={text("Tautan arsip ujian disalin")} />);
+      toast.custom(() => <SuccessToast message={text("Exam archive link copied")} />);
   }
   return (
     <Modal.Root
@@ -207,10 +211,10 @@ export function PaperPreview({
         {share?.status === "manual" && (
           <div className="shrink-0 border-b border-stroke-soft-200 px-4 py-2">
             <Typography variant="caption" role="status">
-              {text("Gagal menyalin otomatis. Salin tautan berikut.")}
+              {text("Could not copy automatically. Copy the link below.")}
             </Typography>
             <FormInput
-              aria-label={text("Tautan berkas")}
+              aria-label={text("File link")}
               readOnly
               value={share.url}
               onFocus={(event) => event.currentTarget.select()}

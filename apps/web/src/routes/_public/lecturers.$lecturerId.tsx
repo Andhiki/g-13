@@ -17,8 +17,8 @@ export const Route = createFileRoute("/_public/lecturers/$lecturerId")({
       lecturerDetailQueryOptions(match.params.lecturerId).queryKey,
     );
     const title = data
-      ? `${data.lecturer.name} · ${match.context.common["Dosen dan ulasan"]}`
-      : match.context.common["Dosen dan ulasan"];
+      ? `${data.lecturer.name} · ${match.context.common["Lecturers and reviews"]}`
+      : match.context.common["Lecturers and reviews"];
     return {
       meta: [
         { title },
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_public/lecturers/$lecturerId")({
         {
           name: "description",
           content:
-            match.context.common["Jelajahi pengalaman komunitas bersama dosen Ilmu Komputer UGM."],
+            match.context.common["Browse community experiences with Ilmu Komputer UGM lecturers."],
         },
       ],
     };

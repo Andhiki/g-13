@@ -47,7 +47,7 @@ function CourseCodeCell({ code }: { code: string }) {
   return (
     <Table.Cell className="h-10 max-[640px]:hidden">
       <div className="flex items-center gap-1 whitespace-nowrap">
-        {code && <CopyCourseButton value={code} label={text("kode mata kuliah")} />}
+        {code && <CopyCourseButton value={code} label={text("course code")} />}
         <Typography as="span" variant="caption" color="muted">
           {code || "—"}
         </Typography>
@@ -70,7 +70,7 @@ function CourseMobileMeta({
     <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 min-[640px]:hidden">
       {code && (
         <div className="inline-flex items-center gap-1">
-          <CopyCourseButton value={code} label={text("kode mata kuliah")} />
+          <CopyCourseButton value={code} label={text("course code")} />
           <Typography as="span" variant="code" color="muted">
             {code}
           </Typography>
@@ -121,7 +121,7 @@ function CourseTableRow({
           variant="link"
           size="small"
           className="min-h-9 w-full justify-start whitespace-normal text-left"
-          aria-label={text("Buka detail {{v0}}", { v0: courseName(course) })}
+          aria-label={text("Open details for {{v0}}", { v0: courseName(course) })}
           aria-pressed={selected}
           onClick={onSelect}
         >
@@ -149,7 +149,7 @@ function CourseTableRow({
       <Table.Cell className="h-10 whitespace-nowrap text-right max-[640px]:align-top max-[640px]:pt-3">
         <Typography as="span" variant="paragraph" color="muted" className="tabular-nums">
           {credits || "—"}
-          <span className="min-[640px]:hidden"> {text("SKS")}</span>
+          <span className="min-[640px]:hidden"> {text("Credits")}</span>
         </Typography>
       </Table.Cell>
     </Table.Row>
@@ -186,14 +186,14 @@ export function CourseTable({
         <Table.Header>
           <Table.Row>
             <Table.Head scope="col" className="w-40 max-[640px]:hidden">
-              {text("Kode")}
+              {text("Code")}
             </Table.Head>
-            <Table.Head scope="col">{text("Mata kuliah")}</Table.Head>
+            <Table.Head scope="col">{text("Courses")}</Table.Head>
             <Table.Head scope="col" className="w-44 max-[640px]:hidden">
-              {text("Kategori")}
+              {text("Category")}
             </Table.Head>
             <Table.Head scope="col" className="w-16 text-right">
-              {text("SKS")}
+              {text("Credits")}
             </Table.Head>
           </Table.Row>
         </Table.Header>

@@ -39,9 +39,9 @@ export function showStarNudgeToast(text: (key: string) => string): void {
   toast.custom(
     (id) => (
       <StarNudgeToast
-        message={text("Suka aplikasi ini? Beri bintang di GitHub.")}
-        starLabel={text("Beri bintang")}
-        laterLabel={text("Nanti saja")}
+        message={text("Enjoying the app? Give us a star on GitHub.")}
+        starLabel={text("Star on GitHub")}
+        laterLabel={text("Not now")}
         onStar={() => {
           markStarGiven();
           toast.dismiss(id);

@@ -18,10 +18,10 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
 
   const statusLabel =
     status === "copied"
-      ? text("{{v0}} disalin", { v0: label })
+      ? text("{{v0}} copied", { v0: label })
       : status === "error"
-        ? text("Gagal menyalin. Coba lagi.")
-        : text("Salin {{v0}}", { v0: label });
+        ? text("Could not copy. Please try again.")
+        : text("Copy {{v0}}", { v0: label });
   const Icon = status === "copied" ? RiCheckLine : RiFileCopyLine;
   const hidden = {
     opacity: 0,
@@ -31,7 +31,7 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
     try {
       await navigator.clipboard.writeText(value);
       setStatus("copied");
-      toast.custom(() => <SuccessToast message={text("{{v0}} disalin", { v0: label })} />);
+      toast.custom(() => <SuccessToast message={text("{{v0}} copied", { v0: label })} />);
     } catch {
       setStatus("error");
     }

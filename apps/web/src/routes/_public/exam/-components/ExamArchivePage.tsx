@@ -38,15 +38,15 @@ function ExamKeyboardTips({ searchText }: { searchText: string }) {
   const minusHint = useShortcutHint("-");
   const leftHint = useShortcutHint("arrowleft");
   const pairs = [
-    { keys: [searchText], label: text("Cari mata kuliah"), prefix: " — " },
-    { keys: [jHint.text, downHint.text], label: text("Ke bawah"), prefix: " — " },
-    { keys: [kHint.text, upHint.text], label: text("Ke atas"), prefix: " — " },
+    { keys: [searchText], label: text("Search courses"), prefix: " — " },
+    { keys: [jHint.text, downHint.text], label: text("Move down"), prefix: " — " },
+    { keys: [kHint.text, upHint.text], label: text("Move up"), prefix: " — " },
     {
       keys: [enterHint.text, rightHint.text],
-      label: text("Buka folder atau berkas"),
+      label: text("Open folder or file"),
       prefix: "— ",
     },
-    { keys: [minusHint.text, leftHint.text], label: text("Naik satu folder"), prefix: " — " },
+    { keys: [minusHint.text, leftHint.text], label: text("Up one folder"), prefix: " — " },
   ];
   return (
     <div className="mt-8 hidden text-text-sub-600 min-[650px]:block">
@@ -81,7 +81,7 @@ function ExamBreadcrumbs({
   const { text } = useLocale("exam");
   return (
     <Breadcrumb.Root asChild>
-      <nav aria-label={text("Lokasi folder")} className="min-w-0">
+      <nav aria-label={text("Folder location")} className="min-w-0">
         {breadcrumbs.map((crumb, index) => (
           <Fragment key={crumb.name}>
             {index > 0 && (
@@ -95,7 +95,7 @@ function ExamBreadcrumbs({
               className="min-w-0 max-w-full break-words"
             >
               <Link
-                aria-label={index === 0 ? text("Arsip ujian — direktori home") : undefined}
+                aria-label={index === 0 ? text("Exam archive — home directory") : undefined}
                 to="/exam"
                 search={folderSearch(crumb.location)}
                 resetScroll={false}
@@ -129,8 +129,8 @@ function ExamFolderSearch({
     <SearchField
       className="ml-auto sm:w-72"
       inputRef={searchInput}
-      label={text("Cari mata kuliah")}
-      placeholder={text("Mata kuliah")}
+      label={text("Search courses")}
+      placeholder={text("Courses")}
       clearLabel={text("Clear search")}
       hint={hintText}
       value={query}
@@ -184,7 +184,7 @@ function ExamEntryRow({
             {entry.kind === "folder" ? text(entry.name) : entry.name}
           </Typography>
           <Typography as="span" variant="caption" color="soft" className="sm:hidden">
-            {text("Dibuat")} {createdLabel}
+            {text("Created")} {createdLabel}
           </Typography>
         </span>
       </span>
@@ -201,7 +201,7 @@ function ExamEntryRow({
         )}
       </span>
       <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
-        {entry.kind === "folder" ? text("Folder") : text("Berkas")}
+        {entry.kind === "folder" ? text("Folder") : text("File")}
       </Badge.Root>
     </Link>
   );
@@ -265,7 +265,7 @@ function ExamArchiveList({
     <div
       ref={list}
       tabIndex={-1}
-      aria-label={text("Isi folder")}
+      aria-label={text("Folder contents")}
       onKeyDown={(event) =>
         handleArchiveListKeyDown(event, parent?.location, focusNextFolder, onOpenFolder)
       }
@@ -277,7 +277,7 @@ function ExamArchiveList({
           to="/exam"
           search={folderSearch(parent.location)}
           resetScroll={false}
-          aria-label={text("Naik satu folder")}
+          aria-label={text("Up one folder")}
           className="flex w-full items-center gap-3 border-b border-stroke-soft-200 px-3 py-3 text-paragraph-sm text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)]"
         >
           <RiFolder3Line className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />
@@ -291,8 +291,8 @@ function ExamArchiveList({
         <EmptyState.Root align="center" role="status" className="py-16 sm:py-16">
           <EmptyState.Title>
             {location.length === 0 && query.trim()
-              ? text("Tidak ada mata kuliah yang cocok.")
-              : text("Folder kosong")}
+              ? text("No matching courses.")
+              : text("Empty folder")}
           </EmptyState.Title>
         </EmptyState.Root>
       )}
@@ -323,7 +323,7 @@ function ExamArchiveExplorer({
 }) {
   const { text } = useLocale("exam");
   return (
-    <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Penjelajah arsip ujian")}>
+    <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Exam archive browser")}>
       <div className="flex min-h-0 flex-1 flex-col border-t border-stroke-soft-200 lg:overflow-hidden lg:border-l lg:border-t-0">
         <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-3 py-2 lg:static">
           <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} />
@@ -342,16 +342,16 @@ function ExamArchiveExplorer({
           aria-hidden="true"
         >
           <Typography as="span" variant="caption" className="flex items-center">
-            {text("Nama")}
+            {text("Name")}
           </Typography>
           <Typography as="span" variant="caption" className="hidden text-center sm:block">
-            {text("Dibuat")}
+            {text("Created")}
           </Typography>
           <Typography as="span" variant="caption" className="text-center">
-            {text("Ujian")}
+            {text("Exam")}
           </Typography>
           <Typography as="span" variant="caption" className="text-center">
-            {text("Jenis")}
+            {text("Type")}
           </Typography>
         </div>
         <ExamArchiveList
@@ -422,15 +422,15 @@ export function ExamArchivePage() {
   // list's own keydown handler keeps moving inside the list and wins by
   // preventing the event before the registry sees it.
   useKeyboardShortcuts({
-    j: { run: goFirstLink, description: "Ke bawah" },
-    k: { run: goFirstLink, description: "Ke atas" },
-    arrowdown: { run: goFirstLink, description: "Ke bawah" },
-    arrowup: { run: goFirstLink, description: "Ke atas" },
+    j: { run: goFirstLink, description: "Move down" },
+    k: { run: goFirstLink, description: "Move up" },
+    arrowdown: { run: goFirstLink, description: "Move down" },
+    arrowup: { run: goFirstLink, description: "Move up" },
     g: goListTop,
     "shift+g": goListEnd,
     "/": {
       run: focusCourseSearch,
-      description: "Cari mata kuliah",
+      description: "Search courses",
       when: () => window.matchMedia("(min-width: 640px)").matches,
     },
     "shift+/": {
@@ -479,7 +479,7 @@ export function ExamArchivePage() {
     <main className="flex min-h-[calc(100dvh-var(--app-header-height))] flex-col bg-bg-white-0 text-text-strong-950 lg:grid lg:h-[calc(100dvh-var(--app-header-height))] lg:grid-cols-[minmax(250px,0.85fr)_minmax(0,1.15fr)]">
       <header className="shrink-0 px-5 py-10 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
         <Typography as="h1" variant="pageTitle" className="m-0">
-          {text("Arsip Ujian")}
+          {text("Exam archive")}
         </Typography>
         <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-5 max-w-md">
           {text("Provided by")}{" "}

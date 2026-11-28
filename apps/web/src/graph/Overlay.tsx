@@ -22,10 +22,10 @@ type PanelCopy = {
   icon: typeof RiStackLine;
 };
 const defaultPanelCopy: PanelCopy = {
-  title: "Kurikulum",
-  openLabel: "Pilih kurikulum",
+  title: "Curriculum",
+  openLabel: "Choose curriculum",
   icon: RiStackLine,
-  description: "Pilih versi kurikulum.",
+  description: "Choose a curriculum version.",
 };
 
 function MapControlDrawerHeader({ copy }: { copy: PanelCopy }) {

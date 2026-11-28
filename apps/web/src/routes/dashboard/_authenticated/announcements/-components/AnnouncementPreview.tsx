@@ -74,8 +74,8 @@ export function AnnouncementPreview({
     },
     now,
   );
-  const defaultCtaLabel = previewLanguage === "en" ? "Learn more" : "Selengkapnya";
-  const closeLabel = previewLanguage === "en" ? "Dismiss announcement" : "Tutup pengumuman";
+  const defaultCtaLabel = previewLanguage === "en" ? "Learn more" : "Learn more";
+  const closeLabel = previewLanguage === "en" ? "Dismiss announcement" : "Dismiss announcement";
   const titlePlaceholder = previewLanguage === "en" ? "Midterm schedule" : "Jadwal UTS";
   const bodyPlaceholder =
     previewLanguage === "en"

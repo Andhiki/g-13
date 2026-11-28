@@ -348,7 +348,7 @@ function AnnouncementScheduleAndCtaFields({
                 name="ctaLabelId"
                 label="Indonesian"
                 maxLength={ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH}
-                placeholder="Selengkapnya"
+                placeholder="Learn more"
                 value={ctaLabelId}
                 error={fieldErrors.ctaLabelId}
                 onChange={onCtaLabelIdChange}

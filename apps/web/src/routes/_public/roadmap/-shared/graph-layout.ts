@@ -40,7 +40,7 @@ export function buildRoadmapGraph({
       type: "title",
       hidden: selectedId !== null,
       position: { x: LANE_X + 12, y: 12 },
-      data: { title: text("Roadmap personal"), summary },
+      data: { title: text("Personal Roadmap"), summary },
       selectable: false,
     },
   ];
@@ -61,7 +61,7 @@ export function buildRoadmapGraph({
         title: text("roadmapSemester", {
           semester,
           credits: credit,
-          suffix: semester > target ? text(" · di luar target") : "",
+          suffix: semester > target ? text(" · beyond target") : "",
         }),
         position: { x, y: 292 },
         style: { width: 270, height: 40 },
@@ -82,10 +82,10 @@ export function buildRoadmapGraph({
       activities.push({
         recommendedCredits: 0,
         id: "graduation",
-        title: text("Target selesai {{v0}} semester", { v0: target }),
+        title: text("Completion target: {{v0}} semesters", { v0: target }),
         semester,
         endSemester: semester,
-        detail: text("Selesaikan semua persyaratan dan periksa catatan rencana."),
+        detail: text("Complete all requirements and review the plan notes."),
         fullSemester: false,
       });
     activities.forEach((activity, index) =>

@@ -14,7 +14,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
   const after = plan.courses.filter((x) => x.semester > answers.lulus);
   if (after.length)
     conflicts.push(
-      message("{{v0}} mata kuliah masih berada setelah semester {{v1}}: {{v2}}.", {
+      message("{{v0}} courses remain after semester {{v1}}: {{v2}}.", {
         v0: after.length,
         v1: answers.lulus,
         v2: after.map((x) => x.course),
@@ -22,7 +22,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     );
   if (plan.totalCredits < curriculum.totalCredits)
     conflicts.push(
-      message("Total masih kurang {{v0}} SKS dari minimum {{v1}} SKS.", {
+      message("The total is {{v0}} credits short of the {{v1}}-credit minimum.", {
         v0: curriculum.totalCredits - plan.totalCredits,
         v1: curriculum.totalCredits,
       }),
@@ -36,7 +36,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     const credits = semesterCredits(term, plan.courses, plan.activities);
     if (credits > planningLimit)
       conflicts.push(
-        message("Semester {{v0}} memuat {{v1}} SKS, melebihi batas perencanaan {{v2}} SKS.", {
+        message("Semester {{v0}} has {{v1}} credits, exceeding the {{v2}}-credit planning limit.", {
           v0: term,
           v1: credits,
           v2: planningLimit,
@@ -48,7 +48,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     if (blocked.has(term) && clashes.length)
       conflicts.push(
         message(
-          "Semester {{v0}} dicadangkan untuk kegiatan luar kampus, tetapi masih memuat {{v1}} mata kuliah UGM. Penyetaraan belum dikonfirmasi.",
+          "Semester {{v0}} is reserved for off-campus activities but still contains {{v1}} UGM courses. Equivalencies are not confirmed.",
           { v0: term, v1: clashes.length },
         ),
       );
@@ -59,7 +59,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     )
       conflicts.push(
         message(
-          "Semester {{v0}}: jadwalkan KKN antar semester atau konfirmasikan batas kuliah bersamaan dengan KKN ke prodi.",
+          "Semester {{v0}}: schedule community service between semesters or confirm concurrent course limits with the program.",
           { v0: term },
         ),
       );
@@ -70,7 +70,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     if (!target) continue;
     if (!source) {
       conflicts.push(
-        message("Prasyarat {{v0}} untuk {{v1}} belum ada dalam rencana.", {
+        message("Prerequisite {{v0}} for {{v1}} is missing from the plan.", {
           v0: relation.source,
           v1: target.course,
         }),
@@ -80,7 +80,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     const concurrent = relation.timing === "concurrent";
     if (source.semester > target.semester || (source.semester === target.semester && !concurrent))
       conflicts.push(
-        message("{{v0}}: periksa urutan prasyarat {{v1}} pada semester {{v2}}.", {
+        message("{{v0}}: check the prerequisite sequence for {{v1}} in semester {{v2}}.", {
           v0: target.course,
           v1: source.course,
           v2: source.semester,
@@ -88,11 +88,11 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
       );
   }
   if (answers.exposure.kind === "undecided")
-    conflicts.push(message("International exposure IUP belum ditentukan."));
+    conflicts.push(message("IUP international exposure has not been determined."));
   if (answers.exposure.kind === "double")
     conflicts.push(
       message(
-        "Target kelulusan double degree belum dapat dinilai tanpa durasi dan penyetaraan kampus mitra.",
+        "A double degree graduation target cannot be assessed without partner university duration and equivalencies.",
       ),
     );
   if (
@@ -102,7 +102,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
   )
     conflicts.push(
       message(
-        "Pertukaran mahasiswa dan Magang sama-sama direncanakan di semester 6. Pindahkan exposure atau konfirmasikan jadwal kegiatan.",
+        "Student exchange and internship are both planned in semester 6. Move the exposure or confirm the activity schedule.",
       ),
     );
   return [...new Map(conflicts.map((conflict) => [JSON.stringify(conflict), conflict])).values()];

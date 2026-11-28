@@ -11,12 +11,12 @@ export const Route = createFileRoute("/_public/lecturers/")({
   },
   head: ({ match }) => ({
     meta: [
-      { title: match.context.common["Dosen dan ulasan"] },
-      { property: "og:title", content: match.context.common["Dosen dan ulasan"] },
+      { title: match.context.common["Lecturers and reviews"] },
+      { property: "og:title", content: match.context.common["Lecturers and reviews"] },
       {
         name: "description",
         content:
-          match.context.common["Jelajahi pengalaman komunitas bersama dosen Ilmu Komputer UGM."],
+          match.context.common["Browse community experiences with Ilmu Komputer UGM lecturers."],
       },
     ],
   }),

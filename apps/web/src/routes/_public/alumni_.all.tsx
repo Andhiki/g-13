@@ -36,8 +36,8 @@ export const Route = createFileRoute("/_public/alumni_/all")({
   ),
   head: ({ match }) => ({
     meta: [
-      { title: match.context.common["Semua alumni"] },
-      { property: "og:title", content: match.context.common["Semua alumni"] },
+      { title: match.context.common["All alumni"] },
+      { property: "og:title", content: match.context.common["All alumni"] },
       {
         name: "description",
         content:

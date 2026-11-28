@@ -18,15 +18,15 @@ function RoadmapNotesTrigger({ conflictCount }: { conflictCount: number }) {
               variant="neutral"
               mode="stroke"
               iconOnly
-              aria-label={text("Catatan roadmap")}
+              aria-label={text("Roadmap notes")}
             >
               <RiInformationLine className="size-5" aria-hidden="true" />
             </Button.Root>
           </Modal.Trigger>
         </Tooltip.Trigger>
         <Tooltip.Content size="xsmall" side="left">
-          {text("Catatan roadmap")}
-          {conflictCount ? text(" · {{v0}} hal perlu diperiksa", { v0: conflictCount }) : ""}
+          {text("Roadmap notes")}
+          {conflictCount ? text(" · {{v0}} items to review", { v0: conflictCount }) : ""}
         </Tooltip.Content>
       </Tooltip.Root>
     </Tooltip.Provider>
@@ -45,13 +45,13 @@ function RoadmapConflictsSection({
     <section className="space-y-2">
       <Typography as="h3" variant="subtitle2" className="m-0">
         {conflicts.length
-          ? text("{{v0}} hal perlu diperiksa", { v0: conflicts.length })
-          : text("Pemeriksaan rencana")}
+          ? text("{{v0}} items to review", { v0: conflicts.length })
+          : text("Plan checks")}
       </Typography>
       {target === 7 && conflicts.length > 0 && (
         <Typography as="p" variant="paragraph" color="muted">
           {text(
-            "Bandingkan target 8 semester untuk mencari ruang tambahan. Skenario 8 semester juga perlu diperiksa.",
+            "Compare an 8-semester target to find more room. The 8-semester scenario also needs review.",
           )}
         </Typography>
       )}
@@ -68,7 +68,7 @@ function RoadmapConflictsSection({
       ) : (
         <Typography variant="paragraph" color="muted">
           {text(
-            "Tidak ada konflik pada pemeriksaan dasar. Ini belum menjamin kelayakan KRS atau kelulusan.",
+            "No conflicts found in the basic checks. This does not guarantee a valid course registration or graduation plan.",
           )}
         </Typography>
       )}
@@ -87,11 +87,11 @@ function RoadmapAssumptionsSection({
   return (
     <section className="space-y-2">
       <Typography as="h3" variant="subtitle2" className="m-0">
-        {text("Asumsi dan sumber")}
+        {text("Assumptions and sources")}
       </Typography>
       <Typography variant="paragraph" color="muted">
         {sourceTitle}
-        {text(". Semester panduan bukan jadwal penawaran aktual.")}
+        {text(". Recommended semesters are not the actual course offering schedule.")}
       </Typography>
       <ul className="list-disc space-y-2 pl-4 text-text-sub-600">
         {notes.map((note) => (
@@ -123,12 +123,12 @@ export function RoadmapNotes({
         <Modal.Header>
           <Modal.Title asChild>
             <Typography as="h2" variant="title" className="m-0">
-              {text("Catatan roadmap")}
+              {text("Roadmap notes")}
             </Typography>
           </Modal.Title>
           <Modal.Description asChild>
             <Typography as="p" variant="caption" className="sr-only">
-              {text("Pemeriksaan rencana, asumsi, dan sumber kurikulum.")}
+              {text("Plan checks, assumptions, and curriculum sources.")}
             </Typography>
           </Modal.Description>
         </Modal.Header>

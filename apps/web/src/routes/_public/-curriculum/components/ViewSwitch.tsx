@@ -11,7 +11,7 @@ export function ViewSwitch({
   onViewChange: (view: "map" | "list") => void;
 }) {
   const { text } = useLocale();
-  const label = view === "map" ? text("Tampilkan daftar") : text("Tampilkan peta");
+  const label = view === "map" ? text("Show list") : text("Show map");
   const Icon = view === "map" ? RiListUnordered : RiNodeTree;
 
   return (

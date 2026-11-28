@@ -18,10 +18,10 @@ function ReplacementCourseSummary({ course }: { course: PlannedCourse["course"] 
   return (
     <div className="mt-4 text-paragraph-sm">
       <Typography as="p" variant="paragraph">
-        {course.code} · {creditsFor(course)} {text("SKS")}
+        {course.code} · {creditsFor(course)} {text("Credits")}
       </Typography>
       <Typography as="p" variant="paragraph">
-        {text("Prasyarat:")} {prerequisites || text("Tidak dinyatakan dalam tabel.")}
+        {text("Prerequisites:")} {prerequisites || text("Not specified in the table.")}
       </Typography>
       <Typography as="p" variant="caption" color="muted">
         {sourceLocation(course, text).join("; ")}
@@ -51,25 +51,25 @@ function ElectiveReplacementDialogBody({
       <Modal.Header>
         <Modal.Title asChild>
           <Typography as="h2" variant="subtitle1">
-            {text("Ganti mata kuliah pilihan")}
+            {text("Replace elective course")}
           </Typography>
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <Modal.Description asChild>
           <Typography as="p" variant="paragraph" color="muted" className="mb-5">
-            {text("Menggantikan")} {courseName(item.course)}
-            {text(". Beban dan prasyarat rencana dihitung ulang.")}
+            {text("Replaces")} {courseName(item.course)}
+            {text(". The plan’s credits and prerequisites will be recalculated.")}
           </Typography>
         </Modal.Description>
         <Select.Root value={choice} onValueChange={onChoiceChange}>
-          <Select.Trigger aria-label={text("Mata kuliah pengganti")}>
-            <Select.Value placeholder={text("Pilih mata kuliah")} />
+          <Select.Trigger aria-label={text("Replacement course")}>
+            <Select.Value placeholder={text("Choose a course")} />
           </Select.Trigger>
           <Select.Content>
             {available.map((x) => (
               <Select.Item key={x.id} value={x.id}>
-                {courseName(x)} · {creditsFor(x)} {text("SKS")}
+                {courseName(x)} · {creditsFor(x)} {text("Credits")}
               </Select.Item>
             ))}
           </Select.Content>
@@ -78,7 +78,7 @@ function ElectiveReplacementDialogBody({
       </Modal.Body>
       <Modal.Footer>
         <Button.Root variant="neutral" disabled={!course} onClick={onConfirm}>
-          {text("Gunakan mata kuliah ini")}
+          {text("Use this course")}
         </Button.Root>
       </Modal.Footer>
     </>
@@ -115,7 +115,7 @@ export function ElectiveReplacement({
           setOpen(true);
         }}
       >
-        {text("Ganti mata kuliah pilihan")}
+        {text("Replace elective course")}
       </Button.Root>
       <Modal.Content>
         <ElectiveReplacementDialogBody

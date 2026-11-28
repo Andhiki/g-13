@@ -91,7 +91,7 @@ export function AnnouncementBanner() {
   return (
     <m.section
       ref={barListRef}
-      aria-label={visible ? text("Pengumuman") : undefined}
+      aria-label={visible ? text("Announcement") : undefined}
       initial={
         startedWithoutCache && visible && !reducedMotion ? { height: 0, overflow: "hidden" } : false
       }
@@ -101,7 +101,7 @@ export function AnnouncementBanner() {
       {visible && (
         <AnimatePresence initial={false}>
           {rows.map((row) => {
-            const copy = resolveAnnouncementCopy(row, language, text("Selengkapnya"));
+            const copy = resolveAnnouncementCopy(row, language, text("Learn more"));
             return (
               <AnnouncementRow
                 key={row.id}
@@ -111,7 +111,7 @@ export function AnnouncementBanner() {
                 ctaLabel={copy.ctaLabel}
                 ctaHref={copy.ctaHref}
                 ctaOpenInNewTab={copy.ctaOpenInNewTab}
-                closeLabel={text("Tutup pengumuman")}
+                closeLabel={text("Dismiss announcement")}
                 countdownAt={row.countdownAt?.getTime() ?? null}
                 countdownNow={countdownNow}
                 countdownText={text}

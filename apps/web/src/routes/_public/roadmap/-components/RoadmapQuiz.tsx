@@ -80,7 +80,7 @@ function QuizChoiceGrid({
       }}
       className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4"
       role="group"
-      aria-label={text("Pilihan jawaban")}
+      aria-label={text("Answer choices")}
       aria-describedby="quiz-description"
     >
       {choices.map((choice, choiceIndex) => (
@@ -164,7 +164,7 @@ function QuizFooter({
         aria-keyshortcuts="ArrowLeft"
         onClick={onBack}
       >
-        {text("Kembali")}
+        {text("Back")}
         <Kbd.Root aria-hidden="true">
           <RiArrowLeftLine className="size-3" />
         </Kbd.Root>
@@ -176,7 +176,7 @@ function QuizFooter({
         aria-keyshortcuts="ArrowRight Enter"
         onClick={onAdvance}
       >
-        {isLast ? text("Lihat roadmap") : text("Lanjut")}
+        {isLast ? text("View roadmap") : text("Next")}
         <Kbd.Root aria-hidden="true">
           <RiCornerDownLeftLine className="size-3" />
         </Kbd.Root>

@@ -102,7 +102,7 @@ test("folder navigation sorts years newest first and resolves papers without fil
   expect(browseArchive(open(["basis-data", "2023"])).entries).toEqual([]);
   const folder = browseArchive({ ...open(["basis-data", "2024"]), query: "no match" });
   expect(folder.breadcrumbs).toEqual([
-    { name: "Arsip Ujian", location: [] },
+    { name: "Exam archive", location: [] },
     { name: "Basis Data", location: ["basis-data"] },
     { name: "2024", location: ["basis-data", "2024"] },
   ]);

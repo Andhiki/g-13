@@ -24,18 +24,20 @@ export function planActivities(answers: PlanningInput) {
     if (answers.exposure.kind === "double") {
       for (let term = 5; term <= 8; term++) blocked.add(term);
       notes.push(
-        "Double degree memerlukan rencana kampus mitra. Rentang semester 5–8 dicadangkan sementara; durasi sebenarnya dan penyetaraan belum ditentukan.",
+        "A double degree requires a partner university plan. Semesters 5–8 are reserved provisionally; actual duration and equivalencies are not yet determined.",
       );
     } else if (fullSemester) blocked.add(semester);
     if (answers.exposure.kind === "undecided")
-      notes.push("International exposure belum dipilih. Kewajiban IUP ini belum terselesaikan.");
+      notes.push(
+        "International exposure has not been selected. This IUP requirement remains unresolved.",
+      );
     else
       notes.push(
-        "Bukti international exposure dan penyetaraan mata kuliah perlu persetujuan prodi. Tidak ada SKS kampus mitra yang dihitung otomatis.",
+        "International exposure evidence and course equivalencies require program approval. Partner university credits are not counted automatically.",
       );
     if (answers.exposure.kind === "internship")
       notes.push(
-        "Satu kegiatan Magang internasional dapat memenuhi exposure. Konversi SKS Magang tetap memerlukan persetujuan; tidak dihitung dua kali.",
+        "One international internship can fulfill the exposure requirement. Internship credit conversion still requires approval and is not counted twice.",
       );
   }
   if (answers.internship.kind !== "none") {
@@ -46,13 +48,14 @@ export function planActivities(answers: PlanningInput) {
       activities.push({
         recommendedCredits: 0,
         id: "internship",
-        title: answers.internship.kind === "activity" ? "Magang" : "Magang + Kerja Praktik",
+        title:
+          answers.internship.kind === "activity" ? "Internship" : "Internship + Practical Work",
         semester,
         endSemester: semester,
         detail:
           answers.internship.kind === "activity"
-            ? "Rekomendasi 20 SKS Magang. Konversi 4–20 SKS mengikuti persetujuan prodi dan tidak ditentukan oleh durasi; rencana ini mengurangi mata kuliah pilihan."
-            : "Dalam semester. Durasi kalender mengikuti panduan dan persetujuan prodi.",
+            ? "Recommended: 20 internship credits. Conversion of 4–20 credits requires program approval and is not determined by duration; this plan reduces elective courses."
+            : "During the semester. Calendar duration follows program guidelines and approval.",
         fullSemester,
       });
     }
@@ -64,10 +67,10 @@ export function planActivities(answers: PlanningInput) {
       if (activity) {
         activity.recommendedCredits = 20;
         activity.detail =
-          "Rekomendasi 20 SKS Magang. Konversi 4–20 SKS mengikuti persetujuan prodi dan tidak ditentukan oleh durasi; rencana ini mengurangi mata kuliah pilihan.";
+          "Recommended: 20 internship credits. Conversion of 4–20 credits requires program approval and is not determined by duration; this plan reduces elective courses.";
       }
       notes.push(
-        "SKS Magang 2021 adalah rekomendasi perencanaan, bukan SKS yang sudah diakui. Konversi 4–20 SKS dan modul pengganti perlu persetujuan prodi.",
+        "2021 internship credits are planning recommendations. Conversion of 4–20 credits and replacement modules require program approval.",
       );
     } else notes.push(rules.internship.note);
   } else if (rules.internship.noInternshipNote) {

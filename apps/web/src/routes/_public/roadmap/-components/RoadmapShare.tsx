@@ -54,18 +54,18 @@ function ManualShareModal({ url, onDismiss }: { url: string | null; onDismiss: (
         <Modal.Header>
           <Modal.Title asChild>
             <Typography as="h2" variant="subtitle1">
-              {text("Bagikan roadmap")}
+              {text("Share roadmap")}
             </Typography>
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Modal.Description asChild>
             <Typography as="p" variant="paragraph" color="muted">
-              {text("Salin tautan ini untuk membuka rencana yang sama.")}
+              {text("Copy this link to open the same plan.")}
             </Typography>
           </Modal.Description>
           <FormInput
-            aria-label={text("Tautan roadmap")}
+            aria-label={text("Roadmap link")}
             readOnly
             value={url ?? ""}
             onFocus={(event) => event.currentTarget.select()}
@@ -84,7 +84,7 @@ export function RoadmapShare({ selection }: { selection: string }) {
   const copied = share?.status === "copied";
   async function sharePlan() {
     if (await copyLink())
-      toast.custom(() => <SuccessToast message={text("Tautan roadmap disalin.")} />);
+      toast.custom(() => <SuccessToast message={text("Roadmap link copied.")} />);
   }
   return (
     <>
@@ -99,17 +99,17 @@ export function RoadmapShare({ selection }: { selection: string }) {
                 className="pointer-events-auto"
               >
                 <ShareIconToggle copied={copied} reducedMotion={reducedMotion} />
-                <span>{copied ? text("Tautan disalin") : text("Bagikan")}</span>
+                <span>{copied ? text("Link copied") : text("Share")}</span>
               </Button.Root>
             </Tooltip.Trigger>
             <Tooltip.Content size="xsmall" side="bottom">
-              {copied ? text("Tautan disalin") : text("Salin tautan roadmap")}
+              {copied ? text("Link copied") : text("Copy roadmap link")}
             </Tooltip.Content>
           </Tooltip.Root>
         </Tooltip.Provider>
       </div>
       <span className="sr-only" role="status">
-        {copied ? text("Tautan roadmap disalin.") : ""}
+        {copied ? text("Roadmap link copied.") : ""}
       </span>
       <ManualShareModal url={share?.status === "manual" ? share.url : null} onDismiss={dismiss} />
     </>

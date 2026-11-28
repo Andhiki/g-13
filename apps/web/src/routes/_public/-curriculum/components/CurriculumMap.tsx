@@ -170,7 +170,7 @@ function MapTitle({
           <span className="pointer-events-auto nodrag nopan">
             <FancyButton.Root asChild>
               <Link to="/roadmap" search={{ lulus: 8, semesterPaparan: 6 }}>
-                {text("Buat roadmap sendiri")}
+                {text("Build your own roadmap")}
               </Link>
             </FancyButton.Root>
           </span>
@@ -247,7 +247,7 @@ export function CurriculumMap({
         zoomOnScroll={false}
         zoomOnDoubleClick={false}
         fitView={false}
-        aria-label={text("Peta kurikulum Ilmu Komputer UGM")}
+        aria-label={text("UGM Computer Science curriculum map")}
       >
         <ViewportFocus
           active={active}

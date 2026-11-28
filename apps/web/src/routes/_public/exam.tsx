@@ -10,20 +10,20 @@ export const Route = createFileRoute("/_public/exam")({
   loader: ({ deps }) => loadExamCourse(deps.course),
   head: ({ match }) => ({
     meta: [
-      { title: match.context.common["Arsip Ujian"] },
-      { property: "og:title", content: match.context.common["Arsip Ujian"] },
+      { title: match.context.common["Exam archive"] },
+      { property: "og:title", content: match.context.common["Exam archive"] },
       {
         name: "description",
         content:
           match.context.common[
-            "Temukan arsip soal UTS dan UAS Ilmu Komputer UGM dari Himakom, dikelompokkan menurut mata kuliah dan tahun."
+            "Find UGM Computer Science midterm and final exam papers from Himakom, grouped by course and year."
           ],
       },
       {
         property: "og:description",
         content:
           match.context.common[
-            "Temukan arsip soal UTS dan UAS Ilmu Komputer UGM dari Himakom, dikelompokkan menurut mata kuliah dan tahun."
+            "Find UGM Computer Science midterm and final exam papers from Himakom, grouped by course and year."
           ],
       },
     ],
