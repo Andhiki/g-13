@@ -1,8 +1,9 @@
+import { Effect } from "effect";
+import { FetchHttpClient } from "effect/http";
 import {
   classifyWithGroq,
   GROQ_ENDPOINT,
   GROQ_MODEL,
-  type GroqFetcher,
   type ModelClassification,
   type ModelStatus,
   type ModerationDecision,
@@ -11,11 +12,7 @@ import { hasReviewProfanity } from "@/server/reviews/screening";
 import type { SyntheticModerationCase } from "./review-moderation-evaluation-fixtures";
 
 export { classifyWithGroq, GROQ_ENDPOINT, GROQ_MODEL };
-export type {
-  GroqFetcher,
-  ModelClassification,
-  ModerationDecision,
-} from "@/server/reviews/contextual";
+export type { ModelClassification, ModerationDecision } from "@/server/reviews/contextual";
 
 export type LocalChecks = {
   dictionary: boolean;
@@ -189,20 +186,28 @@ export function summarizeEvaluation(records: EvaluationRecord[]) {
   return summary as Record<string, Record<string, ReturnType<typeof metrics>>>;
 }
 
+/** The pilot's per-request timeout; the submission path uses 5 seconds. */
+export const EVALUATION_TIMEOUT_MS = 10_000;
+
 export async function evaluateSyntheticCases(
   cases: SyntheticModerationCase[],
-  options: { runLiveGroq?: boolean; apiKey?: string; fetcher?: GroqFetcher } = {},
+  options: { runLiveGroq?: boolean; apiKey?: string; fetch?: typeof globalThis.fetch } = {},
 ): Promise<EvaluationRecord[]> {
   const records: EvaluationRecord[] = [];
   for (const testCase of cases) {
     const model = options.runLiveGroq
-      ? await classifyWithGroq(
-          {
-            body: testCase.review.text,
-            ...(testCase.chosenName ? { displayName: testCase.chosenName.text } : {}),
-          },
-          options.apiKey ?? "",
-          options.fetcher,
+      ? await Effect.runPromise(
+          classifyWithGroq(
+            {
+              body: testCase.review.text,
+              ...(testCase.chosenName ? { displayName: testCase.chosenName.text } : {}),
+            },
+            options.apiKey ?? "",
+            { timeoutMs: EVALUATION_TIMEOUT_MS },
+          ).pipe(
+            Effect.provide(FetchHttpClient.layer),
+            Effect.provideService(FetchHttpClient.Fetch, options.fetch ?? globalThis.fetch),
+          ),
         )
       : {
           status: "not_run" as const,

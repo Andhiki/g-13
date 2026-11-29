@@ -45,10 +45,12 @@ The installed declarations are the source of truth: `apps/web/node_modules/effec
 - A package whose built types mention `effect` must list `"effect": "catalog:"`; without it every brand in those types silently becomes `any`.
 - Work outside a request (the notification cron, Better Auth hooks) runs through `runBackground`, on the same runtime as `runHandler`.
 - A feature that needs services beyond `Database` wires them in its own `layer.ts`, merged into `AppLayer` in `runtime.ts` (today only `reviews/`). Its tests provide doubles for them.
+- An external service is a `Context.Service` whose live `layer` needs `HttpClient` (`effect/http`) and decodes responses with `Schema`, failing closed to its own result instead of failing the program. Add its stand-in to `e2eIntegrationsLayer` in `src/test/adapters/`; `runtime.ts` is the only place that chooses between the two.
 
 ## Tests
 
 - `databaseRunners(db)` from `database.test-support.ts` returns `run` (resolves the value; failures reject) and `result` (`{ data, error }` exactly as the client would receive it). Pass `{ now }` to fix the clock.
 - `testActor(id, role)` from `actor.test-support.ts` builds the signed-in `Actor`.
-- Review programs use `runReviewProgram` (`reviews/review.test-support.ts`), which adds captcha, screening and rate-limit doubles.
+- Review programs use `runReviewProgram` (`reviews/review.test-support.ts`), which adds captcha, moderation and rate-limit doubles.
+- Test an HTTP integration with `runWithFetch(program, stub)` from `@/test/http`: the stub receives each outgoing `Request`. Never replace `globalThis.fetch`.
 - Build fixture IDs with `XId.make("fixture-id")`.

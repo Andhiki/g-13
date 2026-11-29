@@ -1,6 +1,14 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
+import { runWithFetch, type FetchStub } from "@/test/http";
 import { collectAlumni } from "./directory";
 import { alumniCache, alumniCdnCache, fetchAlumniPages, strapiOrigin } from "./upstream";
+
+/** A Strapi stand-in; each test queues its responses. */
+const upstreamMock = () => mock(async (_request: Request) => new Response(null, { status: 500 }));
+
+function fetchPages(stub: FetchStub) {
+  return runWithFetch(fetchAlumniPages("test-token"), stub);
+}
 
 test("Strapi origin falls back to the canonical host for empty or invalid values", () => {
   const original = process.env.STRAPI_ORIGIN;
@@ -29,7 +37,7 @@ test("Strapi origin accepts a valid override and drops any path", () => {
 });
 
 test("fetches each upstream page and stops at the reported page count", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(
       Response.json({ data: [1], meta: { pagination: { page: 1, pageCount: 2 } } }),
     )
@@ -37,27 +45,24 @@ test("fetches each upstream page and stops at the reported page count", async ()
       Response.json({ data: [2], meta: { pagination: { page: 2, pageCount: 2 } } }),
     );
   try {
-    const pages = await fetchAlumniPages("test-token");
+    const pages = await fetchPages(fetchSpy);
     expect(pages.map((page) => page.data)).toEqual([[1], [2]]);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(new URL(String(fetchSpy.mock.calls[1]?.[0])).searchParams.get("pagination[page]")).toBe(
-      "2",
-    );
-    expect(fetchSpy.mock.calls[0]?.[1]?.headers).toEqual({
-      authorization: "Bearer test-token",
-      accept: "application/json",
-    });
+    expect(
+      new URL(fetchSpy.mock.calls[1]?.[0].url ?? "").searchParams.get("pagination[page]"),
+    ).toBe("2");
+    const headers = fetchSpy.mock.calls[0]?.[0].headers;
+    expect(headers?.get("authorization")).toBe("Bearer test-token");
+    expect(headers?.get("accept")).toBe("application/json");
   } finally {
     fetchSpy.mockRestore();
   }
 });
 
 test("rejects upstream errors without returning partial pages", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(null, { status: 503 }),
-  );
+  const fetchSpy = upstreamMock().mockResolvedValue(new Response(null, { status: 503 }));
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow("upstream 503");
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("upstream 503");
   } finally {
     fetchSpy.mockRestore();
   }
@@ -66,9 +71,9 @@ test("rejects upstream errors without returning partial pages", async () => {
 test.each([null, { error: "unavailable" }, { data: {} }])(
   "rejects a successful upstream response with an invalid data envelope",
   async (body) => {
-    const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(Response.json(body));
+    const fetchSpy = upstreamMock().mockResolvedValue(Response.json(body));
     try {
-      await expect(fetchAlumniPages("test-token")).rejects.toThrow("Invalid alumni upstream data");
+      await expect(fetchPages(fetchSpy)).rejects.toThrow("Invalid alumni upstream data");
     } finally {
       fetchSpy.mockRestore();
     }
@@ -76,18 +81,16 @@ test.each([null, { error: "unavailable" }, { data: {} }])(
 );
 
 test("rejects a successful upstream response without pagination metadata", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ data: [1] }));
+  const fetchSpy = upstreamMock().mockResolvedValue(Response.json({ data: [1] }));
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Invalid alumni upstream pagination",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Invalid alumni upstream pagination");
   } finally {
     fetchSpy.mockRestore();
   }
 });
 
 test("rejects a malformed later page instead of returning a partial directory", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(
       Response.json({ data: [1], meta: { pagination: { page: 1, pageCount: 2 } } }),
     )
@@ -95,9 +98,7 @@ test("rejects a malformed later page instead of returning a partial directory", 
       Response.json({ data: [], meta: { pagination: { page: 2, pageCount: "2" } } }),
     );
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Invalid alumni upstream pagination",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Invalid alumni upstream pagination");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   } finally {
     fetchSpy.mockRestore();
@@ -105,13 +106,11 @@ test("rejects a malformed later page instead of returning a partial directory", 
 });
 
 test("rejects an empty page when Strapi reports a positive page count", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+  const fetchSpy = upstreamMock().mockResolvedValue(
     Response.json({ data: [], meta: { pagination: { page: 1, pageCount: 1 } } }),
   );
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Invalid alumni upstream pagination",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Invalid alumni upstream pagination");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   } finally {
     fetchSpy.mockRestore();
@@ -119,7 +118,7 @@ test("rejects an empty page when Strapi reports a positive page count", async ()
 });
 
 test("rejects an empty later page instead of returning an incomplete directory", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(
       Response.json({ data: [1], meta: { pagination: { page: 1, pageCount: 2 } } }),
     )
@@ -127,9 +126,7 @@ test("rejects an empty later page instead of returning an incomplete directory",
       Response.json({ data: [], meta: { pagination: { page: 2, pageCount: 2 } } }),
     );
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Invalid alumni upstream pagination",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Invalid alumni upstream pagination");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   } finally {
     fetchSpy.mockRestore();
@@ -137,7 +134,7 @@ test("rejects an empty later page instead of returning an incomplete directory",
 });
 
 test("rejects a repeated page response instead of returning duplicate upstream pages", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(
       Response.json({ data: [1], meta: { pagination: { page: 1, pageCount: 2 } } }),
     )
@@ -145,7 +142,7 @@ test("rejects a repeated page response instead of returning duplicate upstream p
       Response.json({ data: [1], meta: { pagination: { page: 1, pageCount: 2 } } }),
     );
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow("Invalid alumni upstream page");
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Invalid alumni upstream page");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   } finally {
     fetchSpy.mockRestore();
@@ -153,7 +150,7 @@ test("rejects a repeated page response instead of returning duplicate upstream p
 });
 
 test("rejects a page count that changes while fetching the directory", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(
       Response.json({ data: [1], meta: { pagination: { page: 1, pageCount: 2 } } }),
     )
@@ -161,9 +158,7 @@ test("rejects a page count that changes while fetching the directory", async () 
       Response.json({ data: [2], meta: { pagination: { page: 2, pageCount: 3 } } }),
     );
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Inconsistent alumni upstream pagination",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Inconsistent alumni upstream pagination");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   } finally {
     fetchSpy.mockRestore();
@@ -171,13 +166,11 @@ test("rejects a page count that changes while fetching the directory", async () 
 });
 
 test("rejects directories larger than the upstream page limit instead of returning partial data", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+  const fetchSpy = upstreamMock().mockResolvedValue(
     Response.json({ data: [1], meta: { pagination: { page: 1, pageCount: 6 } } }),
   );
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Alumni upstream page limit exceeded",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Alumni upstream page limit exceeded");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   } finally {
     fetchSpy.mockRestore();
@@ -186,9 +179,9 @@ test("rejects directories larger than the upstream page limit instead of returni
 
 test("accepts a valid empty directory", async () => {
   const body = { data: [], meta: { pagination: { page: 1, pageCount: 0, total: 0 } } };
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(Response.json(body));
+  const fetchSpy = upstreamMock().mockResolvedValue(Response.json(body));
   try {
-    expect(await fetchAlumniPages("test-token")).toEqual([body]);
+    expect(await fetchPages(fetchSpy)).toEqual([body]);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   } finally {
     fetchSpy.mockRestore();
@@ -213,50 +206,44 @@ const alumniPage = (page: number, pageCount: number, total: number | undefined, 
   });
 
 test("rejects correctly numbered pages that repeat an upstream record id", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(alumniPage(1, 2, 4, [1, 2]))
     .mockResolvedValueOnce(alumniPage(2, 2, 4, [2, 3]));
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Overlapping alumni upstream pages",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Overlapping alumni upstream pages");
   } finally {
     fetchSpy.mockRestore();
   }
 });
 
 test("rejects a nonempty page set shorter than the reported total", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(alumniPage(1, 2, 5, [1, 2]))
     .mockResolvedValueOnce(alumniPage(2, 2, 5, [3, 4]));
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Incomplete alumni upstream directory",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Incomplete alumni upstream directory");
   } finally {
     fetchSpy.mockRestore();
   }
 });
 
 test("rejects a reported total that changes while fetching the directory", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(alumniPage(1, 2, 4, [1, 2]))
     .mockResolvedValueOnce(alumniPage(2, 2, 3, [3]));
   try {
-    await expect(fetchAlumniPages("test-token")).rejects.toThrow(
-      "Inconsistent alumni upstream total",
-    );
+    await expect(fetchPages(fetchSpy)).rejects.toThrow("Inconsistent alumni upstream total");
   } finally {
     fetchSpy.mockRestore();
   }
 });
 
 test("accepts a complete multi-page directory whose rows match the reported total", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch")
+  const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(alumniPage(1, 2, 3, [1, 2]))
     .mockResolvedValueOnce(alumniPage(2, 2, 3, [3]));
   try {
-    const pages = await fetchAlumniPages("test-token");
+    const pages = await fetchPages(fetchSpy);
     expect(collectAlumni(pages).items.map((item) => item.id)).toEqual([1, 2, 3]);
   } finally {
     fetchSpy.mockRestore();
@@ -264,14 +251,14 @@ test("accepts a complete multi-page directory whose rows match the reported tota
 });
 
 test("counts unusable records toward the total and leaves them to the sanitizer", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+  const fetchSpy = upstreamMock().mockResolvedValue(
     Response.json({
       data: [{ id: 1, name: "Alya", batch: 2020 }, { id: 2 }, null],
       meta: { pagination: { page: 1, pageCount: 1, total: 3 } },
     }),
   );
   try {
-    const pages = await fetchAlumniPages("test-token");
+    const pages = await fetchPages(fetchSpy);
     expect(collectAlumni(pages).items.map((item) => item.id)).toEqual([1]);
   } finally {
     fetchSpy.mockRestore();
@@ -279,14 +266,14 @@ test("counts unusable records toward the total and leaves them to the sanitizer"
 });
 
 test("ignores malformed total metadata", async () => {
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+  const fetchSpy = upstreamMock().mockResolvedValue(
     Response.json({
       data: [{ id: 1, name: "Alya", batch: 2020 }],
       meta: { pagination: { page: 1, pageCount: 1, total: "9" } },
     }),
   );
   try {
-    expect(await fetchAlumniPages("test-token")).toHaveLength(1);
+    expect(await fetchPages(fetchSpy)).toHaveLength(1);
   } finally {
     fetchSpy.mockRestore();
   }

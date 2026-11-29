@@ -3,12 +3,11 @@ import {
   evaluateSyntheticCases,
   GROQ_MODEL,
   summarizeEvaluation,
-  type GroqFetcher,
 } from "./review-moderation-evaluation";
 
 export type CliOptions = {
   apiKey?: string;
-  fetcher?: GroqFetcher;
+  fetch?: typeof globalThis.fetch;
   stdout?: (text: string) => void;
   stderr?: (text: string) => void;
 };
@@ -40,7 +39,7 @@ export async function runEvaluationCli(args: string[], options: CliOptions = {})
   const records = await evaluateSyntheticCases(syntheticModerationCases, {
     runLiveGroq,
     apiKey,
-    fetcher: options.fetcher,
+    fetch: options.fetch,
   });
   const report = {
     model: GROQ_MODEL,
