@@ -62,6 +62,7 @@ export function parseSubmissionEnvironment(input: unknown): {
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   OPENAI_API_KEY: string;
+  GROQ_API_KEY: string;
 } {
   const parsed = z
     .object({
@@ -69,6 +70,7 @@ export function parseSubmissionEnvironment(input: unknown): {
       TURNSTILE_SITE_KEY: z.string().optional(),
       TURNSTILE_SECRET_KEY: z.string().optional(),
       OPENAI_API_KEY: z.string().optional(),
+      GROQ_API_KEY: z.string().optional(),
     })
     .parse(input);
   return {
@@ -76,5 +78,6 @@ export function parseSubmissionEnvironment(input: unknown): {
     TURNSTILE_SITE_KEY: parsed.TURNSTILE_SITE_KEY?.trim() ?? "",
     TURNSTILE_SECRET_KEY: parsed.TURNSTILE_SECRET_KEY?.trim() ?? "",
     OPENAI_API_KEY: parsed.OPENAI_API_KEY?.trim() ?? "",
+    GROQ_API_KEY: parsed.GROQ_API_KEY?.trim() ?? "",
   };
 }

@@ -55,6 +55,7 @@ it("requires a server rate-limit secret of at least 32 characters", () => {
     TURNSTILE_SITE_KEY: "",
     TURNSTILE_SECRET_KEY: "",
     OPENAI_API_KEY: "",
+    GROQ_API_KEY: "",
   });
   expect(
     parseSubmissionEnvironment({
@@ -66,6 +67,7 @@ it("requires a server rate-limit secret of at least 32 characters", () => {
     TURNSTILE_SITE_KEY: "site-key",
     TURNSTILE_SECRET_KEY: "secret-key",
     OPENAI_API_KEY: "",
+    GROQ_API_KEY: "",
   });
   expect(
     parseSubmissionEnvironment({
@@ -73,6 +75,12 @@ it("requires a server rate-limit secret of at least 32 characters", () => {
       OPENAI_API_KEY: "  openai-key  ",
     }).OPENAI_API_KEY,
   ).toBe("openai-key");
+  expect(
+    parseSubmissionEnvironment({
+      REVIEW_RATE_LIMIT_SECRET: "s".repeat(32),
+      GROQ_API_KEY: "  groq-key  ",
+    }).GROQ_API_KEY,
+  ).toBe("groq-key");
 });
 
 it("parses the bootstrap admin allowlist", () => {
