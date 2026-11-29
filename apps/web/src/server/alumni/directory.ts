@@ -46,17 +46,23 @@ export function parseAlumniDirectory(value: unknown): AlumniDirectoryData | null
   });
 }
 
-// Shape of the Strapi response we request. Every field except name/batch is optional
-// because Strapi omits relations a token is not allowed to read.
-type StrapiRelation<T> = T | null | undefined;
+// Shape of one Strapi record we request. Every field is optional because Strapi
+// omits relations a token is not allowed to read; sanitizeAlumni checks the values.
+const StrapiRelation = <Fields extends Schema.Struct.Fields>(fields: Fields) =>
+  Schema.optional(Schema.NullOr(Schema.Struct(fields)));
 
-export type StrapiAlumni = {
-  id?: unknown;
-  name?: unknown;
-  batch?: unknown;
-  kontak?: StrapiRelation<{ linkedin?: unknown }>;
-  pekerjaan?: StrapiRelation<{ currentEmployer?: unknown; position?: unknown }>;
-};
+const StrapiAlumni = Schema.Struct({
+  id: Schema.optional(Schema.Unknown),
+  name: Schema.optional(Schema.Unknown),
+  batch: Schema.optional(Schema.Unknown),
+  kontak: StrapiRelation({ linkedin: Schema.optional(Schema.Unknown) }),
+  pekerjaan: StrapiRelation({
+    currentEmployer: Schema.optional(Schema.Unknown),
+    position: Schema.optional(Schema.Unknown),
+  }),
+});
+export type StrapiAlumni = typeof StrapiAlumni.Type;
+const decodeStrapiAlumni = Schema.decodeUnknownOption(StrapiAlumni);
 
 export type StrapiAlumniResponse = {
   data?: unknown;
@@ -130,7 +136,9 @@ export function collectAlumni(pages: StrapiAlumniResponse[]): AlumniDirectoryDat
   for (const page of pages) {
     const records = Array.isArray(page?.data) ? page.data : [];
     for (const record of records) {
-      const card = sanitizeAlumni(record as StrapiAlumni);
+      const decoded = decodeStrapiAlumni(record);
+      // A record whose relations are not objects is malformed upstream; skip it.
+      const card = Option.isSome(decoded) ? sanitizeAlumni(decoded.value) : null;
       if (!card || seen.has(card.id)) continue;
       seen.add(card.id);
       items.push(card);

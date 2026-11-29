@@ -56,11 +56,11 @@ export const getUserCounts = Database.query(async (db) => {
   return counts;
 });
 
-export function assignUserRole(input: AssignRoleInput) {
+export function assignUserRole(input: AssignRoleInput, now: number) {
   return Database.query(async (db) => {
     const [user] = await db
       .update(authUser)
-      .set({ role: input.role, updatedAt: new Date() })
+      .set({ role: input.role, updatedAt: new Date(now) })
       .where(eq(authUser.id, input.userId))
       .returning({ id: authUser.id });
     return user !== undefined;

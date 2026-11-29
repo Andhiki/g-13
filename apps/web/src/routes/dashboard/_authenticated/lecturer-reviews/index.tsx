@@ -29,6 +29,7 @@ import { useAdminLayout } from "../-components/AdminLayoutContext";
 import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow";
 import { ReviewStatusBadge } from "./-components/ReviewStatusBadge";
 import { ReviewInspector } from "./-components/ReviewInspector";
+import { failureCode } from "@/server/http-failure";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews/")({
   validateSearch: validateReviewListSearch,
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews
     try {
       return await context.queryClient.fetchQuery(moderationReviewsQuery());
     } catch (error) {
-      if (error instanceof Response && (error.status === 401 || error.status === 403))
+      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN")
         throw redirect({ to: "/dashboard/login" });
       throw error;
     }

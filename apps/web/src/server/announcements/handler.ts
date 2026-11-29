@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
 import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
-import { runHandler } from "../runtime";
+import { runHandler, validateRequest } from "../runtime";
 import {
   AnnouncementLifecycleInput,
   AnnouncementPageInput,
@@ -19,30 +19,35 @@ import {
 
 export const loadAdminAnnouncements = createServerFn({ method: "GET" })
   .middleware([authorize("manage-users")])
-  .validator(AnnouncementPageInput)
+  .validator(validateRequest(AnnouncementPageInput))
   .handler(({ data, context: { session } }) =>
     runHandler(
       inspectAnnouncements(session.user, data.offset, data.status, data.query).pipe(
         Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
       ),
+      session.user,
     ),
   );
 
 export const createAdminAnnouncement = createServerFn({ method: "POST" })
   .middleware([authorize("manage-users")])
-  .validator(CreateAnnouncementInput)
-  .handler(({ data, context: { session } }) => runHandler(createAnnouncement(session.user, data)));
+  .validator(validateRequest(CreateAnnouncementInput))
+  .handler(({ data, context: { session } }) =>
+    runHandler(createAnnouncement(session.user, data), session.user),
+  );
 
 export const updateAdminAnnouncement = createServerFn({ method: "POST" })
   .middleware([authorize("manage-users")])
-  .validator(UpdateAnnouncementInput)
-  .handler(({ data, context: { session } }) => runHandler(updateAnnouncement(session.user, data)));
+  .validator(validateRequest(UpdateAnnouncementInput))
+  .handler(({ data, context: { session } }) =>
+    runHandler(updateAnnouncement(session.user, data), session.user),
+  );
 
 export const changeAdminAnnouncementLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("manage-users")])
-  .validator(AnnouncementLifecycleInput)
+  .validator(validateRequest(AnnouncementLifecycleInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(changeAnnouncementLifecycle(session.user, data)),
+    runHandler(changeAnnouncementLifecycle(session.user, data), session.user),
   );
 
 export const loadActiveAnnouncements = createServerFn({ method: "GET" }).handler(() =>

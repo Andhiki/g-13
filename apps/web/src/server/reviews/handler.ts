@@ -6,7 +6,7 @@ import { parseSubmissionEnvironment } from "@g13/env";
 import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
 import { ClientIp, RequestIdentity } from "../request-identity";
-import { runHandler } from "../runtime";
+import { runHandler, validateRequest } from "../runtime";
 import { setReviewLike } from "./likes.service";
 import { ModerateReviewInput } from "./moderation";
 import { inspectReview, inspectReviews, moderateLecturerReview } from "./moderation.service";
@@ -32,11 +32,11 @@ const withClientIp = Effect.provideServiceEffect(
 );
 
 export const loadLecturerReviewsPage = createServerFn({ method: "GET" })
-  .validator(LecturerReviewsInput)
+  .validator(validateRequest(LecturerReviewsInput))
   .handler(({ data }) => runHandler(getLecturerReviewsPage(data)));
 
 export const loadCoursePickerPage = createServerFn({ method: "GET" })
-  .validator(CoursePickerInput)
+  .validator(validateRequest(CoursePickerInput))
   .handler(({ data }) => runHandler(getCoursePickerPage(data)));
 
 export const loadTurnstileSiteKey = createServerFn({ method: "GET" }).handler(() =>
@@ -44,44 +44,45 @@ export const loadTurnstileSiteKey = createServerFn({ method: "GET" }).handler(()
 );
 
 export const publishLecturerReview = createServerFn({ method: "POST" })
-  .validator(PublishReviewInput)
+  .validator(validateRequest(PublishReviewInput))
   .handler(({ data: { turnstileToken, browserId, ...review } }) =>
     runHandler(submitReview(review, { turnstileToken, browserId }).pipe(withClientIp)),
   );
 
 export const loadOwnPendingReviews = createServerFn({ method: "POST" })
-  .validator(OwnPendingReviewsInput)
+  .validator(validateRequest(OwnPendingReviewsInput))
   .handler(({ data }) => runHandler(getOwnPendingReviews(data.lecturerId, [...data.reviewIds])));
 
 export const loadBrowserLikes = createServerFn({ method: "POST" })
-  .validator(BrowserLikesInput)
+  .validator(validateRequest(BrowserLikesInput))
   .handler(({ data }) => runHandler(getBrowserReviewLikes(data.browserId)));
 
 export const updateReviewLike = createServerFn({ method: "POST" })
-  .validator(ReviewLikeInput)
+  .validator(validateRequest(ReviewLikeInput))
   .handler(({ data }) => runHandler(setReviewLike(data).pipe(withClientIp)));
 
 export const loadModerationReviews = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
-  .validator(ModerationPageInput)
+  .validator(validateRequest(ModerationPageInput))
   .handler(({ data, context: { session } }) =>
     runHandler(
       inspectReviews(session.user, data.offset, data.status, data.query).pipe(
         Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
       ),
+      session.user,
     ),
   );
 
 export const loadModerationReview = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
-  .validator(ModerationReviewInput)
+  .validator(validateRequest(ModerationReviewInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(inspectReview(session.user, data.reviewId)),
+    runHandler(inspectReview(session.user, data.reviewId), session.user),
   );
 
 export const changeReviewVisibility = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(ModerateReviewInput)
+  .validator(validateRequest(ModerateReviewInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(moderateLecturerReview(session.user, data)),
+    runHandler(moderateLecturerReview(session.user, data), session.user),
   );

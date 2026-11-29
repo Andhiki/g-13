@@ -12,5 +12,6 @@ export const loadDashboardHome = createServerFn({ method: "GET" })
       inspectDashboardHome(session.user).pipe(
         Effect.map((home) => ({ ...home, identity: projectAdminIdentity(session.user) })),
       ),
+      session.user,
     ),
   );

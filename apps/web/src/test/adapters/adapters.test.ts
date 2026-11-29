@@ -23,7 +23,11 @@ function e2eServices() {
 }
 
 test("non-e2e builds use the live integrations", async () => {
-  mock.module("cloudflare:workers", () => ({ env: { REVIEW_RATE_LIMIT_SECRET: "s".repeat(32) } }));
+  mock.module("cloudflare:workers", () => ({
+    env: { REVIEW_RATE_LIMIT_SECRET: "s".repeat(32) },
+    // runtime.ts passes `tracing` to the tracer; this test never starts a span.
+    tracing: {},
+  }));
   const { IntegrationsLayer } = await import("@/server/runtime");
   // The live verifier fails closed without a secret, even for the e2e token.
   const verified = await Effect.runPromise(

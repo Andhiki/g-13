@@ -1,6 +1,6 @@
 import type { ReviewId } from "@g13/domain/reviews";
 import type { Actor } from "@g13/domain/users";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { loadAdminList } from "../admin/list";
 import { Forbidden } from "../http-failure";
@@ -50,8 +50,9 @@ export const moderateLecturerReview = Effect.fn("moderateLecturerReview")(functi
   actor: Actor,
   input: ModerateReviewInput,
 ) {
+  yield* Effect.annotateCurrentSpan("review.id", input.reviewId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* moderateReview(input))) {
+  if (!(yield* moderateReview(input, yield* Clock.currentTimeMillis))) {
     return yield* new ReviewActionUnavailable();
   }
   return { reviewId: input.reviewId, action: input.action };

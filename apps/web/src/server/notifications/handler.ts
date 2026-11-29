@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
 import { projectAdminIdentity } from "../admin/identity";
 import { authenticatedMiddleware } from "../auth/middleware";
-import { runHandler } from "../runtime";
+import { runHandler, validateRequest } from "../runtime";
 import { NotificationIdInput, NotificationsPageInput } from "./schemas";
 import {
   archiveUserNotification,
@@ -13,29 +13,32 @@ import {
 
 export const loadNotifications = createServerFn({ method: "GET" })
   .middleware([authenticatedMiddleware])
-  .validator(NotificationsPageInput)
+  .validator(validateRequest(NotificationsPageInput))
   .handler(({ data, context: { session } }) =>
     runHandler(
       inspectNotifications(session.user, data.cursor, data.filter).pipe(
         Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
       ),
+      session.user,
     ),
   );
 
 export const markNotificationAsRead = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
-  .validator(NotificationIdInput)
+  .validator(validateRequest(NotificationIdInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(readNotification(session.user, data.notificationId)),
+    runHandler(readNotification(session.user, data.notificationId), session.user),
   );
 
 export const markAllNotificationsAsRead = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
-  .handler(({ context: { session } }) => runHandler(readAllNotifications(session.user)));
+  .handler(({ context: { session } }) =>
+    runHandler(readAllNotifications(session.user), session.user),
+  );
 
 export const archiveNotificationAction = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
-  .validator(NotificationIdInput)
+  .validator(validateRequest(NotificationIdInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(archiveUserNotification(session.user, data.notificationId)),
+    runHandler(archiveUserNotification(session.user, data.notificationId), session.user),
   );

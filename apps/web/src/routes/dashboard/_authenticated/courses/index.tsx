@@ -34,6 +34,7 @@ import {
   type CourseLifecycleInput,
   type CourseStatus,
 } from "@/server/courses/schemas";
+import { failureCode } from "@/server/http-failure";
 
 export const Route = createFileRoute("/dashboard/_authenticated/courses/")({
   validateSearch: validateAdminListSearch,
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/dashboard/_authenticated/courses/")({
     try {
       return await context.queryClient.fetchQuery(adminCoursesQuery());
     } catch (error) {
-      if (error instanceof Response && (error.status === 401 || error.status === 403))
+      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN")
         throw redirect({ to: "/dashboard/login" });
       throw error;
     }

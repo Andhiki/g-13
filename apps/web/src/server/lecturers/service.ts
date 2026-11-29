@@ -1,6 +1,6 @@
 import type { LecturerId } from "@g13/domain/lecturers";
 import type { Actor } from "@g13/domain/users";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { Forbidden } from "../http-failure";
@@ -118,6 +118,7 @@ export const updateLecturer = Effect.fn("updateLecturer")(function* (
   actor: Actor,
   input: UpdateLecturerInput,
 ) {
+  yield* Effect.annotateCurrentSpan("lecturer.id", input.lecturerId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
   if (!(yield* updateLecturerRecord(input))) return yield* new LecturerActionUnavailable();
   return { lecturerId: input.lecturerId };
@@ -127,7 +128,9 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
   actor: Actor,
   input: LecturerLifecycleInput,
 ) {
+  yield* Effect.annotateCurrentSpan("lecturer.id", input.lecturerId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setLecturerDeletedState(input))) return yield* new LecturerActionUnavailable();
+  if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis)))
+    return yield* new LecturerActionUnavailable();
   return input;
 });

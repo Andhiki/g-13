@@ -20,16 +20,15 @@ import { ConfirmActionModal } from "../-components/ConfirmActionModal";
 import { AdminUserList } from "./-components/AdminUserList";
 import { roleOptions, type AssignableRole } from "./-components/role-options";
 import { UserAccessInspector } from "./-components/UserAccessInspector";
+import { failureCode } from "@/server/http-failure";
 
 export const Route = createFileRoute("/dashboard/_authenticated/users/")({
   loader: async ({ context }) => {
     try {
       return await context.queryClient.fetchQuery(adminUsersQuery());
     } catch (error) {
-      if (error instanceof Response && error.status === 401)
-        throw redirect({ to: "/dashboard/login" });
-      if (error instanceof Response && error.status === 403)
-        throw redirect({ to: "/dashboard/lecturer-reviews" });
+      if (failureCode(error) === "UNAUTHENTICATED") throw redirect({ to: "/dashboard/login" });
+      if (failureCode(error) === "FORBIDDEN") throw redirect({ to: "/dashboard/lecturer-reviews" });
       throw error;
     }
   },

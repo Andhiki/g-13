@@ -4,8 +4,10 @@ import { createDatabase } from "@g13/db/client";
 import { parseAuthEnvironment } from "@g13/env";
 import { UserId } from "@g13/domain/users";
 import { env } from "cloudflare:workers";
+import { Effect } from "effect";
 import { dispatchNotification } from "../notifications/dispatch";
-import { runBackground } from "../runtime";
+import { Forbidden, Unauthenticated } from "../http-failure";
+import { rejectRequest, runBackground } from "../runtime";
 
 let cachedAuth: ReturnType<typeof buildAuth> | undefined;
 let cachedConfig: ReturnType<typeof parseAuthEnvironment> | undefined;
@@ -39,8 +41,9 @@ function buildAuth() {
     onUserCreated: async (user) => {
       if (user.role && user.role !== "user") return;
       const userId = UserId.make(user.id);
-      try {
-        await runBackground(
+      // Notification delivery never blocks sign-up.
+      await runBackground(
+        Effect.exit(
           dispatchNotification({
             type: "user.pending_approval",
             resourceType: "user",
@@ -50,10 +53,8 @@ function buildAuth() {
             dedupeKey: `user.pending_approval:${user.id}`,
             recipients: { roles: ["admin"], excludeUserIds: [userId] },
           }),
-        );
-      } catch {
-        // Notification delivery is non-blocking for user sign-up.
-      }
+        ),
+      );
     },
   });
 }
@@ -63,14 +64,14 @@ export async function requireAuthenticatedSession(headers: Headers) {
     headers,
     query: { disableCookieCache: true },
   });
-  if (!session) throw new Response("Authentication required", { status: 401 });
+  if (!session) return rejectRequest(new Unauthenticated());
   return { ...session, user: { ...session.user, id: UserId.make(session.user.id) } };
 }
 
 export async function requireAdminSession(headers: Headers, permission: Permission) {
   const session = await requireAuthenticatedSession(headers);
   if (!hasPermission(session.user.role, permission)) {
-    throw new Response("Access denied", { status: 403 });
+    return rejectRequest(new Forbidden());
   }
   return session;
 }

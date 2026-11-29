@@ -312,12 +312,12 @@ export function countModerationReviews(
  * check and the write are one statement, so concurrent moderators cannot both
  * act on a stale state. Returns false for a missing review or an illegal move.
  */
-export function moderateReview(input: ModerateReviewInput) {
+export function moderateReview(input: ModerateReviewInput, now: number) {
   return Database.query(async (db) => {
     const { from, to } = reviewTransitions[input.action];
     const [updated] = await db
       .update(reviews)
-      .set(to === "deleted" ? { deletedAt: new Date() } : { status: to })
+      .set(to === "deleted" ? { deletedAt: new Date(now) } : { status: to })
       .where(
         and(
           eq(reviews.id, input.reviewId),

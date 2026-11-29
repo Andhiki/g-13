@@ -53,10 +53,10 @@ function incrementLimit(
 
 export async function allowReviewAction(
   db: DrizzleDatabase,
-  context: { ip: string; browserId?: string | null; secret: string; now?: number },
+  context: { ip: string; browserId?: string | null; secret: string; now: number },
   action: "submission" | "like",
 ): Promise<boolean> {
-  const now = context.now ?? Date.now();
+  const { now } = context;
   const window = Math.floor(now / REVIEW_RATE_LIMIT_WINDOW_MS);
   const limits = { secret: context.secret, now };
   const ip = reviewRateLimitIp(context.ip);
