@@ -5,8 +5,12 @@ import { createDatabase } from "@g13/db/client";
 import { Database } from "./database";
 import { failureResponse, type HttpFailure } from "./http-failure";
 import { reviewsLayer } from "./reviews/layer";
+import { WorkersTracer } from "./tracer";
 
-const AppLayer = reviewsLayer.pipe(Layer.provideMerge(Database.layer(createDatabase(env.DB))));
+const AppLayer = reviewsLayer.pipe(
+  Layer.provideMerge(Database.layer(createDatabase(env.DB))),
+  Layer.merge(WorkersTracer),
+);
 
 type AppServices = Layer.Success<typeof AppLayer>;
 
