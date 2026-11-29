@@ -5,7 +5,7 @@ reviews without an account. Submissions use an hourly per-browser limit with a p
 backstop, [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), and
 server-side text moderation. These checks run through the `publishLecturerReview`
 server function in [`handler.ts`](../apps/web/src/routes/_public/lecturers/-server/handler.ts);
-the browser never calls Cloudflare Siteverify or OpenAI Moderations directly.
+the browser never calls Cloudflare Siteverify, OpenAI Moderations, or Groq directly.
 
 ## Submission flow
 
@@ -21,8 +21,9 @@ publishLecturerReview (server function)
   │    3 / browser / UTC hour,
   │    20 / IP / UTC hour backstop)                   ── fail → 429 "rate-limit"
   │  contact-detail check, OpenAI moderation, then local profanity
+  │  when all clear and every rating ≥ 3: Qwen contextual moderation
   ▼
-submitReview → D1 (pending if flagged, unscorable, or any rating ≤ 2)
+submitReview → D1 (pending if flagged, contextual, unscorable, or any rating ≤ 2)
 ```
 
 The submission limit follows the browser, not the network. The browser sends the
@@ -67,6 +68,18 @@ which excludes common literal terms such as `anjing`. For English, it uses liter
 spellings from general entries rated moderate or higher in
 [@dsojevic/profanity-list](https://github.com/dsojevic/profanity-list).
 
+Only when the contact-detail check, OpenAI, and profanity are all clear, and all
+three ratings are at least 3, does the Worker ask Groq's
+`qwen/qwen3.8-27b` for contextual moderation. The review body and any chosen
+display name go in one request as separate fields; the model returns strict JSON
+with an independent `clear`, `flag`, or `uncertain` decision for each. A `flag`
+or `uncertain` decision places the review in Pending with the `contextual`
+reason. The request has a 5-second timeout and no retries. Missing or invalid
+`GROQ_API_KEY`, timeouts, non-2xx responses, malformed JSON, and schema failures
+fail closed: the review goes to Pending with the `unscorable` reason. Reviews
+already held by captcha, references, rate limits, contact details, OpenAI,
+profanity, or a low rating never reach Groq.
+
 When screening is clear, a review publishes immediately if all three ratings are
 at least 3. A review with any rating of 2 or lower goes to Pending. Pending reviews
 stay out of public listings, ratings, and search aggregates until a moderator approves
@@ -95,6 +108,7 @@ submitted, and the token is generated on demand. See
 | `TURNSTILE_SITE_KEY`       | no       | Public widget site key. Delivered to the browser through the `loadTurnstileSiteKey` server function, not the bundle. |
 | `TURNSTILE_SECRET_KEY`     | no       | Server-only Turnstile secret used by Siteverify. Never reaches the browser.                                          |
 | `OPENAI_API_KEY`           | yes for staging/production | Server-only Moderations API key. If missing or invalid, reviews are held in Pending. |
+| `GROQ_API_KEY`             | yes for staging/production | Server-only Groq key for Qwen contextual moderation. If missing or invalid, otherwise-publishable reviews are held in Pending. |
 
 `packages/env` validates these values in `parseSubmissionEnvironment`. `REVIEW_RATE_LIMIT_SECRET`
 must be present. The Turnstile keys are optional **but fail closed**: when
@@ -111,11 +125,14 @@ bunx cf workers secrets update REVIEW_RATE_LIMIT_SECRET
 bunx cf workers secrets update TURNSTILE_SITE_KEY
 bunx cf workers secrets update TURNSTILE_SECRET_KEY
 bunx cf workers secrets update OPENAI_API_KEY
+bunx cf workers secrets update GROQ_API_KEY
 ```
 
 The bindings are declared in [`cloudflare.config.ts`](../apps/web/cloudflare.config.ts).
-Set `OPENAI_API_KEY` on staging and production before rollout. Local E2E mode injects
-a deterministic clear result and does not contact OpenAI.
+Set `OPENAI_API_KEY` and `GROQ_API_KEY` on staging and production before rollout.
+Local E2E mode injects deterministic clear results and contacts neither OpenAI nor
+Groq. A deployment without `GROQ_API_KEY` still accepts submissions, but every
+review that would otherwise publish waits in Pending with the `unscorable` reason.
 
 ## Fail-closed behavior
 
@@ -131,6 +148,12 @@ Turnstile tokens are single-use and expire after 300 seconds, so verification ha
 on every submission; a stale token must be re-challenged. The client shows
 "Complete the security check and try again." when no token is produced, and
 "Security verification failed. Please try again." when the server rejects the token.
+
+Contextual moderation fails closed too. Qwen returns `clear` only for an explicit
+clear decision on every present field. A `flag` or `uncertain` decision holds the
+review with the `contextual` reason; a request, timeout, non-2xx, malformed JSON,
+schema, or missing-key failure holds it with the `unscorable` reason. Submission
+itself never fails because Groq is unavailable.
 
 ## Deployment and domains
 
@@ -180,9 +203,9 @@ Rate-limit identities and the submission browser identifier are HMAC'd before
 storage. Raw IPs are not stored in review records
 (see `packages/db/README.md`).
 
-OpenAI receives only the review body and a chosen display name. Review, lecturer, and
-course IDs, ratings, IP addresses, browser IDs, and raw provider responses are not sent
-or persisted by the moderation flow.
+OpenAI and Groq receive only the review body and a chosen display name. Review,
+lecturer, and course IDs, ratings, IP addresses, browser IDs, and raw provider
+responses are not sent or persisted by the moderation flow.
 
 ## Verifying a change
 
@@ -218,8 +241,11 @@ bun run --cwd apps/web evaluate:moderation -- --live
 The JSON report separates model uncertainty, request failures, schema or
 validation failures, and local matcher results for each field. It does not save
 raw provider responses. A local-only run does not establish Groq model behavior;
-Qwen must not affect publication until a live Groq evaluation is recorded and
-reviewed. The evaluation code is not called by the submission path.
+a live Groq evaluation must be recorded and reviewed before rollout. The
+evaluation and the submission path share `classifyWithGroq` in
+[`review-contextual.ts`](../apps/web/src/routes/_public/lecturers/-server/review-contextual.ts);
+the evaluation keeps the pilot's 10-second timeout while submissions use 5
+seconds.
 
 Open a lecturer detail page, submit a review, and confirm it is stored. Then set
 `TURNSTILE_SECRET_KEY` to the "always fails" secret (or blank) and confirm the

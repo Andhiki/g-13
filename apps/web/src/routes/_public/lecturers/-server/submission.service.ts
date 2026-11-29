@@ -4,9 +4,10 @@ import { dispatchNotification } from "@/server/notifications";
 
 import { allowReviewAction, reviewRateLimitResetAt } from "./rate-limit";
 import { createReview, getReviewReferences } from "./repository";
+import { screenReviewContext, type ReviewContextualProvider } from "./review-contextual";
+import { screenReviewText, type ReviewModerationProvider } from "./review-screening";
 import { REVIEW_ERRORS, type ReviewOperationResult } from "../-shared/errors";
 import type { ReviewSubmission } from "../-shared/submission-schema";
-import { screenReviewText, type ReviewModerationProvider } from "./review-screening";
 
 type Database = ReturnType<typeof createDatabase>;
 
@@ -32,6 +33,8 @@ export async function submitReview(
     /** Verifies this submission's captcha token; fails closed. */
     verifyCaptcha: () => Promise<boolean>;
     provider: ReviewModerationProvider;
+    /** Contextual model that runs only for reviews still eligible to publish. */
+    contextualProvider: ReviewContextualProvider;
   },
 ): Promise<ReviewOperationResult<{ reviewId: string; status: "pending" | "published" }>> {
   if (!(await context.verifyCaptcha())) return { data: null, error: REVIEW_ERRORS.CAPTCHA };
@@ -56,10 +59,17 @@ export async function submitReview(
     ? { body: review.body }
     : { body: review.body, displayName: authorName };
   const screening = await screenReviewText(screeningInput, context.provider);
-  const pendingReasons: ReviewPendingReason[] = [
-    ...(hasLowRating(review) ? (["low-rating"] as const) : []),
-    ...(screening === "clear" ? [] : [screening]),
-  ];
+  const lowRating = hasLowRating(review);
+  // Held reviews skip the contextual model so they never consume Groq quota.
+  const contextual =
+    screening === "clear" && !lowRating
+      ? await screenReviewContext(screeningInput, context.contextualProvider)
+      : "clear";
+  const pendingReasons: ReviewPendingReason[] = [];
+  if (lowRating) pendingReasons.push("low-rating");
+  if (screening !== "clear") pendingReasons.push(screening);
+  if (contextual === "contextual") pendingReasons.push("contextual");
+  else if (contextual === "unscorable") pendingReasons.push("unscorable");
   const status = pendingReasons.length ? "pending" : "published";
   await createReview(db, {
     ...values,

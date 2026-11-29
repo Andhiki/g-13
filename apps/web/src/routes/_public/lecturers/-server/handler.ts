@@ -57,6 +57,7 @@ export const publishLecturerReview = createServerFn({ method: "POST" })
         REVIEW_RATE_LIMIT_SECRET: secret,
         TURNSTILE_SECRET_KEY: turnstileSecret,
         OPENAI_API_KEY: openAiApiKey,
+        GROQ_API_KEY: groqApiKey,
       } = parseSubmissionEnvironment(env);
       const ip = serverAdapters.clientIp(getRequest());
       const { turnstileToken, browserId, ...review } = data;
@@ -71,6 +72,7 @@ export const publishLecturerReview = createServerFn({ method: "POST" })
             remoteip: ip,
           }),
         provider: serverAdapters.reviewModeration(openAiApiKey),
+        contextualProvider: serverAdapters.contextualModeration(groqApiKey),
       });
     });
     return respondToReviewOperation("submission", result);

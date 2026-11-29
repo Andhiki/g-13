@@ -1,6 +1,10 @@
 import { reviewClientIp } from "@/server/request-identity";
 import { verifyTurnstileToken } from "@/routes/_public/lecturers/-server/turnstile";
 import {
+  createQwenModerationProvider,
+  type ReviewContextualProvider,
+} from "@/routes/_public/lecturers/-server/review-contextual";
+import {
   createOmniModerationProvider,
   type ReviewModerationProvider,
 } from "@/routes/_public/lecturers/-server/review-screening";
@@ -19,6 +23,8 @@ export type ServerAdapters = {
     remoteip?: string | null;
   }): Promise<boolean>;
   reviewModeration(apiKey: string): ReviewModerationProvider;
+  /** Contextual review screening; runs after the cheaper checks pass. */
+  contextualModeration(apiKey: string): ReviewContextualProvider;
   alumni: {
     /** The upstream token, or undefined when the directory is not configured. */
     token(): string | undefined;
@@ -32,6 +38,7 @@ const productionAdapters: ServerAdapters = {
   clientIp: reviewClientIp,
   verifyCaptcha: verifyTurnstileToken,
   reviewModeration: createOmniModerationProvider,
+  contextualModeration: createQwenModerationProvider,
   alumni: { token: strapiToken, fetchPages: fetchAlumniPages, outage: () => false },
 };
 
