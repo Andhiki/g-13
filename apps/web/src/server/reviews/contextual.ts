@@ -1,9 +1,19 @@
-import { Cause, Context, Effect, Layer } from "effect";
+import { Cause, Clock, Context, Effect, Layer } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
+import {
+  truncateTraceText,
+  type QwenModerationObservation,
+  type TokenUsageDetails,
+} from "./langfuse";
 import type { ReviewScreeningInput } from "./screening";
 
 export const GROQ_MODEL = "qwen/qwen3.8-27b";
 export const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+export const GROQ_MODEL_PARAMETERS = {
+  temperature: 0,
+  max_completion_tokens: 512,
+  response_format: "json_schema",
+} as const;
 
 export type ModerationDecision = "clear" | "flag" | "uncertain";
 export type ModelStatus = "ok" | "request_error" | "validation_error" | "not_run";
@@ -18,6 +28,16 @@ export type ModelClassification = {
 
 /** What contextual screening found. `contextual` maps to the pending reason. */
 export type ReviewContextualResult = "clear" | "contextual" | "unscorable";
+
+export type GroqClassificationRun = {
+  classification: ModelClassification;
+  observation: QwenModerationObservation;
+};
+
+export type ContextualScreeningRun = {
+  result: ReviewContextualResult;
+  observation?: QwenModerationObservation;
+};
 
 const decisions = ["clear", "flag", "uncertain"] as const;
 
@@ -66,6 +86,217 @@ function requestError(errorCode: string): ModelClassification {
   return { status: "request_error", reviewDecision: null, chosenNameDecision: null, errorCode };
 }
 
+function readTokenCount(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.trunc(value)
+    : undefined;
+}
+
+/** Extracts normalized input/output/total token counts from a Groq chat completion envelope. */
+export function extractUsageDetails(envelope: unknown): TokenUsageDetails | undefined {
+  if (!isRecord(envelope) || !isRecord(envelope.usage)) return undefined;
+  const usage = envelope.usage;
+  const input = readTokenCount(usage.prompt_tokens) ?? readTokenCount(usage.input_tokens);
+  const output = readTokenCount(usage.completion_tokens) ?? readTokenCount(usage.output_tokens);
+  const rawTotal = readTokenCount(usage.total_tokens);
+  const total =
+    rawTotal ?? (input !== undefined && output !== undefined ? input + output : undefined);
+  if (input === undefined && output === undefined && total === undefined) return undefined;
+  return {
+    ...(input !== undefined ? { input } : {}),
+    ...(output !== undefined ? { output } : {}),
+    ...(total !== undefined ? { total } : {}),
+  };
+}
+
+function extractRawContent(envelope: unknown): string | undefined {
+  if (!isRecord(envelope) || !Array.isArray(envelope.choices) || envelope.choices.length === 0) {
+    return undefined;
+  }
+  const firstChoice = envelope.choices[0];
+  if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) return undefined;
+  return typeof firstChoice.message.content === "string" ? firstChoice.message.content : undefined;
+}
+
+function buildGroqRunFromBody(
+  rawText: string,
+  input: ModerationInput,
+  messages: Array<{ role: string; content: string }>,
+  httpStatus: number,
+  startedAtMs: number,
+  endedAtMs: number,
+): GroqClassificationRun {
+  const latencyMs = Math.max(0, endedAtMs - startedAtMs);
+  let envelope: unknown;
+  try {
+    envelope = JSON.parse(rawText);
+  } catch {
+    const classification = requestError("invalid_provider_json");
+    return {
+      classification,
+      observation: {
+        model: GROQ_MODEL,
+        modelParameters: GROQ_MODEL_PARAMETERS,
+        input: messages,
+        output: { raw: truncateTraceText(rawText) },
+        classification,
+        verdict: "unscorable",
+        startedAtMs,
+        endedAtMs,
+        latencyMs,
+        httpStatus,
+        error: "invalid_provider_json",
+      },
+    };
+  }
+
+  const model =
+    isRecord(envelope) && typeof envelope.model === "string" && envelope.model.trim()
+      ? envelope.model.trim()
+      : GROQ_MODEL;
+  const usageDetails = extractUsageDetails(envelope);
+  const classification = parseGroqEnvelope(envelope, input);
+  const rawContent = extractRawContent(envelope);
+  const verdict = contextualResult(classification);
+  const output =
+    classification.status === "ok"
+      ? {
+          rawContent: rawContent ?? null,
+          parsed: {
+            review: classification.reviewDecision,
+            chosen_name: classification.chosenNameDecision,
+          },
+        }
+      : rawContent !== undefined
+        ? { rawContent: truncateTraceText(rawContent), errorCode: classification.errorCode }
+        : { raw: truncateTraceText(rawText), errorCode: classification.errorCode };
+
+  return {
+    classification,
+    observation: {
+      model,
+      modelParameters: GROQ_MODEL_PARAMETERS,
+      input: messages,
+      output,
+      ...(usageDetails ? { usageDetails } : {}),
+      classification,
+      verdict,
+      startedAtMs,
+      endedAtMs,
+      latencyMs,
+      httpStatus,
+      ...(classification.status === "ok" ? {} : { error: classification.errorCode }),
+    },
+  };
+}
+
+/**
+ * Sends the review and chosen name to Groq in one strict-JSON request and
+ * captures the request/response observation for Langfuse tracing.
+ */
+export const classifyWithGroqDetailed = Effect.fn("classifyWithGroqDetailed")(function* (
+  input: ModerationInput,
+  apiKey: string,
+  options: { timeoutMs: number },
+): Effect.fn.Return<GroqClassificationRun, never, HttpClient.HttpClient> {
+  const startedAtMs = yield* Clock.currentTimeMillis;
+  const messages = [
+    { role: "system", content: MODERATION_SYSTEM_PROMPT },
+    {
+      role: "user",
+      content: JSON.stringify({
+        review: input.body,
+        chosen_display_name: input.displayName ?? null,
+      }),
+    },
+  ];
+  const trimmedKey = apiKey.trim();
+  if (!trimmedKey) {
+    const endedAtMs = yield* Clock.currentTimeMillis;
+    const classification = requestError("missing_api_key");
+    return {
+      classification,
+      observation: {
+        model: GROQ_MODEL,
+        modelParameters: GROQ_MODEL_PARAMETERS,
+        input: messages,
+        output: null,
+        classification,
+        verdict: "unscorable",
+        startedAtMs,
+        endedAtMs,
+        latencyMs: Math.max(0, endedAtMs - startedAtMs),
+        error: "missing_api_key",
+      },
+    };
+  }
+
+  const request = HttpClientRequest.post(GROQ_ENDPOINT).pipe(
+    HttpClientRequest.bearerToken(trimmedKey),
+    HttpClientRequest.bodyJsonUnsafe({
+      model: GROQ_MODEL,
+      temperature: GROQ_MODEL_PARAMETERS.temperature,
+      max_completion_tokens: GROQ_MODEL_PARAMETERS.max_completion_tokens,
+      messages,
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "lecturer_review_moderation", strict: true, schema: responseSchema },
+      },
+    }),
+  );
+  const client = yield* HttpClient.HttpClient;
+  return yield* Effect.gen(function* () {
+    const response = yield* client.execute(request);
+    const rawText = yield* response.text;
+    const endedAtMs = yield* Clock.currentTimeMillis;
+    if (response.status < 200 || response.status >= 300) {
+      const errorCode = `http_${response.status}`;
+      const classification = requestError(errorCode);
+      return {
+        classification,
+        observation: {
+          model: GROQ_MODEL,
+          modelParameters: GROQ_MODEL_PARAMETERS,
+          input: messages,
+          output: { raw: truncateTraceText(rawText) },
+          classification,
+          verdict: "unscorable",
+          startedAtMs,
+          endedAtMs,
+          latencyMs: Math.max(0, endedAtMs - startedAtMs),
+          httpStatus: response.status,
+          error: errorCode,
+        },
+      } satisfies GroqClassificationRun;
+    }
+    return buildGroqRunFromBody(rawText, input, messages, response.status, startedAtMs, endedAtMs);
+  }).pipe(
+    Effect.timeout(options.timeoutMs),
+    Effect.catch((error) =>
+      Effect.gen(function* () {
+        const endedAtMs = yield* Clock.currentTimeMillis;
+        const errorCode = Cause.isTimeoutError(error) ? "timeout" : "fetch_failed";
+        const classification = requestError(errorCode);
+        return {
+          classification,
+          observation: {
+            model: GROQ_MODEL,
+            modelParameters: GROQ_MODEL_PARAMETERS,
+            input: messages,
+            output: null,
+            classification,
+            verdict: "unscorable",
+            startedAtMs,
+            endedAtMs,
+            latencyMs: Math.max(0, endedAtMs - startedAtMs),
+            error: errorCode,
+          },
+        } satisfies GroqClassificationRun;
+      }),
+    ),
+  );
+});
+
 /**
  * Sends the review and chosen name to Groq in one strict-JSON request.
  * Callers choose the timeout: the submission path uses 5 seconds, the
@@ -77,52 +308,7 @@ export const classifyWithGroq = Effect.fn("classifyWithGroq")(function* (
   apiKey: string,
   options: { timeoutMs: number },
 ) {
-  const trimmedKey = apiKey.trim();
-  if (!trimmedKey) return requestError("missing_api_key");
-
-  const request = HttpClientRequest.post(GROQ_ENDPOINT).pipe(
-    HttpClientRequest.bearerToken(trimmedKey),
-    HttpClientRequest.bodyJsonUnsafe({
-      model: GROQ_MODEL,
-      temperature: 0,
-      max_completion_tokens: 512,
-      messages: [
-        { role: "system", content: MODERATION_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: JSON.stringify({
-            review: input.body,
-            chosen_display_name: input.displayName ?? null,
-          }),
-        },
-      ],
-      response_format: {
-        type: "json_schema",
-        json_schema: { name: "lecturer_review_moderation", strict: true, schema: responseSchema },
-      },
-    }),
-  );
-  const client = yield* HttpClient.HttpClient;
-  return yield* Effect.gen(function* () {
-    const response = yield* client.execute(request);
-    if (response.status < 200 || response.status >= 300) {
-      return requestError(`http_${response.status}`);
-    }
-    return parseGroqEnvelope(yield* response.json, input);
-  }).pipe(
-    Effect.timeout(options.timeoutMs),
-    Effect.catch((error) =>
-      Effect.succeed(
-        requestError(
-          Cause.isTimeoutError(error)
-            ? "timeout"
-            : error.reason._tag === "DecodeError" || error.reason._tag === "EmptyBodyError"
-              ? "invalid_provider_json"
-              : "fetch_failed",
-        ),
-      ),
-    ),
-  );
+  return (yield* classifyWithGroqDetailed(input, apiKey, options)).classification;
 });
 
 /** Validates Groq's chat completion envelope and the model's strict-JSON answer. */
@@ -188,7 +374,10 @@ export function contextualResult(classification: ModelClassification): ReviewCon
 /** Contextual screening for reviews that passed every cheaper check. */
 export class ReviewContextualScreening extends Context.Service<
   ReviewContextualScreening,
-  { screen(input: ReviewScreeningInput): Effect.Effect<ReviewContextualResult> }
+  {
+    screen(input: ReviewScreeningInput): Effect.Effect<ReviewContextualResult>;
+    screenDetailed?(input: ReviewScreeningInput): Effect.Effect<ContextualScreeningRun>;
+  }
 >()("g13/reviews/ReviewContextualScreening") {
   /** Groq with the API key read on each use. Needs `HttpClient`. */
   static readonly layer = (apiKey: () => string) =>
@@ -196,12 +385,17 @@ export class ReviewContextualScreening extends Context.Service<
       ReviewContextualScreening,
       Effect.gen(function* () {
         const client = yield* HttpClient.HttpClient;
+        const runDetailed = (input: ReviewScreeningInput) =>
+          classifyWithGroqDetailed(input, apiKey(), { timeoutMs: SUBMISSION_TIMEOUT_MS }).pipe(
+            Effect.map((run): ContextualScreeningRun => ({
+              result: contextualResult(run.classification),
+              observation: run.observation,
+            })),
+            Effect.provideService(HttpClient.HttpClient, client),
+          );
         return ReviewContextualScreening.of({
-          screen: (input) =>
-            classifyWithGroq(input, apiKey(), { timeoutMs: SUBMISSION_TIMEOUT_MS }).pipe(
-              Effect.map(contextualResult),
-              Effect.provideService(HttpClient.HttpClient, client),
-            ),
+          screen: (input) => runDetailed(input).pipe(Effect.map((run) => run.result)),
+          screenDetailed: runDetailed,
         });
       }),
     );
