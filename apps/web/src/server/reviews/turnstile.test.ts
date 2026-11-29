@@ -1,32 +1,22 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
+import { runWithFetch, type FetchStub } from "@/test/http";
 import { verifyTurnstileToken } from "./turnstile";
 
-const originalFetch = globalThis.fetch;
-
-afterEach(() => {
-  globalThis.fetch = originalFetch;
-});
-
-function stubFetch(
-  handler: (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>,
-) {
-  globalThis.fetch = mock(handler) as unknown as typeof fetch;
+function verify(input: Parameters<typeof verifyTurnstileToken>[0], stub: FetchStub) {
+  return runWithFetch(verifyTurnstileToken(input), stub);
 }
 
 describe("verifyTurnstileToken", () => {
   it("posts the token to Siteverify and returns true on success", async () => {
     const received: { url?: string; body?: FormData } = {};
-    stubFetch(async (url, init) => {
-      received.url = String(url);
-      received.body = init?.body as FormData;
-      return Response.json({ success: true });
-    });
-
-    const ok = await verifyTurnstileToken({
-      secret: "secret-key",
-      token: "token-value",
-      remoteip: "2001:db8:0:1::7",
-    });
+    const ok = await verify(
+      { secret: "secret-key", token: "token-value", remoteip: "2001:db8:0:1::7" },
+      async (request) => {
+        received.url = request.url;
+        received.body = await request.formData();
+        return Response.json({ success: true });
+      },
+    );
 
     expect(ok).toBe(true);
     expect(received.url).toBe("https://challenges.cloudflare.com/turnstile/v0/siteverify");
@@ -36,40 +26,48 @@ describe("verifyTurnstileToken", () => {
   });
 
   it("returns false when Siteverify reports failure", async () => {
-    stubFetch(async () =>
-      Response.json({ success: false, "error-codes": ["invalid-input-response"] }),
-    );
-    expect(await verifyTurnstileToken({ secret: "s", token: "t" })).toBe(false);
+    expect(
+      await verify({ secret: "s", token: "t" }, async () =>
+        Response.json({ success: false, "error-codes": ["invalid-input-response"] }),
+      ),
+    ).toBe(false);
   });
 
   it("fails closed on empty secret or token without calling the network", async () => {
-    let called = false;
-    stubFetch(async () => {
-      called = true;
-      return Response.json({ success: true });
-    });
-    expect(await verifyTurnstileToken({ secret: "", token: "t" })).toBe(false);
-    expect(await verifyTurnstileToken({ secret: "s", token: "   " })).toBe(false);
-    expect(called).toBe(false);
+    const stub = mock(async () => Response.json({ success: true }));
+    expect(await verify({ secret: "", token: "t" }, stub)).toBe(false);
+    expect(await verify({ secret: "s", token: "   " }, stub)).toBe(false);
+    expect(stub).not.toHaveBeenCalled();
   });
 
-  it("fails closed on a non-ok response or a network error", async () => {
-    stubFetch(async () => new Response("nope", { status: 500 }));
-    expect(await verifyTurnstileToken({ secret: "s", token: "t" })).toBe(false);
-
-    stubFetch(async () => {
-      throw new Error("network down");
-    });
-    expect(await verifyTurnstileToken({ secret: "s", token: "t" })).toBe(false);
+  it("fails closed on a non-ok response, a malformed body, or a network error", async () => {
+    expect(
+      await verify({ secret: "s", token: "t" }, async () => new Response("nope", { status: 500 })),
+    ).toBe(false);
+    expect(
+      await verify({ secret: "s", token: "t" }, async () =>
+        Response.json({ success: true }, { status: 500 }),
+      ),
+    ).toBe(false);
+    expect(
+      await verify({ secret: "s", token: "t" }, async () => Response.json({ success: "yes" })),
+    ).toBe(false);
+    expect(
+      await verify({ secret: "s", token: "t" }, async () => {
+        throw new Error("network down");
+      }),
+    ).toBe(false);
   });
 
   it("fails closed when the request times out", async () => {
-    stubFetch(
-      (_url, init) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-        }),
-    );
-    expect(await verifyTurnstileToken({ secret: "s", token: "t", timeoutMs: 10 })).toBe(false);
+    expect(
+      await verify(
+        { secret: "s", token: "t", timeoutMs: 10 },
+        (request) =>
+          new Promise<Response>((_resolve, reject) => {
+            request.signal.addEventListener("abort", () => reject(new Error("aborted")));
+          }),
+      ),
+    ).toBe(false);
   });
 });

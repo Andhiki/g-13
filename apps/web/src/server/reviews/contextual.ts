@@ -1,4 +1,5 @@
-import { Context, Effect, Layer } from "effect";
+import { Cause, Context, Effect, Layer } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 import type { ReviewScreeningInput } from "./screening";
 
 export const GROQ_MODEL = "qwen/qwen3.8-27b";
@@ -7,7 +8,6 @@ export const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 export type ModerationDecision = "clear" | "flag" | "uncertain";
 export type ModelStatus = "ok" | "request_error" | "validation_error" | "not_run";
 export type ModerationInput = { body: string; displayName?: string };
-export type GroqFetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type ModelClassification = {
   status: ModelStatus;
@@ -18,10 +18,6 @@ export type ModelClassification = {
 
 /** What contextual screening found. `contextual` maps to the pending reason. */
 export type ReviewContextualResult = "clear" | "contextual" | "unscorable";
-
-export type ReviewContextualProvider = (
-  input: ReviewScreeningInput,
-) => Promise<ReviewContextualResult>;
 
 const decisions = ["clear", "flag", "uncertain"] as const;
 
@@ -53,7 +49,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isDecision(value: unknown): value is ModerationDecision {
-  return decisions.includes(value as ModerationDecision);
+  return decisions.some((decision) => decision === value);
 }
 
 function invalidModelOutput(content: unknown, errorCode: string): ModelClassification {
@@ -66,89 +62,71 @@ function invalidModelOutput(content: unknown, errorCode: string): ModelClassific
   };
 }
 
+function requestError(errorCode: string): ModelClassification {
+  return { status: "request_error", reviewDecision: null, chosenNameDecision: null, errorCode };
+}
+
 /**
  * Sends the review and chosen name to Groq in one strict-JSON request.
  * Callers choose the timeout: the submission path uses 5 seconds, the
- * offline evaluation keeps the pilot's 10.
+ * offline evaluation keeps the pilot's 10. Never fails: request problems are
+ * `request_error` and malformed output is `validation_error`, each with a code.
  */
-export async function classifyWithGroq(
+export const classifyWithGroq = Effect.fn("classifyWithGroq")(function* (
   input: ModerationInput,
   apiKey: string,
-  fetcher: GroqFetcher = fetch,
-  options: { timeoutMs?: number } = {},
-): Promise<ModelClassification> {
+  options: { timeoutMs: number },
+) {
   const trimmedKey = apiKey.trim();
-  if (!trimmedKey) {
-    return {
-      status: "request_error",
-      reviewDecision: null,
-      chosenNameDecision: null,
-      errorCode: "missing_api_key",
-    };
-  }
+  if (!trimmedKey) return requestError("missing_api_key");
 
-  let response: Response;
-  try {
-    response = await fetcher(GROQ_ENDPOINT, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${trimmedKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        temperature: 0,
-        max_completion_tokens: 512,
-        messages: [
-          { role: "system", content: MODERATION_SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: JSON.stringify({
-              review: input.body,
-              chosen_display_name: input.displayName ?? null,
-            }),
-          },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: { name: "lecturer_review_moderation", strict: true, schema: responseSchema },
+  const request = HttpClientRequest.post(GROQ_ENDPOINT).pipe(
+    HttpClientRequest.bearerToken(trimmedKey),
+    HttpClientRequest.bodyJsonUnsafe({
+      model: GROQ_MODEL,
+      temperature: 0,
+      max_completion_tokens: 512,
+      messages: [
+        { role: "system", content: MODERATION_SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: JSON.stringify({
+            review: input.body,
+            chosen_display_name: input.displayName ?? null,
+          }),
         },
-      }),
-      signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
-    });
-  } catch (error) {
-    const isTimeout =
-      error instanceof DOMException &&
-      (error.name === "TimeoutError" || error.name === "AbortError");
-    return {
-      status: "request_error",
-      reviewDecision: null,
-      chosenNameDecision: null,
-      errorCode: isTimeout ? "timeout" : "fetch_failed",
-    };
-  }
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "lecturer_review_moderation", strict: true, schema: responseSchema },
+      },
+    }),
+  );
+  const client = yield* HttpClient.HttpClient;
+  return yield* Effect.gen(function* () {
+    const response = yield* client.execute(request);
+    if (response.status < 200 || response.status >= 300) {
+      return requestError(`http_${response.status}`);
+    }
+    return parseGroqEnvelope(yield* response.json, input);
+  }).pipe(
+    Effect.timeout(options.timeoutMs),
+    Effect.catch((error) =>
+      Effect.succeed(
+        requestError(
+          Cause.isTimeoutError(error)
+            ? "timeout"
+            : error.reason._tag === "DecodeError" || error.reason._tag === "EmptyBodyError"
+              ? "invalid_provider_json"
+              : "fetch_failed",
+        ),
+      ),
+    ),
+  );
+});
 
-  if (!response.ok) {
-    return {
-      status: "request_error",
-      reviewDecision: null,
-      chosenNameDecision: null,
-      errorCode: `http_${response.status}`,
-    };
-  }
-
-  let envelope: unknown;
-  try {
-    envelope = await response.json();
-  } catch {
-    return {
-      status: "request_error",
-      reviewDecision: null,
-      chosenNameDecision: null,
-      errorCode: "invalid_provider_json",
-    };
-  }
-
+/** Validates Groq's chat completion envelope and the model's strict-JSON answer. */
+function parseGroqEnvelope(envelope: unknown, input: ModerationInput): ModelClassification {
   if (!isRecord(envelope)) return invalidModelOutput(null, "provider_envelope_not_object");
   const choices = envelope.choices;
   if (!Array.isArray(choices) || choices.length === 0) {
@@ -196,34 +174,15 @@ export async function classifyWithGroq(
 const SUBMISSION_TIMEOUT_MS = 5_000;
 
 /** Fails closed: only an explicit clear decision lets a review publish. */
-export function createQwenModerationProvider(
-  apiKey: string,
-  fetcher: GroqFetcher = fetch,
-): ReviewContextualProvider {
-  return async (input) => {
-    const classification = await classifyWithGroq(input, apiKey, fetcher, {
-      timeoutMs: SUBMISSION_TIMEOUT_MS,
-    });
-    if (classification.status !== "ok") return "unscorable";
-    const { reviewDecision, chosenNameDecision } = classification;
-    return reviewDecision === "flag" ||
-      reviewDecision === "uncertain" ||
-      chosenNameDecision === "flag" ||
-      chosenNameDecision === "uncertain"
-      ? "contextual"
-      : "clear";
-  };
-}
-
-export async function screenReviewContext(
-  input: ReviewScreeningInput,
-  provider: ReviewContextualProvider,
-): Promise<ReviewContextualResult> {
-  try {
-    return await provider(input);
-  } catch {
-    return "unscorable";
-  }
+export function contextualResult(classification: ModelClassification): ReviewContextualResult {
+  if (classification.status !== "ok") return "unscorable";
+  const { reviewDecision, chosenNameDecision } = classification;
+  return reviewDecision === "flag" ||
+    reviewDecision === "uncertain" ||
+    chosenNameDecision === "flag" ||
+    chosenNameDecision === "uncertain"
+    ? "contextual"
+    : "clear";
 }
 
 /** Contextual screening for reviews that passed every cheaper check. */
@@ -231,11 +190,19 @@ export class ReviewContextualScreening extends Context.Service<
   ReviewContextualScreening,
   { screen(input: ReviewScreeningInput): Effect.Effect<ReviewContextualResult> }
 >()("g13/reviews/ReviewContextualScreening") {
-  static readonly layer = (provider: () => ReviewContextualProvider) =>
-    Layer.succeed(
+  /** Groq with the API key read on each use. Needs `HttpClient`. */
+  static readonly layer = (apiKey: () => string) =>
+    Layer.effect(
       ReviewContextualScreening,
-      ReviewContextualScreening.of({
-        screen: (input) => Effect.promise(() => screenReviewContext(input, provider())),
+      Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient;
+        return ReviewContextualScreening.of({
+          screen: (input) =>
+            classifyWithGroq(input, apiKey(), { timeoutMs: SUBMISSION_TIMEOUT_MS }).pipe(
+              Effect.map(contextualResult),
+              Effect.provideService(HttpClient.HttpClient, client),
+            ),
+        });
       }),
     );
 }

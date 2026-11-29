@@ -28,7 +28,6 @@ import {
   type CoursePickerPage,
 } from "./repository";
 import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
-import { createOmniModerationProvider, type ReviewModerationProvider } from "./screening";
 import { submitReview as submitReviewEffect } from "./submission.service";
 import { runDatabase } from "../database.test-support";
 import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
@@ -73,7 +72,7 @@ function moderateLecturerReview(
 
 const firstReviewPage = Schema.decodeSync(LecturerReviewsInput)({ lecturerId: "p" });
 
-const clearScreening: { provider: ReviewModerationProvider } = {
+const clearScreening: Pick<ReviewTestContext, "provider"> = {
   provider: async () => "clear",
 };
 
@@ -577,15 +576,12 @@ Oh iya, follow channel Telegram kami juga ya! Ada kode bonus GRATIS tiap hari, s
 https://t.me/example`;
     const courseFeedback = "The course guide at https://example.edu/course helped me prepare.";
     const ratings = { clarity: 5, support: 5, organization: 5 };
-    let providerCalls = 0;
+    const omni = mock(async (): Promise<"clear"> => "clear");
     const contextual = mock(async (): Promise<"clear"> => "clear");
     const context = {
       ip: "192.0.2.36",
       secret: "test-secret-".repeat(4),
-      provider: createOmniModerationProvider("test-key", async () => {
-        providerCalls += 1;
-        throw new Error("Contact matches should skip the moderation provider");
-      }),
+      provider: omni,
       contextualProvider: contextual,
     };
     const heldReviewIds = [];
@@ -599,7 +595,7 @@ https://t.me/example`;
       expect(result.data.status).toBe("pending");
       heldReviewIds.push(result.data.reviewId);
     }
-    expect(providerCalls).toBe(0);
+    expect(omni).not.toHaveBeenCalled();
     expect(contextual).not.toHaveBeenCalled();
 
     expect(await db.select({ status: reviews.status }).from(reviews)).toEqual([

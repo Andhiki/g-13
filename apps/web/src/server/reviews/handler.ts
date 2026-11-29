@@ -3,10 +3,9 @@ import { getRequest } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { Effect } from "effect";
 import { parseSubmissionEnvironment } from "@g13/env";
-import { serverAdapters } from "../adapters";
 import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
-import { ClientIp } from "../request-identity";
+import { ClientIp, RequestIdentity } from "../request-identity";
 import { runHandler } from "../runtime";
 import { setReviewLike } from "./likes.service";
 import { ModerateReviewInput } from "./moderation";
@@ -27,7 +26,9 @@ import { submitReview } from "./submission.service";
 
 const withClientIp = Effect.provideServiceEffect(
   ClientIp,
-  Effect.sync(() => serverAdapters.clientIp(getRequest())),
+  Effect.gen(function* () {
+    return (yield* RequestIdentity).clientIp(getRequest());
+  }),
 );
 
 export const loadLecturerReviewsPage = createServerFn({ method: "GET" })

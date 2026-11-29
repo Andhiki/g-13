@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { serverAdapters } from "@/server/adapters";
 import { alumniDirectoryResponse, loadAlumniDirectory } from "@/server/alumni/service";
+import { runHandler } from "@/server/runtime";
 
 export const Route = createFileRoute("/api/alumni")({
   server: {
     handlers: {
-      GET: async () => alumniDirectoryResponse(await loadAlumniDirectory(serverAdapters.alumni)),
+      GET: async () => alumniDirectoryResponse(await runHandler(loadAlumniDirectory)),
     },
   },
 });

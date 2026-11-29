@@ -1,4 +1,5 @@
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
 
 export type ReviewScreeningResult = "clear" | "flagged" | "unscorable";
@@ -12,14 +13,18 @@ export type ReviewScreeningInput = {
   displayName?: string;
 };
 
-export type ReviewModerationProvider = (
-  input: ReviewScreeningInput,
-) => Promise<ReviewScreeningResult>;
-
-type ModerationResult = { categories: Record<string, unknown> };
-type ModerationFetcher = (input: string, init?: RequestInit) => Promise<Response>;
-
-const scopedCategories = ["harassment", "harassment/threatening", "hate", "hate/threatening"];
+const OmniResponse = Schema.Struct({
+  results: Schema.Array(
+    Schema.Struct({
+      categories: Schema.Struct({
+        harassment: Schema.Boolean,
+        "harassment/threatening": Schema.Boolean,
+        hate: Schema.Boolean,
+        "hate/threatening": Schema.Boolean,
+      }),
+    }),
+  ),
+});
 const urlOrEmail = /\b(?:https?:\/\/|www\.)\S+|\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i;
 const standaloneComputingDegree =
   /(?<![\p{L}\p{N}.-])s\.kom(?![\p{L}\p{N}/?#-]|\.[\p{L}\p{N}]|:\d)/giu;
@@ -56,88 +61,67 @@ function hasProfanity({ body, displayName }: ReviewScreeningInput): boolean {
   return [body, displayName ?? ""].some(hasReviewProfanity);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function parseModerationResults(value: unknown, expected: number): ModerationResult[] | null {
-  if (!isRecord(value) || !Array.isArray(value.results) || value.results.length !== expected) {
-    return null;
-  }
-
-  const parsed: ModerationResult[] = [];
-  for (const result of value.results) {
-    if (!isRecord(result)) return null;
-    const { categories } = result;
-    if (!isRecord(categories)) return null;
-    if (!scopedCategories.every((category) => typeof categories[category] === "boolean")) {
-      return null;
-    }
-    parsed.push({ categories });
-  }
-  return parsed;
-}
-
-export function createOmniModerationProvider(
+/**
+ * Classifies the body and chosen name with OpenAI Omni moderation. Only the
+ * harassment and hate categories count. Fails closed: a missing key, an error
+ * status, a timeout or a malformed response is unscorable.
+ */
+export const classifyWithOmni = Effect.fn("classifyWithOmni")(function* (
+  { body, displayName }: ReviewScreeningInput,
   apiKey: string,
-  fetcher: ModerationFetcher = fetch,
-): ReviewModerationProvider {
-  return async ({ body, displayName }) => {
-    if (!apiKey) return "unscorable";
+) {
+  if (!apiKey) return "unscorable";
+  const texts = [body, ...(displayName ? [displayName] : [])];
+  const client = yield* HttpClient.HttpClient;
+  return yield* client
+    .execute(
+      HttpClientRequest.post("https://api.openai.com/v1/moderations").pipe(
+        HttpClientRequest.bearerToken(apiKey),
+        HttpClientRequest.bodyJsonUnsafe({ model: "omni-moderation-latest", input: texts }),
+      ),
+    )
+    .pipe(
+      Effect.flatMap(HttpClientResponse.filterStatusOk),
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(OmniResponse)),
+      Effect.map(({ results }): ReviewScreeningResult => {
+        if (results.length !== texts.length) return "unscorable";
+        return results.some(({ categories }) => Object.values(categories).includes(true))
+          ? "flagged"
+          : "clear";
+      }),
+      Effect.timeout(5_000),
+      Effect.orElseSucceed((): ReviewScreeningResult => "unscorable"),
+    );
+});
 
-    const texts = [body, ...(displayName ? [displayName] : [])];
-    try {
-      const response = await fetcher("https://api.openai.com/v1/moderations", {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${apiKey}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ model: "omni-moderation-latest", input: texts }),
-        signal: AbortSignal.timeout(5_000),
-      });
-      if (!response.ok) return "unscorable";
-      const results = parseModerationResults(await response.json(), texts.length);
-      if (!results) return "unscorable";
-      return results.some((result) =>
-        scopedCategories.some((category) => result.categories[category] === true),
-      )
-        ? "flagged"
-        : "clear";
-    } catch {
-      return "unscorable";
-    }
-  };
-}
-
-export async function screenReviewText(
-  input: ReviewScreeningInput,
-  provider: ReviewModerationProvider,
-): Promise<ReviewScreeningOutcome> {
-  if (hasContactDetails(input)) return "contact-details";
-
-  let moderation: ReviewScreeningResult;
-  try {
-    moderation = await provider(input);
-  } catch {
-    return "unscorable";
-  }
-
-  if (moderation === "flagged") return "moderation";
-  if (moderation === "unscorable") return "unscorable";
-  return hasProfanity(input) ? "profanity" : "clear";
-}
-
-/** Screens review text with the moderation provider and local checks. */
-export class ReviewScreening extends Context.Service<
-  ReviewScreening,
-  { screen(input: ReviewScreeningInput): Effect.Effect<ReviewScreeningOutcome> }
->()("g13/reviews/ReviewScreening") {
-  static readonly layer = (provider: () => ReviewModerationProvider) =>
-    Layer.succeed(
-      ReviewScreening,
-      ReviewScreening.of({
-        screen: (input) => Effect.promise(() => screenReviewText(input, provider())),
+/** Text moderation for review bodies and chosen names. */
+export class OmniModeration extends Context.Service<
+  OmniModeration,
+  { classify(input: ReviewScreeningInput): Effect.Effect<ReviewScreeningResult> }
+>()("g13/reviews/OmniModeration") {
+  /** Omni with the API key read on each use. Needs `HttpClient`. */
+  static readonly layer = (apiKey: () => string) =>
+    Layer.effect(
+      OmniModeration,
+      Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient;
+        return OmniModeration.of({
+          classify: (input) =>
+            classifyWithOmni(input, apiKey()).pipe(
+              Effect.provideService(HttpClient.HttpClient, client),
+            ),
+        });
       }),
     );
 }
+
+/** Screens review text: contact details first, then Omni, then the profanity dictionary. */
+export const screenReviewText = Effect.fn("screenReviewText")(function* (
+  input: ReviewScreeningInput,
+) {
+  if (hasContactDetails(input)) return "contact-details" satisfies ReviewScreeningOutcome;
+  const moderation = yield* (yield* OmniModeration).classify(input);
+  if (moderation === "flagged") return "moderation" satisfies ReviewScreeningOutcome;
+  if (moderation === "unscorable") return "unscorable" satisfies ReviewScreeningOutcome;
+  return hasProfanity(input) ? "profanity" : "clear";
+});
