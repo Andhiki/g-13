@@ -92,7 +92,7 @@ export function createResourceRecord(input: CreateResourceInput) {
   });
 }
 
-export function updateResourceRecord(input: UpdateResourceInput) {
+export function updateResourceRecord(input: UpdateResourceInput, now: number) {
   return Database.query(async (db) => {
     const [updated] = await db
       .update(learningResources)
@@ -102,7 +102,7 @@ export function updateResourceRecord(input: UpdateResourceInput) {
         descriptionId: input.descriptionId,
         descriptionEn: input.descriptionEn,
         url: input.url,
-        updatedAt: new Date(),
+        updatedAt: new Date(now),
       })
       .where(and(eq(learningResources.id, input.resourceId), isNull(learningResources.deletedAt)))
       .returning({ id: learningResources.id });
@@ -110,13 +110,13 @@ export function updateResourceRecord(input: UpdateResourceInput) {
   });
 }
 
-export function setResourceDeletedState(input: ResourceLifecycleInput) {
+export function setResourceDeletedState(input: ResourceLifecycleInput, now: number) {
   return Database.query(async (db) => {
     const [updated] = await db
       .update(learningResources)
       .set({
-        deletedAt: input.action === "delete" ? new Date() : null,
-        updatedAt: new Date(),
+        deletedAt: input.action === "delete" ? new Date(now) : null,
+        updatedAt: new Date(now),
       })
       .where(
         and(
@@ -147,11 +147,11 @@ export function listResourceSortOrders(ids: readonly ResourceId[]) {
 }
 
 /** Writes only the slots that move, in one D1 batch; only the dragged row gets a new timestamp. */
-export function applyResourceSortOrders(updates: ResourceSortUpdate[]) {
+export function applyResourceSortOrders(updates: ResourceSortUpdate[], now: number) {
   return Database.query(async (db) => {
     const [first, ...rest] = updates;
     if (!first) return;
-    const updatedAt = new Date();
+    const updatedAt = new Date(now);
     const statementFor = (update: ResourceSortUpdate) =>
       db
         .update(learningResources)

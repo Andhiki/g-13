@@ -1,6 +1,6 @@
 import type { LecturerId } from "@g13/domain/lecturers";
 import type { Actor } from "@g13/domain/users";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { Forbidden } from "../http-failure";
@@ -128,6 +128,7 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
   input: LecturerLifecycleInput,
 ) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setLecturerDeletedState(input))) return yield* new LecturerActionUnavailable();
+  if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis)))
+    return yield* new LecturerActionUnavailable();
   return input;
 });

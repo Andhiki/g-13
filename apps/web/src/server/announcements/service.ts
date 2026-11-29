@@ -70,9 +70,12 @@ export const createAnnouncement = Effect.fn("createAnnouncement")(function* (
 ) {
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
   if (!hasValidScheduleWindow(input)) return yield* new InvalidSchedule();
-  return yield* writeResult(yield* createAnnouncementRecord(input, actor.id), ({ id }) => ({
-    id,
-  }));
+  return yield* writeResult(
+    yield* createAnnouncementRecord(input, actor.id, yield* Clock.currentTimeMillis),
+    ({ id }) => ({
+      id,
+    }),
+  );
 });
 
 export const updateAnnouncement = Effect.fn("updateAnnouncement")(function* (
@@ -81,9 +84,12 @@ export const updateAnnouncement = Effect.fn("updateAnnouncement")(function* (
 ) {
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
   if (!hasValidScheduleWindow(input)) return yield* new InvalidSchedule();
-  return yield* writeResult(yield* updateAnnouncementRecord(input), () => ({
-    announcementId: input.announcementId,
-  }));
+  return yield* writeResult(
+    yield* updateAnnouncementRecord(input, yield* Clock.currentTimeMillis),
+    () => ({
+      announcementId: input.announcementId,
+    }),
+  );
 });
 
 export const changeAnnouncementLifecycle = Effect.fn("changeAnnouncementLifecycle")(function* (
@@ -99,6 +105,7 @@ export const changeAnnouncementLifecycle = Effect.fn("changeAnnouncementLifecycl
   const write = yield* setAnnouncementEnabled(
     input.announcementId,
     input.action === "enable",
+    yield* Clock.currentTimeMillis,
     input.confirmedConflictIds,
   );
   return yield* writeResult(write, data);

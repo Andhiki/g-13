@@ -1,5 +1,5 @@
 import type { Actor } from "@g13/domain/users";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { courses } from "@g13/db/schema/courses";
 import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
@@ -67,6 +67,7 @@ export const changeCourseLifecycle = Effect.fn("changeCourseLifecycle")(function
   input: CourseLifecycleInput,
 ) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setCourseDeletedState(input))) return yield* new CourseActionUnavailable();
+  if (!(yield* setCourseDeletedState(input, yield* Clock.currentTimeMillis)))
+    return yield* new CourseActionUnavailable();
   return input;
 });
