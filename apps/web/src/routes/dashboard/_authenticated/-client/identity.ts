@@ -3,6 +3,7 @@ import { skipToken, useQuery, useQueryClient, type QueryClient } from "@tanstack
 import { isMatch, useMatches } from "@tanstack/react-router";
 import { isRole } from "@g13/auth";
 import type { UserRole } from "@g13/domain/users";
+import { failureCode } from "@/server/http-failure";
 
 export type DashboardIdentity = {
   id: string;
@@ -113,11 +114,7 @@ export function useSyncDashboardIdentity(): void {
         );
         return;
       }
-      if (
-        event.action.type === "error" &&
-        event.action.error instanceof Response &&
-        event.action.error.status === 401
-      ) {
+      if (event.action.type === "error" && failureCode(event.action.error) === "UNAUTHENTICATED") {
         clearDashboardIdentity(queryClient);
       }
     });

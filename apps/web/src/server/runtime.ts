@@ -72,8 +72,16 @@ export function validateRequest<I, O>(schema: StandardSchema.StandardSchemaV1<I,
     const result = validateInput(schema, input);
     if (result.success) return result.value;
     const message = result.issues[0]?.message ?? "Check the details and try again.";
-    return respondWithFailure(failureResponse(Cause.fail(new InvalidInput({ message }))));
+    return rejectRequest(new InvalidInput({ message }));
   };
+}
+
+/**
+ * Ends a request outside an Effect program, such as in middleware or a
+ * validator, answering `failure` exactly as `runHandler` would.
+ */
+export function rejectRequest(failure: HttpFailure): never {
+  return respondWithFailure(failureResponse(Cause.fail(failure)));
 }
 
 function respondWithFailure({ status, body, headers }: FailureResponse): never {

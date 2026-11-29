@@ -3,8 +3,10 @@ import { Cause, Effect, Exit } from "effect";
 import {
   failureResponse,
   Forbidden,
+  failureCode,
   InvalidInput,
   invalidInputMessage,
+  Unauthenticated,
   type HttpFailure,
 } from "./http-failure";
 import { ReviewRateLimited } from "./reviews/errors";
@@ -68,5 +70,21 @@ describe("invalid input", () => {
     expect(invalidInputMessage(new Error("raw issue list"))).toBeUndefined();
     expect(invalidInputMessage({ code: "INVALID_INPUT", message: "   " })).toBeUndefined();
     expect(invalidInputMessage("not an error")).toBeUndefined();
+  });
+});
+
+describe("sign-in failures", () => {
+  it("share the declared-failure shape the dashboard loaders branch on", async () => {
+    const signedOut = await responseOf(new Unauthenticated());
+    expect(signedOut).toEqual({ status: 401, body: { code: "UNAUTHENTICATED" }, headers: {} });
+    expect(failureCode(signedOut.body)).toBe("UNAUTHENTICATED");
+    expect(failureCode((await responseOf(new Forbidden())).body)).toBe("FORBIDDEN");
+  });
+
+  it("reads no code from anything a server function did not report", () => {
+    expect(failureCode(new Response("Access denied", { status: 403 }))).toBeUndefined();
+    expect(failureCode(new Error("network down"))).toBeUndefined();
+    expect(failureCode({ code: 403 })).toBeUndefined();
+    expect(failureCode(null)).toBeUndefined();
   });
 });
