@@ -23,7 +23,7 @@ import { usePendingNotificationReadIds } from "./-client/usePendingNotificationR
 import type { NotificationItem } from "@/server/notifications/repository";
 import {
   getNotificationPresentation,
-  notificationFilterSchema,
+  notificationFilters,
   type NotificationFilter,
 } from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
@@ -362,7 +362,7 @@ function NotificationsPage() {
       <AdminPageHeader title={text("title")} />
       <AdminFilterBar
         ariaLabel="Notification filters"
-        tabs={notificationFilterSchema.options.map((value) => ({
+        tabs={notificationFilters.map((value) => ({
           value,
           label: text(`filter.${value}`),
         }))}

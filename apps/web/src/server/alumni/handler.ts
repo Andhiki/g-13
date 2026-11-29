@@ -1,21 +1,32 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { env } from "cloudflare:workers";
+import { Effect } from "effect";
+import { serverAdapters } from "../adapters";
+import { runHandler } from "../runtime";
 import { parseAlumniDirectory } from "./directory";
 
-export const loadAlumniDirectoryPage = createServerFn({ method: "GET" }).handler(async () => {
-  const { env } = await import("cloudflare:workers");
-  try {
-    const { serverAdapters } = await import("../adapters");
-    if (serverAdapters.alumni.outage(getRequest())) throw new Error("Directory outage");
-    // Service-binding fetches share Workers Cache with browser requests to this endpoint,
-    // so most page loads never reach Strapi. The cached JSON is checked like any other.
-    const response = await env.ALUMNI.fetch("https://alumni.internal/api/alumni");
-    if (!response.ok) throw new Error("Directory unavailable");
-    const data = parseAlumniDirectory(await response.json());
-    if (!data) throw new Error("Invalid directory data");
-    return data;
-  } catch {
-    setResponseStatus(503, "Service Unavailable");
-    return null;
-  }
+// Service-binding fetches share Workers Cache with browser requests to /api/alumni,
+// so most page loads never reach Strapi. The cached JSON is checked like any other.
+const fetchDirectory = Effect.gen(function* () {
+  if (serverAdapters.alumni.outage(getRequest())) return null;
+  const response = yield* Effect.tryPromise(() =>
+    env.ALUMNI.fetch("https://alumni.internal/api/alumni"),
+  );
+  if (!response.ok) return null;
+  return parseAlumniDirectory(yield* Effect.tryPromise(() => response.json()));
 });
+
+/** The directory, or null with a 503 when it is unavailable so the page shows its outage state. */
+export const loadAlumniDirectoryPage = createServerFn({ method: "GET" }).handler(() =>
+  runHandler(
+    fetchDirectory.pipe(
+      Effect.orElseSucceed(() => null),
+      Effect.tap((directory) =>
+        Effect.sync(() => {
+          if (directory === null) setResponseStatus(503, "Service Unavailable");
+        }),
+      ),
+    ),
+  ),
+);

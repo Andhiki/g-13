@@ -1,47 +1,40 @@
 import { createServerFn } from "@tanstack/react-start";
+import { Effect } from "effect";
+import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
-import { loadAdminPage, runAdminOperation } from "../admin/operation";
-import { COURSE_ADMIN_ERRORS, type CourseAdminError } from "./errors";
+import { runHandler } from "../runtime";
 import {
-  courseLifecycleSchema,
-  coursePageSchema,
-  createCourseSchema,
-  updateCourseSchema,
+  CourseLifecycleInput,
+  CoursePageInput,
+  CreateCourseInput,
+  UpdateCourseInput,
 } from "./schemas";
 import { changeCourseLifecycle, createCourse, inspectCourses, updateCourse } from "./service";
 
-const courseErrorStatuses = {
-  [COURSE_ADMIN_ERRORS.FORBIDDEN]: 403,
-  [COURSE_ADMIN_ERRORS.COURSE_ACTION_UNAVAILABLE]: 409,
-  [COURSE_ADMIN_ERRORS.COURSE_CODE_TAKEN]: 409,
-} satisfies Record<CourseAdminError, number>;
-
 export const loadAdminCourses = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
-  .validator(coursePageSchema)
+  .validator(CoursePageInput)
   .handler(({ data, context: { session } }) =>
-    loadAdminPage(session.user, courseErrorStatuses, (db) =>
-      inspectCourses(db, session.user, data.offset, data.status, data.query),
+    runHandler(
+      inspectCourses(session.user, data.offset, data.status, data.query).pipe(
+        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
+      ),
     ),
   );
 
 export const createAdminCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(createCourseSchema)
-  .handler(({ data, context: { session } }) =>
-    runAdminOperation(courseErrorStatuses, (db) => createCourse(db, session.user, data)),
-  );
+  .validator(CreateCourseInput)
+  .handler(({ data, context: { session } }) => runHandler(createCourse(session.user, data)));
 
 export const updateAdminCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(updateCourseSchema)
-  .handler(({ data, context: { session } }) =>
-    runAdminOperation(courseErrorStatuses, (db) => updateCourse(db, session.user, data)),
-  );
+  .validator(UpdateCourseInput)
+  .handler(({ data, context: { session } }) => runHandler(updateCourse(session.user, data)));
 
 export const changeAdminCourseLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(courseLifecycleSchema)
+  .validator(CourseLifecycleInput)
   .handler(({ data, context: { session } }) =>
-    runAdminOperation(courseErrorStatuses, (db) => changeCourseLifecycle(db, session.user, data)),
+    runHandler(changeCourseLifecycle(session.user, data)),
   );

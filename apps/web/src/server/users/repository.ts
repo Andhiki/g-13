@@ -1,49 +1,51 @@
 import { asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { authUser } from "@g13/db/schema/auth";
-import type { createDatabase } from "@g13/db/client";
 import type { AssignRoleInput, UserStatus } from "./schemas";
+import { Database } from "../database";
 
-type Database = ReturnType<typeof createDatabase>;
-
-export async function listAdminUsers(db: Database, offset: number, status: UserStatus) {
-  return db
-    .select({
-      id: authUser.id,
-      name: authUser.name,
-      email: authUser.email,
-      image: authUser.image,
-      role: authUser.role,
-      createdAt: authUser.createdAt,
-    })
-    .from(authUser)
-    .where(
-      status === "all"
-        ? undefined
-        : status === "approved"
-          ? inArray(authUser.role, ["admin", "maintainer"])
-          : notInArray(authUser.role, ["admin", "maintainer"]),
-    )
-    .orderBy(asc(authUser.name), asc(authUser.id))
-    .limit(51)
-    .offset(offset);
+export function listAdminUsers(offset: number, status: UserStatus) {
+  return Database.query(async (db) => {
+    return db
+      .select({
+        id: authUser.id,
+        name: authUser.name,
+        email: authUser.email,
+        image: authUser.image,
+        role: authUser.role,
+        createdAt: authUser.createdAt,
+      })
+      .from(authUser)
+      .where(
+        status === "all"
+          ? undefined
+          : status === "approved"
+            ? inArray(authUser.role, ["admin", "maintainer"])
+            : notInArray(authUser.role, ["admin", "maintainer"]),
+      )
+      .orderBy(asc(authUser.name), asc(authUser.id))
+      .limit(51)
+      .offset(offset);
+  });
 }
 
-export async function listNewestPendingUsers(db: Database, limit: number) {
-  return db
-    .select({
-      id: authUser.id,
-      name: authUser.name,
-      email: authUser.email,
-      image: authUser.image,
-      createdAt: authUser.createdAt,
-    })
-    .from(authUser)
-    .where(notInArray(authUser.role, ["admin", "maintainer"]))
-    .orderBy(desc(authUser.createdAt), desc(authUser.id))
-    .limit(limit);
+export function listNewestPendingUsers(limit: number) {
+  return Database.query(async (db) => {
+    return db
+      .select({
+        id: authUser.id,
+        name: authUser.name,
+        email: authUser.email,
+        image: authUser.image,
+        createdAt: authUser.createdAt,
+      })
+      .from(authUser)
+      .where(notInArray(authUser.role, ["admin", "maintainer"]))
+      .orderBy(desc(authUser.createdAt), desc(authUser.id))
+      .limit(limit);
+  });
 }
 
-export async function getUserCounts(db: Database) {
+export const getUserCounts = Database.query(async (db) => {
   const [counts] = await db
     .select({
       all: sql<number>`count(*)`,
@@ -52,13 +54,15 @@ export async function getUserCounts(db: Database) {
     })
     .from(authUser);
   return counts;
-}
+});
 
-export async function assignUserRole(db: Database, input: AssignRoleInput): Promise<boolean> {
-  const [user] = await db
-    .update(authUser)
-    .set({ role: input.role, updatedAt: new Date() })
-    .where(eq(authUser.id, input.userId))
-    .returning({ id: authUser.id });
-  return user !== undefined;
+export function assignUserRole(input: AssignRoleInput) {
+  return Database.query(async (db) => {
+    const [user] = await db
+      .update(authUser)
+      .set({ role: input.role, updatedAt: new Date() })
+      .where(eq(authUser.id, input.userId))
+      .returning({ id: authUser.id });
+    return user !== undefined;
+  });
 }

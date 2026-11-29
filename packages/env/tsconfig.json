@@ -9,6 +9,7 @@
     "isolatedModules": true,
     "noEmit": true,
     "strict": true,
+    "plugins": [{ "name": "@effect/language-service" }],
     "isolatedDeclarations": true,
     "declaration": true,
     "types": ["bun", "node"]

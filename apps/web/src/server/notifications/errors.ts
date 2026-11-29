@@ -1,9 +1,10 @@
-export const NOTIFICATION_ERRORS = {
-  NOT_FOUND: "NOT_FOUND",
-  FORBIDDEN: "FORBIDDEN",
-} as const;
+import { Schema } from "effect";
 
-export type NotificationError = (typeof NOTIFICATION_ERRORS)[keyof typeof NOTIFICATION_ERRORS];
-
-export type NotificationOperationResult<T> =
-  { data: T; error: null } | { data: null; error: NotificationError };
+/** The notification does not exist or is not visible to the viewer. */
+export class NotificationNotFound extends Schema.TaggedError<NotificationNotFound>()(
+  "NotificationNotFound",
+  {},
+) {
+  readonly status = 404;
+  readonly code = "NOT_FOUND";
+}

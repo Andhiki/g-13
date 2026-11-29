@@ -1,49 +1,44 @@
-import { z } from "zod";
-import { adminPageSchema } from "../admin/schemas";
+import { Schema } from "effect";
+import { CourseId } from "@g13/domain/courses";
+import { AdminPageFields } from "../admin/schemas";
 
-export const courseStatusSchema = z.enum(["active", "deleted"]);
-export type CourseStatus = z.infer<typeof courseStatusSchema>;
+export const courseStatuses = ["active", "deleted"] as const;
+export type CourseStatus = (typeof courseStatuses)[number];
 
-export const coursePageSchema = adminPageSchema.extend({
-  status: courseStatusSchema,
-});
+export const CoursePageInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ ...AdminPageFields, status: Schema.Literals(courseStatuses) }),
+);
 
-export const courseFieldsSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(1, "Enter a course code.")
-    .max(40, "Course code must be 40 characters or fewer."),
-  nameId: z
-    .string()
-    .trim()
-    .min(1, "Enter an Indonesian course name.")
-    .max(200, "Course name must be 200 characters or fewer."),
-  nameEn: z
-    .string()
-    .trim()
-    .min(1, "Enter an English course name.")
-    .max(200, "Course name must be 200 characters or fewer."),
-});
+const courseFields = {
+  code: Schema.Trim.check(
+    Schema.isMinLength(1, { message: "Enter a course code." }),
+    Schema.isMaxLength(40, { message: "Course code must be 40 characters or fewer." }),
+  ),
+  nameId: Schema.Trim.check(
+    Schema.isMinLength(1, { message: "Enter an Indonesian course name." }),
+    Schema.isMaxLength(200, { message: "Course name must be 200 characters or fewer." }),
+  ),
+  nameEn: Schema.Trim.check(
+    Schema.isMinLength(1, { message: "Enter an English course name." }),
+    Schema.isMaxLength(200, { message: "Course name must be 200 characters or fewer." }),
+  ),
+};
 
-export type CourseFieldsInput = z.infer<typeof courseFieldsSchema>;
+export const CourseFields = Schema.toStandardSchemaV1(Schema.Struct(courseFields));
+export type CourseFields = typeof CourseFields.Type;
 
-export const createCourseSchema = courseFieldsSchema;
-export type CreateCourseInput = z.infer<typeof createCourseSchema>;
+export const CreateCourseInput = CourseFields;
+export type CreateCourseInput = CourseFields;
 
-const nonEmpty = z.string().trim().min(1);
-const requiredId = () => nonEmpty.max(100);
+export const UpdateCourseInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ nameId: courseFields.nameId, nameEn: courseFields.nameEn, courseId: CourseId }),
+);
+export type UpdateCourseInput = typeof UpdateCourseInput.Type;
 
-export const updateCourseSchema = courseFieldsSchema.omit({ code: true }).extend({
-  courseId: requiredId(),
-});
-export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
-
-export const courseLifecycleSchema = z.object({
-  courseId: requiredId(),
-  action: z.enum(["delete", "restore"]),
-});
-export type CourseLifecycleInput = z.infer<typeof courseLifecycleSchema>;
+export const CourseLifecycleInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ courseId: CourseId, action: Schema.Literals(["delete", "restore"]) }),
+);
+export type CourseLifecycleInput = typeof CourseLifecycleInput.Type;
 
 /** Fields the admin search matches; the UI may highlight only these. */
 export const courseSearchFields = ["code", "nameId", "nameEn", "id"] as const;

@@ -1,9 +1,11 @@
+import { Clock, Context, Effect, Layer } from "effect";
+import { Database } from "../database";
 import type { createDatabase } from "@g13/db/client";
 import { consumeRateLimit } from "@g13/db/rate-limit";
 import { reviewSubmissionLimits } from "@g13/db/schema/lecturer-reviews";
 import { reviewRateLimitIp } from "./rate-limit-ip";
 
-type Database = ReturnType<typeof createDatabase>;
+type DrizzleDatabase = ReturnType<typeof createDatabase>;
 
 const REVIEW_RATE_LIMIT_WINDOW_MS = 3_600_000;
 
@@ -35,7 +37,7 @@ function createLikeBrowserIdentity(browserId: string, window: number) {
 }
 
 function incrementLimit(
-  db: Database,
+  db: DrizzleDatabase,
   context: { secret: string; now: number },
   identity: string,
   limit: number,
@@ -50,7 +52,7 @@ function incrementLimit(
 }
 
 export async function allowReviewAction(
-  db: Database,
+  db: DrizzleDatabase,
   context: { ip: string; browserId?: string | null; secret: string; now?: number },
   action: "submission" | "like",
 ): Promise<boolean> {
@@ -94,4 +96,30 @@ export async function allowReviewAction(
     createSubmissionIpIdentity(ip, window),
     SUBMISSION_LIMIT_PER_IP,
   );
+}
+
+export type ReviewRequester = { ip: string; browserId?: string | null };
+
+/** Consumes one unit of the requester's hourly allowance; false when it is used up. */
+export class ReviewRateLimit extends Context.Service<
+  ReviewRateLimit,
+  { allow(requester: ReviewRequester, action: "submission" | "like"): Effect.Effect<boolean> }
+>()("g13/reviews/ReviewRateLimit") {
+  static readonly layer = (secret: () => string) =>
+    Layer.effect(
+      ReviewRateLimit,
+      Effect.gen(function* () {
+        const database = yield* Database;
+        return ReviewRateLimit.of({
+          allow: (requester, action) =>
+            Clock.currentTimeMillis.pipe(
+              Effect.flatMap((now) =>
+                database.query((db) =>
+                  allowReviewAction(db, { ...requester, secret: secret(), now }, action),
+                ),
+              ),
+            ),
+        });
+      }),
+    );
 }

@@ -1,3 +1,8 @@
+import { CourseId } from "@g13/domain/courses";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
+import { UserId } from "@g13/domain/users";
+import { testActor } from "../actor.test-support";
 import { eq } from "drizzle-orm";
 import { expect, it, mock } from "bun:test";
 import { createDatabase } from "@g13/db/client";
@@ -6,41 +11,75 @@ import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { notificationEvents } from "@g13/db/schema/notifications";
-import { moderateLecturerReview } from "./moderation.service";
+import { Exit, Schema } from "effect";
+import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
 import { REVIEW_ERRORS } from "./errors";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
-import { REVIEW_BODY_MIN_LENGTH, submissionInputSchema } from "./schemas";
+import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
 import { allowReviewAction } from "./rate-limit";
-import { setReviewLike } from "./likes.service";
+import { setReviewLike as setReviewLikeEffect } from "./likes.service";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
-import { getLecturerReviewsPage } from "./read.service";
-import { getBrowserReviewLikes, getCoursePickerPage, getOwnPendingReviews } from "./repository";
-import { lecturerReviewsInputSchema, reviewOrders, type CoursePickerCursor } from "./schemas";
+import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
+import {
+  getBrowserReviewLikes,
+  getCoursePickerPage,
+  getOwnPendingReviews,
+  type CoursePickerPage,
+} from "./repository";
+import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
 import { createOmniModerationProvider, type ReviewModerationProvider } from "./screening";
-import { submitReview as submitReviewWithCaptcha } from "./submission.service";
+import { submitReview as submitReviewEffect } from "./submission.service";
+import { runDatabase } from "../database.test-support";
+import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
 
-type SubmissionContext = Parameters<typeof submitReviewWithCaptcha>[2];
+type Database = ReturnType<typeof createDatabase>;
+type SubmissionContext = ReviewTestContext & { browserId?: string | null };
+
+const decodeSubmission = Schema.decodeUnknownSync(ReviewSubmission);
+const acceptsSubmission = (input: unknown) =>
+  Exit.isSuccess(Schema.decodeUnknownExit(ReviewSubmission)(input));
 
 /** Submits with a passing captcha unless the test supplies its own verifier. */
-function submitReview(
-  db: Parameters<typeof submitReviewWithCaptcha>[0],
-  review: Parameters<typeof submitReviewWithCaptcha>[1],
-  context: Omit<SubmissionContext, "verifyCaptcha"> &
-    Partial<Pick<SubmissionContext, "verifyCaptcha">>,
-) {
-  return submitReviewWithCaptcha(db, review, { verifyCaptcha: async () => true, ...context });
+function submitReview(db: Database, review: ReviewSubmission, context: SubmissionContext) {
+  const { browserId, ...rest } = context;
+  return runReviewProgram(
+    db,
+    submitReviewEffect(review, { turnstileToken: "test-token", browserId }),
+    rest,
+  );
 }
 
-const firstReviewPage = lecturerReviewsInputSchema.parse({ lecturerId: "p" });
+function setReviewLike(
+  db: Database,
+  input: Parameters<typeof setReviewLikeEffect>[0],
+  context: ReviewTestContext,
+) {
+  return runReviewProgram(db, setReviewLikeEffect(input), context);
+}
+
+async function getLecturerReviewsPage(db: Database, input: LecturerReviewsInput) {
+  const result = await runReviewProgram(db, getLecturerReviewsPageEffect(input));
+  if (result.error !== null) throw new Error(result.error);
+  return result.data;
+}
+
+function moderateLecturerReview(
+  db: Database,
+  ...args: Parameters<typeof moderateLecturerReviewEffect>
+) {
+  return runReviewProgram(db, moderateLecturerReviewEffect(...args));
+}
+
+const firstReviewPage = Schema.decodeSync(LecturerReviewsInput)({ lecturerId: "p" });
 
 const clearScreening: { provider: ReviewModerationProvider } = {
   provider: async () => "clear",
 };
 
 const rawInput = {
-  lecturerId: "p",
-  courseId: "c",
+  lecturerId: LecturerId.make("p"),
+  courseId: CourseId.make("c"),
   termLabel: "2026/2027 Ganjil",
   anonymous: false,
   authorName: " Student ",
@@ -52,14 +91,11 @@ const rawInput = {
 
 it("rejects review bodies shorter than the minimum after trimming", () => {
   const minimum = "A".repeat(REVIEW_BODY_MIN_LENGTH);
-  expect(submissionInputSchema.safeParse({ ...rawInput, body: minimum }).success).toBe(true);
-  expect(
-    submissionInputSchema.safeParse({ ...rawInput, body: "A".repeat(REVIEW_BODY_MIN_LENGTH - 1) })
-      .success,
-  ).toBe(false);
-  expect(
-    submissionInputSchema.safeParse({ ...rawInput, body: ` ${minimum.slice(1)} ` }).success,
-  ).toBe(false);
+  expect(acceptsSubmission({ ...rawInput, body: minimum })).toBe(true);
+  expect(acceptsSubmission({ ...rawInput, body: "A".repeat(REVIEW_BODY_MIN_LENGTH - 1) })).toBe(
+    false,
+  );
+  expect(acceptsSubmission({ ...rawInput, body: ` ${minimum.slice(1)} ` })).toBe(false);
 });
 
 it("returns only requested, live pending reviews for the matching lecturer", async () => {
@@ -67,16 +103,16 @@ it("returns only requested, live pending reviews for the matching lecturer", asy
   try {
     const db = createDatabase(platform.env.DB);
     await db.insert(lecturers).values([
-      { id: "p", name: "Lecturer" },
-      { id: "other", name: "Other Lecturer" },
+      { id: LecturerId.make("p"), name: "Lecturer" },
+      { id: LecturerId.make("other"), name: "Other Lecturer" },
     ]);
     await db.insert(courses).values({
-      id: "c",
+      id: CourseId.make("c"),
       code: "CS101",
       nameId: "Dasar Komputer",
       nameEn: "Computer Basics",
     });
-    const input = submissionInputSchema.parse({ ...rawInput, organization: 2 });
+    const input = decodeSubmission({ ...rawInput, organization: 2 });
     const result = await submitReview(db, input, {
       ip: "192.0.2.1",
       secret: "test-secret-".repeat(4),
@@ -84,18 +120,24 @@ it("returns only requested, live pending reviews for the matching lecturer", asy
     });
     if (!result.data) throw new Error("Expected a pending review");
     const { reviewId } = result.data;
-    const unknownId = crypto.randomUUID();
-    expect(await getOwnPendingReviews(db, "p", [])).toEqual([]);
-    expect(await getOwnPendingReviews(db, "p", [unknownId])).toEqual([]);
-    expect(await getOwnPendingReviews(db, "other", [reviewId])).toEqual([]);
-    expect(await getOwnPendingReviews(db, "p", [reviewId, unknownId])).toEqual([
-      expect.objectContaining({ id: reviewId, body: input.body, code: "CS101" }),
-    ]);
+    const unknownId = ReviewId.make(crypto.randomUUID());
+    expect(await runDatabase(db, getOwnPendingReviews(LecturerId.make("p"), []))).toEqual([]);
+    expect(await runDatabase(db, getOwnPendingReviews(LecturerId.make("p"), [unknownId]))).toEqual(
+      [],
+    );
+    expect(
+      await runDatabase(db, getOwnPendingReviews(LecturerId.make("other"), [reviewId])),
+    ).toEqual([]);
+    expect(
+      await runDatabase(db, getOwnPendingReviews(LecturerId.make("p"), [reviewId, unknownId])),
+    ).toEqual([expect.objectContaining({ id: reviewId, body: input.body, code: "CS101" })]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
 
     for (const status of ["published", "hidden"] as const) {
       await db.update(reviews).set({ status }).where(eq(reviews.id, reviewId));
-      expect(await getOwnPendingReviews(db, "p", [reviewId])).toEqual([]);
+      expect(await runDatabase(db, getOwnPendingReviews(LecturerId.make("p"), [reviewId]))).toEqual(
+        [],
+      );
       expect(
         (await getLecturerReviewsPage(db, firstReviewPage)).reviews.map(({ id }) => id),
       ).toEqual(status === "published" ? [reviewId] : []);
@@ -104,36 +146,54 @@ it("returns only requested, live pending reviews for the matching lecturer", asy
       .update(reviews)
       .set({ status: "pending", deletedAt: new Date() })
       .where(eq(reviews.id, reviewId));
-    expect(await getOwnPendingReviews(db, "p", [reviewId])).toEqual([]);
+    expect(await runDatabase(db, getOwnPendingReviews(LecturerId.make("p"), [reviewId]))).toEqual(
+      [],
+    );
   } finally {
     await platform.dispose();
   }
 });
+
+/** Active and soft-deleted lecturers and courses, plus an admin to notify. */
+async function seedPublicMetricsCatalog(db: Database, deletedAt: Date) {
+  await db.insert(lecturers).values([
+    { id: LecturerId.make("p"), name: "Lecturer" },
+    { id: LecturerId.make("empty"), name: "No Reviews" },
+    { id: LecturerId.make("deleted-lecturer"), name: "Deleted Lecturer", deletedAt },
+  ]);
+  await db.insert(courses).values([
+    {
+      id: CourseId.make("c"),
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    },
+    {
+      id: CourseId.make("deleted-course"),
+      code: "CS102",
+      nameId: "Dihapus",
+      nameEn: "Deleted",
+      deletedAt,
+    },
+  ]);
+  await db.insert(authUser).values({
+    id: UserId.make("admin"),
+    name: "Admin",
+    email: "admin@example.com",
+    role: "admin",
+    createdAt: deletedAt,
+    updatedAt: deletedAt,
+  });
+}
 
 it("publishes reviews, excludes hidden/deleted entries from public metrics, and atomically limits submissions without a browser per IP", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
     const deletedAt = new Date("2026-11-01T00:00:00Z");
-    await db.insert(lecturers).values([
-      { id: "p", name: "Lecturer" },
-      { id: "empty", name: "No Reviews" },
-      { id: "deleted-lecturer", name: "Deleted Lecturer", deletedAt },
-    ]);
-    await db.insert(courses).values([
-      { id: "c", code: "CS101", nameId: "Dasar Komputer", nameEn: "Computer Basics" },
-      { id: "deleted-course", code: "CS102", nameId: "Dihapus", nameEn: "Deleted", deletedAt },
-    ]);
-    await db.insert(authUser).values({
-      id: "admin",
-      name: "Admin",
-      email: "admin@example.com",
-      role: "admin",
-      createdAt: deletedAt,
-      updatedAt: deletedAt,
-    });
+    await seedPublicMetricsCatalog(db, deletedAt);
 
-    const input = submissionInputSchema.parse(rawInput);
+    const input = decodeSubmission(rawInput);
     let classifierCalls = 0;
     const context = {
       ip: "192.0.2.1",
@@ -150,10 +210,10 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       error: REVIEW_ERRORS.UNAVAILABLE,
     });
     for (const invalid of [
-      { courseId: "missing" },
-      { courseId: "deleted-course" },
-      { lecturerId: "missing" },
-      { lecturerId: "deleted-lecturer" },
+      { courseId: CourseId.make("missing") },
+      { courseId: CourseId.make("deleted-course") },
+      { lecturerId: LecturerId.make("missing") },
+      { lecturerId: LecturerId.make("deleted-lecturer") },
     ]) {
       expect(await submitReview(db, { ...input, ...invalid }, context)).toEqual({
         data: null,
@@ -167,17 +227,13 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       error: null,
     });
     expect(
-      await submitReview(
-        db,
-        submissionInputSchema.parse({ ...rawInput, anonymous: true }),
-        context,
-      ),
+      await submitReview(db, decodeSubmission({ ...rawInput, anonymous: true }), context),
     ).toMatchObject({ data: { reviewId: expect.any(String), status: "published" }, error: null });
     expect(classifierCalls).toBe(2);
     expect(await db.select().from(notificationEvents)).toEqual([]);
 
     // Any rating of 2 or lower waits for moderation and never reaches public reads.
-    const pendingInput = submissionInputSchema.parse({
+    const pendingInput = decodeSubmission({
       ...rawInput,
       organization: 2,
       body: "Pending feedback needs a closer look",
@@ -208,9 +264,9 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
     // while existing published reviews for soft-deleted courses remain visible on active lecturers.
     await db.insert(reviews).values([
       {
-        id: "hidden-review",
-        lecturerId: "p",
-        courseId: "c",
+        id: ReviewId.make("hidden-review"),
+        lecturerId: LecturerId.make("p"),
+        courseId: CourseId.make("c"),
         termLabel: "2026/2027 Ganjil",
         authorName: "Student",
         clarity: 1,
@@ -220,9 +276,9 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
         status: "hidden",
       },
       {
-        id: "deleted-review",
-        lecturerId: "p",
-        courseId: "c",
+        id: ReviewId.make("deleted-review"),
+        lecturerId: LecturerId.make("p"),
+        courseId: CourseId.make("c"),
         termLabel: "2026/2027 Ganjil",
         authorName: "Student",
         clarity: 1,
@@ -232,9 +288,9 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
         deletedAt,
       },
       {
-        id: "deleted-lecturer-review",
-        lecturerId: "deleted-lecturer",
-        courseId: "c",
+        id: ReviewId.make("deleted-lecturer-review"),
+        lecturerId: LecturerId.make("deleted-lecturer"),
+        courseId: CourseId.make("c"),
         termLabel: "2026/2027 Ganjil",
         authorName: "Student",
         clarity: 5,
@@ -243,9 +299,9 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
         body: "Hidden with lecturer",
       },
       {
-        id: "deleted-course-review",
-        lecturerId: "p",
-        courseId: "deleted-course",
+        id: ReviewId.make("deleted-course-review"),
+        lecturerId: LecturerId.make("p"),
+        courseId: CourseId.make("deleted-course"),
         termLabel: "2026/2027 Ganjil",
         authorName: "Student",
         clarity: 3,
@@ -255,16 +311,19 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       },
     ]);
 
-    const directory = await getLecturerDirectory(db);
-    expect(directory.lecturers.map((row) => row.id)).toEqual(["p", "empty"]);
-    expect(directory.courses.map((row) => row.id)).toEqual(["c"]);
+    const directory = await runDatabase(db, getLecturerDirectory);
+    expect(directory.lecturers.map((row) => row.id)).toEqual([
+      LecturerId.make("p"),
+      LecturerId.make("empty"),
+    ]);
+    expect(directory.courses.map((row) => row.id)).toEqual([CourseId.make("c")]);
     const visibleLecturer = directory.lecturers.find((row) => row.id === "p");
     expect(visibleLecturer).toMatchObject({
       reviewCount: 3,
       overallAverage: (4 + 4 + 3) / 3,
       courses: [
-        { courseId: "c", code: "CS101", overallAverage: 4 },
-        { courseId: "deleted-course", code: "CS102", overallAverage: 3 },
+        { courseId: CourseId.make("c"), code: "CS101", overallAverage: 4 },
+        { courseId: CourseId.make("deleted-course"), code: "CS102", overallAverage: 3 },
       ],
     });
     expect(JSON.stringify(visibleLecturer)).not.toContain("Helpful examples");
@@ -274,8 +333,11 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       courses: [],
     });
 
-    const detail = await getLecturerDetail(db, "p");
-    expect(detail?.lecturer.courses.map((row) => row.id).sort()).toEqual(["c", "deleted-course"]);
+    const detail = await runDatabase(db, getLecturerDetail(LecturerId.make("p")));
+    expect(detail?.lecturer.courses.map((row) => row.id).sort()).toEqual([
+      CourseId.make("c"),
+      CourseId.make("deleted-course"),
+    ]);
     const page = await getLecturerReviewsPage(db, firstReviewPage);
     expect(page.reviews.map((row) => row.authorName).sort()).toEqual([
       "Anonymous",
@@ -283,8 +345,10 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       "Student",
     ]);
     expect(page.reviews.some((row) => row.courseId === "deleted-course")).toBe(true);
-    expect(await getLecturerDetail(db, "deleted-lecturer")).toBeNull();
-    expect(await getLecturerDetail(db, "missing")).toBeNull();
+    expect(
+      await runDatabase(db, getLecturerDetail(LecturerId.make("deleted-lecturer"))),
+    ).toBeNull();
+    expect(await runDatabase(db, getLecturerDetail(LecturerId.make("missing")))).toBeNull();
 
     // Concurrent requests share the hourly IP limit (3 total: 2 above + 1 here).
     const attempts = await Promise.all(
@@ -312,10 +376,13 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
-    await db
-      .insert(courses)
-      .values({ id: "c", code: "CS101", nameId: "Dasar Komputer", nameEn: "Computer Basics" });
+    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
+    await db.insert(courses).values({
+      id: CourseId.make("c"),
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    });
 
     const screened = mock(async (): Promise<"clear"> => "clear");
     const context = {
@@ -329,14 +396,10 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
       { authorName: "Asshole!" },
     ];
     for (const [index, review] of reviews.entries()) {
-      const result = await submitReview(
-        db,
-        submissionInputSchema.parse({ ...rawInput, ...review }),
-        {
-          ...context,
-          ip: `192.0.2.${31 + index}`,
-        },
-      );
+      const result = await submitReview(db, decodeSubmission({ ...rawInput, ...review }), {
+        ...context,
+        ip: `192.0.2.${31 + index}`,
+      });
       expect(result.data?.status).toBe("pending");
     }
     expect(screened).toHaveBeenCalledTimes(reviews.length);
@@ -348,7 +411,7 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
 
     const body = "Kelas membahas anjing dan sex determination. The class moved too fast.";
-    const result = await submitReview(db, submissionInputSchema.parse({ ...rawInput, body }), {
+    const result = await submitReview(db, decodeSubmission({ ...rawInput, body }), {
       ...context,
       ip: "192.0.2.34",
     });
@@ -363,10 +426,13 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
-    await db
-      .insert(courses)
-      .values({ id: "c", code: "CS101", nameId: "Dasar Komputer", nameEn: "Computer Basics" });
+    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
+    await db.insert(courses).values({
+      id: CourseId.make("c"),
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    });
 
     const screened: { body: string; displayName?: string }[] = [];
     const outcomes = ["clear", "flagged", "unscorable", "clear", "clear"] as const;
@@ -379,7 +445,7 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
         return outcomes[outcomeIndex++] ?? "clear";
       },
     });
-    const input = submissionInputSchema.parse({
+    const input = decodeSubmission({
       ...rawInput,
       body: "The lecturer ignored questions. I would not recommend the class.",
     });
@@ -404,20 +470,22 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
 
     const anonymous = await submitReview(
       db,
-      submissionInputSchema.parse({ ...input, anonymous: true, authorName: "" }),
+      decodeSubmission({ ...input, anonymous: true, authorName: "" }),
       context("192.0.2.35"),
     );
     expect(anonymous.data?.status).toBe("published");
     expect(screened.at(-1)).toEqual({ body: input.body });
 
     // Each held review records why, so moderators can see it.
-    const reasonsOf = async (reviewId: string | undefined) =>
-      (
-        await db
-          .select({ pendingReasons: reviews.pendingReasons })
-          .from(reviews)
-          .where(eq(reviews.id, reviewId ?? ""))
-      )[0]?.pendingReasons;
+    const reasonsOf = async (reviewId: ReviewId | undefined) =>
+      reviewId === undefined
+        ? undefined
+        : (
+            await db
+              .select({ pendingReasons: reviews.pendingReasons })
+              .from(reviews)
+              .where(eq(reviews.id, reviewId))
+          )[0]?.pendingReasons;
     expect(await reasonsOf(published.data?.reviewId)).toBeNull();
     expect(await reasonsOf(flagged.data?.reviewId)).toEqual(["moderation"]);
     expect(await reasonsOf(unscorable.data?.reviewId)).toEqual(["unscorable"]);
@@ -431,10 +499,13 @@ it("holds the reported five-star campaign and lets moderators approve a legitima
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
-    await db
-      .insert(courses)
-      .values({ id: "c", code: "CS101", nameId: "Dasar Komputer", nameEn: "Computer Basics" });
+    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
+    await db.insert(courses).values({
+      id: CourseId.make("c"),
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    });
 
     const campaign = `Guys, gue kaget banget hari ini!
 Cobain spin gratis iseng-iseng, taunya dapet Rp900.000 — dan udah berhasil gue tarik ke rekening!
@@ -458,7 +529,7 @@ https://t.me/example`;
     for (const body of [campaign, courseFeedback]) {
       const result = await submitReview(
         db,
-        submissionInputSchema.parse({ ...rawInput, ...ratings, body }),
+        decodeSubmission({ ...rawInput, ...ratings, body }),
         context,
       );
       if (result.error !== null) throw new Error(result.error);
@@ -472,25 +543,24 @@ https://t.me/example`;
       { status: "pending" },
     ]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
-    const directory = await getLecturerDirectory(db);
+    const directory = await runDatabase(db, getLecturerDirectory);
     expect(directory.lecturers[0]).toMatchObject({ reviewCount: 0, overallAverage: null });
     expect(searchLecturers(directory.lecturers, directory.courses, "CS101")).toEqual([]);
 
     const [, courseReviewId] = heldReviewIds;
     if (!courseReviewId) throw new Error("Expected the course-link review to be stored");
-    const approval = await moderateLecturerReview(
-      db,
-      { id: "admin", role: "admin" },
-      { action: "approve", reviewId: courseReviewId },
-    );
+    const approval = await moderateLecturerReview(db, testActor("admin", "admin"), {
+      action: "approve",
+      reviewId: courseReviewId,
+    });
     expect(approval.error).toBeNull();
-    expect(await getLecturerDetail(db, "p")).toMatchObject({
+    expect(await runDatabase(db, getLecturerDetail(LecturerId.make("p")))).toMatchObject({
       lecturer: { reviewCount: 1, overallAverage: 5 },
     });
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toMatchObject([
       { id: courseReviewId, body: courseFeedback },
     ]);
-    const updatedDirectory = await getLecturerDirectory(db);
+    const updatedDirectory = await runDatabase(db, getLecturerDirectory);
     expect(searchLecturers(updatedDirectory.lecturers, updatedDirectory.courses, "CS101")).toEqual([
       expect.objectContaining({ id: "p", reviewCount: 1, overallAverage: 5 }),
     ]);
@@ -503,14 +573,14 @@ it("a failed captcha stops before screening, rate limits and storage", async () 
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
+    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
     await db.insert(courses).values({
-      id: "c",
+      id: CourseId.make("c"),
       code: "CS101",
       nameId: "Dasar Komputer",
       nameEn: "Computer Basics",
     });
-    const input = submissionInputSchema.parse(rawInput);
+    const input = decodeSubmission(rawInput);
     const context = {
       ip: "198.51.100.40",
       browserId: crypto.randomUUID(),
@@ -542,14 +612,14 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
+    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
     await db.insert(courses).values({
-      id: "c",
+      id: CourseId.make("c"),
       code: "CS101",
       nameId: "Dasar Komputer",
       nameEn: "Computer Basics",
     });
-    const input = submissionInputSchema.parse(rawInput);
+    const input = decodeSubmission(rawInput);
     const secret = "test-secret-".repeat(4);
     const now = 7_200_000;
     const ip = "198.51.100.23";
@@ -641,30 +711,49 @@ it("pages the review course picker by keyset, orders by the active language, and
       ...Array.from({ length: 21 }, (_, index) => {
         const n = String(index + 1).padStart(2, "0");
         return {
-          id: `c${n}`,
+          id: CourseId.make(`c${n}`),
           code: `PAC${n}`,
           nameId: `Kuliah ${n}`,
           nameEn: `Course ${String(22 - index - 1).padStart(2, "0")}`,
         };
       }),
-      { id: "pacs", code: "PACS262", nameId: "Basis Data", nameEn: "Databases" },
-      { id: "lanjut", code: "PACS270", nameId: "Basis Data Lanjut", nameEn: "Advanced Databases" },
-      { id: "deleted", code: "PACS999", nameId: "Dihapus", nameEn: "Deleted", deletedAt },
+      { id: CourseId.make("pacs"), code: "PACS262", nameId: "Basis Data", nameEn: "Databases" },
+      {
+        id: CourseId.make("lanjut"),
+        code: "PACS270",
+        nameId: "Basis Data Lanjut",
+        nameEn: "Advanced Databases",
+      },
+      {
+        id: CourseId.make("deleted"),
+        code: "PACS999",
+        nameId: "Dihapus",
+        nameEn: "Deleted",
+        deletedAt,
+      },
     ]);
 
     // Sorted by the active language's display name then id; only active courses page through.
-    const inIndonesian = await getCoursePickerPage(db, { cursor: null, query: "", language: "id" });
+    const inIndonesian = await runDatabase(
+      db,
+      getCoursePickerPage({ cursor: null, query: "", language: "id" }),
+    );
     expect(inIndonesian.rows.map((row) => row.id)).toEqual([
-      "pacs",
-      "lanjut",
-      ...Array.from({ length: 18 }, (_, index) => `c${String(index + 1).padStart(2, "0")}`),
+      CourseId.make("pacs"),
+      CourseId.make("lanjut"),
+      ...Array.from({ length: 18 }, (_, index) =>
+        CourseId.make(`c${String(index + 1).padStart(2, "0")}`),
+      ),
     ]);
-    expect(inIndonesian.nextCursor).toEqual({ name: "Kuliah 18", id: "c18" });
+    expect(inIndonesian.nextCursor).toEqual({ name: "Kuliah 18", id: CourseId.make("c18") });
 
     const walkedIndonesian: string[] = [];
     let cursor: CoursePickerCursor | null = null;
     do {
-      const page = await getCoursePickerPage(db, { cursor, query: "", language: "id" });
+      const page: CoursePickerPage = await runDatabase(
+        db,
+        getCoursePickerPage({ cursor, query: "", language: "id" }),
+      );
       walkedIndonesian.push(...page.rows.map((row) => row.id));
       cursor = page.nextCursor;
     } while (cursor);
@@ -679,7 +768,10 @@ it("pages the review course picker by keyset, orders by the active language, and
     const walkedEnglish: string[] = [];
     cursor = null;
     do {
-      const page = await getCoursePickerPage(db, { cursor, query: "", language: "en" });
+      const page: CoursePickerPage = await runDatabase(
+        db,
+        getCoursePickerPage({ cursor, query: "", language: "en" }),
+      );
       walkedEnglish.push(...page.rows.map((row) => row.id));
       cursor = page.nextCursor;
     } while (cursor);
@@ -691,17 +783,27 @@ it("pages the review course picker by keyset, orders by the active language, and
 
     // Search matches code, nameId, and nameEn case-insensitively; LIKE wildcards stay literal.
     expect(
-      await getCoursePickerPage(db, { cursor: null, query: "pacs262", language: "id" }),
+      await runDatabase(
+        db,
+        getCoursePickerPage({ cursor: null, query: "pacs262", language: "id" }),
+      ),
     ).toEqual({
-      rows: [{ id: "pacs", code: "PACS262", nameId: "Basis Data", nameEn: "Databases" }],
+      rows: [
+        { id: CourseId.make("pacs"), code: "PACS262", nameId: "Basis Data", nameEn: "Databases" },
+      ],
       nextCursor: null,
     });
     expect(
       (
-        await getCoursePickerPage(db, { cursor: null, query: "BASIS DATA", language: "id" })
+        await runDatabase(
+          db,
+          getCoursePickerPage({ cursor: null, query: "BASIS DATA", language: "id" }),
+        )
       ).rows.map((row) => row.id),
-    ).toEqual(["pacs", "lanjut"]);
-    expect(await getCoursePickerPage(db, { cursor: null, query: "%", language: "en" })).toEqual({
+    ).toEqual([CourseId.make("pacs"), CourseId.make("lanjut")]);
+    expect(
+      await runDatabase(db, getCoursePickerPage({ cursor: null, query: "%", language: "en" })),
+    ).toEqual({
       rows: [],
       nextCursor: null,
     });
@@ -715,15 +817,21 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
   try {
     const db = createDatabase(platform.env.DB);
     await db.insert(lecturers).values([
-      { id: "p", name: "Lecturer" },
-      { id: "deleted-lecturer", name: "Deleted", deletedAt: new Date("2026-11-01T00:00:00Z") },
+      { id: LecturerId.make("p"), name: "Lecturer" },
+      {
+        id: LecturerId.make("deleted-lecturer"),
+        name: "Deleted",
+        deletedAt: new Date("2026-11-01T00:00:00Z"),
+      },
     ]);
-    await db.insert(courses).values({ id: "c", code: "CS", nameId: "Data", nameEn: "Data" });
+    await db
+      .insert(courses)
+      .values({ id: CourseId.make("c"), code: "CS", nameId: "Data", nameEn: "Data" });
     await db.insert(reviews).values([
       {
-        id: "r",
-        lecturerId: "p",
-        courseId: "c",
+        id: ReviewId.make("r"),
+        lecturerId: LecturerId.make("p"),
+        courseId: CourseId.make("c"),
         termLabel: "2026",
         authorName: "Anonymous",
         clarity: 5,
@@ -732,9 +840,9 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
         body: "Helpful",
       },
       {
-        id: "hidden",
-        lecturerId: "p",
-        courseId: "c",
+        id: ReviewId.make("hidden"),
+        lecturerId: LecturerId.make("p"),
+        courseId: CourseId.make("c"),
         termLabel: "2026",
         authorName: "Anonymous",
         clarity: 5,
@@ -744,9 +852,9 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
         status: "hidden",
       },
       {
-        id: "deleted-lecturer-review",
-        lecturerId: "deleted-lecturer",
-        courseId: "c",
+        id: ReviewId.make("deleted-lecturer-review"),
+        lecturerId: LecturerId.make("deleted-lecturer"),
+        courseId: CourseId.make("c"),
         termLabel: "2026",
         authorName: "Anonymous",
         clarity: 5,
@@ -757,7 +865,7 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     ]);
 
     const browserId = crypto.randomUUID();
-    const input = { reviewId: "r", browserId, liked: true };
+    const input = { reviewId: ReviewId.make("r"), browserId, liked: true };
     const context = {
       ip: "192.0.2.1",
       secret: "test-secret-".repeat(4),
@@ -765,7 +873,7 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
       ...clearScreening,
     };
 
-    for (const reviewId of ["hidden", "deleted-lecturer-review"]) {
+    for (const reviewId of [ReviewId.make("hidden"), ReviewId.make("deleted-lecturer-review")]) {
       expect(await setReviewLike(db, { ...input, reviewId }, context)).toEqual({
         data: null,
         error: REVIEW_ERRORS.INVALID,
@@ -777,31 +885,31 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     });
 
     expect(await setReviewLike(db, input, context)).toEqual({
-      data: { reviewId: "r", liked: true, likeCount: 1 },
+      data: { reviewId: ReviewId.make("r"), liked: true, likeCount: 1 },
       error: null,
     });
     expect(await setReviewLike(db, input, context)).toEqual({
-      data: { reviewId: "r", liked: true, likeCount: 1 },
+      data: { reviewId: ReviewId.make("r"), liked: true, likeCount: 1 },
       error: null,
     });
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual(["r"]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual([ReviewId.make("r")]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews[0]?.likeCount).toBe(1);
 
     await db.$client.prepare("UPDATE reviews SET status = 'hidden' WHERE id = 'r'").run();
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual([]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual([]);
     await db.$client.prepare("UPDATE reviews SET status = 'published' WHERE id = 'r'").run();
 
     await db.$client
       .prepare("UPDATE lecturers SET deleted_at = 1793491200000 WHERE id = 'p'")
       .run();
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual([]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual([]);
     await db.$client.prepare("UPDATE lecturers SET deleted_at = NULL WHERE id = 'p'").run();
 
     expect(await setReviewLike(db, { ...input, liked: false }, context)).toEqual({
-      data: { reviewId: "r", liked: false, likeCount: 0 },
+      data: { reviewId: ReviewId.make("r"), liked: false, likeCount: 0 },
       error: null,
     });
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual([]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual([]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews[0]?.likeCount).toBe(0);
 
     for (let i = 0; i < 57; i++) {
@@ -814,7 +922,7 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     });
 
     // Likes use a separate bucket; exhausting them must not consume submissions.
-    expect(await submitReview(db, submissionInputSchema.parse(rawInput), context)).toMatchObject({
+    expect(await submitReview(db, decodeSubmission(rawInput), context)).toMatchObject({
       data: { reviewId: expect.any(String) },
       error: null,
     });
@@ -851,15 +959,15 @@ it("paginates only published lecturer reviews in every sort order and course fil
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
+    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
     await db.insert(courses).values([
-      { id: "c", code: "CS101", nameId: "Dasar", nameEn: "Basics" },
-      { id: "other", code: "CS102", nameId: "Next", nameEn: "Advanced" },
+      { id: CourseId.make("c"), code: "CS101", nameId: "Dasar", nameEn: "Basics" },
+      { id: CourseId.make("other"), code: "CS102", nameId: "Next", nameEn: "Advanced" },
     ]);
     const published = Array.from({ length: 44 }, (_, index) => ({
-      id: `review-${String(index).padStart(2, "0")}`,
-      lecturerId: "p",
-      courseId: index < 41 ? "c" : "other",
+      id: ReviewId.make(`review-${String(index).padStart(2, "0")}`),
+      lecturerId: LecturerId.make("p"),
+      courseId: CourseId.make(index < 41 ? "c" : "other"),
       termLabel: "Term",
       authorName: "Student",
       clarity: 2 + (index % 3),
@@ -872,20 +980,23 @@ it("paginates only published lecturer reviews in every sort order and course fil
     await db.batch([
       db.insert(reviews).values(first!),
       ...remaining.map((review) => db.insert(reviews).values(review)),
-      db.insert(reviews).values({ ...first!, id: "pending", status: "pending" }),
-      db.insert(reviews).values({ ...first!, id: "deleted", deletedAt: new Date() }),
+      db.insert(reviews).values({ ...first!, id: ReviewId.make("pending"), status: "pending" }),
+      db.insert(reviews).values({ ...first!, id: ReviewId.make("deleted"), deletedAt: new Date() }),
     ]);
 
-    const summary = await getLecturerDetail(db, "p");
+    const summary = await runDatabase(db, getLecturerDetail(LecturerId.make("p")));
     expect(summary?.lecturer.reviewCount).toBe(published.length);
     expect(summary?.lecturer.overallAverage).toBeCloseTo(
       published.reduce((sum, row) => sum + row.clarity + row.support + row.organization, 0) /
         (3 * published.length),
     );
-    expect(summary?.lecturer.courses.map(({ id }) => id)).toEqual(["c", "other"]);
+    expect(summary?.lecturer.courses.map(({ id }) => id)).toEqual([
+      CourseId.make("c"),
+      CourseId.make("other"),
+    ]);
 
     for (const order of reviewOrders) {
-      for (const courseId of [null, "c"]) {
+      for (const courseId of [null, CourseId.make("c")]) {
         const expected = published
           .filter((review) => courseId === null || review.courseId === courseId)
           .sort((left, right) => {

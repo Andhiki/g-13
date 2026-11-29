@@ -9,7 +9,8 @@ import {
   RiMegaphoneLine,
   RiUserVoiceLine,
 } from "@remixicon/react";
-import { hasPermission, type Permission, type Role } from "@g13/auth";
+import { hasPermission, type Permission } from "@g13/auth";
+import type { UserRole } from "@g13/domain/users";
 
 export type ModerationSection = {
   to: AbsoluteToPath<RegisteredRouter, string>;
@@ -75,7 +76,9 @@ export const sectionGroups = [
   },
 ] satisfies ModerationSectionGroup[];
 
-export function getVisibleSectionGroups(role: Role | null | undefined): ModerationSectionGroup[] {
+export function getVisibleSectionGroups(
+  role: UserRole | null | undefined,
+): ModerationSectionGroup[] {
   return sectionGroups
     .map((group) => ({
       ...group,

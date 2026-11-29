@@ -1,8 +1,5 @@
-import { z } from "zod";
-import type { ReviewPendingReason } from "@g13/db/schema/lecturer-reviews";
-
-const nonEmpty = z.string().trim().min(1);
-const requiredId = () => nonEmpty.max(100);
+import { Schema } from "effect";
+import { ReviewId, type ReviewPendingReason } from "@g13/domain/reviews";
 
 /** A review as moderators see it. Deletion is final, so it outranks the stored status. */
 export const reviewStates = ["pending", "published", "hidden", "deleted"] as const;
@@ -17,8 +14,8 @@ export function reviewState(review: {
 }
 
 /** Moderation actions, in the order the dashboard offers them. */
-const reviewActionSchema = z.enum(["approve", "restore", "hide", "delete"]);
-export type ReviewAction = z.infer<typeof reviewActionSchema>;
+const reviewActionNames = ["approve", "restore", "hide", "delete"] as const;
+export type ReviewAction = (typeof reviewActionNames)[number];
 
 /**
  * Legal moderation moves: the states each action accepts and the state it
@@ -37,17 +34,18 @@ export const reviewTransitions: Record<
 
 /** The actions a review in this state accepts. */
 export function reviewActions(state: ReviewState): ReviewAction[] {
-  return reviewActionSchema.options.filter((action) =>
+  return reviewActionNames.filter((action) =>
     reviewTransitions[action].from.some((from) => from === state),
   );
 }
 
-export const moderateReviewSchema = z.object({
-  reviewId: requiredId(),
-  action: reviewActionSchema,
-});
-
-export type ModerateReviewInput = z.infer<typeof moderateReviewSchema>;
+export const ModerateReviewInput = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    reviewId: ReviewId,
+    action: Schema.Literals(reviewActionNames),
+  }),
+);
+export type ModerateReviewInput = typeof ModerateReviewInput.Type;
 
 const pendingReasonText = {
   "low-rating": "A rating of 2 or lower",

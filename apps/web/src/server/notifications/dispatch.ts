@@ -1,19 +1,19 @@
 import { and, eq, inArray, lt, notExists } from "drizzle-orm";
-import type { Role } from "@g13/auth";
-import { authUser } from "@g13/db/schema/auth";
+import { Clock, Effect } from "effect";
 import {
-  notificationEvents,
-  notifications,
+  NotificationEventId,
+  NotificationId,
   type NotificationPayload,
-} from "@g13/db/schema/notifications";
-import type { createDatabase } from "@g13/db/client";
-
-type Database = ReturnType<typeof createDatabase>;
+} from "@g13/domain/notifications";
+import type { UserId, UserRole } from "@g13/domain/users";
+import { authUser } from "@g13/db/schema/auth";
+import { notificationEvents, notifications } from "@g13/db/schema/notifications";
+import { Database, type DrizzleDatabase } from "../database";
 
 export type NotificationRecipients = {
-  userIds?: readonly string[];
-  roles?: readonly Role[];
-  excludeUserIds?: readonly string[];
+  userIds?: readonly UserId[];
+  roles?: readonly UserRole[];
+  excludeUserIds?: readonly UserId[];
 };
 
 export type DispatchNotificationInput = {
@@ -21,24 +21,23 @@ export type DispatchNotificationInput = {
   resourceType: string;
   resourceId: string;
   payload?: NotificationPayload;
-  actorId?: string | null;
+  actorId?: UserId | null;
   dedupeKey?: string | null;
   recipients: NotificationRecipients;
-  now?: number;
 };
 
 export type DispatchNotificationResult = {
-  eventId: string | null;
+  eventId: NotificationEventId | null;
   recipientCount: number;
   deduplicated: boolean;
 };
 
 async function resolveRecipientIds(
-  db: Database,
+  db: DrizzleDatabase,
   recipients: NotificationRecipients,
-): Promise<string[]> {
+): Promise<UserId[]> {
   const excluded = new Set(recipients.excludeUserIds ?? []);
-  const ids = new Set<string>();
+  const ids = new Set<UserId>();
 
   for (const id of recipients.userIds ?? []) {
     if (id && !excluded.has(id)) ids.add(id);
@@ -57,9 +56,10 @@ async function resolveRecipientIds(
   return [...ids];
 }
 
-export async function dispatchNotification(
-  db: Database,
+async function insertNotification(
+  db: DrizzleDatabase,
   input: DispatchNotificationInput,
+  now: number,
 ): Promise<DispatchNotificationResult> {
   if (input.dedupeKey) {
     const [existing] = await db
@@ -77,8 +77,8 @@ export async function dispatchNotification(
     return { eventId: null, recipientCount: 0, deduplicated: false };
   }
 
-  const eventId = crypto.randomUUID();
-  const createdAt = new Date(input.now ?? Date.now());
+  const eventId = NotificationEventId.make(crypto.randomUUID());
+  const createdAt = new Date(now);
   const eventInsert = db
     .insert(notificationEvents)
     .values({
@@ -97,7 +97,7 @@ export async function dispatchNotification(
     db
       .insert(notifications)
       .values({
-        id: crypto.randomUUID(),
+        id: NotificationId.make(crypto.randomUUID()),
         eventId,
         recipientId,
         createdAt,
@@ -112,13 +112,23 @@ export async function dispatchNotification(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export async function pruneOldNotifications(
-  db: Database,
-  options: { olderThanDays?: number; now?: number } = {},
-): Promise<{ cutoff: Date }> {
-  const olderThanDays = options.olderThanDays ?? 90;
-  const cutoff = new Date((options.now ?? Date.now()) - olderThanDays * DAY_MS);
+/** Records an event and one notification per recipient; a repeated `dedupeKey` is a no-op. */
+export const dispatchNotification = Effect.fn("dispatchNotification")(function* (
+  input: DispatchNotificationInput,
+) {
+  const now = yield* Clock.currentTimeMillis;
+  return yield* Database.query((db) => insertNotification(db, input, now));
+});
 
+export const pruneOldNotifications = Effect.fn("pruneOldNotifications")(function* (
+  olderThanDays = 90,
+) {
+  const cutoff = new Date((yield* Clock.currentTimeMillis) - olderThanDays * DAY_MS);
+  yield* Database.query((db) => deleteNotificationsBefore(db, cutoff));
+  return { cutoff };
+});
+
+async function deleteNotificationsBefore(db: DrizzleDatabase, cutoff: Date) {
   await db.batch([
     db.delete(notifications).where(lt(notifications.createdAt, cutoff)),
     db
@@ -135,6 +145,4 @@ export async function pruneOldNotifications(
         ),
       ),
   ]);
-
-  return { cutoff };
 }

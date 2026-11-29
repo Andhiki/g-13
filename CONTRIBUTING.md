@@ -19,7 +19,9 @@ agar mudah dibaca semua maintainer dan agent. Teks sumber berbahasa Indonesia
    `engines`): Bun 1.4.4 dan Node.js 26.13+. Node.js hanya diperlukan untuk build
    trailer, CLI Cloudflare, dan runner E2E lokal.
 4. Buat perubahan dengan scope jelas; jangan sertakan hasil tes, kredensial,
-   atau perubahan format yang tidak berkaitan.
+   atau perubahan format yang tidak berkaitan. Dependensi yang dipakai lebih dari
+   satu workspace dicatat versinya di `workspaces.catalog` pada `package.json`
+   root, dan workspace merujuknya dengan `"catalog:"`.
 5. Jalankan `bun run check` dan `bun run build`. Jelaskan pemeriksaan yang
    belum dijalankan.
 6. Buka PR ke `staging` dengan alasan perubahan, cara verifikasi, dan screenshot

@@ -1,18 +1,23 @@
+import type {
+  NotificationEventId,
+  NotificationId,
+  NotificationPayload,
+} from "@g13/domain/notifications";
+import type { UserId } from "@g13/domain/users";
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { authUser } from "./auth";
 
-export type NotificationPayloadValue = string | number | boolean | null;
-export type NotificationPayload = Record<string, NotificationPayloadValue>;
-
 export const notificationEvents = sqliteTable(
   "notification_events",
   {
-    id: text("id").primaryKey(),
+    id: text("id").$type<NotificationEventId>().primaryKey(),
     type: text("type").notNull(),
     resourceType: text("resource_type").notNull(),
     resourceId: text("resource_id").notNull(),
-    actorId: text("actor_id").references(() => authUser.id, { onDelete: "set null" }),
+    actorId: text("actor_id")
+      .$type<UserId>()
+      .references(() => authUser.id, { onDelete: "set null" }),
     payload: text("payload", { mode: "json" })
       .$type<NotificationPayload>()
       .notNull()
@@ -31,11 +36,13 @@ export const notificationEvents = sqliteTable(
 export const notifications = sqliteTable(
   "notifications",
   {
-    id: text("id").primaryKey(),
+    id: text("id").$type<NotificationId>().primaryKey(),
     eventId: text("event_id")
+      .$type<NotificationEventId>()
       .notNull()
       .references(() => notificationEvents.id, { onDelete: "cascade" }),
     recipientId: text("recipient_id")
+      .$type<UserId>()
       .notNull()
       .references(() => authUser.id, { onDelete: "cascade" }),
     readAt: integer("read_at", { mode: "timestamp_ms" }),

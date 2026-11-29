@@ -1,16 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { env } from "cloudflare:workers";
-import { createDatabase } from "@g13/db/client";
+import { Effect } from "effect";
+import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
-import { loadAdminPage, runAdminOperation } from "../admin/operation";
-import { runServerOperation } from "../server-function-error";
-import { LECTURER_ADMIN_ERRORS, type LecturerAdminError } from "./errors";
+import { runHandler } from "../runtime";
 import {
-  createLecturerSchema,
-  lecturerDetailInputSchema,
-  lecturerLifecycleSchema,
-  lecturerPageSchema,
-  updateLecturerSchema,
+  CreateLecturerInput,
+  LecturerDetailInput,
+  LecturerLifecycleInput,
+  LecturerPageInput,
+  UpdateLecturerInput,
 } from "./schemas";
 import {
   changeLecturerLifecycle,
@@ -21,49 +19,38 @@ import {
   updateLecturer,
 } from "./service";
 
-export const loadLecturerDirectory = createServerFn({ method: "GET" }).handler(async () =>
-  runServerOperation(() => getLecturerDirectory(createDatabase(env.DB))),
+export const loadLecturerDirectory = createServerFn({ method: "GET" }).handler(() =>
+  runHandler(getLecturerDirectory),
 );
 
 export const loadLecturerDetail = createServerFn({ method: "GET" })
-  .validator(lecturerDetailInputSchema)
-  .handler(async ({ data }) =>
-    runServerOperation(() => getLecturerDetail(createDatabase(env.DB), data.lecturerId)),
-  );
-
-const lecturerErrorStatuses = {
-  [LECTURER_ADMIN_ERRORS.FORBIDDEN]: 403,
-  [LECTURER_ADMIN_ERRORS.LECTURER_ACTION_UNAVAILABLE]: 409,
-} satisfies Record<LecturerAdminError, number>;
+  .validator(LecturerDetailInput)
+  .handler(({ data }) => runHandler(getLecturerDetail(data.lecturerId)));
 
 export const loadAdminLecturers = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
-  .validator(lecturerPageSchema)
+  .validator(LecturerPageInput)
   .handler(({ data, context: { session } }) =>
-    loadAdminPage(session.user, lecturerErrorStatuses, (db) =>
-      inspectLecturers(db, session.user, data.offset, data.status, data.query),
+    runHandler(
+      inspectLecturers(session.user, data.offset, data.status, data.query).pipe(
+        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
+      ),
     ),
   );
 
 export const createAdminLecturer = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(createLecturerSchema)
-  .handler(({ data, context: { session } }) =>
-    runAdminOperation(lecturerErrorStatuses, (db) => createLecturer(db, session.user, data)),
-  );
+  .validator(CreateLecturerInput)
+  .handler(({ data, context: { session } }) => runHandler(createLecturer(session.user, data)));
 
 export const updateAdminLecturer = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(updateLecturerSchema)
-  .handler(({ data, context: { session } }) =>
-    runAdminOperation(lecturerErrorStatuses, (db) => updateLecturer(db, session.user, data)),
-  );
+  .validator(UpdateLecturerInput)
+  .handler(({ data, context: { session } }) => runHandler(updateLecturer(session.user, data)));
 
 export const changeAdminLecturerLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(lecturerLifecycleSchema)
+  .validator(LecturerLifecycleInput)
   .handler(({ data, context: { session } }) =>
-    runAdminOperation(lecturerErrorStatuses, (db) =>
-      changeLecturerLifecycle(db, session.user, data),
-    ),
+    runHandler(changeLecturerLifecycle(session.user, data)),
   );

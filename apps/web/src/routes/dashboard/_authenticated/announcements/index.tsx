@@ -1,6 +1,7 @@
+import type { AnnouncementId } from "@g13/domain/announcements";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "@/server/admin/schemas";
+import { validateAdminListSearch } from "@/server/admin/schemas";
 import { RiMegaphoneLine } from "@remixicon/react";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,8 +30,8 @@ import {
   updateAdminAnnouncement,
 } from "@/server/announcements/handler";
 import {
-  announcementStatusSchema,
-  type AnnouncementFieldsInput,
+  announcementStatuses,
+  type AnnouncementFields,
   type AnnouncementLifecycleInput,
   type AnnouncementStatus,
 } from "@/server/announcements/schemas";
@@ -59,7 +60,7 @@ const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: s
 };
 
 export const Route = createFileRoute("/dashboard/_authenticated/announcements/")({
-  validateSearch: adminListSearchSchema,
+  validateSearch: validateAdminListSearch,
   loader: async ({ context }) => {
     try {
       return await context.queryClient.fetchQuery(adminAnnouncementsQuery());
@@ -313,8 +314,8 @@ function AnnouncementLifecycleModal({
 
 type SavePayload = {
   announcementId?: string;
-  values: AnnouncementFieldsInput;
-  confirmedConflictIds?: string[];
+  values: AnnouncementFields;
+  confirmedConflictIds?: AnnouncementId[];
 };
 
 type Replacement = { conflicts: AnnouncementConflict[] } & (
@@ -332,7 +333,7 @@ function AnnouncementReplacementModal({
   pending: boolean;
   isError: boolean;
   onClose: () => void;
-  onConfirm: (ids: string[]) => void;
+  onConfirm: (ids: AnnouncementId[]) => void;
 }) {
   return (
     <ConfirmActionModal
@@ -494,7 +495,7 @@ function AdminAnnouncementsPage() {
       />
       <AdminFilterBar
         ariaLabel="Announcement status filters"
-        tabs={announcementStatusSchema.options.map((value) => ({
+        tabs={announcementStatuses.map((value) => ({
           value,
           label: announcementStatusLabel(value),
           count: counts[value],

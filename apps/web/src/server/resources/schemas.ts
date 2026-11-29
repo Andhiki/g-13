@@ -1,14 +1,15 @@
-import { z } from "zod";
-import { adminPageSchema } from "../admin/schemas";
+import { Schema, SchemaTransformation } from "effect";
+import { ResourceId } from "@g13/domain/resources";
+import { AdminPageFields } from "../admin/schemas";
 
-export const resourceStatusSchema = z.enum(["active", "deleted"]);
-export type ResourceStatus = z.infer<typeof resourceStatusSchema>;
+export const resourceStatuses = ["active", "deleted"] as const;
+export type ResourceStatus = (typeof resourceStatuses)[number];
 
-export const resourcePageSchema = adminPageSchema.extend({
-  status: resourceStatusSchema,
-});
+export const ResourcePageInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ ...AdminPageFields, status: Schema.Literals(resourceStatuses) }),
+);
 
-/** Shared by the admin form `maxLength` props and the Zod limits below. */
+/** Shared by the admin form `maxLength` props and the schema limits below. */
 export const RESOURCE_FIELD_LIMITS = {
   title: 120,
   description: 400,
@@ -16,11 +17,10 @@ export const RESOURCE_FIELD_LIMITS = {
 } as const;
 
 const localizedText = (label: string, max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Enter the ${label}.`)
-    .max(max, `The ${label} must be ${max} characters or fewer.`);
+  Schema.Trim.check(
+    Schema.isMinLength(1, { message: `Enter the ${label}.` }),
+    Schema.isMaxLength(max, { message: `The ${label} must be ${max} characters or fewer.` }),
+  );
 
 /** Only absolute https URLs with a host are accepted, so public links never point at local paths. */
 export function isHttpsResourceUrl(value: string): boolean {
@@ -63,64 +63,82 @@ export function normalizeResourceUrl(value: string): string {
   }
 }
 
-export const resourceUrlSchema = z
-  .string()
-  .transform(normalizeResourceUrl)
-  .pipe(
-    z
-      .string()
-      .min(1, "Enter the link.")
-      .max(
-        RESOURCE_FIELD_LIMITS.url,
-        `The link must be ${RESOURCE_FIELD_LIMITS.url} characters or fewer.`,
-      )
-      .refine(isHttpsResourceUrl, "Enter a full https:// address."),
-  );
+const resourceUrl = Schema.String.pipe(
+  Schema.decodeTo(
+    Schema.String.check(
+      Schema.isMinLength(1, { message: "Enter the link." }),
+      Schema.isMaxLength(RESOURCE_FIELD_LIMITS.url, {
+        message: `The link must be ${RESOURCE_FIELD_LIMITS.url} characters or fewer.`,
+      }),
+      Schema.makeFilter((url: string) =>
+        isHttpsResourceUrl(url) ? undefined : "Enter a full https:// address.",
+      ),
+    ),
+    SchemaTransformation.transform({
+      decode: normalizeResourceUrl,
+      encode: (url: string) => url,
+    }),
+  ),
+);
+export const ResourceUrl = Schema.toStandardSchemaV1(resourceUrl);
 
-export const resourceFieldsSchema = z.object({
+const resourceFields = {
   titleId: localizedText("Indonesian title", RESOURCE_FIELD_LIMITS.title),
   titleEn: localizedText("English title", RESOURCE_FIELD_LIMITS.title),
   descriptionId: localizedText("Indonesian description", RESOURCE_FIELD_LIMITS.description),
   descriptionEn: localizedText("English description", RESOURCE_FIELD_LIMITS.description),
-  url: resourceUrlSchema,
-});
-export type ResourceFieldsInput = z.infer<typeof resourceFieldsSchema>;
+  url: resourceUrl,
+};
 
-export const createResourceSchema = resourceFieldsSchema;
-export type CreateResourceInput = z.infer<typeof createResourceSchema>;
+/** Each form field's schema, so the form can validate one field on blur. */
+export const ResourceFieldSchemas = {
+  titleId: Schema.toStandardSchemaV1(resourceFields.titleId),
+  titleEn: Schema.toStandardSchemaV1(resourceFields.titleEn),
+  descriptionId: Schema.toStandardSchemaV1(resourceFields.descriptionId),
+  descriptionEn: Schema.toStandardSchemaV1(resourceFields.descriptionEn),
+  url: ResourceUrl,
+};
 
-const nonEmpty = z.string().trim().min(1);
-const requiredId = () => nonEmpty.max(100);
+export const ResourceFields = Schema.toStandardSchemaV1(Schema.Struct(resourceFields));
+export type ResourceFields = typeof ResourceFields.Type;
 
-export const updateResourceSchema = resourceFieldsSchema.extend({
-  resourceId: requiredId(),
-});
-export type UpdateResourceInput = z.infer<typeof updateResourceSchema>;
+export const CreateResourceInput = ResourceFields;
+export type CreateResourceInput = ResourceFields;
 
-export const resourceLifecycleSchema = z.object({
-  resourceId: requiredId(),
-  action: z.enum(["delete", "restore"]),
-});
-export type ResourceLifecycleInput = z.infer<typeof resourceLifecycleSchema>;
+export const UpdateResourceInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ ...resourceFields, resourceId: ResourceId }),
+);
+export type UpdateResourceInput = typeof UpdateResourceInput.Type;
+
+export const ResourceLifecycleInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ resourceId: ResourceId, action: Schema.Literals(["delete", "restore"]) }),
+);
+export type ResourceLifecycleInput = typeof ResourceLifecycleInput.Type;
 
 /**
  * The client sends the current page in its new visual order. The server permutes the existing
  * sort-order values of exactly those rows, so rows on other pages keep their position.
  */
-export const reorderResourcesSchema = z
-  .object({
-    movedId: requiredId(),
-    orderedIds: z
-      .array(requiredId())
-      .min(1, "Send at least one resource.")
-      .max(100, "Reorder at most 100 resources at once.")
-      .refine((ids) => new Set(ids).size === ids.length, "Resource ids must be unique."),
-  })
-  .refine((value) => value.orderedIds.includes(value.movedId), {
-    message: "The moved resource must be part of the ordered list.",
-    path: ["movedId"],
-  });
-export type ReorderResourcesInput = z.infer<typeof reorderResourcesSchema>;
+export const ReorderResourcesInput = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    movedId: ResourceId,
+    orderedIds: Schema.Array(ResourceId).check(
+      Schema.isMinLength(1, { message: "Send at least one resource." }),
+      Schema.isMaxLength(100, { message: "Reorder at most 100 resources at once." }),
+      Schema.makeFilter((ids: ReadonlyArray<ResourceId>) =>
+        new Set(ids).size === ids.length ? undefined : "Resource ids must be unique.",
+      ),
+    ),
+  }).check(
+    Schema.makeFilter(
+      ({ movedId, orderedIds }: { movedId: ResourceId; orderedIds: ReadonlyArray<ResourceId> }) =>
+        orderedIds.includes(movedId)
+          ? undefined
+          : { path: ["movedId"], issue: "The moved resource must be part of the ordered list." },
+    ),
+  ),
+);
+export type ReorderResourcesInput = typeof ReorderResourcesInput.Type;
 
 /** Fields the admin search matches; the UI may highlight only these. */
 export const resourceSearchFields = [

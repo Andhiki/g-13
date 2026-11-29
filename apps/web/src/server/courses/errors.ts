@@ -1,10 +1,16 @@
-export const COURSE_ADMIN_ERRORS = Object.freeze({
-  FORBIDDEN: "FORBIDDEN",
-  COURSE_ACTION_UNAVAILABLE: "COURSE_ACTION_UNAVAILABLE",
-  COURSE_CODE_TAKEN: "COURSE_CODE_TAKEN",
-});
+import { Schema } from "effect";
 
-export type CourseAdminError = (typeof COURSE_ADMIN_ERRORS)[keyof typeof COURSE_ADMIN_ERRORS];
+/** The course is missing or already in the requested state. */
+export class CourseActionUnavailable extends Schema.TaggedError<CourseActionUnavailable>()(
+  "CourseActionUnavailable",
+  {},
+) {
+  readonly status = 409;
+  readonly code = "COURSE_ACTION_UNAVAILABLE";
+}
 
-export type CourseAdminResult<T> =
-  { data: T; error: null } | { data: null; error: CourseAdminError };
+/** Another course already uses this code. */
+export class CourseCodeTaken extends Schema.TaggedError<CourseCodeTaken>()("CourseCodeTaken", {}) {
+  readonly status = 409;
+  readonly code = "COURSE_CODE_TAKEN";
+}

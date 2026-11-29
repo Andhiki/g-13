@@ -1,22 +1,46 @@
+import { CourseId } from "@g13/domain/courses";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
+import { testActor } from "../actor.test-support";
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
+import { runDatabase } from "../database.test-support";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
-import { getLecturerReviewsPage } from "./read.service";
+import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { createTestPlatformProxy } from "@/test/database";
-import { MODERATION_ERRORS, type ModerationOperationResult } from "./errors";
-import { inspectReview, inspectReviews, moderateLecturerReview } from "./moderation.service";
+import * as moderation from "./moderation.service";
+import type { TestResult } from "../database.test-support";
+import { runReviewProgram } from "./review.test-support";
+
+type Database = ReturnType<typeof createDatabase>;
+
+const inspectReviews = (db: Database, ...args: Parameters<typeof moderation.inspectReviews>) =>
+  runReviewProgram(db, moderation.inspectReviews(...args));
+const inspectReview = (db: Database, ...args: Parameters<typeof moderation.inspectReview>) =>
+  runReviewProgram(db, moderation.inspectReview(...args));
+const moderateLecturerReview = (
+  db: Database,
+  ...args: Parameters<typeof moderation.moderateLecturerReview>
+) => runReviewProgram(db, moderation.moderateLecturerReview(...args));
+
+async function getLecturerReviewsPage(
+  db: Database,
+  input: Parameters<typeof getLecturerReviewsPageEffect>[0],
+) {
+  return resultData(await runReviewProgram(db, getLecturerReviewsPageEffect(input)));
+}
 
 const firstReviewPage = {
-  lecturerId: "lecturer",
+  lecturerId: LecturerId.make("lecturer"),
   order: "newest",
   cursor: null,
   courseId: null,
 } as const;
 
-function resultData<T>(result: ModerationOperationResult<T>): T {
+function resultData<T>(result: TestResult<T>): T {
   if (result.error !== null) throw new Error(result.error);
   return result.data;
 }
@@ -25,12 +49,14 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "lecturer", name: "Lecturer" });
-    await db.insert(courses).values({ id: "course", code: "CS", nameId: "Data", nameEn: "Data" });
+    await db.insert(lecturers).values({ id: LecturerId.make("lecturer"), name: "Lecturer" });
+    await db
+      .insert(courses)
+      .values({ id: CourseId.make("course"), code: "CS", nameId: "Data", nameEn: "Data" });
     await db.insert(reviews).values({
-      id: "review",
-      lecturerId: "lecturer",
-      courseId: "course",
+      id: ReviewId.make("review"),
+      lecturerId: LecturerId.make("lecturer"),
+      courseId: CourseId.make("course"),
       termLabel: "2026",
       authorName: "Anonymous",
       clarity: 5,
@@ -38,21 +64,24 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
       organization: 1,
       body: "Feedback",
     });
-    const admin = { id: "admin", role: "admin" };
-    const maintainer = { id: "maintainer", role: "maintainer" };
+    const admin = testActor("admin", "admin");
+    const maintainer = testActor("maintainer", "maintainer");
 
-    for (const role of [undefined, null, "user", "moderator", "admin,user"]) {
-      const actor = { id: "user", role };
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
       expect(await inspectReviews(db, actor)).toEqual({
         data: null,
-        error: MODERATION_ERRORS.FORBIDDEN,
+        error: "FORBIDDEN",
       });
       expect(
-        await moderateLecturerReview(db, actor, { reviewId: "review", action: "hide" }),
-      ).toEqual({ data: null, error: MODERATION_ERRORS.FORBIDDEN });
+        await moderateLecturerReview(db, actor, {
+          reviewId: ReviewId.make("review"),
+          action: "hide",
+        }),
+      ).toEqual({ data: null, error: "FORBIDDEN" });
     }
 
-    expect(resultData(await inspectReview(db, admin, "review"))).toMatchObject({
+    expect(resultData(await inspectReview(db, admin, ReviewId.make("review")))).toMatchObject({
       id: "review",
       lecturerName: "Lecturer",
       courseCode: "CS",
@@ -70,10 +99,13 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
 
     // Hide removes review from public detail and directory aggregates.
     expect(
-      await moderateLecturerReview(db, maintainer, { reviewId: "review", action: "hide" }),
-    ).toEqual({ data: { reviewId: "review", action: "hide" }, error: null });
+      await moderateLecturerReview(db, maintainer, {
+        reviewId: ReviewId.make("review"),
+        action: "hide",
+      }),
+    ).toEqual({ data: { reviewId: ReviewId.make("review"), action: "hide" }, error: null });
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
-    expect((await getLecturerDirectory(db)).lecturers[0]).toMatchObject({
+    expect((await runDatabase(db, getLecturerDirectory)).lecturers[0]).toMatchObject({
       reviewCount: 0,
       overallAverage: null,
       courses: [],
@@ -88,23 +120,31 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
 
     // Restore brings it back.
     expect(
-      await moderateLecturerReview(db, admin, { reviewId: "review", action: "restore" }),
-    ).toEqual({ data: { reviewId: "review", action: "restore" }, error: null });
-    expect((await getLecturerDetail(db, "lecturer"))?.lecturer).toMatchObject({
+      await moderateLecturerReview(db, admin, {
+        reviewId: ReviewId.make("review"),
+        action: "restore",
+      }),
+    ).toEqual({ data: { reviewId: ReviewId.make("review"), action: "restore" }, error: null });
+    expect(
+      (await runDatabase(db, getLecturerDetail(LecturerId.make("lecturer"))))?.lecturer,
+    ).toMatchObject({
       reviewCount: 1,
       overallAverage: 3,
     });
 
     for (const status of ["all", "published"] as const) {
       const { rows } = resultData(await inspectReviews(db, admin, 0, status));
-      expect(rows.map(({ id }) => id)).toEqual(["review"]);
+      expect(rows.map(({ id }) => id)).toEqual([ReviewId.make("review")]);
     }
     expect(resultData(await inspectReviews(db, admin, 0, "hidden")).rows).toEqual([]);
 
     // Soft-delete is permanent and rejects subsequent actions.
     expect(
-      await moderateLecturerReview(db, admin, { reviewId: "review", action: "delete" }),
-    ).toEqual({ data: { reviewId: "review", action: "delete" }, error: null });
+      await moderateLecturerReview(db, admin, {
+        reviewId: ReviewId.make("review"),
+        action: "delete",
+      }),
+    ).toEqual({ data: { reviewId: ReviewId.make("review"), action: "delete" }, error: null });
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
     expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
       all: 1,
@@ -114,14 +154,19 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
       deleted: 1,
     });
     for (const action of ["restore", "hide", "delete"] as const) {
-      expect(await moderateLecturerReview(db, admin, { reviewId: "review", action })).toEqual({
+      expect(
+        await moderateLecturerReview(db, admin, { reviewId: ReviewId.make("review"), action }),
+      ).toEqual({
         data: null,
-        error: MODERATION_ERRORS.REVIEW_ACTION_UNAVAILABLE,
+        error: "REVIEW_ACTION_UNAVAILABLE",
       });
     }
     expect(
-      await moderateLecturerReview(db, admin, { reviewId: "missing-review", action: "hide" }),
-    ).toEqual({ data: null, error: MODERATION_ERRORS.REVIEW_ACTION_UNAVAILABLE });
+      await moderateLecturerReview(db, admin, {
+        reviewId: ReviewId.make("missing-review"),
+        action: "hide",
+      }),
+    ).toEqual({ data: null, error: "REVIEW_ACTION_UNAVAILABLE" });
   } finally {
     await platform.dispose();
   }
@@ -131,13 +176,15 @@ it("holds pending reviews out of public reads until an admin approves or hides t
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "lecturer", name: "Lecturer" });
-    await db.insert(courses).values({ id: "course", code: "CS", nameId: "Data", nameEn: "Data" });
+    await db.insert(lecturers).values({ id: LecturerId.make("lecturer"), name: "Lecturer" });
+    await db
+      .insert(courses)
+      .values({ id: CourseId.make("course"), code: "CS", nameId: "Data", nameEn: "Data" });
     await db.insert(reviews).values([
       {
-        id: "to-approve",
-        lecturerId: "lecturer",
-        courseId: "course",
+        id: ReviewId.make("to-approve"),
+        lecturerId: LecturerId.make("lecturer"),
+        courseId: CourseId.make("course"),
         termLabel: "2026",
         authorName: "Student",
         clarity: 2,
@@ -147,9 +194,9 @@ it("holds pending reviews out of public reads until an admin approves or hides t
         status: "pending",
       },
       {
-        id: "to-hide",
-        lecturerId: "lecturer",
-        courseId: "course",
+        id: ReviewId.make("to-hide"),
+        lecturerId: LecturerId.make("lecturer"),
+        courseId: CourseId.make("course"),
         termLabel: "2026",
         authorName: "Student",
         clarity: 1,
@@ -159,7 +206,7 @@ it("holds pending reviews out of public reads until an admin approves or hides t
         status: "pending",
       },
     ]);
-    const admin = { id: "admin", role: "admin" };
+    const admin = testActor("admin", "admin");
 
     expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
       all: 2,
@@ -172,18 +219,25 @@ it("holds pending reviews out of public reads until an admin approves or hides t
       resultData(await inspectReviews(db, admin, 0, "pending"))
         .rows.map(({ id }) => id)
         .sort(),
-    ).toEqual(["to-approve", "to-hide"]);
+    ).toEqual([ReviewId.make("to-approve"), ReviewId.make("to-hide")]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
-    expect((await getLecturerDirectory(db)).lecturers[0]).toMatchObject({
+    expect((await runDatabase(db, getLecturerDirectory)).lecturers[0]).toMatchObject({
       reviewCount: 0,
       overallAverage: null,
       courses: [],
     });
 
     expect(
-      await moderateLecturerReview(db, admin, { reviewId: "to-approve", action: "approve" }),
-    ).toEqual({ data: { reviewId: "to-approve", action: "approve" }, error: null });
-    expect((await getLecturerDetail(db, "lecturer"))?.lecturer).toMatchObject({ reviewCount: 1 });
+      await moderateLecturerReview(db, admin, {
+        reviewId: ReviewId.make("to-approve"),
+        action: "approve",
+      }),
+    ).toEqual({ data: { reviewId: ReviewId.make("to-approve"), action: "approve" }, error: null });
+    expect(
+      (await runDatabase(db, getLecturerDetail(LecturerId.make("lecturer"))))?.lecturer,
+    ).toMatchObject({
+      reviewCount: 1,
+    });
     expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
       all: 2,
       pending: 1,
@@ -193,8 +247,11 @@ it("holds pending reviews out of public reads until an admin approves or hides t
     });
 
     expect(
-      await moderateLecturerReview(db, admin, { reviewId: "to-hide", action: "hide" }),
-    ).toEqual({ data: { reviewId: "to-hide", action: "hide" }, error: null });
+      await moderateLecturerReview(db, admin, {
+        reviewId: ReviewId.make("to-hide"),
+        action: "hide",
+      }),
+    ).toEqual({ data: { reviewId: ReviewId.make("to-hide"), action: "hide" }, error: null });
     expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
       all: 2,
       pending: 0,
@@ -202,7 +259,11 @@ it("holds pending reviews out of public reads until an admin approves or hides t
       hidden: 1,
       deleted: 0,
     });
-    expect((await getLecturerDetail(db, "lecturer"))?.lecturer).toMatchObject({ reviewCount: 1 });
+    expect(
+      (await runDatabase(db, getLecturerDetail(LecturerId.make("lecturer"))))?.lecturer,
+    ).toMatchObject({
+      reviewCount: 1,
+    });
   } finally {
     await platform.dispose();
   }
@@ -212,9 +273,11 @@ it("accepts only legal moderation moves", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "lecturer", name: "Lecturer" });
-    await db.insert(courses).values({ id: "course", code: "CS", nameId: "Data", nameEn: "Data" });
-    const admin = { id: "admin", role: "admin" };
+    await db.insert(lecturers).values({ id: LecturerId.make("lecturer"), name: "Lecturer" });
+    await db
+      .insert(courses)
+      .values({ id: CourseId.make("course"), code: "CS", nameId: "Data", nameEn: "Data" });
+    const admin = testActor("admin", "admin");
     const states = ["pending", "published", "hidden"] as const;
     const legal: Record<string, (typeof states)[number] | "deleted" | null> = {
       "pending:approve": "published",
@@ -235,11 +298,11 @@ it("accepts only legal moderation moves", async () => {
         (typeof states)[number],
         "approve" | "hide" | "restore" | "delete",
       ];
-      const reviewId = `review-${move}`;
+      const reviewId = ReviewId.make(`review-${move}`);
       await db.insert(reviews).values({
         id: reviewId,
-        lecturerId: "lecturer",
-        courseId: "course",
+        lecturerId: LecturerId.make("lecturer"),
+        courseId: CourseId.make("course"),
         termLabel: "2026",
         authorName: "Anonymous",
         clarity: 5,
@@ -253,7 +316,7 @@ it("accepts only legal moderation moves", async () => {
       if (expected === null) {
         expect(result, move).toEqual({
           data: null,
-          error: MODERATION_ERRORS.REVIEW_ACTION_UNAVAILABLE,
+          error: "REVIEW_ACTION_UNAVAILABLE",
         });
         expect(review?.status, move).toBe(from);
         expect(review?.deletedAt, move).toBeNull();

@@ -1,10 +1,11 @@
+import type { ResourceId } from "@g13/domain/resources";
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const learningResources = sqliteTable(
   "learning_resources",
   {
-    id: text("id").primaryKey(),
+    id: text("id").$type<ResourceId>().primaryKey(),
     titleId: text("title_id").notNull(),
     titleEn: text("title_en").notNull(),
     descriptionId: text("description_id").notNull(),

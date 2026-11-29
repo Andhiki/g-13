@@ -1,9 +1,11 @@
+import type { ReviewId } from "@g13/domain/reviews";
+import type { Actor } from "@g13/domain/users";
+import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
-import type { createDatabase } from "@g13/db/client";
-import { MODERATION_ERRORS, type ModerationOperationResult } from "./errors";
+import { loadAdminList } from "../admin/list";
+import { Forbidden } from "../http-failure";
+import { ReviewActionUnavailable } from "./errors";
 import type { ModerateReviewInput } from "./moderation";
-import type { ReviewStatus } from "./schemas";
-import { reviewStatusSchema } from "./schemas";
 import {
   countModerationReviews,
   getModerationReview,
@@ -12,55 +14,45 @@ import {
   moderationStatusCondition,
   selectModerationReviews,
 } from "./repository";
-import { loadAdminList, type AdminListData } from "../admin/list";
+import { reviewStatuses, type ReviewStatus } from "./schemas";
 
-type Database = ReturnType<typeof createDatabase>;
-type Actor = { id: string; role?: string | null };
-type ReviewListData = AdminListData<
-  ReviewStatus,
-  Awaited<ReturnType<typeof selectModerationReviews>>[number]
->;
-type ReviewActionData = Pick<ModerateReviewInput, "reviewId" | "action">;
-
-export async function inspectReviews(
-  db: Database,
+export const inspectReviews = Effect.fn("inspectReviews")(function* (
   actor: Actor,
   offset = 0,
   status: ReviewStatus = "all",
   query = "",
-): Promise<ModerationOperationResult<ReviewListData>> {
-  const data = await loadAdminList(
+) {
+  const data = yield* loadAdminList(
     {
       canView: canModerate,
-      statuses: reviewStatusSchema.options,
+      statuses: reviewStatuses,
       statusCondition: moderationStatusCondition,
       searchColumns: moderationSearchColumns,
-      rows: (where, page) => selectModerationReviews(db, where, page),
-      count: (counts, where) => countModerationReviews(db, counts, where),
+      rows: selectModerationReviews,
+      count: countModerationReviews,
     },
     actor,
     { offset, status, query },
   );
-  return data ? { data, error: null } : { data: null, error: MODERATION_ERRORS.FORBIDDEN };
-}
+  if (!data) return yield* new Forbidden();
+  return data;
+});
 
-export async function inspectReview(
-  db: Database,
+export const inspectReview = Effect.fn("inspectReview")(function* (
   actor: Actor,
-  reviewId: string,
-): Promise<ModerationOperationResult<Awaited<ReturnType<typeof getModerationReview>>>> {
-  if (!canModerate(actor.role)) return { data: null, error: MODERATION_ERRORS.FORBIDDEN };
-  return { data: await getModerationReview(db, reviewId), error: null };
-}
+  reviewId: ReviewId,
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  return yield* getModerationReview(reviewId);
+});
 
-export async function moderateLecturerReview(
-  db: Database,
+export const moderateLecturerReview = Effect.fn("moderateLecturerReview")(function* (
   actor: Actor,
   input: ModerateReviewInput,
-): Promise<ModerationOperationResult<ReviewActionData>> {
-  if (!canModerate(actor.role)) return { data: null, error: MODERATION_ERRORS.FORBIDDEN };
-  if (!(await moderateReview(db, input))) {
-    return { data: null, error: MODERATION_ERRORS.REVIEW_ACTION_UNAVAILABLE };
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* moderateReview(input))) {
+    return yield* new ReviewActionUnavailable();
   }
-  return { data: { reviewId: input.reviewId, action: input.action }, error: null };
-}
+  return { reviewId: input.reviewId, action: input.action };
+});

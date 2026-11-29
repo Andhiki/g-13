@@ -5,7 +5,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { canModerate } from "@g13/auth";
 import { changeUserRole, type loadAdminUsers } from "@/server/users/handler";
 import { adminUsersQuery } from "./-client/queries";
-import { userStatusSchema, type AssignRoleInput, type UserStatus } from "@/server/users/schemas";
+import { userStatuses, type AssignRoleInput, type UserStatus } from "@/server/users/schemas";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
@@ -275,7 +275,7 @@ function AdminUsersPage() {
       <AdminPageHeader title="User access" />
       <AdminFilterBar
         ariaLabel="Account approval filters"
-        tabs={userStatusSchema.options.map((value) => ({
+        tabs={userStatuses.map((value) => ({
           value,
           label:
             value === "all"

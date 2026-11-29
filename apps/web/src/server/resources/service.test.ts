@@ -1,9 +1,12 @@
+import { ResourceId } from "@g13/domain/resources";
+import { testActor } from "../actor.test-support";
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { listPublicResources } from "./repository";
 import { createTestPlatformProxy } from "@/test/database";
-import { RESOURCE_ADMIN_ERRORS, type ResourceAdminResult } from "./errors";
-import { reorderResourcesSchema, resourceFieldsSchema, type CreateResourceInput } from "./schemas";
+import { databaseRunners } from "../database.test-support";
+import { validateInput } from "../validation";
+import { ReorderResourcesInput, ResourceFields, type CreateResourceInput } from "./schemas";
 import {
   changeResourceLifecycle,
   createResource,
@@ -12,10 +15,8 @@ import {
   updateResource,
 } from "./service";
 
-function resultData<T>(result: ResourceAdminResult<T>): T {
-  if (result.error !== null) throw new Error(result.error);
-  return result.data;
-}
+const forbiddenResult = { data: null, error: "FORBIDDEN" };
+const unavailableResult = { data: null, error: "RESOURCE_ACTION_UNAVAILABLE" };
 
 function resourceFields(overrides: Partial<CreateResourceInput> = {}): CreateResourceInput {
   return {
@@ -31,28 +32,21 @@ function resourceFields(overrides: Partial<CreateResourceInput> = {}): CreateRes
 it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibility for resources", async () => {
   const platform = await createTestPlatformProxy();
   try {
-    const db = createDatabase(platform.env.DB);
-    const admin = { id: "admin", role: "admin" };
-    const maintainer = { id: "maintainer", role: "maintainer" };
-    const forbidden = { id: "visitor", role: "user" };
+    const { run, result } = databaseRunners(createDatabase(platform.env.DB));
+    const admin = testActor("admin", "admin");
+    const maintainer = testActor("maintainer", "maintainer");
+    const forbidden = testActor("visitor", "user");
 
-    for (const role of [undefined, null, "user", "moderator", "admin,user"]) {
-      const actor = { id: "user", role };
-      expect(await inspectResources(db, actor)).toEqual({
-        data: null,
-        error: RESOURCE_ADMIN_ERRORS.FORBIDDEN,
-      });
-      expect(await createResource(db, actor, resourceFields())).toEqual({
-        data: null,
-        error: RESOURCE_ADMIN_ERRORS.FORBIDDEN,
-      });
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
+      expect(await result(inspectResources(actor))).toEqual(forbiddenResult);
+      expect(await result(createResource(actor, resourceFields()))).toEqual(forbiddenResult);
     }
 
     // New resources append after the current maximum and get stable slug ids.
-    const first = resultData(await createResource(db, maintainer, resourceFields()));
-    const second = resultData(
-      await createResource(
-        db,
+    const first = await run(createResource(maintainer, resourceFields()));
+    const second = await run(
+      createResource(
         admin,
         resourceFields({
           titleId: "roadmap.sh",
@@ -63,9 +57,8 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
         }),
       ),
     );
-    const third = resultData(
-      await createResource(
-        db,
+    const third = await run(
+      createResource(
         admin,
         resourceFields({
           titleId: "CS50’s Introduction to Computer Science",
@@ -76,15 +69,15 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
         }),
       ),
     );
-    expect(first.id).toBe("dike-ugm-skripsi-latex-template");
-    expect(second.id).toBe("roadmap-sh");
-    expect(third.id).toBe("cs50-s-introduction-to-computer-science");
+    expect(first.id).toBe(ResourceId.make("dike-ugm-skripsi-latex-template"));
+    expect(second.id).toBe(ResourceId.make("roadmap-sh"));
+    expect(third.id).toBe(ResourceId.make("cs50-s-introduction-to-computer-science"));
 
-    const activeList = resultData(await inspectResources(db, maintainer, 0, "active"));
+    const activeList = await run(inspectResources(maintainer, 0, "active"));
     expect(activeList.rows.map((row) => row.id)).toEqual([first.id, second.id, third.id]);
     expect(activeList.rows.map((row) => row.sortOrder)).toEqual([0, 1, 2]);
     expect(activeList.counts).toEqual({ active: 3, deleted: 0 });
-    const match = resultData(await inspectResources(db, admin, 0, "active", "KARIER TEKNOLOGI"));
+    const match = await run(inspectResources(admin, 0, "active", "KARIER TEKNOLOGI"));
     expect(match.rows.map(({ id }) => id)).toEqual([second.id]);
     expect(match.total).toBe(1);
     const timestampsBefore = new Map(
@@ -92,7 +85,7 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
     );
 
     // The public read keeps editorial order and never exposes timestamps.
-    const publicRows = await listPublicResources(db);
+    const publicRows = await run(listPublicResources);
     expect(publicRows.map((row) => row.id)).toEqual([first.id, second.id, third.id]);
     expect(publicRows[0]).toEqual({
       id: first.id,
@@ -105,15 +98,17 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
 
     // Drag ordering shifts only the rows between the old and new position.
     expect(
-      await reorderResources(db, maintainer, {
-        movedId: third.id,
-        orderedIds: [third.id, first.id, second.id],
-      }),
+      await result(
+        reorderResources(maintainer, {
+          movedId: third.id,
+          orderedIds: [third.id, first.id, second.id],
+        }),
+      ),
     ).toEqual({
       data: { movedId: third.id, orderedIds: [third.id, first.id, second.id] },
       error: null,
     });
-    const afterReorder = resultData(await inspectResources(db, maintainer));
+    const afterReorder = await run(inspectResources(maintainer));
     expect(afterReorder.rows.map((row) => row.id)).toEqual([third.id, first.id, second.id]);
     expect(afterReorder.rows.map((row) => row.sortOrder)).toEqual([0, 1, 2]);
     for (const row of afterReorder.rows) {
@@ -125,7 +120,7 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
         expect(row.updatedAt.getTime()).toBe(before!);
       }
     }
-    expect((await listPublicResources(db)).map((row) => row.id)).toEqual([
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([
       third.id,
       first.id,
       second.id,
@@ -133,87 +128,102 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
 
     // Editing only touches copy and links; the drag order stays put.
     expect(
-      await updateResource(db, maintainer, {
-        resourceId: first.id,
-        ...resourceFields({ descriptionEn: "Updated copy." }),
-      }),
+      await result(
+        updateResource(maintainer, {
+          resourceId: first.id,
+          ...resourceFields({ descriptionEn: "Updated copy." }),
+        }),
+      ),
     ).toEqual({ data: { resourceId: first.id }, error: null });
-    const afterEdit = resultData(await inspectResources(db, maintainer));
+    const afterEdit = await run(inspectResources(maintainer));
     expect(afterEdit.rows.map((row) => row.id)).toEqual([third.id, first.id, second.id]);
     expect(afterEdit.rows.find((row) => row.id === first.id)?.descriptionEn).toBe("Updated copy.");
 
     // Soft delete hides the row from the public list and files it under deleted.
     expect(
-      await changeResourceLifecycle(db, admin, { resourceId: first.id, action: "delete" }),
+      await result(changeResourceLifecycle(admin, { resourceId: first.id, action: "delete" })),
     ).toEqual({ data: { resourceId: first.id, action: "delete" }, error: null });
-    expect((await listPublicResources(db)).map((row) => row.id)).toEqual([third.id, second.id]);
-    const deletedList = resultData(await inspectResources(db, admin, 0, "deleted"));
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([third.id, second.id]);
+    const deletedList = await run(inspectResources(admin, 0, "deleted"));
     expect(deletedList.rows.map((row) => row.id)).toEqual([first.id]);
     expect(deletedList.counts).toEqual({ active: 2, deleted: 1 });
 
     // Deleted rows cannot be edited or deleted twice.
     expect(
-      await updateResource(db, admin, {
-        resourceId: first.id,
-        ...resourceFields({ titleEn: "Changed" }),
-      }),
-    ).toEqual({ data: null, error: RESOURCE_ADMIN_ERRORS.RESOURCE_ACTION_UNAVAILABLE });
+      await result(
+        updateResource(admin, {
+          resourceId: first.id,
+          ...resourceFields({ titleEn: "Changed" }),
+        }),
+      ),
+    ).toEqual(unavailableResult);
     expect(
-      await changeResourceLifecycle(db, admin, { resourceId: first.id, action: "delete" }),
-    ).toEqual({ data: null, error: RESOURCE_ADMIN_ERRORS.RESOURCE_ACTION_UNAVAILABLE });
+      await result(changeResourceLifecycle(admin, { resourceId: first.id, action: "delete" })),
+    ).toEqual(unavailableResult);
 
     // Restoring brings the row back in its stored order; restoring twice is unavailable.
     expect(
-      await changeResourceLifecycle(db, maintainer, { resourceId: first.id, action: "restore" }),
+      await result(
+        changeResourceLifecycle(maintainer, { resourceId: first.id, action: "restore" }),
+      ),
     ).toEqual({ data: { resourceId: first.id, action: "restore" }, error: null });
-    expect((await listPublicResources(db)).map((row) => row.id)).toEqual([
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([
       third.id,
       first.id,
       second.id,
     ]);
     expect(
-      await changeResourceLifecycle(db, maintainer, { resourceId: first.id, action: "restore" }),
-    ).toEqual({ data: null, error: RESOURCE_ADMIN_ERRORS.RESOURCE_ACTION_UNAVAILABLE });
+      await result(
+        changeResourceLifecycle(maintainer, { resourceId: first.id, action: "restore" }),
+      ),
+    ).toEqual(unavailableResult);
 
     // Mutating or reordering a nonexistent resource is unavailable, not forbidden.
     expect(
-      await updateResource(db, admin, {
-        resourceId: "missing",
-        ...resourceFields({ titleEn: "Missing" }),
-      }),
-    ).toEqual({ data: null, error: RESOURCE_ADMIN_ERRORS.RESOURCE_ACTION_UNAVAILABLE });
+      await result(
+        updateResource(admin, {
+          resourceId: ResourceId.make("missing"),
+          ...resourceFields({ titleEn: "Missing" }),
+        }),
+      ),
+    ).toEqual(unavailableResult);
     expect(
-      await changeResourceLifecycle(db, admin, { resourceId: "missing", action: "delete" }),
-    ).toEqual({ data: null, error: RESOURCE_ADMIN_ERRORS.RESOURCE_ACTION_UNAVAILABLE });
+      await result(
+        changeResourceLifecycle(admin, {
+          resourceId: ResourceId.make("missing"),
+          action: "delete",
+        }),
+      ),
+    ).toEqual(unavailableResult);
     expect(
-      await reorderResources(db, admin, {
-        movedId: second.id,
-        orderedIds: [second.id, "missing"],
-      }),
-    ).toEqual({
-      data: null,
-      error: RESOURCE_ADMIN_ERRORS.RESOURCE_ACTION_UNAVAILABLE,
-    });
+      await result(
+        reorderResources(admin, {
+          movedId: second.id,
+          orderedIds: [second.id, ResourceId.make("missing")],
+        }),
+      ),
+    ).toEqual(unavailableResult);
 
     // Non-maintainers cannot use lifecycle, mutation, or reorder endpoints either.
     expect(
-      await changeResourceLifecycle(db, forbidden, { resourceId: second.id, action: "delete" }),
-    ).toEqual({ data: null, error: RESOURCE_ADMIN_ERRORS.FORBIDDEN });
+      await result(changeResourceLifecycle(forbidden, { resourceId: second.id, action: "delete" })),
+    ).toEqual(forbiddenResult);
     expect(
-      await updateResource(db, forbidden, {
-        resourceId: second.id,
-        ...resourceFields({ titleEn: "Forbidden" }),
-      }),
-    ).toEqual({ data: null, error: RESOURCE_ADMIN_ERRORS.FORBIDDEN });
+      await result(
+        updateResource(forbidden, {
+          resourceId: second.id,
+          ...resourceFields({ titleEn: "Forbidden" }),
+        }),
+      ),
+    ).toEqual(forbiddenResult);
     expect(
-      await reorderResources(db, forbidden, {
-        movedId: second.id,
-        orderedIds: [second.id, third.id],
-      }),
-    ).toEqual({
-      data: null,
-      error: RESOURCE_ADMIN_ERRORS.FORBIDDEN,
-    });
+      await result(
+        reorderResources(forbidden, {
+          movedId: second.id,
+          orderedIds: [second.id, third.id],
+        }),
+      ),
+    ).toEqual(forbiddenResult);
   } finally {
     await platform.dispose();
   }
@@ -222,48 +232,47 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
 it("keeps deleted rows' order slots when reordering the active page", async () => {
   const platform = await createTestPlatformProxy();
   try {
-    const db = createDatabase(platform.env.DB);
-    const admin = { id: "admin", role: "admin" };
-    const alpha = resultData(
-      await createResource(
-        db,
+    const { run, result } = databaseRunners(createDatabase(platform.env.DB));
+    const admin = testActor("admin", "admin");
+    const alpha = await run(
+      createResource(
         admin,
         resourceFields({ titleId: "Alpha", titleEn: "Alpha", url: "https://alpha.example" }),
       ),
     );
-    const beta = resultData(
-      await createResource(
-        db,
+    const beta = await run(
+      createResource(
         admin,
         resourceFields({ titleId: "Beta", titleEn: "Beta", url: "https://beta.example" }),
       ),
     );
-    const gamma = resultData(
-      await createResource(
-        db,
+    const gamma = await run(
+      createResource(
         admin,
         resourceFields({ titleId: "Gamma", titleEn: "Gamma", url: "https://gamma.example" }),
       ),
     );
 
-    await changeResourceLifecycle(db, admin, { resourceId: beta.id, action: "delete" });
+    await result(changeResourceLifecycle(admin, { resourceId: beta.id, action: "delete" }));
     expect(
-      await reorderResources(db, admin, {
-        movedId: gamma.id,
-        orderedIds: [gamma.id, alpha.id],
-      }),
+      await result(
+        reorderResources(admin, {
+          movedId: gamma.id,
+          orderedIds: [gamma.id, alpha.id],
+        }),
+      ),
     ).toEqual({
       data: { movedId: gamma.id, orderedIds: [gamma.id, alpha.id] },
       error: null,
     });
 
     // Only the dragged rows swap slots; the deleted row keeps its place between them.
-    expect((await listPublicResources(db)).map((row) => row.id)).toEqual([gamma.id, alpha.id]);
-    const deleted = resultData(await inspectResources(db, admin, 0, "deleted"));
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([gamma.id, alpha.id]);
+    const deleted = await run(inspectResources(admin, 0, "deleted"));
     expect(deleted.rows.map((row) => row.id)).toEqual([beta.id]);
 
-    await changeResourceLifecycle(db, admin, { resourceId: beta.id, action: "restore" });
-    expect((await listPublicResources(db)).map((row) => row.id)).toEqual([
+    await result(changeResourceLifecycle(admin, { resourceId: beta.id, action: "restore" }));
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([
       gamma.id,
       beta.id,
       alpha.id,
@@ -274,9 +283,13 @@ it("keeps deleted rows' order slots when reordering the active page", async () =
 }, 30_000);
 
 it("validates bilingual copy, normalizes links, and validates reorder payloads", () => {
-  expect(resourceFieldsSchema.safeParse(resourceFields()).success).toBe(true);
+  expect(validateInput(ResourceFields, resourceFields()).success).toBe(true);
 
-  const normalized = (url: string) => resourceFieldsSchema.parse(resourceFields({ url })).url;
+  const normalized = (url: string) => {
+    const result = validateInput(ResourceFields, resourceFields({ url }));
+    if (!result.success) throw new Error(result.issues[0]?.message);
+    return result.value.url;
+  };
   expect(normalized("  example.com/path/  ")).toBe("https://example.com/path/");
   expect(normalized("http://example.com/")).toBe("https://example.com");
   expect(normalized("https://example.com/")).toBe("https://example.com");
@@ -285,34 +298,47 @@ it("validates bilingual copy, normalizes links, and validates reorder payloads",
   expect(normalized("//example.com")).toBe("https://example.com");
 
   for (const url of ["/exam", "https://", "ftp://example.com", "mailto:test@example.com"]) {
-    expect(resourceFieldsSchema.safeParse(resourceFields({ url })).success, url).toBe(false);
+    expect(validateInput(ResourceFields, resourceFields({ url })).success, url).toBe(false);
   }
 
-  expect(resourceFieldsSchema.safeParse(resourceFields({ titleId: "   " })).success).toBe(false);
-  expect(resourceFieldsSchema.safeParse(resourceFields({ titleEn: "" })).success).toBe(false);
-  expect(resourceFieldsSchema.safeParse(resourceFields({ descriptionId: "" })).success).toBe(false);
-  expect(resourceFieldsSchema.safeParse(resourceFields({ descriptionEn: "   " })).success).toBe(
+  expect(validateInput(ResourceFields, resourceFields({ titleId: "   " })).success).toBe(false);
+  expect(validateInput(ResourceFields, resourceFields({ titleEn: "" })).success).toBe(false);
+  expect(validateInput(ResourceFields, resourceFields({ descriptionId: "" })).success).toBe(false);
+  expect(validateInput(ResourceFields, resourceFields({ descriptionEn: "   " })).success).toBe(
     false,
   );
-  expect(resourceFieldsSchema.safeParse(resourceFields({ titleEn: "a".repeat(121) })).success).toBe(
+  expect(validateInput(ResourceFields, resourceFields({ titleEn: "a".repeat(121) })).success).toBe(
     false,
   );
   expect(
-    resourceFieldsSchema.safeParse(resourceFields({ descriptionEn: "a".repeat(401) })).success,
+    validateInput(ResourceFields, resourceFields({ descriptionEn: "a".repeat(401) })).success,
   ).toBe(false);
 
-  expect(reorderResourcesSchema.safeParse({ movedId: "cs50", orderedIds: ["cs50"] }).success).toBe(
-    true,
-  );
-  expect(reorderResourcesSchema.safeParse({ movedId: "cs50", orderedIds: [] }).success).toBe(false);
   expect(
-    reorderResourcesSchema.safeParse({ movedId: "cs50", orderedIds: ["cs50", "cs50"] }).success,
+    validateInput(ReorderResourcesInput, { movedId: ResourceId.make("cs50"), orderedIds: ["cs50"] })
+      .success,
+  ).toBe(true);
+  expect(
+    validateInput(ReorderResourcesInput, { movedId: ResourceId.make("cs50"), orderedIds: [] })
+      .success,
   ).toBe(false);
   expect(
-    reorderResourcesSchema.safeParse({ movedId: "cs50", orderedIds: ["cs50", ""] }).success,
+    validateInput(ReorderResourcesInput, {
+      movedId: ResourceId.make("cs50"),
+      orderedIds: ["cs50", "cs50"],
+    }).success,
   ).toBe(false);
   expect(
-    reorderResourcesSchema.safeParse({ movedId: "cs50", orderedIds: ["roadmap"] }).success,
+    validateInput(ReorderResourcesInput, {
+      movedId: ResourceId.make("cs50"),
+      orderedIds: ["cs50", ""],
+    }).success,
   ).toBe(false);
-  expect(reorderResourcesSchema.safeParse({ orderedIds: ["cs50"] }).success).toBe(false);
+  expect(
+    validateInput(ReorderResourcesInput, {
+      movedId: ResourceId.make("cs50"),
+      orderedIds: ["roadmap"],
+    }).success,
+  ).toBe(false);
+  expect(validateInput(ReorderResourcesInput, { orderedIds: ["cs50"] }).success).toBe(false);
 });

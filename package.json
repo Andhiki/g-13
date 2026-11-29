@@ -2,10 +2,29 @@
   "name": "g-13-kurikulum-ilkom-ugm",
   "private": true,
   "license": "MIT",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "@cloudflare/workers-types": "^5.20261023.1",
+      "@effect/tsgo": "0.74.1",
+      "@types/bun": "^1.4.4",
+      "@types/node": "^26.6.6",
+      "@types/react": "^19.3.0",
+      "better-auth": "1.7.25",
+      "drizzle-orm": "^0.45.1",
+      "effect": "4.1.7",
+      "i18next": "^26.5.11",
+      "oxlint": "^1.90.0",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "tsdown": "^0.23.4",
+      "tsrs": "7.1.0-beta.tsrs5",
+      "typescript": "7.1.0-beta"
+    }
+  },
   "type": "module",
   "engines": {
     "node": ">=26.13.0"

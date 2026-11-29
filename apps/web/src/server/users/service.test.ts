@@ -1,15 +1,12 @@
+import { UserId } from "@g13/domain/users";
+import { testActor } from "../actor.test-support";
 import { expect, it } from "bun:test";
+import { runDatabase, runDatabaseResult } from "../database.test-support";
 import { createDatabase } from "@g13/db/client";
 import { authUser } from "@g13/db/schema/auth";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createTestPlatformProxy } from "@/test/database";
-import { USER_ERRORS, type UserOperationResult } from "./errors";
 import { approveUserRole, inspectUsers } from "./service";
-
-function serviceData<T>(result: UserOperationResult<T>): T {
-  if (result.error !== null) throw new Error(result.error);
-  return result.data;
-}
 
 it("enforces admin-only account approval and role updates", async () => {
   const platform = await createTestPlatformProxy();
@@ -18,7 +15,7 @@ it("enforces admin-only account approval and role updates", async () => {
     const now = new Date();
     await db.insert(authUser).values([
       {
-        id: "admin",
+        id: UserId.make("admin"),
         name: "Administrator",
         email: "admin@example.test",
         role: "admin",
@@ -26,7 +23,7 @@ it("enforces admin-only account approval and role updates", async () => {
         updatedAt: now,
       },
       {
-        id: "maintainer",
+        id: UserId.make("maintainer"),
         name: "Maintainer",
         email: "maintainer@example.test",
         role: "maintainer",
@@ -34,7 +31,7 @@ it("enforces admin-only account approval and role updates", async () => {
         updatedAt: now,
       },
       {
-        id: "user",
+        id: UserId.make("user"),
         name: "New User",
         email: "user@example.test",
         emailVerified: true,
@@ -42,55 +39,84 @@ it("enforces admin-only account approval and role updates", async () => {
         updatedAt: now,
       },
     ]);
-    const admin = { id: "admin", role: "admin" };
+    const admin = testActor("admin", "admin");
 
-    for (const role of [undefined, null, "user", "maintainer", "moderator", "admin,user"]) {
-      const actor = { id: "actor", role };
-      expect(await inspectUsers(db, actor)).toEqual({ data: null, error: USER_ERRORS.FORBIDDEN });
-      expect(await approveUserRole(db, actor, { userId: "user", role: "admin" })).toEqual({
+    for (const role of [undefined, null, "user", "maintainer"] as const) {
+      const actor = testActor("actor", role);
+      expect(await runDatabaseResult(db, inspectUsers(actor))).toEqual({
         data: null,
-        error: USER_ERRORS.FORBIDDEN,
+        error: "FORBIDDEN",
+      });
+      expect(
+        await runDatabaseResult(
+          db,
+          approveUserRole(actor, { userId: UserId.make("user"), role: "admin" }),
+        ),
+      ).toEqual({
+        data: null,
+        error: "FORBIDDEN",
       });
     }
 
     // Admin cannot change their own role or update missing users.
-    expect(await approveUserRole(db, admin, { userId: "admin", role: "user" })).toEqual({
+    expect(
+      await runDatabaseResult(
+        db,
+        approveUserRole(admin, { userId: UserId.make("admin"), role: "user" }),
+      ),
+    ).toEqual({
       data: null,
-      error: USER_ERRORS.FORBIDDEN,
+      error: "FORBIDDEN",
     });
-    expect(await approveUserRole(db, admin, { userId: "missing", role: "admin" })).toEqual({
+    expect(
+      await runDatabaseResult(
+        db,
+        approveUserRole(admin, { userId: UserId.make("missing"), role: "admin" }),
+      ),
+    ).toEqual({
       data: null,
-      error: USER_ERRORS.USER_NOT_FOUND,
+      error: "USER_NOT_FOUND",
     });
 
-    const initial = serviceData(await inspectUsers(db, admin));
+    const initial = await runDatabase(db, inspectUsers(admin));
     expect(initial.counts).toEqual({ all: 3, pending: 1, approved: 2 });
     expect(
-      serviceData(await inspectUsers(db, admin, 0, "pending")).rows.map((row) => row.id),
-    ).toEqual(["user"]);
+      (await runDatabase(db, inspectUsers(admin, 0, "pending"))).rows.map((row) => row.id),
+    ).toEqual([UserId.make("user")]);
 
-    expect(await approveUserRole(db, admin, { userId: "user", role: "maintainer" })).toEqual({
-      data: { userId: "user", role: "maintainer" },
+    expect(
+      await runDatabaseResult(
+        db,
+        approveUserRole(admin, { userId: UserId.make("user"), role: "maintainer" }),
+      ),
+    ).toEqual({
+      data: { userId: UserId.make("user"), role: "maintainer" },
       error: null,
     });
-    expect(serviceData(await inspectUsers(db, admin)).counts).toEqual({
+    expect((await runDatabase(db, inspectUsers(admin))).counts).toEqual({
       all: 3,
       pending: 0,
       approved: 3,
     });
 
-    await approveUserRole(db, admin, { userId: "user", role: "user" });
-    expect(serviceData(await inspectUsers(db, admin)).counts).toEqual({
+    await runDatabaseResult(
+      db,
+      approveUserRole(admin, { userId: UserId.make("user"), role: "user" }),
+    );
+    expect((await runDatabase(db, inspectUsers(admin))).counts).toEqual({
       all: 3,
       pending: 1,
       approved: 2,
     });
 
     // Unknown persisted roles fail closed as pending.
-    await db.update(authUser).set({ role: "unknown" }).where(eq(authUser.id, "user"));
+    await db
+      .update(authUser)
+      .set({ role: sql`'unknown'` })
+      .where(eq(authUser.id, UserId.make("user")));
     expect(
-      serviceData(await inspectUsers(db, admin, 0, "pending")).rows.map((row) => row.id),
-    ).toEqual(["user"]);
+      (await runDatabase(db, inspectUsers(admin, 0, "pending"))).rows.map((row) => row.id),
+    ).toEqual([UserId.make("user")]);
   } finally {
     await platform.dispose();
   }

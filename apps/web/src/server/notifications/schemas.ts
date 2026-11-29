@@ -1,30 +1,33 @@
-import { z } from "zod";
-import type { NotificationPayload } from "@g13/db/schema/notifications";
+import { Effect, Schema } from "effect";
+import { NotificationId, type NotificationPayload } from "@g13/domain/notifications";
 
-export const notificationFilterSchema = z.enum(["all", "unread", "archived"]);
-export type NotificationFilter = z.infer<typeof notificationFilterSchema>;
+export const notificationFilters = ["all", "unread", "archived"] as const;
+export type NotificationFilter = (typeof notificationFilters)[number];
 
-const integerNumber = z.number().int();
-const createdAtTimestamp = () => integerNumber.min(0).max(8_640_000_000_000_000);
-const nonEmpty = z.string().trim().min(1);
-const requiredNotificationId = () => nonEmpty.max(128);
-
-const notificationCursorSchema = z.object({
-  createdAt: createdAtTimestamp(),
-  id: z.string().min(1).max(128),
+const NotificationCursor = Schema.Struct({
+  createdAt: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 8_640_000_000_000_000 })),
+  id: NotificationId,
 });
-export type NotificationCursor = z.infer<typeof notificationCursorSchema>;
+export type NotificationCursor = typeof NotificationCursor.Type;
 
-export const notificationsPageSchema = z.object({
-  cursor: notificationCursorSchema.nullable().default(null),
-  filter: notificationFilterSchema.default("all"),
-});
-export type NotificationsPageInput = z.infer<typeof notificationsPageSchema>;
+export const NotificationsPageInput = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    cursor: Schema.NullOr(NotificationCursor).pipe(
+      Schema.withDecodingDefault(Effect.succeed(null)),
+    ),
+    filter: Schema.Literals(notificationFilters).pipe(
+      Schema.withDecodingDefault(Effect.succeed("all" as const)),
+    ),
+  }),
+);
+export type NotificationsPageInput = typeof NotificationsPageInput.Type;
 
-export const notificationIdSchema = z.object({
-  notificationId: requiredNotificationId(),
-});
-export type NotificationIdInput = z.infer<typeof notificationIdSchema>;
+export const NotificationIdInput = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    notificationId: NotificationId,
+  }),
+);
+export type NotificationIdInput = typeof NotificationIdInput.Type;
 
 export type NotificationLinkTarget =
   | { to: "/dashboard/lecturer-reviews"; search?: { review?: string } }

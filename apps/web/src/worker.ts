@@ -1,6 +1,6 @@
 import startHandler from "@tanstack/react-start/server-entry";
-import { createDatabase } from "@g13/db/client";
 import { pruneOldNotifications } from "./server/notifications/dispatch";
+import { runBackground } from "./server/runtime";
 
 const NOTIFICATION_PRUNE_CRON = "0 3 * * *";
 const E2E_DATABASE_PATH = "/__e2e/database";
@@ -63,12 +63,12 @@ async function handleE2EDatabase(request: Request, env: E2ERequestEnv) {
 
 export async function handleScheduled(
   controller: Pick<ScheduledController, "cron">,
-  env: { DB: D1Database },
+  _env: unknown,
   ctx: Pick<ExecutionContext, "waitUntil">,
 ) {
   switch (controller.cron) {
     case NOTIFICATION_PRUNE_CRON:
-      ctx.waitUntil(pruneOldNotifications(createDatabase(env.DB), { olderThanDays: 90 }));
+      ctx.waitUntil(runBackground(pruneOldNotifications(90)));
       break;
   }
 }

@@ -1,60 +1,44 @@
-import type { createDatabase } from "@g13/db/client";
-import { NOTIFICATION_ERRORS, type NotificationOperationResult } from "./errors";
-import type { NotificationViewer } from "./audience";
-import type { NotificationCursor, NotificationFilter } from "./schemas";
+import type { NotificationId } from "@g13/domain/notifications";
+import { Clock, Effect } from "effect";
+import type { Actor } from "@g13/domain/users";
+import { NotificationNotFound } from "./errors";
 import {
   archiveNotification,
   listUserNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-  type NotificationItem,
 } from "./repository";
+import type { NotificationCursor, NotificationFilter } from "./schemas";
 
-type Database = ReturnType<typeof createDatabase>;
-type Actor = NotificationViewer;
-
-export type NotificationListData = {
-  rows: NotificationItem[];
-  nextCursor: NotificationCursor | null;
-};
-
-export async function inspectNotifications(
-  db: Database,
-  actor: Actor,
+export const inspectNotifications = (
+  viewer: Actor,
   cursor: NotificationCursor | null = null,
   filter: NotificationFilter = "all",
-): Promise<NotificationOperationResult<NotificationListData>> {
-  const page = await listUserNotifications(db, actor, cursor, filter);
-  return { data: page, error: null };
-}
+) => listUserNotifications(viewer, cursor, filter);
 
-export async function readNotification(
-  db: Database,
-  actor: Actor,
-  notificationId: string,
-  now?: number,
-): Promise<NotificationOperationResult<{ notificationId: string }>> {
-  const updated = await markNotificationRead(db, actor, notificationId, now);
-  if (!updated) return { data: null, error: NOTIFICATION_ERRORS.NOT_FOUND };
-  return { data: { notificationId }, error: null };
-}
+export const readNotification = Effect.fn("readNotification")(function* (
+  viewer: Actor,
+  notificationId: NotificationId,
+) {
+  const now = yield* Clock.currentTimeMillis;
+  if (!(yield* markNotificationRead(viewer, notificationId, now))) {
+    return yield* new NotificationNotFound();
+  }
+  return { notificationId };
+});
 
-export async function readAllNotifications(
-  db: Database,
-  actor: Actor,
-  now?: number,
-): Promise<NotificationOperationResult<{ ok: true }>> {
-  await markAllNotificationsRead(db, actor, now);
-  return { data: { ok: true }, error: null };
-}
+export const readAllNotifications = Effect.fn("readAllNotifications")(function* (viewer: Actor) {
+  yield* markAllNotificationsRead(viewer, yield* Clock.currentTimeMillis);
+  return { ok: true as const };
+});
 
-export async function archiveUserNotification(
-  db: Database,
-  actor: Actor,
-  notificationId: string,
-  now?: number,
-): Promise<NotificationOperationResult<{ notificationId: string }>> {
-  const archived = await archiveNotification(db, actor, notificationId, now);
-  if (!archived) return { data: null, error: NOTIFICATION_ERRORS.NOT_FOUND };
-  return { data: { notificationId }, error: null };
-}
+export const archiveUserNotification = Effect.fn("archiveUserNotification")(function* (
+  viewer: Actor,
+  notificationId: NotificationId,
+) {
+  const now = yield* Clock.currentTimeMillis;
+  if (!(yield* archiveNotification(viewer, notificationId, now))) {
+    return yield* new NotificationNotFound();
+  }
+  return { notificationId };
+});

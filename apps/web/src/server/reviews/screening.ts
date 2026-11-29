@@ -1,3 +1,4 @@
+import { Context, Effect, Layer } from "effect";
 import englishEntries from "@dsojevic/profanity-list/en.json";
 
 export type ReviewScreeningResult = "clear" | "flagged" | "unscorable";
@@ -125,4 +126,18 @@ export async function screenReviewText(
   if (moderation === "flagged") return "moderation";
   if (moderation === "unscorable") return "unscorable";
   return hasProfanity(input) ? "profanity" : "clear";
+}
+
+/** Screens review text with the moderation provider and local checks. */
+export class ReviewScreening extends Context.Service<
+  ReviewScreening,
+  { screen(input: ReviewScreeningInput): Effect.Effect<ReviewScreeningOutcome> }
+>()("g13/reviews/ReviewScreening") {
+  static readonly layer = (provider: () => ReviewModerationProvider) =>
+    Layer.succeed(
+      ReviewScreening,
+      ReviewScreening.of({
+        screen: (input) => Effect.promise(() => screenReviewText(input, provider())),
+      }),
+    );
 }

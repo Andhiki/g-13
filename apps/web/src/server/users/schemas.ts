@@ -1,18 +1,20 @@
-import { z } from "zod";
+import { Schema } from "effect";
+import { UserId, UserRole } from "@g13/domain/users";
 
-export const userStatusSchema = z.enum(["all", "pending", "approved"]);
-export const userPageSchema = z.object({
-  offset: z.number().int().min(0),
-  status: userStatusSchema,
-});
-export type UserStatus = z.infer<typeof userStatusSchema>;
+export const userStatuses = ["all", "pending", "approved"] as const;
+export type UserStatus = (typeof userStatuses)[number];
 
-const nonEmpty = z.string().trim().min(1);
-const requiredId = () => nonEmpty.max(100);
+export const UserPageInput = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    status: Schema.Literals(userStatuses),
+  }),
+);
 
-export const assignRoleSchema = z.object({
-  userId: requiredId(),
-  role: z.enum(["user", "maintainer", "admin"]),
-});
-
-export type AssignRoleInput = z.infer<typeof assignRoleSchema>;
+export const AssignRoleInput = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    userId: UserId,
+    role: UserRole,
+  }),
+);
+export type AssignRoleInput = typeof AssignRoleInput.Type;

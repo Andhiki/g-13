@@ -1,137 +1,111 @@
+import type { AnnouncementId } from "@g13/domain/announcements";
+import type { Actor } from "@g13/domain/users";
+import { Clock, Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
-import type { createDatabase } from "@g13/db/client";
+import { loadAdminList } from "../admin/list";
+import { Forbidden } from "../http-failure";
+import { AnnouncementUnavailable, InvalidSchedule } from "./errors";
 import {
-  ANNOUNCEMENT_ADMIN_ERRORS,
-  type AnnouncementAdminResult,
-  type AnnouncementWriteResult,
-} from "./errors";
-import type {
-  AnnouncementLifecycleInput,
-  CreateAnnouncementInput,
-  UpdateAnnouncementInput,
-} from "./schemas";
+  adminAnnouncementSearchColumns,
+  countAdminAnnouncements,
+  createAnnouncementRecord,
+  deleteAnnouncement,
+  listActiveAnnouncements,
+  selectAdminAnnouncements,
+  setAnnouncementEnabled,
+  updateAnnouncementRecord,
+  type AnnouncementWrite,
+} from "./repository";
 import {
   announcementStatusCondition,
   announcementStatuses,
   hasValidScheduleWindow,
   type AnnouncementStatus,
 } from "./schedule";
-import { loadAdminList, type AdminListData } from "../admin/list";
-import {
-  createAnnouncementRecord,
-  deleteAnnouncement,
-  adminAnnouncementSearchColumns,
-  countAdminAnnouncements,
-  selectAdminAnnouncements,
-  setAnnouncementEnabled,
-  updateAnnouncementRecord,
-  type AnnouncementWrite,
-  listActiveAnnouncements,
-  type ActiveAnnouncement,
-} from "./repository";
+import type {
+  AnnouncementLifecycleInput,
+  CreateAnnouncementInput,
+  UpdateAnnouncementInput,
+} from "./schemas";
 
-type Database = ReturnType<typeof createDatabase>;
-type Actor = { id: string; role?: string | null };
-
-/** Maps a schedule-checked write to its result: missing, conflicting, or done. */
+/**
+ * A schedule-checked write: its data, or the enabled announcements whose
+ * window it overlaps. Conflicts are a normal response the admin confirms.
+ */
 function writeResult<T>(
   write: AnnouncementWrite | undefined,
-  data: (written: { id: string }) => T,
-): AnnouncementWriteResult<T> {
-  if (!write) return { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.ANNOUNCEMENT_UNAVAILABLE };
-  if ("conflicts" in write) {
-    return { data: null, error: "SCHEDULE_CONFLICT", conflicts: write.conflicts };
-  }
-  return { data: data(write), error: null };
+  data: (written: { id: AnnouncementId }) => T,
+) {
+  if (!write) return Effect.fail(new AnnouncementUnavailable());
+  if ("conflicts" in write) return Effect.succeed({ conflicts: write.conflicts });
+  return Effect.succeed(data(write));
 }
 
-export type AnnouncementListData = AdminListData<
-  AnnouncementStatus,
-  Awaited<ReturnType<typeof selectAdminAnnouncements>>[number]
->;
-
-export async function inspectAnnouncements(
-  db: Database,
+export const inspectAnnouncements = Effect.fn("inspectAnnouncements")(function* (
   actor: Actor,
   offset = 0,
   status: AnnouncementStatus = "live",
   query = "",
-  now = new Date(),
-): Promise<AnnouncementAdminResult<AnnouncementListData>> {
-  const data = await loadAdminList(
+) {
+  const now = yield* Clock.currentTimeMillis;
+  const data = yield* loadAdminList(
     {
       canView: canManageUsers,
       statuses: announcementStatuses,
-      statusCondition: (tab) => announcementStatusCondition(tab, now.getTime()),
+      statusCondition: (tab) => announcementStatusCondition(tab, now),
       searchColumns: adminAnnouncementSearchColumns,
-      rows: (where, page) => selectAdminAnnouncements(db, where, page),
-      count: (counts, where) => countAdminAnnouncements(db, counts, where),
+      rows: selectAdminAnnouncements,
+      count: countAdminAnnouncements,
     },
     actor,
     { offset, status, query },
   );
-  return data ? { data, error: null } : { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN };
-}
+  if (!data) return yield* new Forbidden();
+  return data;
+});
 
-export async function createAnnouncement(
-  db: Database,
+export const createAnnouncement = Effect.fn("createAnnouncement")(function* (
   actor: Actor,
   input: CreateAnnouncementInput,
-): Promise<AnnouncementWriteResult<{ id: string }>> {
-  if (!canManageUsers(actor.role))
-    return { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN };
-  if (!hasValidScheduleWindow(input)) {
-    return { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.INVALID_SCHEDULE };
-  }
-  return writeResult(await createAnnouncementRecord(db, input, actor.id), ({ id }) => ({ id }));
-}
+) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
+  if (!hasValidScheduleWindow(input)) return yield* new InvalidSchedule();
+  return yield* writeResult(yield* createAnnouncementRecord(input, actor.id), ({ id }) => ({
+    id,
+  }));
+});
 
-export async function updateAnnouncement(
-  db: Database,
+export const updateAnnouncement = Effect.fn("updateAnnouncement")(function* (
   actor: Actor,
   input: UpdateAnnouncementInput,
-): Promise<AnnouncementWriteResult<{ announcementId: string }>> {
-  if (!canManageUsers(actor.role))
-    return { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN };
-  if (!hasValidScheduleWindow(input)) {
-    return { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.INVALID_SCHEDULE };
-  }
-  return writeResult(await updateAnnouncementRecord(db, input), () => ({
+) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
+  if (!hasValidScheduleWindow(input)) return yield* new InvalidSchedule();
+  return yield* writeResult(yield* updateAnnouncementRecord(input), () => ({
     announcementId: input.announcementId,
   }));
-}
+});
 
-export async function changeAnnouncementLifecycle(
-  db: Database,
+export const changeAnnouncementLifecycle = Effect.fn("changeAnnouncementLifecycle")(function* (
   actor: Actor,
   input: AnnouncementLifecycleInput,
-): Promise<AnnouncementWriteResult<AnnouncementLifecycleInput>> {
-  if (!canManageUsers(actor.role))
-    return { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN };
+) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
   const data = () => ({ announcementId: input.announcementId, action: input.action });
   if (input.action === "delete") {
-    return writeResult(
-      (await deleteAnnouncement(db, input.announcementId))
-        ? { id: input.announcementId }
-        : undefined,
-      data,
-    );
+    const deleted = yield* deleteAnnouncement(input.announcementId);
+    return yield* writeResult(deleted ? { id: input.announcementId } : undefined, data);
   }
-  return writeResult(
-    await setAnnouncementEnabled(
-      db,
-      input.announcementId,
-      input.action === "enable",
-      input.confirmedConflictIds,
-    ),
-    data,
+  const write = yield* setAnnouncementEnabled(
+    input.announcementId,
+    input.action === "enable",
+    input.confirmedConflictIds,
   );
-}
+  return yield* writeResult(write, data);
+});
 
 /** Announcements that are enabled and inside their schedule right now. */
-export async function getActiveAnnouncements(
-  db: Database,
-  now = Date.now(),
-): Promise<ActiveAnnouncement[]> {
-  return listActiveAnnouncements(db, now);
-}
+export const getActiveAnnouncements = Effect.flatMap(
+  Clock.currentTimeMillis,
+  listActiveAnnouncements,
+);

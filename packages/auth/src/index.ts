@@ -1,9 +1,9 @@
-export const ROLES = ["user", "maintainer", "admin"] as const;
-export type Role = (typeof ROLES)[number];
+import { userRoles, type UserRole } from "@g13/domain/users";
+
 export type Permission = "moderate" | "manage-users";
 
-export function isRole(value: unknown): value is Role {
-  return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+export function isRole(value: unknown): value is UserRole {
+  return typeof value === "string" && (userRoles as readonly string[]).includes(value);
 }
 
 export function canModerate(role: unknown): role is "maintainer" | "admin" {
@@ -14,12 +14,12 @@ export function canManageUsers(role: unknown): role is "admin" {
   return role === "admin";
 }
 
-const permissionChecks: Record<Permission, (role: Role) => boolean> = {
+const permissionChecks: Record<Permission, (role: UserRole) => boolean> = {
   moderate: canModerate,
   "manage-users": canManageUsers,
 };
 
-export function hasPermission(role: Role | null | undefined, permission: Permission): boolean {
+export function hasPermission(role: UserRole | null | undefined, permission: Permission): boolean {
   return role != null && permissionChecks[permission](role);
 }
 
