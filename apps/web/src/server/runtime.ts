@@ -64,8 +64,8 @@ export async function runHandler<A, E extends HttpFailure>(
 
 /**
  * A server function's `.validator()`. A rejected payload is answered like a
- * declared failure, a 400 `{ code: "INVALID_INPUT", message }`, instead of
- * TanStack's default 500 carrying the raw issue list.
+ * declared failure, a 400 `{ code: "INVALID_INPUT", message }`. TanStack's
+ * default throws the raw issue list with neither our status nor a code.
  */
 export function validateRequest<I, O>(schema: StandardSchema.StandardSchemaV1<I, O>) {
   return (input: I): O => {
