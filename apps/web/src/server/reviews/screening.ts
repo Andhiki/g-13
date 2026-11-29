@@ -46,8 +46,13 @@ function hasContactDetails({ body, displayName }: ReviewScreeningInput): boolean
   );
 }
 
+/** Whether a single piece of text trips the shared profanity dictionary. */
+export function hasReviewProfanity(text: string): boolean {
+  return profanity.flag(text);
+}
+
 function hasProfanity({ body, displayName }: ReviewScreeningInput): boolean {
-  return [body, displayName ?? ""].some((text) => profanity.flag(text));
+  return [body, displayName ?? ""].some(hasReviewProfanity);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
