@@ -11,7 +11,9 @@ import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { notificationEvents } from "@g13/db/schema/notifications";
-import { Exit, Schema } from "effect";
+import { Effect, Exit, Layer, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { stubFetch, type FetchStub } from "@/test/http";
 import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
@@ -27,7 +29,17 @@ import {
 } from "./repository";
 import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
 import { submitReview as submitReviewEffect } from "./submission.service";
-import { runDatabase } from "../database.test-support";
+import { runDatabase, runDatabaseResult } from "../database.test-support";
+import { ClientIp } from "../request-identity";
+import { ReviewContextualScreening } from "./contextual";
+import {
+  ModerationTracing,
+  type LangfuseConfig,
+  type OtlpExportTraceServiceRequest,
+} from "./langfuse";
+import { ReviewRateLimit } from "./rate-limit";
+import { OmniModeration } from "./screening";
+import { Captcha } from "./turnstile";
 import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
@@ -1062,6 +1074,245 @@ it("paginates only published lecturer reviews in every sort order and course fil
     expect(await getLecturerReviewsPage(db, firstReviewPage)).toEqual({
       reviews: [],
       nextCursor: null,
+    });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+type TracedSubmissionOptions = {
+  ip?: string | null;
+  browserId?: string | null;
+  verifyCaptcha?: boolean;
+  langfuseConfig?: LangfuseConfig;
+  schedule?: (promise: Promise<unknown>) => void;
+  stub: FetchStub;
+};
+
+function submitReviewWithLiveTracing(
+  db: Database,
+  review: ReviewSubmission,
+  options: TracedSubmissionOptions,
+) {
+  const scheduled: Promise<unknown>[] = [];
+  const fetchLayer = FetchHttpClient.layer.pipe(
+    Layer.provide(Layer.succeed(FetchHttpClient.Fetch, stubFetch(options.stub))),
+  );
+  const integrationsLayer = Layer.mergeAll(
+    OmniModeration.layer(() => "openai-test-secret"),
+    ReviewContextualScreening.layer(() => "groq-test-secret"),
+    ModerationTracing.layer(
+      () => options.langfuseConfig,
+      options.schedule ??
+        ((promise) => {
+          scheduled.push(promise);
+        }),
+    ),
+  ).pipe(Layer.provide(fetchLayer));
+  const reviewLayer = Layer.mergeAll(
+    Layer.succeed(
+      Captcha,
+      Captcha.of({ verify: () => Effect.succeed(options.verifyCaptcha ?? true) }),
+    ),
+    ReviewRateLimit.layer(() => "test-secret-".repeat(4)),
+    integrationsLayer,
+  );
+  return runDatabaseResult(
+    db,
+    submitReviewEffect(review, {
+      turnstileToken: "turnstile-secret-token",
+      browserId: options.browserId,
+    }).pipe(Effect.provideService(ClientIp, options.ip ?? null), Effect.provide(reviewLayer)),
+  ).then(async (result) => {
+    await Promise.all(scheduled);
+    return result;
+  });
+}
+
+function liveModerationStub(
+  langfusePayloads: OtlpExportTraceServiceRequest[],
+  langfuseResponse: () => Response | Promise<Response> = () => new Response("{}", { status: 200 }),
+): FetchStub {
+  return async (request) => {
+    if (request.url.startsWith("https://api.openai.com/")) {
+      const body = (await request.json()) as { input: string[] };
+      return new Response(
+        JSON.stringify({
+          model: "omni-moderation-latest",
+          results: body.input.map(() => ({
+            flagged: false,
+            categories: {
+              harassment: false,
+              "harassment/threatening": false,
+              hate: false,
+              "hate/threatening": false,
+            },
+            category_scores: { harassment: 0.001, hate: 0.0005 },
+          })),
+        }),
+        { status: 200 },
+      );
+    }
+    if (request.url.startsWith("https://api.groq.com/")) {
+      return new Response(
+        JSON.stringify({
+          model: "qwen/qwen3.8-27b",
+          choices: [{ message: { content: '{"review":"clear","chosen_name":"clear"}' } }],
+          usage: { prompt_tokens: 140, completion_tokens: 10, total_tokens: 150 },
+        }),
+        { status: 200 },
+      );
+    }
+    if (request.url.endsWith("/api/public/otel/v1/traces")) {
+      langfusePayloads.push((await request.json()) as OtlpExportTraceServiceRequest);
+      return langfuseResponse();
+    }
+    throw new Error(`Unexpected URL in test: ${request.url}`);
+  };
+}
+
+it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fails open", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const secretLecturerId = LecturerId.make("lecturer-secret-id");
+    const secretCourseId = CourseId.make("course-secret-id");
+    await db.insert(lecturers).values({ id: secretLecturerId, name: "Lecturer" });
+    await db.insert(courses).values({
+      id: secretCourseId,
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    });
+
+    const langfuseConfig: LangfuseConfig = {
+      publicKey: "pk-lf-integration",
+      secretKey: "sk-lf-integration",
+      baseUrl: "https://cloud.langfuse.com",
+      environment: "staging",
+    };
+    const payloads: OtlpExportTraceServiceRequest[] = [];
+    const input = decodeSubmission({
+      ...rawInput,
+      lecturerId: secretLecturerId,
+      courseId: secretCourseId,
+    });
+
+    // Failed pre-checks (captcha, IP, missing references, rate limit) emit zero traces.
+    expect(
+      await submitReviewWithLiveTracing(db, input, {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        verifyCaptcha: false,
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      }),
+    ).toEqual({ data: null, error: "CAPTCHA_REJECTED" });
+    expect(
+      await submitReviewWithLiveTracing(db, input, {
+        ip: null,
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      }),
+    ).toEqual({ data: null, error: "UNAVAILABLE" });
+    expect(
+      await submitReviewWithLiveTracing(
+        db,
+        { ...input, lecturerId: LecturerId.make("missing") },
+        { ip: "198.51.100.42", langfuseConfig, stub: liveModerationStub(payloads) },
+      ),
+    ).toEqual({ data: null, error: "NOT_FOUND" });
+    expect(payloads).toHaveLength(0);
+
+    // Clear submission traces both omni-moderation and qwen without leaking secrets/IDs/IPs.
+    const clearResult = await submitReviewWithLiveTracing(db, input, {
+      ip: "198.51.100.42",
+      browserId: "browser-secret-id",
+      langfuseConfig,
+      stub: liveModerationStub(payloads),
+    });
+    const clearReviewId = clearResult.data?.reviewId;
+    expect(clearResult.error).toBeNull();
+    expect(clearResult.data?.status).toBe("published");
+    expect(typeof clearReviewId).toBe("string");
+    expect(clearReviewId?.length).toBeGreaterThan(0);
+    expect(payloads).toHaveLength(1);
+    const clearSerialized = JSON.stringify(payloads[0]);
+    expect(payloads[0]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+      "lecturer-review-moderation",
+      "omni-moderation",
+      "qwen",
+    ]);
+    expect(clearSerialized).not.toContain("198.51.100.42");
+    expect(clearSerialized).not.toContain("browser-secret-id");
+    expect(clearSerialized).not.toContain("turnstile-secret-token");
+    expect(clearSerialized).not.toContain("openai-test-secret");
+    expect(clearSerialized).not.toContain("groq-test-secret");
+    expect(clearSerialized).not.toContain(clearReviewId!);
+    expect(clearSerialized).not.toContain(secretLecturerId);
+    expect(clearSerialized).not.toContain(secretCourseId);
+
+    // Low-rating submission skips Qwen so only root + omni-moderation spans are emitted.
+    const lowRatingResult = await submitReviewWithLiveTracing(
+      db,
+      decodeSubmission({ ...input, clarity: 2 }),
+      {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      },
+    );
+    expect(lowRatingResult).toMatchObject({ data: { status: "pending" }, error: null });
+    expect(payloads).toHaveLength(2);
+    expect(payloads[1]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+      "lecturer-review-moderation",
+      "omni-moderation",
+    ]);
+
+    // Contact-details submission blocks before Omni/Qwen and redacts PII in the root trace.
+    const contactResult = await submitReviewWithLiveTracing(
+      db,
+      decodeSubmission({ ...input, body: "Reach me at leak@example.edu or 081234567890." }),
+      {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      },
+    );
+    expect(contactResult).toMatchObject({ data: { status: "pending" }, error: null });
+    expect(payloads).toHaveLength(3);
+    expect(payloads[2]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+      "lecturer-review-moderation",
+    ]);
+    const contactSerialized = JSON.stringify(payloads[2]);
+    expect(contactSerialized).not.toContain("leak@example.edu");
+    expect(contactSerialized).not.toContain("081234567890");
+
+    // Rate-limited 4th attempt for the same browser emits no trace.
+    expect(
+      await submitReviewWithLiveTracing(db, input, {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      }),
+    ).toMatchObject({ data: null, error: "RATE_LIMITED" });
+    expect(payloads).toHaveLength(3);
+
+    // Langfuse HTTP 500 or throwing waitUntil scheduler never fails review submission.
+    const failingLangfuseResult = await submitReviewWithLiveTracing(db, input, {
+      ip: "198.51.100.99",
+      langfuseConfig,
+      schedule: () => {
+        throw new Error("waitUntil rejected");
+      },
+      stub: liveModerationStub(payloads, () => new Response("down", { status: 500 })),
+    });
+    expect(failingLangfuseResult).toMatchObject({
+      data: { status: "published" },
+      error: null,
     });
   } finally {
     await platform.dispose();

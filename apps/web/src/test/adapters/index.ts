@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import { AlumniUpstream } from "@/server/alumni/upstream";
 import { RequestIdentity } from "@/server/request-identity";
 import { ReviewContextualScreening } from "@/server/reviews/contextual";
+import { ModerationTracing } from "@/server/reviews/langfuse";
 import { OmniModeration } from "@/server/reviews/screening";
 import { Captcha } from "@/server/reviews/turnstile";
 
@@ -35,6 +36,7 @@ export const e2eIntegrationsLayer = () =>
       ReviewContextualScreening,
       ReviewContextualScreening.of({ screen: () => Effect.succeed("clear") }),
     ),
+    ModerationTracing.noopLayer,
     Layer.succeed(RequestIdentity, RequestIdentity.of({ clientIp: () => e2eClientIp })),
     Layer.succeed(
       AlumniUpstream,

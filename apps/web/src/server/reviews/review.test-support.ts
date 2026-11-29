@@ -5,12 +5,19 @@ import { runDatabaseResult, type TestContext, type TestResult } from "../databas
 import type { HttpFailure } from "../http-failure";
 import { ClientIp } from "../request-identity";
 import { ReviewContextualScreening, type ReviewContextualResult } from "./contextual";
+import { ModerationTracing } from "./langfuse";
 import { ReviewRateLimit } from "./rate-limit";
 import { OmniModeration, type ReviewScreeningInput, type ReviewScreeningResult } from "./screening";
 import { Captcha } from "./turnstile";
 
 type ReviewServices =
-  Database | ClientIp | Captcha | OmniModeration | ReviewContextualScreening | ReviewRateLimit;
+  | Database
+  | ClientIp
+  | Captcha
+  | OmniModeration
+  | ReviewContextualScreening
+  | ReviewRateLimit
+  | ModerationTracing;
 
 export type ReviewTestContext = TestContext & {
   ip?: string | null;
@@ -18,6 +25,7 @@ export type ReviewTestContext = TestContext & {
   verifyCaptcha?: () => Promise<boolean>;
   provider?: (input: ReviewScreeningInput) => Promise<ReviewScreeningResult>;
   contextualProvider?: (input: ReviewScreeningInput) => Promise<ReviewContextualResult>;
+  tracing?: Layer.Layer<ModerationTracing>;
 };
 
 /**
@@ -33,6 +41,7 @@ export function runReviewProgram<A, E extends HttpFailure>(
     verifyCaptcha = async () => true,
     provider = async () => "clear",
     contextualProvider = async () => "clear",
+    tracing = ModerationTracing.noopLayer,
   } = context;
   const reviewLayer = Layer.mergeAll(
     Layer.succeed(Captcha, Captcha.of({ verify: () => Effect.promise(verifyCaptcha) })),
@@ -46,6 +55,7 @@ export function runReviewProgram<A, E extends HttpFailure>(
         screen: (input) => Effect.promise(() => contextualProvider(input)),
       }),
     ),
+    tracing,
     ReviewRateLimit.layer(() => context.secret ?? "test-secret-".repeat(4)),
   );
   return runDatabaseResult(
