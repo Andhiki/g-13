@@ -1,4 +1,5 @@
 import { and, eq, inArray, lt, notExists } from "drizzle-orm";
+import { Clock, Effect } from "effect";
 import type { Role } from "@g13/auth";
 import { authUser } from "@g13/db/schema/auth";
 import {
@@ -6,9 +7,7 @@ import {
   notifications,
   type NotificationPayload,
 } from "@g13/db/schema/notifications";
-import type { createDatabase } from "@g13/db/client";
-
-type Database = ReturnType<typeof createDatabase>;
+import { Database, type DrizzleDatabase } from "../database";
 
 export type NotificationRecipients = {
   userIds?: readonly string[];
@@ -24,7 +23,6 @@ export type DispatchNotificationInput = {
   actorId?: string | null;
   dedupeKey?: string | null;
   recipients: NotificationRecipients;
-  now?: number;
 };
 
 export type DispatchNotificationResult = {
@@ -34,7 +32,7 @@ export type DispatchNotificationResult = {
 };
 
 async function resolveRecipientIds(
-  db: Database,
+  db: DrizzleDatabase,
   recipients: NotificationRecipients,
 ): Promise<string[]> {
   const excluded = new Set(recipients.excludeUserIds ?? []);
@@ -57,9 +55,10 @@ async function resolveRecipientIds(
   return [...ids];
 }
 
-export async function dispatchNotification(
-  db: Database,
+async function insertNotification(
+  db: DrizzleDatabase,
   input: DispatchNotificationInput,
+  now: number,
 ): Promise<DispatchNotificationResult> {
   if (input.dedupeKey) {
     const [existing] = await db
@@ -78,7 +77,7 @@ export async function dispatchNotification(
   }
 
   const eventId = crypto.randomUUID();
-  const createdAt = new Date(input.now ?? Date.now());
+  const createdAt = new Date(now);
   const eventInsert = db
     .insert(notificationEvents)
     .values({
@@ -112,13 +111,23 @@ export async function dispatchNotification(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export async function pruneOldNotifications(
-  db: Database,
-  options: { olderThanDays?: number; now?: number } = {},
-): Promise<{ cutoff: Date }> {
-  const olderThanDays = options.olderThanDays ?? 90;
-  const cutoff = new Date((options.now ?? Date.now()) - olderThanDays * DAY_MS);
+/** Records an event and one notification per recipient; a repeated `dedupeKey` is a no-op. */
+export const dispatchNotification = Effect.fn("dispatchNotification")(function* (
+  input: DispatchNotificationInput,
+) {
+  const now = yield* Clock.currentTimeMillis;
+  return yield* Database.query((db) => insertNotification(db, input, now));
+});
 
+export const pruneOldNotifications = Effect.fn("pruneOldNotifications")(function* (
+  olderThanDays = 90,
+) {
+  const cutoff = new Date((yield* Clock.currentTimeMillis) - olderThanDays * DAY_MS);
+  yield* Database.query((db) => deleteNotificationsBefore(db, cutoff));
+  return { cutoff };
+});
+
+async function deleteNotificationsBefore(db: DrizzleDatabase, cutoff: Date) {
   await db.batch([
     db.delete(notifications).where(lt(notifications.createdAt, cutoff)),
     db
@@ -135,6 +144,4 @@ export async function pruneOldNotifications(
         ),
       ),
   ]);
-
-  return { cutoff };
 }

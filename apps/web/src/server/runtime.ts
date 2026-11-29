@@ -27,3 +27,8 @@ export async function runHandler<A, E extends HttpFailure>(
   for (const [name, value] of Object.entries(headers)) setResponseHeader(name, value);
   throw body;
 }
+
+/** Runs work outside a request, such as a cron job, on the same runtime. Failures reject. */
+export function runBackground<A>(program: Effect.Effect<A, never, AppServices>): Promise<A> {
+  return runtime.runPromise(program);
+}

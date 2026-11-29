@@ -29,8 +29,8 @@ import {
   updateAdminCourse,
 } from "@/server/courses/handler";
 import {
-  courseStatusSchema,
-  type CourseFieldsInput,
+  courseStatuses,
+  type CourseFields,
   type CourseLifecycleInput,
   type CourseStatus,
 } from "@/server/courses/schemas";
@@ -360,7 +360,7 @@ function AdminCoursesPage() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: { courseId?: string; values: CourseFieldsInput }) => {
+    mutationFn: async (payload: { courseId?: string; values: CourseFields }) => {
       if (payload.courseId) {
         const updated = await updateAdminCourse({
           data: { courseId: payload.courseId, ...payload.values },
@@ -431,7 +431,7 @@ function AdminCoursesPage() {
       />
       <AdminFilterBar
         ariaLabel="Course status filters"
-        tabs={courseStatusSchema.options.map((value) => ({
+        tabs={courseStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
           count: counts[value],

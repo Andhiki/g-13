@@ -4,8 +4,10 @@ import { authUser } from "@g13/db/schema/auth";
 import { getActiveAnnouncements } from "./service";
 import { resolveAnnouncementStatus } from "./schedule";
 import { createTestPlatformProxy } from "@/test/database";
-import { announcementFieldsShape } from "./schemas";
-import { ANNOUNCEMENT_ADMIN_ERRORS, type AnnouncementWriteResult } from "./errors";
+import { AnnouncementFields } from "./schemas";
+import type { AnnouncementConflict } from "./errors";
+import { databaseRunners } from "../database.test-support";
+import { validateInput } from "../validation";
 import {
   changeAnnouncementLifecycle,
   createAnnouncement,
@@ -15,7 +17,7 @@ import {
 
 const day = 24 * 60 * 60 * 1000;
 
-type CreateAnnouncementInput = Parameters<typeof createAnnouncement>[2];
+type CreateAnnouncementInput = Parameters<typeof createAnnouncement>[1];
 
 function createBulletin(input: Partial<CreateAnnouncementInput> = {}): CreateAnnouncementInput {
   return {
@@ -36,9 +38,22 @@ function createBulletin(input: Partial<CreateAnnouncementInput> = {}): CreateAnn
   };
 }
 
-function resultData<T>(result: AnnouncementWriteResult<T>): T {
-  if (result.error !== null) throw new Error(result.error);
-  return result.data;
+type ScheduleConflicts = { conflicts: AnnouncementConflict[] };
+
+function isWritten<T extends object>(data: T): data is Exclude<T, ScheduleConflicts> {
+  return !("conflicts" in data);
+}
+
+/** A write's data, failing the test when it reported schedule conflicts instead. */
+function written<T extends object>(data: T): Exclude<T, ScheduleConflicts> {
+  if (!isWritten(data)) throw new Error("Expected the write to succeed without conflicts");
+  return data;
+}
+
+function decodedFields(input: unknown) {
+  const decoded = validateInput(AnnouncementFields, input);
+  if (!decoded.success) throw new Error(decoded.issues[0]?.message);
+  return decoded.value;
 }
 
 async function seedUsers(db: ReturnType<typeof createDatabase>) {
@@ -57,6 +72,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
+    const { run, result } = databaseRunners(db);
     await seedUsers(db);
     const admin = { id: "admin-1", role: "admin" };
     const maintainer = { id: "maintainer", role: "maintainer" };
@@ -64,47 +80,50 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
 
     for (const role of [undefined, null, "user", "maintainer"]) {
       const actor = { id: "user", role };
-      expect(await inspectAnnouncements(db, actor)).toEqual({
+      expect(await result(inspectAnnouncements(actor))).toEqual({
         data: null,
-        error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN,
+        error: "FORBIDDEN",
       });
-      expect(await createAnnouncement(db, actor, createBulletin())).toEqual({
+      expect(await result(createAnnouncement(actor, createBulletin()))).toEqual({
         data: null,
-        error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN,
+        error: "FORBIDDEN",
       });
     }
 
     // A live, enabled announcement is publicly visible right away.
-    const created = resultData(
-      await createAnnouncement(
-        db,
-        admin,
-        createBulletin({ countdownAt: now + day, variant: "error", ctaOpenInNewTab: true }),
+    const created = written(
+      await run(
+        createAnnouncement(
+          admin,
+          createBulletin({ countdownAt: now + day, variant: "error", ctaOpenInNewTab: true }),
+        ),
       ),
     );
     expect(created.id).toBeTruthy();
-    const live = await getActiveAnnouncements(db, now);
+    const live = await run(getActiveAnnouncements, { now: now });
     expect(live.map((row) => row.id)).toEqual([created.id]);
     expect(live[0]?.variant).toBe("error");
     expect(live[0]?.ctaOpenInNewTab).toBe(true);
     expect(live[0]?.countdownAt?.getTime()).toBe(now + day);
-    expect((await getActiveAnnouncements(db, now + 2 * day)).map((row) => row.id)).toEqual([
-      created.id,
-    ]);
+    expect(
+      (await run(getActiveAnnouncements, { now: now + 2 * day })).map((row) => row.id),
+    ).toEqual([created.id]);
 
     // An expiry before the start is rejected.
     expect(
-      await createAnnouncement(db, admin, createBulletin({ startsAt: now, endsAt: now - day })),
-    ).toEqual({ data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.INVALID_SCHEDULE });
+      await result(createAnnouncement(admin, createBulletin({ startsAt: now, endsAt: now - day }))),
+    ).toEqual({ data: null, error: "INVALID_SCHEDULE" });
 
     // Editing keeps the announcement live with new copy.
     expect(
-      await updateAnnouncement(db, admin, {
-        announcementId: created.id,
-        ...createBulletin({ titleId: "Jadwal UTS diperbarui", variant: "neutral" }),
-      }),
+      await result(
+        updateAnnouncement(admin, {
+          announcementId: created.id,
+          ...createBulletin({ titleId: "Jadwal UTS diperbarui", variant: "neutral" }),
+        }),
+      ),
     ).toEqual({ data: { announcementId: created.id }, error: null });
-    const afterEdit = await getActiveAnnouncements(db, now);
+    const afterEdit = await run(getActiveAnnouncements, { now: now });
     expect(afterEdit[0]).toMatchObject({
       titleId: "Jadwal UTS diperbarui",
       variant: "neutral",
@@ -114,108 +133,115 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
 
     // Disabling hides it from the public banner and files it under disabled.
     expect(
-      await changeAnnouncementLifecycle(db, admin, {
-        announcementId: created.id,
-        action: "disable",
-      }),
+      await result(
+        changeAnnouncementLifecycle(admin, {
+          announcementId: created.id,
+          action: "disable",
+        }),
+      ),
     ).toEqual({
       data: { announcementId: created.id, action: "disable" },
       error: null,
     });
-    expect(await getActiveAnnouncements(db, now)).toEqual([]);
-    const disabledList = resultData(await inspectAnnouncements(db, admin, 0, "disabled"));
+    expect(await run(getActiveAnnouncements, { now: now })).toEqual([]);
+    const disabledList = await run(inspectAnnouncements(admin, 0, "disabled"));
     expect(disabledList.rows.map((row) => row.id)).toEqual([created.id]);
-    expect(resultData(await inspectAnnouncements(db, admin, 0, "live")).rows).toEqual([]);
+    expect((await run(inspectAnnouncements(admin, 0, "live"))).rows).toEqual([]);
 
-    const match = resultData(
-      await inspectAnnouncements(db, admin, 0, "disabled", "UTS diperbarui"),
-    );
+    const match = await run(inspectAnnouncements(admin, 0, "disabled", "UTS diperbarui"));
     expect(match.rows.map(({ id }) => id)).toEqual([created.id]);
     expect(match.total).toBe(1);
-    expect(
-      resultData(await inspectAnnouncements(db, admin, 0, "live", "UTS diperbarui")).total,
-    ).toBe(0);
+    expect((await run(inspectAnnouncements(admin, 0, "live", "UTS diperbarui"))).total).toBe(0);
 
     // Re-enabling brings it back live.
     expect(
-      await changeAnnouncementLifecycle(db, admin, {
-        announcementId: created.id,
-        action: "enable",
-      }),
-    ).toEqual({ data: { announcementId: created.id, action: "enable" }, error: null });
-    expect((await getActiveAnnouncements(db, now)).length).toBe(1);
-
-    // The CTA is optional: an empty link is stored as null and the banner renders without one.
-    const withoutCta = resultData(
-      await createAnnouncement(
-        db,
-        admin,
-        createBulletin({
-          confirmedConflictIds: [created.id],
-          ctaHref: "",
-          ctaOpenInNewTab: true,
-          ctaLabelId: "",
-          ctaLabelEn: "",
-          startsAt: now - day,
-          endsAt: now + day,
+      await result(
+        changeAnnouncementLifecycle(admin, {
+          announcementId: created.id,
+          action: "enable",
         }),
       ),
+    ).toEqual({ data: { announcementId: created.id, action: "enable" }, error: null });
+    expect((await run(getActiveAnnouncements, { now: now })).length).toBe(1);
+
+    // The CTA is optional: an empty link is stored as null and the banner renders without one.
+    const withoutCta = written(
+      await run(
+        createAnnouncement(
+          admin,
+          createBulletin({
+            confirmedConflictIds: [created.id],
+            ctaHref: "",
+            ctaOpenInNewTab: true,
+            ctaLabelId: "",
+            ctaLabelEn: "",
+            startsAt: now - day,
+            endsAt: now + day,
+          }),
+        ),
+      ),
     );
-    const rowsWithNoCta = await getActiveAnnouncements(db, now);
+    const rowsWithNoCta = await run(getActiveAnnouncements, { now: now });
     expect(rowsWithNoCta.find((row) => row.id === withoutCta.id)?.ctaOpenInNewTab).toBe(false);
     expect(rowsWithNoCta.find((row) => row.id === withoutCta.id)?.ctaHref).toBeNull();
 
     // Empty CTA link is a valid form value, so the optional field is actually optional.
-    expect(announcementFieldsShape.safeParse(createBulletin({ ctaHref: "" })).success).toBe(true);
+    expect(validateInput(AnnouncementFields, createBulletin({ ctaHref: "" })).success).toBe(true);
     expect(
-      announcementFieldsShape.safeParse(createBulletin({ ctaHref: "not-a-link" })).success,
+      validateInput(AnnouncementFields, createBulletin({ ctaHref: "not-a-link" })).success,
     ).toBe(false);
-    expect(
-      announcementFieldsShape.parse(createBulletin({ countdownAt: null })).countdownAt,
-    ).toBeNull();
-    expect(
-      announcementFieldsShape.parse({ ...createBulletin(), countdownAt: undefined }).countdownAt,
-    ).toBeNull();
-    expect(announcementFieldsShape.safeParse(createBulletin({ countdownAt: now })).success).toBe(
+    expect(decodedFields(createBulletin({ countdownAt: null })).countdownAt).toBeNull();
+    expect(decodedFields({ ...createBulletin(), countdownAt: undefined }).countdownAt).toBeNull();
+    expect(validateInput(AnnouncementFields, createBulletin({ countdownAt: now })).success).toBe(
       true,
     );
-    expect(announcementFieldsShape.safeParse(createBulletin({ countdownAt: 0 })).success).toBe(
+    expect(validateInput(AnnouncementFields, createBulletin({ countdownAt: 0 })).success).toBe(
       false,
     );
-    await changeAnnouncementLifecycle(db, admin, {
-      announcementId: withoutCta.id,
-      action: "delete",
-    });
+    await result(
+      changeAnnouncementLifecycle(admin, {
+        announcementId: withoutCta.id,
+        action: "delete",
+      }),
+    );
 
     // Mutating a nonexistent announcement is unavailable, not forbidden.
     expect(
-      await updateAnnouncement(db, admin, {
-        announcementId: "missing",
-        ...createBulletin(),
-      }),
-    ).toEqual({ data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.ANNOUNCEMENT_UNAVAILABLE });
+      await result(
+        updateAnnouncement(admin, {
+          announcementId: "missing",
+          ...createBulletin(),
+        }),
+      ),
+    ).toEqual({ data: null, error: "ANNOUNCEMENT_UNAVAILABLE" });
     expect(
-      await changeAnnouncementLifecycle(db, maintainer, {
-        announcementId: "missing",
-        action: "delete",
-      }),
-    ).toEqual({ data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN });
+      await result(
+        changeAnnouncementLifecycle(maintainer, {
+          announcementId: "missing",
+          action: "delete",
+        }),
+      ),
+    ).toEqual({ data: null, error: "FORBIDDEN" });
     expect(
-      await changeAnnouncementLifecycle(db, admin, {
-        announcementId: "missing",
-        action: "delete",
-      }),
-    ).toEqual({ data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.ANNOUNCEMENT_UNAVAILABLE });
+      await result(
+        changeAnnouncementLifecycle(admin, {
+          announcementId: "missing",
+          action: "delete",
+        }),
+      ),
+    ).toEqual({ data: null, error: "ANNOUNCEMENT_UNAVAILABLE" });
 
     // Deleting removes it everywhere.
     expect(
-      await changeAnnouncementLifecycle(db, admin, {
-        announcementId: created.id,
-        action: "delete",
-      }),
+      await result(
+        changeAnnouncementLifecycle(admin, {
+          announcementId: created.id,
+          action: "delete",
+        }),
+      ),
     ).toEqual({ data: { announcementId: created.id, action: "delete" }, error: null });
-    expect(await getActiveAnnouncements(db, now)).toEqual([]);
-    const counts = resultData(await inspectAnnouncements(db, admin)).counts;
+    expect(await run(getActiveAnnouncements, { now: now })).toEqual([]);
+    const counts = (await run(inspectAnnouncements(admin))).counts;
     expect(counts).toEqual({ live: 0, scheduled: 0, expired: 0, disabled: 0 });
   } finally {
     await platform.dispose();
@@ -226,49 +252,46 @@ it("schedules announcements by start and expiry windows", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
+    const { run, result } = databaseRunners(db);
     const now = Date.now();
     await seedUsers(db);
     const admin = { id: "admin-1", role: "admin" };
 
-    const scheduled = resultData(
-      await createAnnouncement(
-        db,
-        admin,
-        createBulletin({ startsAt: now + day, endsAt: now + 2 * day }),
+    const scheduled = written(
+      await run(
+        createAnnouncement(admin, createBulletin({ startsAt: now + day, endsAt: now + 2 * day })),
       ),
     );
-    const expiring = resultData(
-      await createAnnouncement(
-        db,
-        admin,
-        createBulletin({ startsAt: now - day, endsAt: now + day }),
+    const expiring = written(
+      await run(
+        createAnnouncement(admin, createBulletin({ startsAt: now - day, endsAt: now + day })),
       ),
     );
-    const expired = resultData(
-      await createAnnouncement(
-        db,
-        admin,
-        createBulletin({ startsAt: now - 2 * day, endsAt: now - day }),
+    const expired = written(
+      await run(
+        createAnnouncement(admin, createBulletin({ startsAt: now - 2 * day, endsAt: now - day })),
       ),
     );
 
     // Nothing is public at its scheduled slot beyond the future one or ended ones.
-    expect((await getActiveAnnouncements(db, now)).map((row) => row.id)).toEqual([expiring.id]);
+    expect((await run(getActiveAnnouncements, { now: now })).map((row) => row.id)).toEqual([
+      expiring.id,
+    ]);
 
-    const before = resultData(await inspectAnnouncements(db, admin, 0, "scheduled"));
+    const before = await run(inspectAnnouncements(admin, 0, "scheduled"));
     expect(before.rows.map((row) => row.id)).toEqual([scheduled.id]);
 
-    const during = await getActiveAnnouncements(db, now + day / 2);
+    const during = await run(getActiveAnnouncements, { now: now + day / 2 });
     expect(during.map((row) => row.id)).toEqual([expiring.id]);
 
-    const afterEverything = await getActiveAnnouncements(db, now + 2 * day);
+    const afterEverything = await run(getActiveAnnouncements, { now: now + 2 * day });
     expect(afterEverything).toEqual([]);
 
-    const expiredList = resultData(await inspectAnnouncements(db, admin, 0, "expired"));
+    const expiredList = await run(inspectAnnouncements(admin, 0, "expired"));
     expect(expiredList.rows.map((row) => row.id)).toEqual([expired.id]);
-    expect(await inspectAnnouncements(db, maintainerActor())).toEqual({
+    expect(await result(inspectAnnouncements(maintainerActor()))).toEqual({
       data: null,
-      error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN,
+      error: "FORBIDDEN",
     });
   } finally {
     await platform.dispose();
@@ -279,23 +302,21 @@ it("uses the same inclusive-start and exclusive-end instant for public and dashb
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
+    const { run } = databaseRunners(db);
     await seedUsers(db);
     const admin = { id: "admin-1", role: "admin" };
     const now = Date.now();
-    const startsNow = resultData(
-      await createAnnouncement(db, admin, createBulletin({ startsAt: now, endsAt: now + day })),
+    const startsNow = written(
+      await run(createAnnouncement(admin, createBulletin({ startsAt: now, endsAt: now + day }))),
     );
-    const endsNow = resultData(
-      await createAnnouncement(db, admin, createBulletin({ startsAt: now - day, endsAt: now })),
+    const endsNow = written(
+      await run(createAnnouncement(admin, createBulletin({ startsAt: now - day, endsAt: now }))),
     );
-    const at = new Date(now);
 
-    const publicRows = await getActiveAnnouncements(db, now);
-    const liveRows = resultData(await inspectAnnouncements(db, admin, 0, "live", "", at)).rows;
-    const expiredRows = resultData(
-      await inspectAnnouncements(db, admin, 0, "expired", "", at),
-    ).rows;
-    const { counts } = resultData(await inspectAnnouncements(db, admin, 0, "live", "", at));
+    const publicRows = await run(getActiveAnnouncements, { now: now });
+    const liveRows = (await run(inspectAnnouncements(admin, 0, "live", ""), { now })).rows;
+    const expiredRows = (await run(inspectAnnouncements(admin, 0, "expired", ""), { now })).rows;
+    const { counts } = await run(inspectAnnouncements(admin, 0, "live", ""), { now });
 
     expect(publicRows.map(({ id }) => id)).toEqual([startsNow.id]);
     expect(liveRows.map(({ id }) => id)).toEqual([startsNow.id]);
@@ -316,29 +337,32 @@ it("requires confirmation for every overlapping enabled window before replacing 
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
+    const { run, result } = databaseRunners(db);
     await seedUsers(db);
     const admin = { id: "admin-1", role: "admin" };
     const now = Date.now();
-    const first = resultData(
-      await createAnnouncement(
-        db,
-        admin,
-        createBulletin({
-          titleEn: "First",
-          startsAt: now - day,
-          endsAt: now + day,
-        }),
+    const first = written(
+      await run(
+        createAnnouncement(
+          admin,
+          createBulletin({
+            titleEn: "First",
+            startsAt: now - day,
+            endsAt: now + day,
+          }),
+        ),
       ),
     );
-    const second = resultData(
-      await createAnnouncement(
-        db,
-        admin,
-        createBulletin({
-          titleEn: "Second",
-          startsAt: now + day,
-          endsAt: null,
-        }),
+    const second = written(
+      await run(
+        createAnnouncement(
+          admin,
+          createBulletin({
+            titleEn: "Second",
+            startsAt: now + day,
+            endsAt: null,
+          }),
+        ),
       ),
     );
     const replacement = createBulletin({ startsAt: now, endsAt: null });
@@ -351,52 +375,70 @@ it("requires confirmation for every overlapping enabled window before replacing 
       },
       { id: second.id, titleEn: "Second", startsAt: new Date(now + day), endsAt: null },
     ].sort((a, b) => a.id.localeCompare(b.id));
-    const blocked = { data: null, error: "SCHEDULE_CONFLICT" as const, conflicts };
-    expect(await createAnnouncement(db, admin, replacement)).toEqual(blocked);
+    const blocked = { data: { conflicts }, error: null };
+    expect(await result(createAnnouncement(admin, replacement))).toEqual(blocked);
 
-    const draft = resultData(
-      await createAnnouncement(db, admin, { ...replacement, enabled: false }),
-    );
+    const draft = written(await run(createAnnouncement(admin, { ...replacement, enabled: false })));
     expect(
-      await updateAnnouncement(db, admin, {
-        ...replacement,
-        announcementId: draft.id,
-        confirmedConflictIds: [first.id],
-      }),
+      await result(
+        updateAnnouncement(admin, {
+          ...replacement,
+          announcementId: draft.id,
+          confirmedConflictIds: [first.id],
+        }),
+      ),
     ).toEqual(blocked);
     const enable = { announcementId: draft.id, action: "enable" as const };
-    expect(await changeAnnouncementLifecycle(db, admin, enable)).toEqual(blocked);
+    expect(await result(changeAnnouncementLifecycle(admin, enable))).toEqual(blocked);
     expect(
-      await changeAnnouncementLifecycle(db, admin, {
-        ...enable,
-        confirmedConflictIds: [first.id],
-      }),
+      await result(
+        changeAnnouncementLifecycle(admin, {
+          ...enable,
+          confirmedConflictIds: [first.id],
+        }),
+      ),
     ).toEqual(blocked);
-    expect((await getActiveAnnouncements(db, now)).map(({ id }) => id)).toEqual([first.id]);
-    expect((await getActiveAnnouncements(db, now + day)).map(({ id }) => id)).toEqual([second.id]);
+    expect((await run(getActiveAnnouncements, { now: now })).map(({ id }) => id)).toEqual([
+      first.id,
+    ]);
+    expect((await run(getActiveAnnouncements, { now: now + day })).map(({ id }) => id)).toEqual([
+      second.id,
+    ]);
 
-    resultData(
-      await changeAnnouncementLifecycle(db, admin, {
-        ...enable,
-        confirmedConflictIds: conflicts.map(({ id }) => id),
-      }),
+    written(
+      await run(
+        changeAnnouncementLifecycle(admin, {
+          ...enable,
+          confirmedConflictIds: conflicts.map(({ id }) => id),
+        }),
+      ),
     );
-    expect((await getActiveAnnouncements(db, now)).map(({ id }) => id)).toEqual([draft.id]);
-    expect((await getActiveAnnouncements(db, now + day)).map(({ id }) => id)).toEqual([draft.id]);
-    const successor = resultData(
-      await createAnnouncement(db, admin, {
-        ...replacement,
-        confirmedConflictIds: [draft.id],
-      }),
+    expect((await run(getActiveAnnouncements, { now: now })).map(({ id }) => id)).toEqual([
+      draft.id,
+    ]);
+    expect((await run(getActiveAnnouncements, { now: now + day })).map(({ id }) => id)).toEqual([
+      draft.id,
+    ]);
+    const successor = written(
+      await run(
+        createAnnouncement(admin, {
+          ...replacement,
+          confirmedConflictIds: [draft.id],
+        }),
+      ),
     );
-    resultData(
-      await updateAnnouncement(db, admin, {
-        ...replacement,
-        announcementId: draft.id,
-        confirmedConflictIds: [successor.id],
-      }),
+    written(
+      await run(
+        updateAnnouncement(admin, {
+          ...replacement,
+          announcementId: draft.id,
+          confirmedConflictIds: [successor.id],
+        }),
+      ),
     );
-    expect((await getActiveAnnouncements(db, now)).map(({ id }) => id)).toEqual([draft.id]);
+    expect((await run(getActiveAnnouncements, { now: now })).map(({ id }) => id)).toEqual([
+      draft.id,
+    ]);
   } finally {
     await platform.dispose();
   }
@@ -406,19 +448,20 @@ it("allows only one of two concurrent overlapping enables to succeed without con
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
+    const { run, result } = databaseRunners(db);
     await seedUsers(db);
     const admin = { id: "admin-1", role: "admin" };
     const draft = createBulletin({ enabled: false });
-    const first = resultData(await createAnnouncement(db, admin, draft));
-    const second = resultData(await createAnnouncement(db, admin, draft));
+    const first = written(await run(createAnnouncement(admin, draft)));
+    const second = written(await run(createAnnouncement(admin, draft)));
     const results = await Promise.all(
       [first, second].map(({ id }) =>
-        changeAnnouncementLifecycle(db, admin, { announcementId: id, action: "enable" }),
+        result(changeAnnouncementLifecycle(admin, { announcementId: id, action: "enable" })),
       ),
     );
-    expect(results.filter(({ error }) => error === null)).toHaveLength(1);
-    expect(results.filter(({ error }) => error === "SCHEDULE_CONFLICT")).toHaveLength(1);
-    expect(await getActiveAnnouncements(db, Date.now())).toHaveLength(1);
+    expect(results.filter(({ data }) => data && !("conflicts" in data))).toHaveLength(1);
+    expect(results.filter(({ data }) => data && "conflicts" in data)).toHaveLength(1);
+    expect(await run(getActiveAnnouncements, { now: Date.now() })).toHaveLength(1);
   } finally {
     await platform.dispose();
   }
@@ -428,6 +471,7 @@ it("rejects invalid schedule edits without changing the published announcement",
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
+    const { run, result } = databaseRunners(db);
     await seedUsers(db);
     const admin = { id: "admin-1", role: "admin" };
     const publicationCheckTime = Date.now();
@@ -437,30 +481,30 @@ it("rejects invalid schedule edits without changing the published announcement",
       startsAt: originalStartsAt,
       endsAt: originalEndsAt,
     });
-    const { id: announcementId } = resultData(
-      await createAnnouncement(db, admin, originalAnnouncementInput),
+    const { id: announcementId } = written(
+      await run(createAnnouncement(admin, originalAnnouncementInput)),
     );
 
     for (const invalidEndsAt of [originalStartsAt - 1, originalStartsAt]) {
-      const scheduleUpdateResult = await updateAnnouncement(db, admin, {
-        ...originalAnnouncementInput,
-        announcementId,
-        titleId: "Perubahan yang ditolak",
-        endsAt: invalidEndsAt,
-      });
+      const scheduleUpdateResult = await result(
+        updateAnnouncement(admin, {
+          ...originalAnnouncementInput,
+          announcementId,
+          titleId: "Perubahan yang ditolak",
+          endsAt: invalidEndsAt,
+        }),
+      );
       expect(scheduleUpdateResult).toEqual({
         data: null,
-        error: ANNOUNCEMENT_ADMIN_ERRORS.INVALID_SCHEDULE,
+        error: "INVALID_SCHEDULE",
       });
     }
 
-    const activeAnnouncementIds = (await getActiveAnnouncements(db, publicationCheckTime)).map(
-      (announcement) => announcement.id,
-    );
+    const activeAnnouncementIds = (
+      await run(getActiveAnnouncements, { now: publicationCheckTime })
+    ).map((announcement) => announcement.id);
     expect(activeAnnouncementIds).toEqual([announcementId]);
-    const [publishedAnnouncement] = resultData(
-      await inspectAnnouncements(db, admin, 0, "live"),
-    ).rows;
+    const [publishedAnnouncement] = (await run(inspectAnnouncements(admin, 0, "live"))).rows;
     expect(publishedAnnouncement).toMatchObject({
       id: announcementId,
       titleId: originalAnnouncementInput.titleId,

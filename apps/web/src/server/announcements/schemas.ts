@@ -1,34 +1,34 @@
+import { Effect, Schema } from "effect";
 import { announcementVariants } from "@g13/db/schema/announcements";
-import { z } from "zod";
-import { adminPageSchema } from "../admin/schemas";
+import { AdminPageFields } from "../admin/schemas";
 import { announcementStatuses, hasValidScheduleWindow } from "./schedule";
 
 export type { AnnouncementStatus } from "./schedule";
+export { announcementStatuses } from "./schedule";
 
 export const ANNOUNCEMENT_TITLE_MAX_LENGTH = 40;
 export const ANNOUNCEMENT_BODY_MAX_LENGTH = 100;
 export const ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH = 24;
 export const ANNOUNCEMENT_CTA_LINK_MAX_LENGTH = 500;
 
-export const announcementStatusSchema = z.enum(announcementStatuses);
+export const AnnouncementPageInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ ...AdminPageFields, status: Schema.Literals(announcementStatuses) }),
+);
 
-export const announcementPageSchema = adminPageSchema.extend({
-  status: announcementStatusSchema,
-});
-
-const nonEmpty = z.string().trim().min(1);
-const requiredId = () => nonEmpty.max(100);
-const positiveInt = () => z.number().int().positive();
+const requiredId = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100));
+const positiveInt = Schema.Int.check(Schema.isGreaterThan(0));
 
 const localizedText = (label: string, max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Enter the ${label}.`)
-    .max(max, `The ${label} must be ${max} characters or fewer.`);
+  Schema.Trim.check(
+    Schema.isMinLength(1, { message: `Enter the ${label}.` }),
+    Schema.isMaxLength(max, { message: `The ${label} must be ${max} characters or fewer.` }),
+  );
 
-const optionalLocalizedText = (max: number) =>
-  z.string().trim().max(max, `The CTA label must be ${max} characters or fewer.`);
+const ctaLabel = Schema.Trim.check(
+  Schema.isMaxLength(ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH, {
+    message: `The CTA label must be ${ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH} characters or fewer.`,
+  }),
+);
 
 export function isValidAnnouncementHref(value: string): boolean {
   if (value.startsWith("/") && !value.startsWith("//")) return true;
@@ -40,56 +40,83 @@ export function isValidAnnouncementHref(value: string): boolean {
   }
 }
 
-/** An announcement may run forever, but it may not expire before it starts. */
-export const announcementFieldsShape = z.object({
-  variant: z.enum(announcementVariants).default("primary"),
+const announcementFields = {
+  variant: Schema.Literals(announcementVariants).pipe(
+    Schema.withDecodingDefault(Effect.succeed("primary" as const)),
+  ),
   titleId: localizedText("Indonesian title", ANNOUNCEMENT_TITLE_MAX_LENGTH),
   titleEn: localizedText("English title", ANNOUNCEMENT_TITLE_MAX_LENGTH),
   bodyId: localizedText("Indonesian message", ANNOUNCEMENT_BODY_MAX_LENGTH),
   bodyEn: localizedText("English message", ANNOUNCEMENT_BODY_MAX_LENGTH),
-  ctaOpenInNewTab: z.boolean().default(false),
-  ctaHref: z
-    .string()
-    .trim()
-    .max(
-      ANNOUNCEMENT_CTA_LINK_MAX_LENGTH,
-      `The CTA link must be ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters or fewer.`,
-    )
-    .refine(
-      (value) => value === "" || isValidAnnouncementHref(value),
-      "Enter a full https:// address or a path starting with /.",
+  ctaOpenInNewTab: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  ctaHref: Schema.Trim.check(
+    Schema.isMaxLength(ANNOUNCEMENT_CTA_LINK_MAX_LENGTH, {
+      message: `The CTA link must be ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters or fewer.`,
+    }),
+    Schema.makeFilter((value: string) =>
+      value === "" || isValidAnnouncementHref(value)
+        ? undefined
+        : "Enter a full https:// address or a path starting with /.",
     ),
-  ctaLabelId: optionalLocalizedText(ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH),
-  ctaLabelEn: optionalLocalizedText(ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH),
-  startsAt: z.number().int().positive("Pick a start date."),
-  endsAt: positiveInt().nullable(),
-  countdownAt: positiveInt().nullable().default(null),
-  enabled: z.boolean(),
-});
-export type AnnouncementFieldsInput = z.infer<typeof announcementFieldsShape>;
+  ),
+  ctaLabelId: ctaLabel,
+  ctaLabelEn: ctaLabel,
+  startsAt: Schema.Int.check(Schema.isGreaterThan(0, { message: "Pick a start date." })),
+  endsAt: Schema.NullOr(positiveInt),
+  countdownAt: Schema.NullOr(positiveInt).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
+  enabled: Schema.Boolean,
+};
 
-/** Window rule kept out of the shape: TanStack Start validators cannot consume refined objects. */
-export const announcementFieldsSchema = announcementFieldsShape.refine(hasValidScheduleWindow, {
-  message: "The expiry date must be after the start date.",
-  path: ["endsAt"],
-});
+/** The admin form's fields; the form also checks that the expiry follows the start. */
+export const announcementFieldNames = [
+  "variant",
+  "titleId",
+  "titleEn",
+  "bodyId",
+  "bodyEn",
+  "ctaOpenInNewTab",
+  "ctaHref",
+  "ctaLabelId",
+  "ctaLabelEn",
+  "startsAt",
+  "endsAt",
+  "countdownAt",
+  "enabled",
+] as const satisfies ReadonlyArray<keyof typeof announcementFields>;
 
-const confirmedConflictIds = z.array(requiredId()).optional();
+/** An announcement may run forever, but it may not expire before it starts. */
+export const AnnouncementFields = Schema.toStandardSchemaV1(
+  Schema.Struct(announcementFields).check(
+    Schema.makeFilter((window: { startsAt: number; endsAt: number | null }) =>
+      hasValidScheduleWindow(window)
+        ? undefined
+        : { path: ["endsAt"], issue: "The expiry date must be after the start date." },
+    ),
+  ),
+);
+export type AnnouncementFields = typeof AnnouncementFields.Type;
 
-export const createAnnouncementSchema = announcementFieldsShape.extend({ confirmedConflictIds });
-export type CreateAnnouncementInput = z.infer<typeof createAnnouncementSchema>;
+const confirmedConflictIds = Schema.optional(Schema.Array(requiredId));
 
-export const updateAnnouncementSchema = createAnnouncementSchema.extend({
-  announcementId: requiredId(),
-});
-export type UpdateAnnouncementInput = z.infer<typeof updateAnnouncementSchema>;
+// Server inputs leave the window rule to the service, which reports INVALID_SCHEDULE.
+export const CreateAnnouncementInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ ...announcementFields, confirmedConflictIds }),
+);
+export type CreateAnnouncementInput = typeof CreateAnnouncementInput.Type;
 
-export const announcementLifecycleSchema = z.object({
-  announcementId: requiredId(),
-  action: z.enum(["enable", "disable", "delete"]),
-  confirmedConflictIds,
-});
-export type AnnouncementLifecycleInput = z.infer<typeof announcementLifecycleSchema>;
+export const UpdateAnnouncementInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ ...announcementFields, confirmedConflictIds, announcementId: requiredId }),
+);
+export type UpdateAnnouncementInput = typeof UpdateAnnouncementInput.Type;
+
+export const AnnouncementLifecycleInput = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    announcementId: requiredId,
+    action: Schema.Literals(["enable", "disable", "delete"]),
+    confirmedConflictIds,
+  }),
+);
+export type AnnouncementLifecycleInput = typeof AnnouncementLifecycleInput.Type;
 
 /** Fields the admin search matches; the UI may highlight only these. */
 export const announcementSearchFields = ["id", "titleId", "titleEn"] as const;

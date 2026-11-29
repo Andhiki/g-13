@@ -5,10 +5,11 @@ import {
   AdminFormModal,
   AdminFormRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
-import { courseFieldsSchema, type CourseFieldsInput } from "@/server/courses/schemas";
+import { CourseFields } from "@/server/courses/schemas";
+import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminCourse } from "./AdminCourseRow";
 
-type FieldErrors = Partial<Record<keyof CourseFieldsInput, string>>;
+type FieldErrors = Partial<Record<keyof CourseFields, string>>;
 
 export function CourseFormModal({
   open,
@@ -23,7 +24,7 @@ export function CourseFormModal({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: CourseFieldsInput) => void;
+  onSubmit: (values: CourseFields) => void;
 }) {
   return (
     <AdminFormModal
@@ -55,7 +56,7 @@ function CourseFormBody({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: CourseFieldsInput) => void;
+  onSubmit: (values: CourseFields) => void;
 }) {
   const [code, setCode] = useState(course?.code ?? "");
   const [nameId, setNameId] = useState(course?.nameId ?? "");
@@ -63,7 +64,7 @@ function CourseFormBody({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const editing = course !== null;
-  const clearFieldError = (field: keyof CourseFieldsInput) =>
+  const clearFieldError = (field: keyof CourseFields) =>
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
 
   return (
@@ -74,18 +75,13 @@ function CourseFormBody({
       error={error}
       onClose={onClose}
       onSubmit={() => {
-        const parsed = courseFieldsSchema.safeParse({ code, nameId, nameEn });
+        const parsed = validateInput(CourseFields, { code, nameId, nameEn });
         if (!parsed.success) {
-          const nextErrors: FieldErrors = {};
-          for (const issue of parsed.error.issues) {
-            const key = issue.path[0] as keyof CourseFieldsInput | undefined;
-            if (key && !nextErrors[key]) nextErrors[key] = issue.message;
-          }
-          setFieldErrors(nextErrors);
+          setFieldErrors(fieldMessages(parsed.issues, ["code", "nameId", "nameEn"]));
           return false;
         }
         setFieldErrors({});
-        onSubmit(parsed.data);
+        onSubmit(parsed.value);
       }}
     >
       <AdminFormRow label="Code" htmlFor="course-code">

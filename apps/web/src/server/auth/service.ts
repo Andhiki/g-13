@@ -4,6 +4,7 @@ import { createDatabase } from "@g13/db/client";
 import { parseAuthEnvironment } from "@g13/env";
 import { env } from "cloudflare:workers";
 import { dispatchNotification } from "../notifications/dispatch";
+import { runBackground } from "../runtime";
 
 let cachedAuth: ReturnType<typeof buildAuth> | undefined;
 let cachedConfig: ReturnType<typeof parseAuthEnvironment> | undefined;
@@ -37,15 +38,17 @@ function buildAuth() {
     onUserCreated: async (user) => {
       if (user.role && user.role !== "user") return;
       try {
-        await dispatchNotification(db, {
-          type: "user.pending_approval",
-          resourceType: "user",
-          resourceId: user.id,
-          actorId: user.id,
-          payload: { userName: user.name, userEmail: user.email },
-          dedupeKey: `user.pending_approval:${user.id}`,
-          recipients: { roles: ["admin"], excludeUserIds: [user.id] },
-        });
+        await runBackground(
+          dispatchNotification({
+            type: "user.pending_approval",
+            resourceType: "user",
+            resourceId: user.id,
+            actorId: user.id,
+            payload: { userName: user.name, userEmail: user.email },
+            dedupeKey: `user.pending_approval:${user.id}`,
+            recipients: { roles: ["admin"], excludeUserIds: [user.id] },
+          }),
+        );
       } catch {
         // Notification delivery is non-blocking for user sign-up.
       }

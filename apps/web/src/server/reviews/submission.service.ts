@@ -1,6 +1,5 @@
 import { Clock, Effect } from "effect";
 import type { ReviewPendingReason } from "@g13/db/schema/lecturer-reviews";
-import { Database } from "../database";
 import { dispatchNotification } from "../notifications/dispatch";
 import { ClientIp } from "../request-identity";
 import {
@@ -67,27 +66,23 @@ export const submitReview = Effect.fn("submitReview")(function* (
     status,
   });
   if (status === "pending") {
-    const now = yield* Clock.currentTimeMillis;
     // Notification delivery never blocks a submission.
     yield* Effect.exit(
-      Database.query((db) =>
-        dispatchNotification(db, {
-          type: "review.created",
-          resourceType: "lecturer_review",
-          resourceId: reviewId,
-          payload: {
-            lecturerId,
-            lecturerName: references.lecturerName,
-            courseCode: references.courseCode,
-            termLabel,
-            authorName,
-            anonymous: review.anonymous,
-          },
-          dedupeKey: `review.created:${reviewId}`,
-          recipients: { roles: ["admin", "maintainer"] },
-          now,
-        }),
-      ),
+      dispatchNotification({
+        type: "review.created",
+        resourceType: "lecturer_review",
+        resourceId: reviewId,
+        payload: {
+          lecturerId,
+          lecturerName: references.lecturerName,
+          courseCode: references.courseCode,
+          termLabel,
+          authorName,
+          anonymous: review.anonymous,
+        },
+        dedupeKey: `review.created:${reviewId}`,
+        recipients: { roles: ["admin", "maintainer"] },
+      }),
     );
   }
   return { reviewId, status };

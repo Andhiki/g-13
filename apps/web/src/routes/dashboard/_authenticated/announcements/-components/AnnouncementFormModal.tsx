@@ -19,14 +19,14 @@ import {
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
 import { Typography } from "@/ui/typography";
 import {
-  announcementFieldsSchema,
-  announcementFieldsShape,
+  AnnouncementFields,
+  announcementFieldNames,
   ANNOUNCEMENT_BODY_MAX_LENGTH,
   ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH,
   ANNOUNCEMENT_CTA_LINK_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
-  type AnnouncementFieldsInput,
 } from "@/server/announcements/schemas";
+import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminAnnouncement } from "./AdminAnnouncementRow";
 import { announcementSurfaces } from "@/ui/announcement-banner";
 import { AnnouncementPreview } from "./AnnouncementPreview";
@@ -73,16 +73,10 @@ function AnnouncementVariantField({
   );
 }
 
-type FieldErrors = Partial<Record<keyof AnnouncementFieldsInput, string>>;
+type FieldErrors = Partial<Record<keyof AnnouncementFields, string>>;
 type DateTimeErrorParts = Partial<
   Record<"startsAt" | "endsAt" | "countdownAt", "date" | "time" | "both">
 >;
-
-const announcementFieldKeys = new Set<string>(Object.keys(announcementFieldsShape.shape));
-
-function isAnnouncementFieldKey(key: PropertyKey): key is keyof AnnouncementFieldsInput {
-  return typeof key === "string" && announcementFieldKeys.has(key);
-}
 
 export function AnnouncementFormModal({
   open,
@@ -99,7 +93,7 @@ export function AnnouncementFormModal({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: AnnouncementFieldsInput) => void;
+  onSubmit: (values: AnnouncementFields) => void;
 }) {
   return (
     <AdminFormModal
@@ -164,7 +158,7 @@ function parseAnnouncementFields(values: {
     }
   }
 
-  const parsed = announcementFieldsSchema.safeParse({
+  const parsed = validateInput(AnnouncementFields, {
     titleId: values.titleId,
     titleEn: values.titleEn,
     bodyId: values.bodyId,
@@ -180,17 +174,13 @@ function parseAnnouncementFields(values: {
     variant: values.variant,
   });
   if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0];
-      if (!key || !isAnnouncementFieldKey(key)) continue;
-      if (!errors[key]) errors[key] = issue.message;
-    }
+    Object.assign(errors, { ...fieldMessages(parsed.issues, announcementFieldNames), ...errors });
   }
 
   if (Object.keys(errors).length > 0 || !parsed.success) {
     return { ok: false as const, errors, errorParts };
   }
-  return { ok: true as const, data: parsed.data };
+  return { ok: true as const, data: parsed.value };
 }
 
 function AnnouncementTextFields({
@@ -454,7 +444,7 @@ function AnnouncementFormBody({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: AnnouncementFieldsInput) => void;
+  onSubmit: (values: AnnouncementFields) => void;
 }) {
   const [titleId, setTitleId] = useState(announcement?.titleId ?? "");
   const [titleEn, setTitleEn] = useState(announcement?.titleEn ?? "");
@@ -486,7 +476,7 @@ function AnnouncementFormBody({
   const countdownAtRef = useRef<DateTimeFieldHandle>(null);
 
   const editing = announcement !== null;
-  const clearFieldError = (field: keyof AnnouncementFieldsInput) =>
+  const clearFieldError = (field: keyof AnnouncementFields) =>
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   const clearScheduleError = (field: keyof DateTimeErrorParts) => {
     clearFieldError(field);

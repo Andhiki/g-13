@@ -29,8 +29,8 @@ import {
   updateAdminAnnouncement,
 } from "@/server/announcements/handler";
 import {
-  announcementStatusSchema,
-  type AnnouncementFieldsInput,
+  announcementStatuses,
+  type AnnouncementFields,
   type AnnouncementLifecycleInput,
   type AnnouncementStatus,
 } from "@/server/announcements/schemas";
@@ -313,7 +313,7 @@ function AnnouncementLifecycleModal({
 
 type SavePayload = {
   announcementId?: string;
-  values: AnnouncementFieldsInput;
+  values: AnnouncementFields;
   confirmedConflictIds?: string[];
 };
 
@@ -494,7 +494,7 @@ function AdminAnnouncementsPage() {
       />
       <AdminFilterBar
         ariaLabel="Announcement status filters"
-        tabs={announcementStatusSchema.options.map((value) => ({
+        tabs={announcementStatuses.map((value) => ({
           value,
           label: announcementStatusLabel(value),
           count: counts[value],

@@ -8,7 +8,8 @@ import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { createTestPlatformProxy } from "@/test/database";
 import * as moderation from "./moderation.service";
-import { runReviewProgram, type ReviewTestResult } from "./review.test-support";
+import type { TestResult } from "../database.test-support";
+import { runReviewProgram } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
 
@@ -35,7 +36,7 @@ const firstReviewPage = {
   courseId: null,
 } as const;
 
-function resultData<T>(result: ReviewTestResult<T>): T {
+function resultData<T>(result: TestResult<T>): T {
   if (result.error !== null) throw new Error(result.error);
   return result.data;
 }

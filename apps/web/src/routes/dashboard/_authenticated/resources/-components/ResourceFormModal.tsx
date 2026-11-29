@@ -13,15 +13,11 @@ import {
   ResourceFields,
   ResourceUrl,
 } from "@/server/resources/schemas";
-import { validateInput } from "@/server/validation";
+import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminResource } from "./AdminResourceRow";
 import { ResourceFavicon, resourceHost } from "./ResourceFavicon";
 
 type FieldErrors = Partial<Record<keyof ResourceFields, string>>;
-
-function isResourceField(field: PropertyKey | undefined): field is keyof ResourceFields {
-  return typeof field === "string" && Object.hasOwn(ResourceFieldSchemas, field);
-}
 
 export function ResourceFormModal({
   open,
@@ -101,11 +97,15 @@ function ResourceFormBody({
       url,
     });
     if (!parsed.success) {
-      const nextErrors: FieldErrors = {};
-      for (const { field, message } of parsed.issues) {
-        if (isResourceField(field) && !nextErrors[field]) nextErrors[field] = message;
-      }
-      setFieldErrors(nextErrors);
+      setFieldErrors(
+        fieldMessages(parsed.issues, [
+          "titleId",
+          "titleEn",
+          "descriptionId",
+          "descriptionEn",
+          "url",
+        ]),
+      );
       return false;
     }
     setFieldErrors({});

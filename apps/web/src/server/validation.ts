@@ -5,6 +5,19 @@ export type InputIssue = { field: PropertyKey | undefined; message: string };
 export type InputValidation<A> =
   { success: true; value: A } | { success: false; issues: InputIssue[] };
 
+/** The first message for each of the given form fields. */
+export function fieldMessages<K extends string>(
+  issues: InputIssue[],
+  fields: readonly K[],
+): Partial<Record<K, string>> {
+  const messages: Partial<Record<K, string>> = {};
+  for (const { field, message } of issues) {
+    const key = fields.find((name) => name === field);
+    if (key !== undefined && messages[key] === undefined) messages[key] = message;
+  }
+  return messages;
+}
+
 /** Validates form or request input, keeping each issue's top-level field and message. */
 export function validateInput<I, O>(
   schema: StandardSchema.StandardSchemaV1<I, O>,

@@ -4,10 +4,10 @@ import {
   ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH,
   ANNOUNCEMENT_CTA_LINK_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
-  createAnnouncementSchema,
-  updateAnnouncementSchema,
-  type CreateAnnouncementInput,
+  CreateAnnouncementInput,
+  UpdateAnnouncementInput,
 } from "./schemas";
+import { validateInput } from "../validation";
 
 const atLimitInput: CreateAnnouncementInput = {
   titleId: "a".repeat(ANNOUNCEMENT_TITLE_MAX_LENGTH),
@@ -26,8 +26,8 @@ const atLimitInput: CreateAnnouncementInput = {
 };
 
 const writeSchemas = [
-  { name: "create", schema: createAnnouncementSchema },
-  { name: "update", schema: updateAnnouncementSchema },
+  { name: "create", schema: CreateAnnouncementInput },
+  { name: "update", schema: UpdateAnnouncementInput },
 ] as const;
 
 const cappedFields = [
@@ -72,12 +72,12 @@ const cappedFields = [
 for (const { name, schema } of writeSchemas) {
   it(`${name} accepts announcement copy exactly at each character cap`, () => {
     expect(
-      schema.safeParse({ ...atLimitInput, announcementId: "existing-announcement" }).success,
+      validateInput(schema, { ...atLimitInput, announcementId: "existing-announcement" }).success,
     ).toBe(true);
   });
 
   it(`${name} keeps the CTA link cap at ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters`, () => {
-    const result = schema.safeParse({
+    const result = validateInput(schema, {
       ...atLimitInput,
       ctaHref: `/${"a".repeat(ANNOUNCEMENT_CTA_LINK_MAX_LENGTH)}`,
       announcementId: "existing-announcement",
@@ -85,19 +85,15 @@ for (const { name, schema } of writeSchemas) {
 
     expect(result.success).toBe(false);
     if (result.success) return;
-    expect(result.error.issues).toContainEqual({
-      code: "too_big",
-      origin: "string",
-      maximum: ANNOUNCEMENT_CTA_LINK_MAX_LENGTH,
-      inclusive: true,
-      path: ["ctaHref"],
+    expect(result.issues).toContainEqual({
+      field: "ctaHref",
       message: `The CTA link must be ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters or fewer.`,
     });
   });
 
   for (const { field, locale, limit, messageLabel } of cappedFields) {
     it(`${name} rejects an over-limit ${locale} ${field} with its limit`, () => {
-      const result = schema.safeParse({
+      const result = validateInput(schema, {
         ...atLimitInput,
         [field]: "a".repeat(limit + 1),
         announcementId: "existing-announcement",
@@ -105,12 +101,8 @@ for (const { name, schema } of writeSchemas) {
 
       expect(result.success).toBe(false);
       if (result.success) return;
-      expect(result.error.issues).toContainEqual({
-        code: "too_big",
-        origin: "string",
-        maximum: limit,
-        inclusive: true,
-        path: [field],
+      expect(result.issues).toContainEqual({
+        field,
         message: `The ${messageLabel} must be ${limit} characters or fewer.`,
       });
     });

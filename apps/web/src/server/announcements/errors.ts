@@ -1,11 +1,4 @@
-export const ANNOUNCEMENT_ADMIN_ERRORS = Object.freeze({
-  FORBIDDEN: "FORBIDDEN",
-  ANNOUNCEMENT_UNAVAILABLE: "ANNOUNCEMENT_UNAVAILABLE",
-  INVALID_SCHEDULE: "INVALID_SCHEDULE",
-});
-
-export type AnnouncementAdminError =
-  (typeof ANNOUNCEMENT_ADMIN_ERRORS)[keyof typeof ANNOUNCEMENT_ADMIN_ERRORS];
+import { Schema } from "effect";
 
 export type AnnouncementConflict = {
   id: string;
@@ -14,9 +7,17 @@ export type AnnouncementConflict = {
   endsAt: Date | null;
 };
 
-export type AnnouncementAdminResult<T> =
-  { data: T; error: null } | { data: null; error: AnnouncementAdminError };
+/** The announcement is missing or no longer in a state that allows the action. */
+export class AnnouncementUnavailable extends Schema.TaggedError<AnnouncementUnavailable>()(
+  "AnnouncementUnavailable",
+  {},
+) {
+  readonly status = 409;
+  readonly code = "ANNOUNCEMENT_UNAVAILABLE";
+}
 
-export type AnnouncementWriteResult<T> =
-  | AnnouncementAdminResult<T>
-  | { data: null; error: "SCHEDULE_CONFLICT"; conflicts: AnnouncementConflict[] };
+/** The announcement would expire before it starts. */
+export class InvalidSchedule extends Schema.TaggedError<InvalidSchedule>()("InvalidSchedule", {}) {
+  readonly status = 400;
+  readonly code = "INVALID_SCHEDULE";
+}

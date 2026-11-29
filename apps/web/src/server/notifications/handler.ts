@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { Effect } from "effect";
+import { projectAdminIdentity } from "../admin/operation";
 import { authenticatedMiddleware } from "../auth/middleware";
-import { loadAdminPage, runAdminOperation } from "../admin/operation";
-import { NOTIFICATION_ERRORS, type NotificationError } from "./errors";
-import { notificationIdSchema, notificationsPageSchema } from "./schemas";
+import { runHandler } from "../runtime";
+import { NotificationIdInput, NotificationsPageInput } from "./schemas";
 import {
   archiveUserNotification,
   inspectNotifications,
@@ -10,58 +11,31 @@ import {
   readNotification,
 } from "./service";
 
-const notificationErrorStatuses = {
-  [NOTIFICATION_ERRORS.NOT_FOUND]: 404,
-  [NOTIFICATION_ERRORS.FORBIDDEN]: 403,
-} satisfies Record<NotificationError, number>;
-
-const notificationErrorMessages = {
-  [NOTIFICATION_ERRORS.NOT_FOUND]: "Notification not found",
-  [NOTIFICATION_ERRORS.FORBIDDEN]: "Access denied",
-} satisfies Record<NotificationError, string>;
-
-const rejectNotification = (status: number, error: NotificationError): never => {
-  throw new Response(notificationErrorMessages[error], { status });
-};
-
 export const loadNotifications = createServerFn({ method: "GET" })
   .middleware([authenticatedMiddleware])
-  .validator(notificationsPageSchema)
+  .validator(NotificationsPageInput)
   .handler(({ data, context: { session } }) =>
-    loadAdminPage(
-      session.user,
-      notificationErrorStatuses,
-      (db) => inspectNotifications(db, session.user, data.cursor, data.filter),
-      { reject: rejectNotification },
+    runHandler(
+      inspectNotifications(session.user, data.cursor, data.filter).pipe(
+        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
+      ),
     ),
   );
 
 export const markNotificationAsRead = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
-  .validator(notificationIdSchema)
+  .validator(NotificationIdInput)
   .handler(({ data, context: { session } }) =>
-    runAdminOperation(
-      notificationErrorStatuses,
-      (db) => readNotification(db, session.user, data.notificationId),
-      { reject: rejectNotification },
-    ),
+    runHandler(readNotification(session.user, data.notificationId)),
   );
 
 export const markAllNotificationsAsRead = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
-  .handler(({ context: { session } }) =>
-    runAdminOperation(notificationErrorStatuses, (db) => readAllNotifications(db, session.user), {
-      reject: rejectNotification,
-    }),
-  );
+  .handler(({ context: { session } }) => runHandler(readAllNotifications(session.user)));
 
 export const archiveNotificationAction = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
-  .validator(notificationIdSchema)
+  .validator(NotificationIdInput)
   .handler(({ data, context: { session } }) =>
-    runAdminOperation(
-      notificationErrorStatuses,
-      (db) => archiveUserNotification(db, session.user, data.notificationId),
-      { reject: rejectNotification },
-    ),
+    runHandler(archiveUserNotification(session.user, data.notificationId)),
   );
