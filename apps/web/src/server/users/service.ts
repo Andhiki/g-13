@@ -1,3 +1,4 @@
+import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
 import { Forbidden } from "../http-failure";
@@ -5,8 +6,6 @@ import { dispatchNotification } from "../notifications/dispatch";
 import { UserNotFound } from "./errors";
 import { assignUserRole, getUserCounts, listAdminUsers } from "./repository";
 import type { AssignRoleInput, UserStatus } from "./schemas";
-
-type Actor = { id: string; role?: string | null };
 
 export const inspectUsers = Effect.fn("inspectUsers")(function* (
   actor: Actor,

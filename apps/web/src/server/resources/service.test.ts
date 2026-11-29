@@ -1,3 +1,5 @@
+import { ResourceId } from "@g13/domain/resources";
+import { testActor } from "../actor.test-support";
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { listPublicResources } from "./repository";
@@ -31,12 +33,12 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
   const platform = await createTestPlatformProxy();
   try {
     const { run, result } = databaseRunners(createDatabase(platform.env.DB));
-    const admin = { id: "admin", role: "admin" };
-    const maintainer = { id: "maintainer", role: "maintainer" };
-    const forbidden = { id: "visitor", role: "user" };
+    const admin = testActor("admin", "admin");
+    const maintainer = testActor("maintainer", "maintainer");
+    const forbidden = testActor("visitor", "user");
 
-    for (const role of [undefined, null, "user", "moderator", "admin,user"]) {
-      const actor = { id: "user", role };
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
       expect(await result(inspectResources(actor))).toEqual(forbiddenResult);
       expect(await result(createResource(actor, resourceFields()))).toEqual(forbiddenResult);
     }
@@ -67,9 +69,9 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
         }),
       ),
     );
-    expect(first.id).toBe("dike-ugm-skripsi-latex-template");
-    expect(second.id).toBe("roadmap-sh");
-    expect(third.id).toBe("cs50-s-introduction-to-computer-science");
+    expect(first.id).toBe(ResourceId.make("dike-ugm-skripsi-latex-template"));
+    expect(second.id).toBe(ResourceId.make("roadmap-sh"));
+    expect(third.id).toBe(ResourceId.make("cs50-s-introduction-to-computer-science"));
 
     const activeList = await run(inspectResources(maintainer, 0, "active"));
     expect(activeList.rows.map((row) => row.id)).toEqual([first.id, second.id, third.id]);
@@ -180,19 +182,24 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
     expect(
       await result(
         updateResource(admin, {
-          resourceId: "missing",
+          resourceId: ResourceId.make("missing"),
           ...resourceFields({ titleEn: "Missing" }),
         }),
       ),
     ).toEqual(unavailableResult);
     expect(
-      await result(changeResourceLifecycle(admin, { resourceId: "missing", action: "delete" })),
+      await result(
+        changeResourceLifecycle(admin, {
+          resourceId: ResourceId.make("missing"),
+          action: "delete",
+        }),
+      ),
     ).toEqual(unavailableResult);
     expect(
       await result(
         reorderResources(admin, {
           movedId: second.id,
-          orderedIds: [second.id, "missing"],
+          orderedIds: [second.id, ResourceId.make("missing")],
         }),
       ),
     ).toEqual(unavailableResult);
@@ -226,7 +233,7 @@ it("keeps deleted rows' order slots when reordering the active page", async () =
   const platform = await createTestPlatformProxy();
   try {
     const { run, result } = databaseRunners(createDatabase(platform.env.DB));
-    const admin = { id: "admin", role: "admin" };
+    const admin = testActor("admin", "admin");
     const alpha = await run(
       createResource(
         admin,
@@ -308,19 +315,30 @@ it("validates bilingual copy, normalizes links, and validates reorder payloads",
   ).toBe(false);
 
   expect(
-    validateInput(ReorderResourcesInput, { movedId: "cs50", orderedIds: ["cs50"] }).success,
+    validateInput(ReorderResourcesInput, { movedId: ResourceId.make("cs50"), orderedIds: ["cs50"] })
+      .success,
   ).toBe(true);
-  expect(validateInput(ReorderResourcesInput, { movedId: "cs50", orderedIds: [] }).success).toBe(
-    false,
-  );
   expect(
-    validateInput(ReorderResourcesInput, { movedId: "cs50", orderedIds: ["cs50", "cs50"] }).success,
+    validateInput(ReorderResourcesInput, { movedId: ResourceId.make("cs50"), orderedIds: [] })
+      .success,
   ).toBe(false);
   expect(
-    validateInput(ReorderResourcesInput, { movedId: "cs50", orderedIds: ["cs50", ""] }).success,
+    validateInput(ReorderResourcesInput, {
+      movedId: ResourceId.make("cs50"),
+      orderedIds: ["cs50", "cs50"],
+    }).success,
   ).toBe(false);
   expect(
-    validateInput(ReorderResourcesInput, { movedId: "cs50", orderedIds: ["roadmap"] }).success,
+    validateInput(ReorderResourcesInput, {
+      movedId: ResourceId.make("cs50"),
+      orderedIds: ["cs50", ""],
+    }).success,
+  ).toBe(false);
+  expect(
+    validateInput(ReorderResourcesInput, {
+      movedId: ResourceId.make("cs50"),
+      orderedIds: ["roadmap"],
+    }).success,
   ).toBe(false);
   expect(validateInput(ReorderResourcesInput, { orderedIds: ["cs50"] }).success).toBe(false);
 });

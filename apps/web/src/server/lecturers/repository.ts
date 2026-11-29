@@ -6,6 +6,7 @@ import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { allocateCatalogId } from "../admin/slug";
 import { Database, type DrizzleDatabase } from "../database";
+import { LecturerId } from "@g13/domain/lecturers";
 import type { CreateLecturerInput, LecturerLifecycleInput, UpdateLecturerInput } from "./schemas";
 
 import { visibleReview } from "../reviews/repository";
@@ -18,10 +19,11 @@ export const adminLecturerSearchColumns = adminSearchColumns(lecturerSearchField
   id: lecturers.id,
 });
 
-async function allocateLecturerId(db: DrizzleDatabase, name: string): Promise<string> {
-  return allocateCatalogId(name, "lecturer", (pattern) =>
+async function allocateLecturerId(db: DrizzleDatabase, name: string): Promise<LecturerId> {
+  const id = await allocateCatalogId(name, "lecturer", (pattern) =>
     db.select({ id: lecturers.id }).from(lecturers).where(like(lecturers.id, pattern)),
   );
+  return LecturerId.make(id);
 }
 
 export function selectAdminLecturerRows(
@@ -151,7 +153,7 @@ export function getLecturerDirectoryData() {
   });
 }
 
-export function getLecturerDetailData(lecturerId: string) {
+export function getLecturerDetailData(lecturerId: LecturerId) {
   return Database.query(async (db) => {
     const [summary, courseRows] = await Promise.all([
       db

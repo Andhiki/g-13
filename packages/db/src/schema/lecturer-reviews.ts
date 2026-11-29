@@ -1,26 +1,21 @@
+import type { CourseId } from "@g13/domain/courses";
+import type { LecturerId } from "@g13/domain/lecturers";
+import { reviewStatuses, type ReviewId, type ReviewPendingReason } from "@g13/domain/reviews";
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { courses } from "./courses";
 import { lecturers } from "./lecturers";
 
-/** Why a submitted review waits for moderation instead of publishing. */
-export const reviewPendingReasons = [
-  "low-rating",
-  "contact-details",
-  "moderation",
-  "profanity",
-  "unscorable",
-] as const;
-export type ReviewPendingReason = (typeof reviewPendingReasons)[number];
-
 export const reviews = sqliteTable(
   "reviews",
   {
-    id: text("id").primaryKey(),
+    id: text("id").$type<ReviewId>().primaryKey(),
     lecturerId: text("lecturer_id")
+      .$type<LecturerId>()
       .notNull()
       .references(() => lecturers.id),
     courseId: text("course_id")
+      .$type<CourseId>()
       .notNull()
       .references(() => courses.id),
     termLabel: text("term_label").notNull(),
@@ -29,11 +24,11 @@ export const reviews = sqliteTable(
     support: integer("support").notNull(),
     organization: integer("organization").notNull(),
     body: text("body").notNull(),
-    status: text("status", { enum: ["pending", "published", "hidden"] })
-      .notNull()
-      .default("published"),
+    status: text("status", { enum: reviewStatuses }).notNull().default("published"),
     /** Set when a submission is held; null for reviews that published directly or predate it. */
-    pendingReasons: text("pending_reasons", { mode: "json" }).$type<ReviewPendingReason[]>(),
+    pendingReasons: text("pending_reasons", { mode: "json" }).$type<
+      readonly ReviewPendingReason[]
+    >(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
@@ -54,6 +49,7 @@ export const reviewLikes = sqliteTable(
   "review_likes",
   {
     reviewId: text("review_id")
+      .$type<ReviewId>()
       .notNull()
       .references(() => reviews.id),
     browserId: text("browser_id").notNull(),

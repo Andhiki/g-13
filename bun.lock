@@ -47,6 +47,7 @@
         "@g13/auth": "workspace:*",
         "@g13/curriculum": "workspace:*",
         "@g13/db": "workspace:*",
+        "@g13/domain": "workspace:*",
         "@g13/env": "workspace:*",
         "@g13/i18n": "workspace:*",
         "@remixicon/react": "^4.9.0",
@@ -95,6 +96,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@g13/db": "workspace:*",
+        "@g13/domain": "workspace:*",
         "better-auth": "1.7.25",
         "drizzle-orm": "^0.45.1",
       },
@@ -121,13 +123,29 @@
       "name": "@g13/db",
       "version": "0.1.0",
       "dependencies": {
+        "@g13/domain": "workspace:*",
         "drizzle-orm": "^0.45.1",
+        "effect": "4.1.7",
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
         "@types/bun": "^1.4.4",
         "@types/node": "^26.6.6",
         "drizzle-kit": "0.31.11",
+        "oxlint": "^1.90.0",
+        "tsdown": "^0.23.4",
+        "typescript": "^7.0.2",
+      },
+    },
+    "packages/domain": {
+      "name": "@g13/domain",
+      "version": "0.1.0",
+      "dependencies": {
+        "effect": "4.1.7",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/node": "^26.6.6",
         "oxlint": "^1.90.0",
         "tsdown": "^0.23.4",
         "typescript": "^7.0.2",
@@ -340,6 +358,8 @@
     "@g13/curriculum": ["@g13/curriculum@workspace:packages/curriculum"],
 
     "@g13/db": ["@g13/db@workspace:packages/db"],
+
+    "@g13/domain": ["@g13/domain@workspace:packages/domain"],
 
     "@g13/env": ["@g13/env@workspace:packages/env"],
 

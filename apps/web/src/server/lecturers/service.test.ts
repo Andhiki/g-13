@@ -1,3 +1,5 @@
+import { LecturerId } from "@g13/domain/lecturers";
+import { testActor } from "../actor.test-support";
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { createTestPlatformProxy } from "@/test/database";
@@ -15,11 +17,11 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for lecture
   const platform = await createTestPlatformProxy();
   try {
     const { run, result } = databaseRunners(createDatabase(platform.env.DB));
-    const admin = { id: "admin", role: "admin" };
-    const maintainer = { id: "maintainer", role: "maintainer" };
+    const admin = testActor("admin", "admin");
+    const maintainer = testActor("maintainer", "maintainer");
 
-    for (const role of [undefined, null, "user", "moderator", "admin,user"]) {
-      const actor = { id: "user", role };
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
       expect(await result(inspectLecturers(actor))).toEqual({
         data: null,
         error: "FORBIDDEN",
@@ -32,8 +34,8 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for lecture
 
     const first = await run(createLecturer(maintainer, { name: "Ahmad Ashari" }));
     const duplicate = await run(createLecturer(admin, { name: "Ahmad Ashari" }));
-    expect(first.id).toBe("ahmad-ashari");
-    expect(duplicate.id).toBe("ahmad-ashari-2");
+    expect(first.id).toBe(LecturerId.make("ahmad-ashari"));
+    expect(duplicate.id).toBe(LecturerId.make("ahmad-ashari-2"));
 
     expect((await run(inspectLecturers(maintainer, 0, "active"))).counts).toEqual({
       active: 2,

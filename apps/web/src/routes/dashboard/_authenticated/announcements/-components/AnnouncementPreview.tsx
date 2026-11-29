@@ -1,4 +1,4 @@
-import type { AnnouncementVariant } from "@g13/db/schema/announcements";
+import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { useState } from "react";
 import type { Language } from "@g13/i18n";
 import { loadMessages } from "@g13/i18n/messages";

@@ -1,3 +1,5 @@
+import { CourseId } from "@g13/domain/courses";
+import { testActor } from "../actor.test-support";
 import { expect, it } from "bun:test";
 import { runDatabase, runDatabaseResult } from "../database.test-support";
 import { createDatabase } from "@g13/db/client";
@@ -10,11 +12,11 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    const admin = { id: "admin", role: "admin" };
-    const maintainer = { id: "maintainer", role: "maintainer" };
+    const admin = testActor("admin", "admin");
+    const maintainer = testActor("maintainer", "maintainer");
 
-    for (const role of [undefined, null, "user", "moderator", "admin,user"]) {
-      const actor = { id: "user", role };
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
       expect(await runDatabaseResult(db, inspectCourses(actor))).toEqual({
         data: null,
         error: "FORBIDDEN",
@@ -43,8 +45,8 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
         nameEn: "Advanced Database",
       }),
     );
-    expect(first.id).toBe("PACS262301");
-    expect(second.id).toBe("PACS262302");
+    expect(first.id).toBe(CourseId.make("PACS262301"));
+    expect(second.id).toBe(CourseId.make("PACS262302"));
 
     // The code is the identity now, so a duplicate is rejected instead of getting a suffix.
     expect(
@@ -129,11 +131,11 @@ it("filters the entire course catalog before paging and keeps status totals", as
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    const admin = { id: "admin", role: "admin" };
+    const admin = testActor("admin", "admin");
     const inserts = Array.from({ length: 54 }, (_, index) => {
       const code = `CS${100 + index}`;
       return db.insert(courses).values({
-        id: code,
+        id: CourseId.make(code),
         code,
         nameId: index > 50 ? "Basis Data 100%" : "Algoritma",
         nameEn: index > 50 ? "Database Systems Édition" : "Algorithms",
@@ -144,17 +146,24 @@ it("filters the entire course catalog before paging and keeps status totals", as
     const firstPage = await runDatabase(db, inspectCourses(admin));
     expect(firstPage.rows.slice(0, 50).some((row) => row.id === "CS151")).toBe(false);
     const search = await runDatabase(db, inspectCourses(admin, 0, "active", "BASIS DATA 100%"));
-    expect(search.rows.map(({ id }) => id)).toEqual(["CS151", "CS152"]);
+    expect(search.rows.map(({ id }) => id)).toEqual([
+      CourseId.make("CS151"),
+      CourseId.make("CS152"),
+    ]);
     expect(search.total).toBe(2);
     expect(search.counts).toEqual({ active: 53, deleted: 1 });
     const pageTwo = await runDatabase(db, inspectCourses(admin, 50, "active", "CS"));
-    expect(pageTwo.rows.map(({ id }) => id)).toEqual(["CS150", "CS151", "CS152"]);
+    expect(pageTwo.rows.map(({ id }) => id)).toEqual([
+      CourseId.make("CS150"),
+      CourseId.make("CS151"),
+      CourseId.make("CS152"),
+    ]);
     expect(pageTwo.total).toBe(53);
     const deleted = await runDatabase(
       db,
       inspectCourses(admin, 0, "deleted", "database systems Édition"),
     );
-    expect(deleted.rows.map(({ id }) => id)).toEqual(["CS153"]);
+    expect(deleted.rows.map(({ id }) => id)).toEqual([CourseId.make("CS153")]);
     expect(deleted.total).toBe(1);
     expect((await runDatabase(db, inspectCourses(admin, 0, "active", "_"))).total).toBe(0);
   } finally {

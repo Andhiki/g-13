@@ -1,3 +1,5 @@
+import { AnnouncementId } from "@g13/domain/announcements";
+import { UserId } from "@g13/domain/users";
 import { and, eq, type SQL } from "drizzle-orm";
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
@@ -26,7 +28,7 @@ it("the TypeScript and SQL schedule rules agree at every boundary", async () => 
     const db = createDatabase(platform.env.DB);
     const now = new Date();
     await db.insert(authUser).values({
-      id: "author",
+      id: UserId.make("author"),
       name: "Author",
       email: "author@example.com",
       role: "admin",
@@ -35,12 +37,12 @@ it("the TypeScript and SQL schedule rules agree at every boundary", async () => 
     });
     const rows = windows.flatMap((window, index) =>
       [true, false].map((enabled) => ({
-        id: `${index}-${enabled}`,
+        id: AnnouncementId.make(`${index}-${enabled}`),
         titleId: "Judul",
         titleEn: "Title",
         bodyId: "Isi",
         bodyEn: "Body",
-        createdById: "author",
+        createdById: UserId.make("author"),
         enabled,
         startsAt: new Date(window.startsAt),
         endsAt: window.endsAt === null ? null : new Date(window.endsAt),

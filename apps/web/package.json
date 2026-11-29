@@ -30,6 +30,7 @@
     "@g13/auth": "workspace:*",
     "@g13/curriculum": "workspace:*",
     "@g13/db": "workspace:*",
+    "@g13/domain": "workspace:*",
     "@g13/env": "workspace:*",
     "@g13/i18n": "workspace:*",
     "@remixicon/react": "^4.9.0",

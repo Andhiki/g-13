@@ -1,3 +1,4 @@
+import type { ReviewId } from "@g13/domain/reviews";
 import { useEffect, useRef, useState } from "react";
 import { RiLockLine } from "@remixicon/react";
 import {
@@ -30,7 +31,7 @@ function ReviewInspectorFooter({
   onAction,
 }: {
   state: ReviewState;
-  reviewId: string;
+  reviewId: ReviewId;
   label: string;
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {

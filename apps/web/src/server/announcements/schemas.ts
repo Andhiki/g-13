@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { announcementVariants } from "@g13/db/schema/announcements";
+import { AnnouncementId, announcementVariants } from "@g13/domain/announcements";
 import { AdminPageFields } from "../admin/schemas";
 import { announcementStatuses, hasValidScheduleWindow } from "./schedule";
 
@@ -15,7 +15,6 @@ export const AnnouncementPageInput = Schema.toStandardSchemaV1(
   Schema.Struct({ ...AdminPageFields, status: Schema.Literals(announcementStatuses) }),
 );
 
-const requiredId = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100));
 const positiveInt = Schema.Int.check(Schema.isGreaterThan(0));
 
 const localizedText = (label: string, max: number) =>
@@ -96,7 +95,7 @@ export const AnnouncementFields = Schema.toStandardSchemaV1(
 );
 export type AnnouncementFields = typeof AnnouncementFields.Type;
 
-const confirmedConflictIds = Schema.optional(Schema.Array(requiredId));
+const confirmedConflictIds = Schema.optional(Schema.Array(AnnouncementId));
 
 // Server inputs leave the window rule to the service, which reports INVALID_SCHEDULE.
 export const CreateAnnouncementInput = Schema.toStandardSchemaV1(
@@ -105,13 +104,13 @@ export const CreateAnnouncementInput = Schema.toStandardSchemaV1(
 export type CreateAnnouncementInput = typeof CreateAnnouncementInput.Type;
 
 export const UpdateAnnouncementInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ ...announcementFields, confirmedConflictIds, announcementId: requiredId }),
+  Schema.Struct({ ...announcementFields, confirmedConflictIds, announcementId: AnnouncementId }),
 );
 export type UpdateAnnouncementInput = typeof UpdateAnnouncementInput.Type;
 
 export const AnnouncementLifecycleInput = Schema.toStandardSchemaV1(
   Schema.Struct({
-    announcementId: requiredId,
+    announcementId: AnnouncementId,
     action: Schema.Literals(["enable", "disable", "delete"]),
     confirmedConflictIds,
   }),

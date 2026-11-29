@@ -1,3 +1,4 @@
+import { UserId } from "@g13/domain/users";
 import { expect, it, spyOn } from "bun:test";
 import { Schema } from "effect";
 import { createAuth } from "@g13/auth/server";
@@ -120,7 +121,7 @@ it("creates only unprivileged GitHub accounts and rejects forged OAuth state", a
     expect(untrusted.status).toBe(403);
     const now = new Date();
     await db.insert(authUser).values({
-      id: "existing-admin",
+      id: UserId.make("existing-admin"),
       name: "Existing Admin",
       email: "existing@example.test",
       emailVerified: true,
@@ -157,7 +158,10 @@ it("creates only unprivileged GitHub accounts and rejects forged OAuth state", a
     );
     expect(linkingCallback.headers.get("location")).toContain("error=account_not_linked");
     expect(
-      await db.select().from(authSession).where(eq(authSession.userId, "existing-admin")),
+      await db
+        .select()
+        .from(authSession)
+        .where(eq(authSession.userId, UserId.make("existing-admin"))),
     ).toEqual([]);
     for (let attempt = 0; attempt < 11; attempt++) {
       const limited = await auth.handler(

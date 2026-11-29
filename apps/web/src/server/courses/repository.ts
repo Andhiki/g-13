@@ -5,6 +5,7 @@ import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import type { CourseLifecycleInput, CreateCourseInput, UpdateCourseInput } from "./schemas";
 import { Database } from "../database";
+import { CourseId } from "@g13/domain/courses";
 
 export const adminCourseSearchColumns = adminSearchColumns(courseSearchFields, {
   code: courses.code,
@@ -49,7 +50,7 @@ export function courseCodeExists(code: string) {
     const [existing] = await db
       .select({ id: courses.id })
       .from(courses)
-      .where(eq(courses.id, code))
+      .where(eq(courses.id, CourseId.make(code)))
       .limit(1);
     return existing !== undefined;
   });
@@ -60,7 +61,7 @@ export function createCourseRecord(input: CreateCourseInput) {
     const [created] = await db
       .insert(courses)
       .values({
-        id: input.code,
+        id: CourseId.make(input.code),
         code: input.code,
         nameId: input.nameId,
         nameEn: input.nameEn,

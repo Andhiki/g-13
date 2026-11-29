@@ -1,4 +1,5 @@
 import { Schema, SchemaTransformation } from "effect";
+import { ResourceId } from "@g13/domain/resources";
 import { AdminPageFields } from "../admin/schemas";
 
 export const resourceStatuses = ["active", "deleted"] as const;
@@ -104,15 +105,13 @@ export type ResourceFields = typeof ResourceFields.Type;
 export const CreateResourceInput = ResourceFields;
 export type CreateResourceInput = ResourceFields;
 
-const requiredId = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100));
-
 export const UpdateResourceInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ ...resourceFields, resourceId: requiredId }),
+  Schema.Struct({ ...resourceFields, resourceId: ResourceId }),
 );
 export type UpdateResourceInput = typeof UpdateResourceInput.Type;
 
 export const ResourceLifecycleInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ resourceId: requiredId, action: Schema.Literals(["delete", "restore"]) }),
+  Schema.Struct({ resourceId: ResourceId, action: Schema.Literals(["delete", "restore"]) }),
 );
 export type ResourceLifecycleInput = typeof ResourceLifecycleInput.Type;
 
@@ -122,17 +121,17 @@ export type ResourceLifecycleInput = typeof ResourceLifecycleInput.Type;
  */
 export const ReorderResourcesInput = Schema.toStandardSchemaV1(
   Schema.Struct({
-    movedId: requiredId,
-    orderedIds: Schema.Array(requiredId).check(
+    movedId: ResourceId,
+    orderedIds: Schema.Array(ResourceId).check(
       Schema.isMinLength(1, { message: "Send at least one resource." }),
       Schema.isMaxLength(100, { message: "Reorder at most 100 resources at once." }),
-      Schema.makeFilter((ids: ReadonlyArray<string>) =>
+      Schema.makeFilter((ids: ReadonlyArray<ResourceId>) =>
         new Set(ids).size === ids.length ? undefined : "Resource ids must be unique.",
       ),
     ),
   }).check(
     Schema.makeFilter(
-      ({ movedId, orderedIds }: { movedId: string; orderedIds: ReadonlyArray<string> }) =>
+      ({ movedId, orderedIds }: { movedId: ResourceId; orderedIds: ReadonlyArray<ResourceId> }) =>
         orderedIds.includes(movedId)
           ? undefined
           : { path: ["movedId"], issue: "The moved resource must be part of the ordered list." },

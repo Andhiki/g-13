@@ -1,3 +1,4 @@
+import type { AnnouncementId } from "@g13/domain/announcements";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
 import { validateAdminListSearch } from "@/server/admin/schemas";
@@ -314,7 +315,7 @@ function AnnouncementLifecycleModal({
 type SavePayload = {
   announcementId?: string;
   values: AnnouncementFields;
-  confirmedConflictIds?: string[];
+  confirmedConflictIds?: AnnouncementId[];
 };
 
 type Replacement = { conflicts: AnnouncementConflict[] } & (
@@ -332,7 +333,7 @@ function AnnouncementReplacementModal({
   pending: boolean;
   isError: boolean;
   onClose: () => void;
-  onConfirm: (ids: string[]) => void;
+  onConfirm: (ids: AnnouncementId[]) => void;
 }) {
   return (
     <ConfirmActionModal

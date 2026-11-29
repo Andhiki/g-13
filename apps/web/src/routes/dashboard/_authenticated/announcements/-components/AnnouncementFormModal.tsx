@@ -1,4 +1,4 @@
-import { announcementVariants, type AnnouncementVariant } from "@g13/db/schema/announcements";
+import { announcementVariants, type AnnouncementVariant } from "@g13/domain/announcements";
 import { useRef, useState, type ReactNode } from "react";
 import * as SegmentedControl from "@/ui/segmented-control";
 import * as Switch from "@/ui/switch";

@@ -1,12 +1,12 @@
 import { Effect, Schema } from "effect";
-import type { NotificationPayload } from "@g13/db/schema/notifications";
+import { NotificationId, type NotificationPayload } from "@g13/domain/notifications";
 
 export const notificationFilters = ["all", "unread", "archived"] as const;
 export type NotificationFilter = (typeof notificationFilters)[number];
 
 const NotificationCursor = Schema.Struct({
   createdAt: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 8_640_000_000_000_000 })),
-  id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+  id: NotificationId,
 });
 export type NotificationCursor = typeof NotificationCursor.Type;
 
@@ -24,7 +24,7 @@ export type NotificationsPageInput = typeof NotificationsPageInput.Type;
 
 export const NotificationIdInput = Schema.toStandardSchemaV1(
   Schema.Struct({
-    notificationId: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+    notificationId: NotificationId,
   }),
 );
 export type NotificationIdInput = typeof NotificationIdInput.Type;

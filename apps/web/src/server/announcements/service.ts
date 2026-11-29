@@ -1,3 +1,5 @@
+import type { AnnouncementId } from "@g13/domain/announcements";
+import type { Actor } from "@g13/domain/users";
 import { Clock, Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
 import { loadAdminList } from "../admin/list";
@@ -26,15 +28,13 @@ import type {
   UpdateAnnouncementInput,
 } from "./schemas";
 
-type Actor = { id: string; role?: string | null };
-
 /**
  * A schedule-checked write: its data, or the enabled announcements whose
  * window it overlaps. Conflicts are a normal response the admin confirms.
  */
 function writeResult<T>(
   write: AnnouncementWrite | undefined,
-  data: (written: { id: string }) => T,
+  data: (written: { id: AnnouncementId }) => T,
 ) {
   if (!write) return Effect.fail(new AnnouncementUnavailable());
   if ("conflicts" in write) return Effect.succeed({ conflicts: write.conflicts });

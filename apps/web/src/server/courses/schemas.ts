@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { CourseId } from "@g13/domain/courses";
 import { AdminPageFields } from "../admin/schemas";
 
 export const courseStatuses = ["active", "deleted"] as const;
@@ -22,7 +23,6 @@ const courseFields = {
     Schema.isMaxLength(200, { message: "Course name must be 200 characters or fewer." }),
   ),
 };
-const requiredId = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100));
 
 export const CourseFields = Schema.toStandardSchemaV1(Schema.Struct(courseFields));
 export type CourseFields = typeof CourseFields.Type;
@@ -31,12 +31,12 @@ export const CreateCourseInput = CourseFields;
 export type CreateCourseInput = CourseFields;
 
 export const UpdateCourseInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ nameId: courseFields.nameId, nameEn: courseFields.nameEn, courseId: requiredId }),
+  Schema.Struct({ nameId: courseFields.nameId, nameEn: courseFields.nameEn, courseId: CourseId }),
 );
 export type UpdateCourseInput = typeof UpdateCourseInput.Type;
 
 export const CourseLifecycleInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ courseId: requiredId, action: Schema.Literals(["delete", "restore"]) }),
+  Schema.Struct({ courseId: CourseId, action: Schema.Literals(["delete", "restore"]) }),
 );
 export type CourseLifecycleInput = typeof CourseLifecycleInput.Type;
 

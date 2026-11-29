@@ -60,7 +60,9 @@
     "format:check": "bun fmt --check src tsdown.config.ts drizzle.config.ts package.json tsconfig.json"
   },
   "dependencies": {
-    "drizzle-orm": "^0.45.1"
+    "@g13/domain": "workspace:*",
+    "drizzle-orm": "^0.45.1",
+    "effect": "4.1.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261023.1",

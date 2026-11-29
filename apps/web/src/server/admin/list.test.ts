@@ -1,3 +1,4 @@
+import { CourseId } from "@g13/domain/courses";
 import { asc, type SQL } from "drizzle-orm";
 import { expect, it } from "bun:test";
 import { Effect } from "effect";
@@ -34,7 +35,7 @@ it("pages a status tab, counts every tab, and totals only what the search matche
   try {
     const db = createDatabase(platform.env.DB);
     const active = Array.from({ length: ADMIN_PAGE_SIZE + 2 }, (_, index) => ({
-      id: `A${String(index).padStart(3, "0")}`,
+      id: CourseId.make(`A${String(index).padStart(3, "0")}`),
       code: `A${String(index).padStart(3, "0")}`,
       nameId: "Aljabar",
       nameEn: index % 2 ? "Algebra" : "Geometry",
@@ -43,9 +44,13 @@ it("pages a status tab, counts every tab, and totals only what the search matche
     for (let index = 0; index < active.length; index += 20) {
       await db.insert(courses).values(active.slice(index, index + 20));
     }
-    await db
-      .insert(courses)
-      .values({ id: "D1", code: "D1", nameId: "Lama", nameEn: "Algebra", deletedAt: new Date() });
+    await db.insert(courses).values({
+      id: CourseId.make("D1"),
+      code: "D1",
+      nameId: "Lama",
+      nameEn: "Algebra",
+      deletedAt: new Date(),
+    });
     const admin = { role: "admin" };
     const list = courseList(db);
     const load = (

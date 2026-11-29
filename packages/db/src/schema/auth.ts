@@ -1,12 +1,13 @@
+import type { UserId, UserRole } from "@g13/domain/users";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const authUser = sqliteTable("auth_user", {
-  id: text("id").primaryKey(),
+  id: text("id").$type<UserId>().primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
-  role: text("role").notNull().default("user"),
+  role: text("role").$type<UserRole>().notNull().default("user"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
@@ -17,6 +18,7 @@ export const authSession = sqliteTable(
     id: text("id").primaryKey(),
     token: text("token").notNull().unique(),
     userId: text("user_id")
+      .$type<UserId>()
       .notNull()
       .references(() => authUser.id, { onDelete: "cascade" }),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
@@ -35,6 +37,7 @@ export const authAccount = sqliteTable(
     accountId: text("account_id").notNull(),
     providerId: text("provider_id").notNull(),
     userId: text("user_id")
+      .$type<UserId>()
       .notNull()
       .references(() => authUser.id, { onDelete: "cascade" }),
     accessToken: text("access_token"),

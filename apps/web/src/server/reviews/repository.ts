@@ -2,7 +2,9 @@ import { and, asc, desc, eq, gt, inArray, isNull, sql, or, type SQL, isNotNull }
 import { Effect } from "effect";
 import { courses } from "@g13/db/schema/courses";
 import { lecturers } from "@g13/db/schema/lecturers";
-import { reviews, reviewLikes, type ReviewPendingReason } from "@g13/db/schema/lecturer-reviews";
+import type { LecturerId } from "@g13/domain/lecturers";
+import type { Review, ReviewId } from "@g13/domain/reviews";
+import { reviews, reviewLikes } from "@g13/db/schema/lecturer-reviews";
 import type {
   CoursePickerCursor,
   CoursePickerInput,
@@ -86,7 +88,7 @@ const reviewCardFields = {
   createdAt: reviews.createdAt,
 };
 
-export function getOwnPendingReviews(lecturerId: string, reviewIds: string[]) {
+export function getOwnPendingReviews(lecturerId: LecturerId, reviewIds: readonly ReviewId[]) {
   return Database.query((db) => {
     return db
       .select(reviewCardFields)
@@ -96,7 +98,7 @@ export function getOwnPendingReviews(lecturerId: string, reviewIds: string[]) {
       .where(
         and(
           eq(reviews.lecturerId, lecturerId),
-          inArray(reviews.id, reviewIds),
+          inArray(reviews.id, [...reviewIds]),
           eq(reviews.status, "pending"),
           isNull(reviews.deletedAt),
         ),
@@ -156,7 +158,7 @@ export function getLecturerReviewRows(input: LecturerReviewsInput) {
   });
 }
 
-export function getReviewReferences(references: { lecturerId: string; courseId: string }) {
+export function getReviewReferences(references: Pick<Review, "lecturerId" | "courseId">) {
   return Database.query(async (db) => {
     const [[lecturer], [course]] = await Promise.all([
       db
@@ -173,25 +175,13 @@ export function getReviewReferences(references: { lecturerId: string; courseId: 
   });
 }
 
-export function createReview(review: {
-  id: string;
-  lecturerId: string;
-  courseId: string;
-  termLabel: string;
-  authorName: string;
-  clarity: number;
-  support: number;
-  organization: number;
-  body: string;
-  status: "pending" | "published" | "hidden";
-  pendingReasons: ReviewPendingReason[] | null;
-}) {
+export function createReview(review: Omit<Review, "createdAt" | "deletedAt">) {
   return Database.query(async (db) => {
     await db.insert(reviews).values(review);
   });
 }
 
-export function getVisibleReviewId(reviewId: string) {
+export function getVisibleReviewId(reviewId: ReviewId) {
   return Database.query(async (db) => {
     const [review] = await db
       .select({ id: reviews.id })
@@ -219,7 +209,7 @@ export function writeReviewLike({
   browserId,
   liked,
 }: {
-  reviewId: string;
+  reviewId: ReviewId;
   browserId: string;
   liked: boolean;
 }) {
@@ -290,7 +280,7 @@ export function selectModerationReviews(
   });
 }
 
-export function getModerationReview(reviewId: string) {
+export function getModerationReview(reviewId: ReviewId) {
   return Database.query(async (db) => {
     const [review] = await db
       .select(moderationReviewColumns)

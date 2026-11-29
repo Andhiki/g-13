@@ -1,3 +1,4 @@
+import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { courses } from "@g13/db/schema/courses";
@@ -19,8 +20,6 @@ import type {
   CreateCourseInput,
   UpdateCourseInput,
 } from "./schemas";
-
-type Actor = { id: string; role?: string | null };
 
 export const inspectCourses = Effect.fn("inspectCourses")(function* (
   actor: Actor,

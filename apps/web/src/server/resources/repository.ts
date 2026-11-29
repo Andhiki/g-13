@@ -5,6 +5,10 @@ import { learningResources } from "@g13/db/schema/learning-resources";
 import { allocateCatalogId } from "../admin/slug";
 import { Database, type DrizzleDatabase } from "../database";
 import type { CreateResourceInput, ResourceLifecycleInput, UpdateResourceInput } from "./schemas";
+import { ResourceId, type Resource } from "@g13/domain/resources";
+
+/** A sort slot to write; only the dragged row gets a new timestamp. */
+export type ResourceSortUpdate = Pick<Resource, "id" | "sortOrder"> & { touch?: boolean };
 
 export const adminResourceSearchColumns = adminSearchColumns(resourceSearchFields, {
   titleId: learningResources.titleId,
@@ -14,13 +18,14 @@ export const adminResourceSearchColumns = adminSearchColumns(resourceSearchField
   url: learningResources.url,
 });
 
-async function allocateResourceId(db: DrizzleDatabase, title: string): Promise<string> {
-  return allocateCatalogId(title, "resource", (pattern) =>
+async function allocateResourceId(db: DrizzleDatabase, title: string): Promise<ResourceId> {
+  const id = await allocateCatalogId(title, "resource", (pattern) =>
     db
       .select({ id: learningResources.id })
       .from(learningResources)
       .where(like(learningResources.id, pattern)),
   );
+  return ResourceId.make(id);
 }
 
 export function selectAdminResourceRows(
@@ -127,12 +132,12 @@ export function setResourceDeletedState(input: ResourceLifecycleInput) {
 }
 
 /** Current sort-order slots for the requested rows, in the same order the admin list renders them. */
-export function listResourceSortOrders(ids: string[]) {
+export function listResourceSortOrders(ids: readonly ResourceId[]) {
   return Database.query(async (db) => {
     return db
       .select({ id: learningResources.id, sortOrder: learningResources.sortOrder })
       .from(learningResources)
-      .where(inArray(learningResources.id, ids))
+      .where(inArray(learningResources.id, [...ids]))
       .orderBy(
         asc(learningResources.sortOrder),
         asc(learningResources.titleId),
@@ -142,14 +147,12 @@ export function listResourceSortOrders(ids: string[]) {
 }
 
 /** Writes only the slots that move, in one D1 batch; only the dragged row gets a new timestamp. */
-export function applyResourceSortOrders(
-  updates: Array<{ id: string; sortOrder: number; touch?: boolean }>,
-) {
+export function applyResourceSortOrders(updates: ResourceSortUpdate[]) {
   return Database.query(async (db) => {
     const [first, ...rest] = updates;
     if (!first) return;
     const updatedAt = new Date();
-    const statementFor = (update: { id: string; sortOrder: number; touch?: boolean }) =>
+    const statementFor = (update: ResourceSortUpdate) =>
       db
         .update(learningResources)
         .set(

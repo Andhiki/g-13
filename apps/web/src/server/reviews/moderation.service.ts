@@ -1,3 +1,5 @@
+import type { ReviewId } from "@g13/domain/reviews";
+import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { loadAdminList } from "../admin/list";
@@ -13,8 +15,6 @@ import {
   selectModerationReviews,
 } from "./repository";
 import { reviewStatuses, type ReviewStatus } from "./schemas";
-
-type Actor = { id: string; role?: string | null };
 
 export const inspectReviews = Effect.fn("inspectReviews")(function* (
   actor: Actor,
@@ -38,7 +38,10 @@ export const inspectReviews = Effect.fn("inspectReviews")(function* (
   return data;
 });
 
-export const inspectReview = Effect.fn("inspectReview")(function* (actor: Actor, reviewId: string) {
+export const inspectReview = Effect.fn("inspectReview")(function* (
+  actor: Actor,
+  reviewId: ReviewId,
+) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
   return yield* getModerationReview(reviewId);
 });

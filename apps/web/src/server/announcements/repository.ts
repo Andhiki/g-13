@@ -13,14 +13,16 @@ import {
   type SQL,
   asc,
 } from "drizzle-orm";
-import { announcements, type AnnouncementVariant } from "@g13/db/schema/announcements";
+import { AnnouncementId, type Announcement } from "@g13/domain/announcements";
+import type { UserId } from "@g13/domain/users";
+import { announcements } from "@g13/db/schema/announcements";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { CreateAnnouncementInput, UpdateAnnouncementInput } from "./schemas";
 import { enabledAnnouncementOverlapCondition, announcementActiveAtCondition } from "./schedule";
 import type { AnnouncementConflict } from "./errors";
 import { Database, type DrizzleDatabase } from "../database";
 
-export type AnnouncementWrite = { id: string } | { conflicts: AnnouncementConflict[] };
+export type AnnouncementWrite = { id: AnnouncementId } | { conflicts: AnnouncementConflict[] };
 
 export const adminAnnouncementSearchColumns = adminSearchColumns(announcementSearchFields, {
   id: announcements.id,
@@ -78,10 +80,10 @@ function announcementValues(input: CreateAnnouncementInput) {
 async function writeClearOfConflicts(
   db: DrizzleDatabase,
   window: {
-    id: string;
+    id: AnnouncementId;
     startsAt: number | SQL;
     endsAt: number | null | SQL;
-    confirmedIds?: readonly string[];
+    confirmedIds?: readonly AnnouncementId[];
     /** For an existing target: only act while it still exists. */
     target?: SQL;
   },
@@ -119,13 +121,13 @@ async function writeClearOfConflicts(
     disable,
     write(notExists(conflictIds)),
     conflicts,
-  ])) as [unknown, { id: string }[], AnnouncementConflict[]];
+  ])) as [unknown, { id: AnnouncementId }[], AnnouncementConflict[]];
   return written[0] ?? (remaining.length ? { conflicts: remaining } : undefined);
 }
 
-export function createAnnouncementRecord(input: CreateAnnouncementInput, createdById: string) {
+export function createAnnouncementRecord(input: CreateAnnouncementInput, createdById: UserId) {
   return Database.query(async (db) => {
-    const id = crypto.randomUUID();
+    const id = AnnouncementId.make(crypto.randomUUID());
     const values = { ...announcementValues(input), id, createdById };
     if (!input.enabled) {
       await db.insert(announcements).values(values);
@@ -182,9 +184,9 @@ export function updateAnnouncementRecord(input: UpdateAnnouncementInput) {
 }
 
 export function setAnnouncementEnabled(
-  id: string,
+  id: AnnouncementId,
   enabled: boolean,
-  confirmedIds?: readonly string[],
+  confirmedIds?: readonly AnnouncementId[],
 ) {
   return Database.query(async (db) => {
     const target = eq(announcements.id, id);
@@ -210,7 +212,7 @@ export function setAnnouncementEnabled(
   });
 }
 
-export function deleteAnnouncement(announcementId: string) {
+export function deleteAnnouncement(announcementId: AnnouncementId) {
   return Database.query(async (db) => {
     const [deleted] = await db
       .delete(announcements)
@@ -220,24 +222,13 @@ export function deleteAnnouncement(announcementId: string) {
   });
 }
 
-export type ActiveAnnouncement = {
-  id: string;
-  variant: AnnouncementVariant;
-  titleId: string;
-  titleEn: string;
-  bodyId: string;
-  bodyEn: string;
-  ctaHref: string | null;
-  ctaOpenInNewTab: boolean;
-  ctaLabelId: string | null;
-  ctaLabelEn: string | null;
-  countdownAt: Date | null;
-  startsAt: Date;
-  endsAt: Date | null;
-};
+export type ActiveAnnouncement = Omit<
+  Announcement,
+  "enabled" | "createdById" | "createdAt" | "updatedAt"
+>;
 
 export function listActiveAnnouncements(now: number) {
-  return Database.query(async (db) => {
+  return Database.query(async (db): Promise<ActiveAnnouncement[]> => {
     return db
       .select({
         id: announcements.id,

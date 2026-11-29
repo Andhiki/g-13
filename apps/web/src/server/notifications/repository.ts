@@ -10,31 +10,33 @@ import {
   or,
   type SQL,
 } from "drizzle-orm";
-import {
-  notificationEvents,
-  notifications,
-  type NotificationPayload,
-} from "@g13/db/schema/notifications";
-import { hiddenNotificationTypes, type NotificationViewer } from "./audience";
+import { notificationEvents, notifications } from "@g13/db/schema/notifications";
+import type {
+  NotificationEventId,
+  NotificationId,
+  NotificationPayload,
+} from "@g13/domain/notifications";
+import type { Actor, UserId } from "@g13/domain/users";
+import { hiddenNotificationTypes } from "./audience";
 import type { NotificationCursor, NotificationFilter } from "./schemas";
 import { Database, type DrizzleDatabase } from "../database";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
 
 export type NotificationItem = {
-  id: string;
-  eventId: string;
+  id: NotificationId;
+  eventId: NotificationEventId;
   type: string;
   resourceType: string;
   resourceId: string;
-  actorId: string | null;
+  actorId: UserId | null;
   payload: NotificationPayload;
   readAt: number | null;
   archivedAt: number | null;
   createdAt: number;
 };
 
-function visibleTo(viewer: NotificationViewer): SQL | undefined {
+function visibleTo(viewer: Actor): SQL | undefined {
   const hidden = hiddenNotificationTypes(viewer.role);
   return and(
     eq(notifications.recipientId, viewer.id),
@@ -43,7 +45,7 @@ function visibleTo(viewer: NotificationViewer): SQL | undefined {
 }
 
 // Visible notification ids for single-row mutations, which cannot join in an UPDATE.
-function visibleNotificationIds(db: DrizzleDatabase, viewer: NotificationViewer) {
+function visibleNotificationIds(db: DrizzleDatabase, viewer: Actor) {
   return db
     .select({ id: notifications.id })
     .from(notifications)
@@ -51,7 +53,7 @@ function visibleNotificationIds(db: DrizzleDatabase, viewer: NotificationViewer)
     .where(visibleTo(viewer));
 }
 
-function filterCondition(viewer: NotificationViewer, filter: NotificationFilter) {
+function filterCondition(viewer: Actor, filter: NotificationFilter) {
   switch (filter) {
     case "unread":
       return and(visibleTo(viewer), isNull(notifications.archivedAt), isNull(notifications.readAt));
@@ -63,7 +65,7 @@ function filterCondition(viewer: NotificationViewer, filter: NotificationFilter)
 }
 
 export function listUserNotifications(
-  viewer: NotificationViewer,
+  viewer: Actor,
   cursor: NotificationCursor | null,
   filter: NotificationFilter,
 ) {
@@ -112,11 +114,7 @@ export function listUserNotifications(
   });
 }
 
-export function markNotificationRead(
-  viewer: NotificationViewer,
-  notificationId: string,
-  now: number,
-) {
+export function markNotificationRead(viewer: Actor, notificationId: NotificationId, now: number) {
   return Database.query(async (db) => {
     const [existing] = await db
       .select({ id: notifications.id, readAt: notifications.readAt })
@@ -136,7 +134,7 @@ export function markNotificationRead(
   });
 }
 
-export function markAllNotificationsRead(viewer: NotificationViewer, now: number) {
+export function markAllNotificationsRead(viewer: Actor, now: number) {
   return Database.query(async (db) => {
     await db
       .update(notifications)
@@ -151,11 +149,7 @@ export function markAllNotificationsRead(viewer: NotificationViewer, now: number
   });
 }
 
-export function archiveNotification(
-  viewer: NotificationViewer,
-  notificationId: string,
-  now: number,
-) {
+export function archiveNotification(viewer: Actor, notificationId: NotificationId, now: number) {
   return Database.query(async (db) => {
     const [existing] = await db
       .select({

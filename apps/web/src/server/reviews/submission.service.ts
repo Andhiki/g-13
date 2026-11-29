@@ -1,5 +1,5 @@
 import { Clock, Effect } from "effect";
-import type { ReviewPendingReason } from "@g13/db/schema/lecturer-reviews";
+import { ReviewId, type ReviewPendingReason } from "@g13/domain/reviews";
 import { dispatchNotification } from "../notifications/dispatch";
 import { ClientIp } from "../request-identity";
 import {
@@ -41,7 +41,7 @@ export const submitReview = Effect.fn("submitReview")(function* (
     return yield* new ReviewRateLimited({ resetAt: reviewRateLimitResetAt(now) });
   }
 
-  const reviewId = crypto.randomUUID();
+  const reviewId = ReviewId.make(crypto.randomUUID());
   const authorName = review.anonymous ? "Anonymous" : review.authorName;
   const screening = yield* (yield* ReviewScreening).screen(
     review.anonymous ? { body: review.body } : { body: review.body, displayName: authorName },

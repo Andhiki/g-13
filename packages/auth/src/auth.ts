@@ -10,7 +10,8 @@ import {
 } from "@g13/db/schema/auth";
 import { consumeRateLimit } from "@g13/db/rate-limit";
 import type { createDatabase } from "@g13/db/client";
-import { isAllowlistedAdmin, ROLES } from "./index";
+import { UserId, userRoles } from "@g13/domain/users";
+import { isAllowlistedAdmin } from "./index";
 
 export type AuthBaseURL =
   | string
@@ -62,7 +63,7 @@ export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthCo
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
 
-  async function promoteAllowlistedAdmin(userId: string) {
+  async function promoteAllowlistedAdmin(userId: UserId) {
     if (adminEmails.length === 0) return;
     const [user] = await db
       .select({ email: authUser.email, role: authUser.role })
@@ -97,7 +98,7 @@ export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthCo
     },
     user: {
       additionalFields: {
-        role: { type: [...ROLES], defaultValue: "user", input: false },
+        role: { type: [...userRoles], defaultValue: "user", input: false },
       },
     },
     account: {
@@ -131,7 +132,7 @@ export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthCo
       session: {
         create: {
           before: async (session) => {
-            await promoteAllowlistedAdmin(session.userId);
+            await promoteAllowlistedAdmin(UserId.make(session.userId));
             return { data: { ...session, ipAddress: null, userAgent: null } };
           },
         },

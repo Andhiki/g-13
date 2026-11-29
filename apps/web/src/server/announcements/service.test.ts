@@ -1,3 +1,6 @@
+import { AnnouncementId } from "@g13/domain/announcements";
+import { UserId } from "@g13/domain/users";
+import { testActor } from "../actor.test-support";
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { authUser } from "@g13/db/schema/auth";
@@ -59,7 +62,7 @@ function decodedFields(input: unknown) {
 async function seedUsers(db: ReturnType<typeof createDatabase>) {
   const now = new Date();
   await db.insert(authUser).values({
-    id: "admin-1",
+    id: UserId.make("admin-1"),
     name: "Admin One",
     email: "admin1@example.com",
     role: "admin",
@@ -74,12 +77,12 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
     const db = createDatabase(platform.env.DB);
     const { run, result } = databaseRunners(db);
     await seedUsers(db);
-    const admin = { id: "admin-1", role: "admin" };
-    const maintainer = { id: "maintainer", role: "maintainer" };
+    const admin = testActor("admin-1", "admin");
+    const maintainer = testActor("maintainer", "maintainer");
     const now = Date.now();
 
-    for (const role of [undefined, null, "user", "maintainer"]) {
-      const actor = { id: "user", role };
+    for (const role of [undefined, null, "user", "maintainer"] as const) {
+      const actor = testActor("user", role);
       expect(await result(inspectAnnouncements(actor))).toEqual({
         data: null,
         error: "FORBIDDEN",
@@ -209,7 +212,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
     expect(
       await result(
         updateAnnouncement(admin, {
-          announcementId: "missing",
+          announcementId: AnnouncementId.make("missing"),
           ...createBulletin(),
         }),
       ),
@@ -217,7 +220,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
     expect(
       await result(
         changeAnnouncementLifecycle(maintainer, {
-          announcementId: "missing",
+          announcementId: AnnouncementId.make("missing"),
           action: "delete",
         }),
       ),
@@ -225,7 +228,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
     expect(
       await result(
         changeAnnouncementLifecycle(admin, {
-          announcementId: "missing",
+          announcementId: AnnouncementId.make("missing"),
           action: "delete",
         }),
       ),
@@ -255,7 +258,7 @@ it("schedules announcements by start and expiry windows", async () => {
     const { run, result } = databaseRunners(db);
     const now = Date.now();
     await seedUsers(db);
-    const admin = { id: "admin-1", role: "admin" };
+    const admin = testActor("admin-1", "admin");
 
     const scheduled = written(
       await run(
@@ -304,7 +307,7 @@ it("uses the same inclusive-start and exclusive-end instant for public and dashb
     const db = createDatabase(platform.env.DB);
     const { run } = databaseRunners(db);
     await seedUsers(db);
-    const admin = { id: "admin-1", role: "admin" };
+    const admin = testActor("admin-1", "admin");
     const now = Date.now();
     const startsNow = written(
       await run(createAnnouncement(admin, createBulletin({ startsAt: now, endsAt: now + day }))),
@@ -330,7 +333,7 @@ it("uses the same inclusive-start and exclusive-end instant for public and dashb
 }, 30_000);
 
 function maintainerActor() {
-  return { id: "maintainer", role: "maintainer" };
+  return testActor("maintainer", "maintainer");
 }
 
 it("requires confirmation for every overlapping enabled window before replacing announcements", async () => {
@@ -339,7 +342,7 @@ it("requires confirmation for every overlapping enabled window before replacing 
     const db = createDatabase(platform.env.DB);
     const { run, result } = databaseRunners(db);
     await seedUsers(db);
-    const admin = { id: "admin-1", role: "admin" };
+    const admin = testActor("admin-1", "admin");
     const now = Date.now();
     const first = written(
       await run(
@@ -450,7 +453,7 @@ it("allows only one of two concurrent overlapping enables to succeed without con
     const db = createDatabase(platform.env.DB);
     const { run, result } = databaseRunners(db);
     await seedUsers(db);
-    const admin = { id: "admin-1", role: "admin" };
+    const admin = testActor("admin-1", "admin");
     const draft = createBulletin({ enabled: false });
     const first = written(await run(createAnnouncement(admin, draft)));
     const second = written(await run(createAnnouncement(admin, draft)));
@@ -473,7 +476,7 @@ it("rejects invalid schedule edits without changing the published announcement",
     const db = createDatabase(platform.env.DB);
     const { run, result } = databaseRunners(db);
     await seedUsers(db);
-    const admin = { id: "admin-1", role: "admin" };
+    const admin = testActor("admin-1", "admin");
     const publicationCheckTime = Date.now();
     const originalStartsAt = publicationCheckTime - day;
     const originalEndsAt = publicationCheckTime + day;

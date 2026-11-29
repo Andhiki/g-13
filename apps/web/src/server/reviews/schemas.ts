@@ -1,4 +1,7 @@
 import { Effect, Schema } from "effect";
+import { CourseId } from "@g13/domain/courses";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
 import { AdminPageFields } from "../admin/schemas";
 import { reviewStates } from "./moderation";
 
@@ -12,14 +15,13 @@ export const REVIEW_BODY_MAX_LENGTH = 1000;
 const trimmedText = (max: number) => Schema.Trim.check(Schema.isMaxLength(max));
 const requiredText = (max: number) =>
   Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(max));
-const requiredId = Schema.String.check(Schema.isMinLength(1));
 const rating = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }));
 const orNull = <S extends Schema.Top>(schema: S) =>
   Schema.NullOr(schema).pipe(Schema.withDecodingDefault(Effect.succeed(null)));
 
 const submissionFields = {
-  lecturerId: requiredText(100),
-  courseId: requiredText(100),
+  lecturerId: LecturerId,
+  courseId: CourseId,
   termLabel: requiredText(60),
   clarity: rating,
   support: rating,
@@ -57,13 +59,16 @@ export const ReviewSubmission = Schema.toStandardSchemaV1(
 export type ReviewSubmissionInput = typeof ReviewSubmission.Encoded;
 export type ReviewSubmission = typeof ReviewSubmission.Type;
 
-const BrowserId = Schema.String.check(
-  Schema.isPattern(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i),
+const uuidV4 = Schema.isPattern(
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
 );
+const BrowserId = Schema.String.check(uuidV4);
+/** Submissions get random UUIDs, so a held review the browser remembers must be one. */
+const PendingReviewId = ReviewId.check(uuidV4);
 
 const CoursePickerCursor = Schema.Struct({
   name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
-  id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+  id: CourseId,
 });
 export type CoursePickerCursor = typeof CoursePickerCursor.Type;
 
@@ -77,7 +82,7 @@ export const CoursePickerInput = Schema.toStandardSchemaV1(
 export type CoursePickerInput = typeof CoursePickerInput.Type;
 
 const LecturerReviewCursor = Schema.Struct({
-  id: requiredId,
+  id: ReviewId,
   createdAt: Schema.Int,
   rating: Schema.Int.check(Schema.isBetween({ minimum: 3, maximum: 15 })),
 });
@@ -85,8 +90,8 @@ export type LecturerReviewCursor = typeof LecturerReviewCursor.Type;
 
 export const LecturerReviewsInput = Schema.toStandardSchemaV1(
   Schema.Struct({
-    lecturerId: requiredId,
-    courseId: orNull(requiredId),
+    lecturerId: LecturerId,
+    courseId: orNull(CourseId),
     order: Schema.Literals(reviewOrders).pipe(
       Schema.withDecodingDefault(Effect.succeed(defaultReviewOrder)),
     ),
@@ -95,12 +100,12 @@ export const LecturerReviewsInput = Schema.toStandardSchemaV1(
 );
 export type LecturerReviewsInput = typeof LecturerReviewsInput.Type;
 
-export const isPendingReviewId = Schema.is(BrowserId);
+export const isPendingReviewId = Schema.is(PendingReviewId);
 export const pendingReviewBatchSize = 90;
 export const OwnPendingReviewsInput = Schema.toStandardSchemaV1(
   Schema.Struct({
-    lecturerId: requiredId,
-    reviewIds: Schema.Array(BrowserId).check(
+    lecturerId: LecturerId,
+    reviewIds: Schema.Array(PendingReviewId).check(
       Schema.isMinLength(1),
       Schema.isMaxLength(pendingReviewBatchSize),
     ),
@@ -110,7 +115,7 @@ export const OwnPendingReviewsInput = Schema.toStandardSchemaV1(
 export const BrowserLikesInput = Schema.toStandardSchemaV1(Schema.Struct({ browserId: BrowserId }));
 
 export const ReviewLikeInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ reviewId: requiredId, browserId: BrowserId, liked: Schema.Boolean }),
+  Schema.Struct({ reviewId: ReviewId, browserId: BrowserId, liked: Schema.Boolean }),
 );
 export type ReviewLikeInput = typeof ReviewLikeInput.Type;
 
@@ -132,7 +137,7 @@ export const ModerationPageInput = Schema.toStandardSchemaV1(
 );
 
 export const ModerationReviewInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ reviewId: requiredText(100) }),
+  Schema.Struct({ reviewId: ReviewId }),
 );
 
 /** Fields the admin search matches; the UI may highlight only these. */

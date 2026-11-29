@@ -1,5 +1,7 @@
+import type { UserId } from "@g13/domain/users";
+
 export type AdminSessionUser = {
-  id: string;
+  id: UserId;
   name: string;
   email: string;
   role?: string | null;
@@ -7,7 +9,7 @@ export type AdminSessionUser = {
 };
 
 export type AdminIdentity = {
-  id: string;
+  id: UserId;
   name: string;
   email: string;
   role: string | null | undefined;

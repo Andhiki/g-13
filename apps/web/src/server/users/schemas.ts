@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { UserId, UserRole } from "@g13/domain/users";
 
 export const userStatuses = ["all", "pending", "approved"] as const;
 export type UserStatus = (typeof userStatuses)[number];
@@ -12,8 +13,8 @@ export const UserPageInput = Schema.toStandardSchemaV1(
 
 export const AssignRoleInput = Schema.toStandardSchemaV1(
   Schema.Struct({
-    userId: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
-    role: Schema.Literals(["user", "maintainer", "admin"]),
+    userId: UserId,
+    role: UserRole,
   }),
 );
 export type AssignRoleInput = typeof AssignRoleInput.Type;

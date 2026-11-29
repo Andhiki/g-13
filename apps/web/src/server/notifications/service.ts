@@ -1,5 +1,6 @@
+import type { NotificationId } from "@g13/domain/notifications";
 import { Clock, Effect } from "effect";
-import type { NotificationViewer } from "./audience";
+import type { Actor } from "@g13/domain/users";
 import { NotificationNotFound } from "./errors";
 import {
   archiveNotification,
@@ -10,14 +11,14 @@ import {
 import type { NotificationCursor, NotificationFilter } from "./schemas";
 
 export const inspectNotifications = (
-  viewer: NotificationViewer,
+  viewer: Actor,
   cursor: NotificationCursor | null = null,
   filter: NotificationFilter = "all",
 ) => listUserNotifications(viewer, cursor, filter);
 
 export const readNotification = Effect.fn("readNotification")(function* (
-  viewer: NotificationViewer,
-  notificationId: string,
+  viewer: Actor,
+  notificationId: NotificationId,
 ) {
   const now = yield* Clock.currentTimeMillis;
   if (!(yield* markNotificationRead(viewer, notificationId, now))) {
@@ -26,16 +27,14 @@ export const readNotification = Effect.fn("readNotification")(function* (
   return { notificationId };
 });
 
-export const readAllNotifications = Effect.fn("readAllNotifications")(function* (
-  viewer: NotificationViewer,
-) {
+export const readAllNotifications = Effect.fn("readAllNotifications")(function* (viewer: Actor) {
   yield* markAllNotificationsRead(viewer, yield* Clock.currentTimeMillis);
   return { ok: true as const };
 });
 
 export const archiveUserNotification = Effect.fn("archiveUserNotification")(function* (
-  viewer: NotificationViewer,
-  notificationId: string,
+  viewer: Actor,
+  notificationId: NotificationId,
 ) {
   const now = yield* Clock.currentTimeMillis;
   if (!(yield* archiveNotification(viewer, notificationId, now))) {

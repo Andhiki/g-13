@@ -1,3 +1,5 @@
+import type { LecturerId } from "@g13/domain/lecturers";
+import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { lecturers } from "@g13/db/schema/lecturers";
@@ -22,12 +24,11 @@ import {
 import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
 import { equalWeightAverage } from "../reviews/read.service";
 
-type Actor = { id: string; role?: string | null };
 type DirectoryData = Effect.Success<ReturnType<typeof getLecturerDirectoryData>>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
 
 export function composeLecturerDirectory(data: DirectoryData) {
-  const coursesByLecturer = new Map<string, DirectoryData["courseAggregates"]>();
+  const coursesByLecturer = new Map<LecturerId, DirectoryData["courseAggregates"]>();
   for (const course of data.courseAggregates) {
     const lecturerCourses = coursesByLecturer.get(course.lecturerId) ?? [];
     lecturerCourses.push(course);
@@ -80,7 +81,7 @@ export const getLecturerDirectory = Effect.map(
   composeLecturerDirectory,
 );
 
-export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lecturerId: string) {
+export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lecturerId: LecturerId) {
   const data = yield* getLecturerDetailData(lecturerId);
   return data ? composeLecturerDetail(data) : null;
 });

@@ -1,3 +1,7 @@
+import { CourseId } from "@g13/domain/courses";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
+import { UserId, type UserRole } from "@g13/domain/users";
 import { expect, it } from "bun:test";
 import { Effect } from "effect";
 import { createDatabase } from "@g13/db/client";
@@ -13,9 +17,9 @@ const now = Date.UTC(2026, 10, 28);
 
 function review(id: string, status: "pending" | "published", createdAt: number) {
   return {
-    id,
-    lecturerId: "lecturer",
-    courseId: "course",
+    id: ReviewId.make(id),
+    lecturerId: LecturerId.make("lecturer"),
+    courseId: CourseId.make("course"),
     termLabel: "2026",
     authorName: "Anonymous",
     clarity: 4,
@@ -27,9 +31,9 @@ function review(id: string, status: "pending" | "published", createdAt: number) 
   };
 }
 
-function user(id: string, role: string, createdAt: number, name = id) {
+function user(id: string, role: UserRole, createdAt: number, name = id) {
   return {
-    id,
+    id: UserId.make(id),
     name,
     email: `${id}@example.com`,
     role,
@@ -42,8 +46,10 @@ it("lists the newest pending reviews and shows access requests only to admins", 
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: "lecturer", name: "Lecturer" });
-    await db.insert(courses).values({ id: "course", code: "CS", nameId: "Data", nameEn: "Data" });
+    await db.insert(lecturers).values({ id: LecturerId.make("lecturer"), name: "Lecturer" });
+    await db
+      .insert(courses)
+      .values({ id: CourseId.make("course"), code: "CS", nameId: "Data", nameEn: "Data" });
     await db
       .insert(reviews)
       .values([
@@ -77,22 +83,22 @@ it("lists the newest pending reviews and shows access requests only to admins", 
     const maintainerHome = await inspect("maintainer");
     expect(maintainerHome?.pendingReviews.total).toBe(6);
     expect(maintainerHome?.pendingReviews.rows.map((row) => row.id)).toEqual([
-      "pending-0",
-      "pending-1",
-      "pending-2",
-      "pending-3",
-      "pending-4",
+      ReviewId.make("pending-0"),
+      ReviewId.make("pending-1"),
+      ReviewId.make("pending-2"),
+      ReviewId.make("pending-3"),
+      ReviewId.make("pending-4"),
     ]);
     expect(maintainerHome?.accessRequests).toBeNull();
 
     const adminHome = await inspect("admin");
     expect(adminHome?.accessRequests?.total).toBe(6);
     expect(adminHome?.accessRequests?.rows.map((row) => row.id)).toEqual([
-      "applicant-0",
-      "applicant-1",
-      "applicant-2",
-      "applicant-3",
-      "applicant-4",
+      UserId.make("applicant-0"),
+      UserId.make("applicant-1"),
+      UserId.make("applicant-2"),
+      UserId.make("applicant-3"),
+      UserId.make("applicant-4"),
     ]);
   } finally {
     await platform.dispose();

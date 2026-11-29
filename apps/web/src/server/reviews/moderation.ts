@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import type { ReviewPendingReason } from "@g13/db/schema/lecturer-reviews";
+import { ReviewId, type ReviewPendingReason } from "@g13/domain/reviews";
 
 /** A review as moderators see it. Deletion is final, so it outranks the stored status. */
 export const reviewStates = ["pending", "published", "hidden", "deleted"] as const;
@@ -41,7 +41,7 @@ export function reviewActions(state: ReviewState): ReviewAction[] {
 
 export const ModerateReviewInput = Schema.toStandardSchemaV1(
   Schema.Struct({
-    reviewId: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+    reviewId: ReviewId,
     action: Schema.Literals(reviewActionNames),
   }),
 );

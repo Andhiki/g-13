@@ -1,18 +1,19 @@
 import { and, eq, inArray, lt, notExists } from "drizzle-orm";
 import { Clock, Effect } from "effect";
-import type { Role } from "@g13/auth";
-import { authUser } from "@g13/db/schema/auth";
 import {
-  notificationEvents,
-  notifications,
+  NotificationEventId,
+  NotificationId,
   type NotificationPayload,
-} from "@g13/db/schema/notifications";
+} from "@g13/domain/notifications";
+import type { UserId, UserRole } from "@g13/domain/users";
+import { authUser } from "@g13/db/schema/auth";
+import { notificationEvents, notifications } from "@g13/db/schema/notifications";
 import { Database, type DrizzleDatabase } from "../database";
 
 export type NotificationRecipients = {
-  userIds?: readonly string[];
-  roles?: readonly Role[];
-  excludeUserIds?: readonly string[];
+  userIds?: readonly UserId[];
+  roles?: readonly UserRole[];
+  excludeUserIds?: readonly UserId[];
 };
 
 export type DispatchNotificationInput = {
@@ -20,13 +21,13 @@ export type DispatchNotificationInput = {
   resourceType: string;
   resourceId: string;
   payload?: NotificationPayload;
-  actorId?: string | null;
+  actorId?: UserId | null;
   dedupeKey?: string | null;
   recipients: NotificationRecipients;
 };
 
 export type DispatchNotificationResult = {
-  eventId: string | null;
+  eventId: NotificationEventId | null;
   recipientCount: number;
   deduplicated: boolean;
 };
@@ -34,9 +35,9 @@ export type DispatchNotificationResult = {
 async function resolveRecipientIds(
   db: DrizzleDatabase,
   recipients: NotificationRecipients,
-): Promise<string[]> {
+): Promise<UserId[]> {
   const excluded = new Set(recipients.excludeUserIds ?? []);
-  const ids = new Set<string>();
+  const ids = new Set<UserId>();
 
   for (const id of recipients.userIds ?? []) {
     if (id && !excluded.has(id)) ids.add(id);
@@ -76,7 +77,7 @@ async function insertNotification(
     return { eventId: null, recipientCount: 0, deduplicated: false };
   }
 
-  const eventId = crypto.randomUUID();
+  const eventId = NotificationEventId.make(crypto.randomUUID());
   const createdAt = new Date(now);
   const eventInsert = db
     .insert(notificationEvents)
@@ -96,7 +97,7 @@ async function insertNotification(
     db
       .insert(notifications)
       .values({
-        id: crypto.randomUUID(),
+        id: NotificationId.make(crypto.randomUUID()),
         eventId,
         recipientId,
         createdAt,

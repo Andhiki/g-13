@@ -1,3 +1,4 @@
+import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { learningResources } from "@g13/db/schema/learning-resources";
@@ -13,6 +14,7 @@ import {
   selectAdminResourceRows,
   setResourceDeletedState,
   updateResourceRecord,
+  type ResourceSortUpdate,
 } from "./repository";
 import type {
   CreateResourceInput,
@@ -21,8 +23,6 @@ import type {
   ResourceStatus,
   UpdateResourceInput,
 } from "./schemas";
-
-type Actor = { id: string; role?: string | null };
 
 export const inspectResources = Effect.fn("inspectResources")(function* (
   actor: Actor,
@@ -102,7 +102,7 @@ export const reorderResources = Effect.fn("reorderResources")(function* (
 
   // Shift the slots of only the rows between the old and new position, and touch only
   // the dragged row so the Updated column does not reset for the whole page.
-  const updates: Array<{ id: string; sortOrder: number; touch?: boolean }> = [
+  const updates: ResourceSortUpdate[] = [
     { id: input.movedId, sortOrder: slots[newIndex], touch: true },
   ];
   if (newIndex > oldIndex) {
