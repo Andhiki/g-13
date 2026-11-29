@@ -18,6 +18,7 @@ test("e2e adapters accept only the fixture captcha pair and pin the client IP", 
   ).toBe(false);
   expect(e2eAdapters.clientIp(new Request("https://x.test"))).toBe(e2eClientIp);
   expect(await e2eAdapters.reviewModeration("")({ body: "any text" })).toBe("clear");
+  expect(await e2eAdapters.contextualModeration("")({ body: "any text" })).toBe("clear");
 });
 
 test("e2e alumni adapter serves fixtures and simulates an outage on request", async () => {

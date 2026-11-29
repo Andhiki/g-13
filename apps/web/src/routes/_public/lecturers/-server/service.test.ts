@@ -17,7 +17,7 @@ import { getLecturerDetail, getLecturerDirectory, getLecturerReviewsPage } from 
 import { getBrowserReviewLikes, getCoursePickerPage, getOwnPendingReviews } from "./repository";
 import { lecturerReviewsInputSchema, type CoursePickerCursor } from "../-shared/schemas";
 import { reviewOrders } from "../-shared/review-order";
-import { createOmniModerationProvider, type ReviewModerationProvider } from "./review-screening";
+import { createOmniModerationProvider } from "./review-screening";
 import { submitReview as submitReviewWithCaptcha } from "./submission.service";
 
 type SubmissionContext = Parameters<typeof submitReviewWithCaptcha>[2];
@@ -34,8 +34,9 @@ function submitReview(
 
 const firstReviewPage = lecturerReviewsInputSchema.parse({ lecturerId: "p" });
 
-const clearScreening: { provider: ReviewModerationProvider } = {
-  provider: async () => "clear",
+const clearScreening = {
+  provider: async (): Promise<"clear"> => "clear",
+  contextualProvider: async (): Promise<"clear"> => "clear",
 };
 
 const rawInput = {
@@ -143,6 +144,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
         classifierCalls += 1;
         return "clear";
       },
+      contextualProvider: async (): Promise<"clear"> => "clear",
     };
 
     expect(await submitReview(db, input, { ...context, ip: null })).toEqual({
@@ -318,10 +320,15 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
       .values({ id: "c", code: "CS101", nameId: "Dasar Komputer", nameEn: "Computer Basics" });
 
     const screened = mock(async (): Promise<"clear"> => "clear");
+    let contextualCalls = 0;
     const context = {
       ip: "192.0.2.31",
       secret: "test-secret-".repeat(4),
       provider: screened,
+      contextualProvider: async (): Promise<"clear"> => {
+        contextualCalls += 1;
+        return "clear";
+      },
     };
     const reviews = [
       { body: "Tes anjing ＢＡＮＧＳＡＴ! Contoh ulasan." },
@@ -354,6 +361,8 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
     });
     expect(result.data?.status).toBe("published");
     expect(screened).toHaveBeenCalledWith({ body, displayName: "Student" });
+    // Only the lone clear review reached contextual moderation.
+    expect(contextualCalls).toBe(1);
   } finally {
     await platform.dispose();
   }
@@ -371,12 +380,17 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
     const screened: { body: string; displayName?: string }[] = [];
     const outcomes = ["clear", "flagged", "unscorable", "clear", "clear"] as const;
     let outcomeIndex = 0;
+    let contextualCalls = 0;
     const context = (ip: string) => ({
       ip,
       secret: "test-secret-".repeat(4),
       provider: async (value: { body: string; displayName?: string }) => {
         screened.push(value);
         return outcomes[outcomeIndex++] ?? "clear";
+      },
+      contextualProvider: async (): Promise<"clear"> => {
+        contextualCalls += 1;
+        return "clear";
       },
     });
     const input = submissionInputSchema.parse({
@@ -422,6 +436,57 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
     expect(await reasonsOf(flagged.data?.reviewId)).toEqual(["moderation"]);
     expect(await reasonsOf(unscorable.data?.reviewId)).toEqual(["unscorable"]);
     expect(await reasonsOf(lowRated.data?.reviewId)).toEqual(["low-rating"]);
+    // Held reviews never reached the contextual model.
+    expect(contextualCalls).toBe(2);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("holds reviews that contextual screening flags or cannot score", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
+    await db
+      .insert(courses)
+      .values({ id: "c", code: "CS101", nameId: "Dasar Komputer", nameEn: "Computer Basics" });
+
+    const input = submissionInputSchema.parse({
+      ...rawInput,
+      body: "Penjelasan materi runtut, tetapi jadwal kelas sering berubah.",
+    });
+    const outcomes = ["contextual", "unscorable", "clear"] as const;
+    let index = 0;
+    const context = (ip: string) => ({
+      ip,
+      secret: "test-secret-".repeat(4),
+      provider: async (): Promise<"clear"> => "clear",
+      contextualProvider: async () => outcomes[index++] ?? "clear",
+    });
+
+    const flagged = await submitReview(db, input, context("192.0.2.41"));
+    expect(flagged.data?.status).toBe("pending");
+
+    const unscorable = await submitReview(db, input, context("192.0.2.42"));
+    expect(unscorable.data?.status).toBe("pending");
+
+    const published = await submitReview(db, input, context("192.0.2.43"));
+    expect(published.data?.status).toBe("published");
+
+    const reasonsOf = async (reviewId: string | undefined) =>
+      (
+        await db
+          .select({ pendingReasons: reviews.pendingReasons })
+          .from(reviews)
+          .where(eq(reviews.id, reviewId ?? ""))
+      )[0]?.pendingReasons;
+    expect(await reasonsOf(flagged.data?.reviewId)).toEqual(["contextual"]);
+    expect(await reasonsOf(unscorable.data?.reviewId)).toEqual(["unscorable"]);
+    expect(await reasonsOf(published.data?.reviewId)).toBeNull();
+    expect(
+      (await getLecturerReviewsPage(db, firstReviewPage)).reviews.map((review) => review.id),
+    ).toEqual([published.data?.reviewId ?? ""]);
   } finally {
     await platform.dispose();
   }
@@ -446,6 +511,7 @@ https://t.me/example`;
     const courseFeedback = "The course guide at https://example.edu/course helped me prepare.";
     const ratings = { clarity: 5, support: 5, organization: 5 };
     let providerCalls = 0;
+    let contextualCalls = 0;
     const context = {
       ip: "192.0.2.36",
       secret: "test-secret-".repeat(4),
@@ -453,6 +519,10 @@ https://t.me/example`;
         providerCalls += 1;
         throw new Error("Contact matches should skip the moderation provider");
       }),
+      contextualProvider: async (): Promise<"clear"> => {
+        contextualCalls += 1;
+        throw new Error("Contact matches should skip contextual moderation");
+      },
     };
     const heldReviewIds = [];
     for (const body of [campaign, courseFeedback]) {
@@ -466,6 +536,7 @@ https://t.me/example`;
       heldReviewIds.push(result.data.reviewId);
     }
     expect(providerCalls).toBe(0);
+    expect(contextualCalls).toBe(0);
 
     expect(await db.select({ status: reviews.status }).from(reviews)).toEqual([
       { status: "pending" },
@@ -516,6 +587,7 @@ it("a failed captcha stops before screening, rate limits and storage", async () 
       browserId: crypto.randomUUID(),
       secret: "test-secret-".repeat(4),
       now: 3_600_000,
+      contextualProvider: async (): Promise<"clear"> => "clear",
     };
     let classifierCalls = 0;
     const provider = async (): Promise<"clear"> => {
@@ -533,6 +605,45 @@ it("a failed captcha stops before screening, rate limits and storage", async () 
     for (let attempt = 0; attempt < 3; attempt++) {
       expect((await submitReview(db, input, { ...context, provider })).error).toBeNull();
     }
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("skips contextual moderation when captcha, references, or rate limits reject", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await db.insert(lecturers).values({ id: "p", name: "Lecturer" });
+    await db.insert(courses).values({
+      id: "c",
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    });
+
+    const contextual = mock(async (): Promise<"clear"> => "clear");
+    const input = submissionInputSchema.parse(rawInput);
+    const context = {
+      ip: "192.0.2.50",
+      browserId: crypto.randomUUID(),
+      secret: "test-secret-".repeat(4),
+      now: 3_600_000,
+      provider: async (): Promise<"clear"> => "clear",
+      contextualProvider: contextual,
+    };
+
+    expect(
+      (await submitReview(db, input, { ...context, verifyCaptcha: async () => false })).error,
+    ).toBe(REVIEW_ERRORS.CAPTCHA);
+    expect((await submitReview(db, { ...input, lecturerId: "missing" }, context)).error).toBe(
+      REVIEW_ERRORS.INVALID,
+    );
+    for (let attempt = 0; attempt < 3; attempt++) {
+      expect((await submitReview(db, input, context)).error).toBeNull();
+    }
+    expect((await submitReview(db, input, context)).error).toBe(REVIEW_ERRORS.RATE_LIMIT);
+    expect(contextual).toHaveBeenCalledTimes(3);
   } finally {
     await platform.dispose();
   }
@@ -559,6 +670,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
         classifierCalls += 1;
         return "clear";
       },
+      contextualProvider: async (): Promise<"clear"> => "clear",
     };
     const browserA = crypto.randomUUID();
     const browserB = crypto.randomUUID();

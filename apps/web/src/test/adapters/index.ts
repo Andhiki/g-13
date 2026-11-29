@@ -12,6 +12,7 @@ export const e2eAdapters: ServerAdapters = {
   verifyCaptcha: async ({ secret, token }) =>
     secret.trim() === e2eCaptcha.secret && token.trim() === e2eCaptcha.verifiedToken,
   reviewModeration: () => async () => "clear",
+  contextualModeration: () => async () => "clear",
   alumni: {
     token: () => "isolated-e2e",
     fetchPages: async () => [

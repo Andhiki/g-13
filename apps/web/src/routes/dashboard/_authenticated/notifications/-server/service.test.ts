@@ -79,6 +79,7 @@ test("dispatches, deduplicates, isolates, filters, and hides notifications after
         now: baseNow,
         verifyCaptcha: async () => true,
         provider: async () => "clear",
+        contextualProvider: async () => "clear",
       },
     );
     expect(review.error).toBeNull();
