@@ -50,7 +50,7 @@ import {
   reorderAdminResources,
   updateAdminResource,
 } from "@/server/resources/handler";
-import { resourceMutationErrorMessage } from "@/server/resources/errors";
+import { invalidInputMessage } from "@/server/http-failure";
 import {
   resourceStatuses,
   type ReorderResourcesInput,
@@ -606,8 +606,7 @@ function AdminResourcesPage() {
   }
 
   const formError = saveMutation.isError
-    ? (resourceMutationErrorMessage(saveMutation.error) ??
-      "Could not save resource. Refresh and try again.")
+    ? (invalidInputMessage(saveMutation.error) ?? "Could not save resource. Refresh and try again.")
     : undefined;
 
   return (

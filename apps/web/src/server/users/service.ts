@@ -23,6 +23,7 @@ export const approveUserRole = Effect.fn("approveUserRole")(function* (
   actor: Actor,
   input: AssignRoleInput,
 ) {
+  yield* Effect.annotateCurrentSpan("target.user.id", input.userId);
   if (!canManageUsers(actor.role) || input.userId === actor.id) return yield* new Forbidden();
   if (!(yield* assignUserRole(input, yield* Clock.currentTimeMillis)))
     return yield* new UserNotFound();

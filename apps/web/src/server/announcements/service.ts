@@ -82,6 +82,7 @@ export const updateAnnouncement = Effect.fn("updateAnnouncement")(function* (
   actor: Actor,
   input: UpdateAnnouncementInput,
 ) {
+  yield* Effect.annotateCurrentSpan("announcement.id", input.announcementId);
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
   if (!hasValidScheduleWindow(input)) return yield* new InvalidSchedule();
   return yield* writeResult(
@@ -96,6 +97,7 @@ export const changeAnnouncementLifecycle = Effect.fn("changeAnnouncementLifecycl
   actor: Actor,
   input: AnnouncementLifecycleInput,
 ) {
+  yield* Effect.annotateCurrentSpan("announcement.id", input.announcementId);
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
   const data = () => ({ announcementId: input.announcementId, action: input.action });
   if (input.action === "delete") {

@@ -1,6 +1,12 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { Cause, Effect, Exit } from "effect";
-import { failureResponse, Forbidden, type HttpFailure } from "./http-failure";
+import {
+  failureResponse,
+  Forbidden,
+  InvalidInput,
+  invalidInputMessage,
+  type HttpFailure,
+} from "./http-failure";
 import { ReviewRateLimited } from "./reviews/errors";
 
 async function responseOf(program: Effect.Effect<unknown, HttpFailure>) {
@@ -41,5 +47,26 @@ describe("failureResponse", () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+describe("invalid input", () => {
+  it("answers a rejected payload with a 400 carrying the first issue's message", async () => {
+    const message = "The English title must be 160 characters or fewer.";
+    const response = await responseOf(new InvalidInput({ message }));
+    expect(response).toEqual({
+      status: 400,
+      body: { code: "INVALID_INPUT", message },
+      headers: {},
+    });
+    expect(invalidInputMessage(response.body)).toBe(message);
+  });
+
+  it("shows only invalid-input messages, never other failures", () => {
+    expect(invalidInputMessage({ code: "FORBIDDEN" })).toBeUndefined();
+    expect(invalidInputMessage({ code: "INTERNAL_ERROR", message: "secret" })).toBeUndefined();
+    expect(invalidInputMessage(new Error("raw issue list"))).toBeUndefined();
+    expect(invalidInputMessage({ code: "INVALID_INPUT", message: "   " })).toBeUndefined();
+    expect(invalidInputMessage("not an error")).toBeUndefined();
   });
 });

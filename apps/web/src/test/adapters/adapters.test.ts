@@ -25,7 +25,7 @@ function e2eServices() {
 test("non-e2e builds use the live integrations", async () => {
   mock.module("cloudflare:workers", () => ({
     env: { REVIEW_RATE_LIMIT_SECRET: "s".repeat(32) },
-    // runtime.ts loads WorkersTracer; this test never starts a span.
+    // runtime.ts passes `tracing` to the tracer; this test never starts a span.
     tracing: {},
   }));
   const { IntegrationsLayer } = await import("@/server/runtime");

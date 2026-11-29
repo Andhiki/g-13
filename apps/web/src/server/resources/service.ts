@@ -59,6 +59,7 @@ export const updateResource = Effect.fn("updateResource")(function* (
   actor: Actor,
   input: UpdateResourceInput,
 ) {
+  yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
   if (!(yield* updateResourceRecord(input, yield* Clock.currentTimeMillis)))
     return yield* new ResourceActionUnavailable();
@@ -69,6 +70,7 @@ export const changeResourceLifecycle = Effect.fn("changeResourceLifecycle")(func
   actor: Actor,
   input: ResourceLifecycleInput,
 ) {
+  yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
   if (!(yield* setResourceDeletedState(input, yield* Clock.currentTimeMillis)))
     return yield* new ResourceActionUnavailable();

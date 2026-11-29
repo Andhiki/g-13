@@ -11,7 +11,7 @@ Each step names the file it touches; the work is done when `bun run check` exits
 3. **Failures** (`<feature>/errors.ts`): one `Schema.TaggedError` per expected failure, declaring `readonly status` and `readonly code`. Shared failures such as `Forbidden` are in `http-failure.ts`.
 4. **Data access** (`<feature>/repository.ts`): a function returning `Database.query(async (db) => ...)`. Annotate the callback with the domain type (`async (db): Promise<User[]> =>`) when the select is a model or a `Pick` of one. A write that stamps a time takes `now: number` from the service, which reads `Clock.currentTimeMillis`; never call `new Date()` here, or tests cannot fix the clock.
 5. **Policy** (`<feature>/service.ts`): `Effect.fn("name")(function* (actor: Actor, input) { ... })`. Check the permission first with `@g13/auth`, fail with `return yield* new SomeFailure()`, and call repositories with `yield*`.
-6. **Transport** (`<feature>/handler.ts`): `createServerFn(...).middleware([authorize(permission)]).validator(Input).handler(({ data, context: { session } }) => runHandler(service(session.user, data)))`.
+6. **Transport** (`<feature>/handler.ts`): `createServerFn(...).middleware([authorize(permission)]).validator(validateRequest(Input)).handler(({ data, context: { session } }) => runHandler(service(session.user, data)))`. `validateRequest` answers a rejected payload with a 400 `{ code: "INVALID_INPUT", message }`; a bare `.validator(Input)` would return TanStack's raw issue list instead.
 7. **Test** (`<feature>/service.test.ts`): run the service against real D1 from `createTestPlatformProxy()`; see Tests below.
 
 ## Effect 4 API

@@ -118,6 +118,7 @@ export const updateLecturer = Effect.fn("updateLecturer")(function* (
   actor: Actor,
   input: UpdateLecturerInput,
 ) {
+  yield* Effect.annotateCurrentSpan("lecturer.id", input.lecturerId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
   if (!(yield* updateLecturerRecord(input))) return yield* new LecturerActionUnavailable();
   return { lecturerId: input.lecturerId };
@@ -127,6 +128,7 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
   actor: Actor,
   input: LecturerLifecycleInput,
 ) {
+  yield* Effect.annotateCurrentSpan("lecturer.id", input.lecturerId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
   if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis)))
     return yield* new LecturerActionUnavailable();

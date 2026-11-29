@@ -1,7 +1,6 @@
 import { expect, it } from "bun:test";
-import { resourceMutationErrorMessage } from "./errors";
+import { validateInput } from "../validation";
 import { RESOURCE_FIELD_LIMITS, ResourceFields } from "./schemas";
-import { ResourceValidationError, validateResourceInput } from "./validation";
 
 const validFields: ResourceFields = {
   titleId: "Arsip ujian HIMAKOM",
@@ -11,18 +10,9 @@ const validFields: ResourceFields = {
   url: "https://example.com/resources",
 };
 
-const validate = validateResourceInput(ResourceFields);
-
-function expectValidationError(input: Parameters<typeof validate>[0], message: string) {
-  try {
-    validate(input);
-  } catch (error) {
-    if (!(error instanceof ResourceValidationError)) throw error;
-    expect(error.status).toBe(400);
-    expect(error.message).toBe(message);
-    return;
-  }
-  throw new Error(`Expected validation to reject: ${message}`);
+function firstMessage(input: ResourceFields) {
+  const result = validateInput(ResourceFields, input);
+  return result.success ? undefined : result.issues[0]?.message;
 }
 
 it("accepts values exactly at the limit", () => {
@@ -31,8 +21,8 @@ it("accepts values exactly at the limit", () => {
   )}`;
   expect(atLimitUrl.length).toBe(RESOURCE_FIELD_LIMITS.url);
 
-  expect(() =>
-    validate({
+  expect(
+    firstMessage({
       ...validFields,
       titleId: "a".repeat(RESOURCE_FIELD_LIMITS.title),
       titleEn: "a".repeat(RESOURCE_FIELD_LIMITS.title),
@@ -40,38 +30,36 @@ it("accepts values exactly at the limit", () => {
       descriptionEn: "a".repeat(RESOURCE_FIELD_LIMITS.description),
       url: atLimitUrl,
     }),
-  ).not.toThrow();
+  ).toBeUndefined();
 });
 
-it("rejects over-limit fields with a readable 400 message", () => {
-  expectValidationError(
-    { ...validFields, titleId: "a".repeat(RESOURCE_FIELD_LIMITS.title + 1) },
-    `The Indonesian title must be ${RESOURCE_FIELD_LIMITS.title} characters or fewer.`,
-  );
-  expectValidationError(
-    { ...validFields, titleEn: "a".repeat(RESOURCE_FIELD_LIMITS.title + 1) },
-    `The English title must be ${RESOURCE_FIELD_LIMITS.title} characters or fewer.`,
-  );
-  expectValidationError(
-    { ...validFields, descriptionId: "a".repeat(RESOURCE_FIELD_LIMITS.description + 1) },
+it("rejects over-limit fields with a readable message", () => {
+  expect(
+    firstMessage({ ...validFields, titleId: "a".repeat(RESOURCE_FIELD_LIMITS.title + 1) }),
+  ).toBe(`The Indonesian title must be ${RESOURCE_FIELD_LIMITS.title} characters or fewer.`);
+  expect(
+    firstMessage({ ...validFields, titleEn: "a".repeat(RESOURCE_FIELD_LIMITS.title + 1) }),
+  ).toBe(`The English title must be ${RESOURCE_FIELD_LIMITS.title} characters or fewer.`);
+  expect(
+    firstMessage({
+      ...validFields,
+      descriptionId: "a".repeat(RESOURCE_FIELD_LIMITS.description + 1),
+    }),
+  ).toBe(
     `The Indonesian description must be ${RESOURCE_FIELD_LIMITS.description} characters or fewer.`,
   );
-  expectValidationError(
-    { ...validFields, descriptionEn: "a".repeat(RESOURCE_FIELD_LIMITS.description + 1) },
+  expect(
+    firstMessage({
+      ...validFields,
+      descriptionEn: "a".repeat(RESOURCE_FIELD_LIMITS.description + 1),
+    }),
+  ).toBe(
     `The English description must be ${RESOURCE_FIELD_LIMITS.description} characters or fewer.`,
   );
-  expectValidationError(
-    { ...validFields, url: `https://example.com/${"a".repeat(RESOURCE_FIELD_LIMITS.url)}` },
-    `The link must be ${RESOURCE_FIELD_LIMITS.url} characters or fewer.`,
-  );
-});
-
-it("shows validation messages but hides declared failures", () => {
-  const validationMessage = `The English title must be ${RESOURCE_FIELD_LIMITS.title} characters or fewer.`;
-  expect(resourceMutationErrorMessage(new Error(validationMessage))).toBe(validationMessage);
-  expect(resourceMutationErrorMessage({ code: "FORBIDDEN" })).toBeUndefined();
-  expect(resourceMutationErrorMessage({ code: "RESOURCE_ACTION_UNAVAILABLE" })).toBeUndefined();
-  expect(resourceMutationErrorMessage({ code: "INTERNAL_ERROR" })).toBeUndefined();
-  expect(resourceMutationErrorMessage(new Error("   "))).toBeUndefined();
-  expect(resourceMutationErrorMessage("not an error")).toBeUndefined();
+  expect(
+    firstMessage({
+      ...validFields,
+      url: `https://example.com/${"a".repeat(RESOURCE_FIELD_LIMITS.url)}`,
+    }),
+  ).toBe(`The link must be ${RESOURCE_FIELD_LIMITS.url} characters or fewer.`);
 });

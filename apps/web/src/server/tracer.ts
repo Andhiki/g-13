@@ -1,5 +1,18 @@
-import { tracing } from "cloudflare:workers";
 import { Cause, Context, Exit, Layer, Option, Tracer } from "effect";
+
+/** The part of a Workers span the bridge writes to. */
+type WorkersSpanHandle = {
+  setAttribute(key: string, value: boolean | number | string): unknown;
+  recordException(exception: Parameters<Span["recordException"]>[0]): void;
+  setStatus(status: TracingSpanStatus): unknown;
+  end(): void;
+};
+
+/** The part of `tracing` from `cloudflare:workers` the bridge uses. */
+type WorkersTracing = {
+  startSpan(name: string): WorkersSpanHandle;
+  withActiveSpan<T>(span: WorkersSpanHandle, callback: () => T): T;
+};
 
 /**
  * An Effect span paired with the Cloudflare Workers span it mirrors.
@@ -11,7 +24,7 @@ import { Cause, Context, Exit, Layer, Option, Tracer } from "effect";
 class WorkersSpan extends Tracer.NativeSpan {
   constructor(
     options: ConstructorParameters<typeof Tracer.NativeSpan>[0],
-    readonly workers: Span,
+    readonly workers: WorkersSpanHandle,
   ) {
     super(options);
   }
@@ -54,40 +67,38 @@ const activeWorkersSpan = (context: Context.Context<never>) =>
  * configured in `observability.traces`.
  *
  * Cloudflare picks a new span's parent from its own "active span", which
- * Effect knows nothing about. Both hooks below set that active span from
- * the Effect span tree, so a service span nests under the request and
+ * Effect knows nothing about. The `context` hook below sets that active span
+ * from the Effect span tree, so a service span nests under the request and
  * Cloudflare's automatic spans (D1, fetch, bindings) nest under the service
  * that made the call.
  *
- * Provided once in `AppLayer` (`runtime.ts`); services need no changes.
+ * Provided once in `AppLayer` (`runtime.ts`), which passes the real
+ * `tracing`; services need no changes.
  */
-export const WorkersTracer = Layer.succeed(
-  Tracer.Tracer,
-  Tracer.make({
-    /**
-     * Called by Effect whenever a span starts. When the parent is one of
-     * ours, the Cloudflare span is started with the parent active so
-     * Cloudflare nests it; otherwise it attaches to whatever span Cloudflare
-     * has active, normally the request.
-     */
-    span(options) {
-      const parent = Option.getOrUndefined(options.parent);
-      const workers =
-        parent instanceof WorkersSpan
-          ? tracing.withActiveSpan(parent.workers, () => tracing.startSpan(options.name))
-          : tracing.startSpan(options.name);
-      return new WorkersSpan(options, workers);
-    },
-    /**
-     * Called by the fiber run loop around every Effect step. Running the step
-     * inside `withActiveSpan` makes any Cloudflare-instrumented I/O it starts,
-     * and any `console.log`, belong to the fiber's current Effect span.
-     */
-    context(primitive, fiber) {
-      const span = activeWorkersSpan(fiber.context);
-      return span instanceof WorkersSpan
-        ? tracing.withActiveSpan(span.workers, () => primitive["~effect/Effect/evaluate"](fiber))
-        : primitive["~effect/Effect/evaluate"](fiber);
-    },
-  }),
-);
+export const workersTracer = (tracing: WorkersTracing) =>
+  Layer.succeed(
+    Tracer.Tracer,
+    Tracer.make({
+      /**
+       * Called by Effect whenever a span starts. It always starts inside a
+       * fiber step, where `context` has already made the parent's span active,
+       * so Cloudflare nests the new span under it; outside any Effect span it
+       * attaches to the request.
+       */
+      span(options) {
+        return new WorkersSpan(options, tracing.startSpan(options.name));
+      },
+      /**
+       * Called by the fiber run loop around every Effect step. Running the step
+       * inside `withActiveSpan` makes the spans it starts (Effect's own, and the
+       * I/O Cloudflare instruments) and any `console.log` belong to the fiber's
+       * current Effect span.
+       */
+      context(primitive, fiber) {
+        const span = activeWorkersSpan(fiber.context);
+        return span instanceof WorkersSpan
+          ? tracing.withActiveSpan(span.workers, () => primitive["~effect/Effect/evaluate"](fiber))
+          : primitive["~effect/Effect/evaluate"](fiber);
+      },
+    }),
+  );

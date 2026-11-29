@@ -36,3 +36,22 @@ export class Forbidden extends Schema.TaggedError<Forbidden>()("Forbidden", {}) 
   readonly status = 403;
   readonly code = "FORBIDDEN";
 }
+
+/** A rejected server-function payload; the client receives the first issue's message. */
+export class InvalidInput extends Schema.TaggedError<InvalidInput>()("InvalidInput", {
+  message: Schema.String,
+}) {
+  readonly status = 400;
+  readonly code = "INVALID_INPUT";
+  get details() {
+    return { message: this.message };
+  }
+}
+
+/** The message of a rejected payload, for forms that show it next to the fields. */
+export function invalidInputMessage(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  if (!("code" in error) || error.code !== "INVALID_INPUT") return undefined;
+  if (!("message" in error) || typeof error.message !== "string") return undefined;
+  return error.message.trim() || undefined;
+}

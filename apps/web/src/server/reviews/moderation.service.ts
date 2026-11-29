@@ -50,6 +50,7 @@ export const moderateLecturerReview = Effect.fn("moderateLecturerReview")(functi
   actor: Actor,
   input: ModerateReviewInput,
 ) {
+  yield* Effect.annotateCurrentSpan("review.id", input.reviewId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
   if (!(yield* moderateReview(input, yield* Clock.currentTimeMillis))) {
     return yield* new ReviewActionUnavailable();
