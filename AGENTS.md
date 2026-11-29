@@ -13,6 +13,8 @@ Every PR that completes a GitHub issue must include `Closes #123` or
 
 For curriculum and exam archive work, use the corresponding `gthirteen` skill. Before domain exploration, read [docs/domain.md](docs/domain.md), `CONTEXT.md`, and relevant decisions in `docs/adr/`.
 
+Before changing server code (`apps/web/src/server/`, `packages/domain`, `packages/db`), read [apps/web/src/server/AGENTS.md](apps/web/src/server/AGENTS.md). For why the codebase is shaped as it is, read the architecture decisions in [docs/adr/](docs/adr/); each one describes the current code.
+
 For browser preview failures caused by missing Linux libraries, see [docs/browser-preview.md](docs/browser-preview.md).
 
 When building UI, reuse components from `@/ui` where they fit. When creating a shared component, check the UI SDK for a suitable primitive before building one from scratch.
