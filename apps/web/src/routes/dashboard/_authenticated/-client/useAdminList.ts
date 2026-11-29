@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQuery, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { adminSearchMaxLength } from "../-shared/admin-search";
+import { adminSearchMaxLength } from "@/server/admin/schemas";
 import {
   getNextAdminPageOffset,
   getPreviousAdminPageOffset,
   hasNextAdminPage,
-} from "../-shared/admin-pagination";
+} from "@/server/admin/pagination";
 
 type AdminListResult<Status extends string> = {
   rows: unknown[];

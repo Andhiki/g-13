@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requestAuth, requestAuthConfig } from "@/server/auth";
-import { finalizeAuthResponse, prepareAuthRequest } from "@/server/auth-request";
+import { requestAuth, requestAuthConfig } from "@/server/auth/service";
+import { finalizeAuthResponse, prepareAuthRequest } from "@/server/auth/request";
 
 async function handleAuthRequest(request: Request) {
   const config = requestAuthConfig();

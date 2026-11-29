@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { AnnouncementStatus } from "../-shared/schemas";
-import { loadAdminAnnouncements } from "../-server/handler";
+import type { AnnouncementStatus } from "@/server/announcements/schemas";
+import { loadAdminAnnouncements } from "@/server/announcements/handler";
 import {
   ADMIN_STALE_TIME,
   adminRefetchOnFocus,

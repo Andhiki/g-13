@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { loadActiveAnnouncements } from "./handler";
+import { loadActiveAnnouncements } from "@/server/announcements/handler";
 
 const bannerStaleTime = 5 * 60 * 1000;
 

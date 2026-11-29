@@ -6,9 +6,9 @@ import {
 import { CatalogRowActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { Typography } from "@/ui/typography";
-import type { loadAdminCourses } from "../-server/handler";
+import type { loadAdminCourses } from "@/server/courses/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import { courseSearchFields, type CourseLifecycleInput } from "../-shared/schemas";
+import { courseSearchFields, type CourseLifecycleInput } from "@/server/courses/schemas";
 
 const Highlight = createSearchHighlight(courseSearchFields);
 

@@ -1,20 +1,19 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "../-shared/admin-search";
+import { validateReviewListSearch } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { z } from "zod";
 import { RiChatCheckLine } from "@remixicon/react";
 import {
   reviewState,
   reviewTransitions,
   type ModerateReviewInput,
   type ReviewState,
-} from "./-shared/moderation";
-import { changeReviewVisibility, type loadModerationReviews } from "./-server/handler";
+} from "@/server/reviews/moderation";
+import { changeReviewVisibility, type loadModerationReviews } from "@/server/reviews/handler";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
-import { reviewStatusSchema, type ReviewStatus } from "./-shared/schemas";
+import { reviewStatuses, type ReviewStatus } from "@/server/reviews/schemas";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
@@ -31,12 +30,8 @@ import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow
 import { ReviewStatusBadge } from "./-components/ReviewStatusBadge";
 import { ReviewInspector } from "./-components/ReviewInspector";
 
-const reviewsSearchSchema = adminListSearchSchema.extend({
-  review: z.string().optional(),
-});
-
 export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews/")({
-  validateSearch: reviewsSearchSchema,
+  validateSearch: validateReviewListSearch,
   loader: async ({ context }) => {
     try {
       return await context.queryClient.fetchQuery(moderationReviewsQuery());
@@ -390,7 +385,7 @@ function LecturerReviewsPage() {
       <AdminPageHeader title="Lecturer reviews" />
       <AdminFilterBar
         ariaLabel="Review status filters"
-        tabs={reviewStatusSchema.options.map((value) => ({
+        tabs={reviewStatuses.map((value) => ({
           value,
           label: value === "all" ? "All reviews" : value,
           count: counts[value],

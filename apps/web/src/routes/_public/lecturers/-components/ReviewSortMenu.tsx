@@ -1,7 +1,8 @@
 import { RiSortDesc } from "@remixicon/react";
 import { Select } from "@/ui/select";
 import { useLocale } from "@/useLocale";
-import type { LecturerOrder, ReviewOrder } from "../-shared/review-order";
+import type { ReviewOrder } from "@/server/reviews/schemas";
+import type { LecturerOrder } from "../-shared/lecturer-order";
 
 const lecturerOptions: [LecturerOrder, string][] = [
   ["name", "Name A–Z"],

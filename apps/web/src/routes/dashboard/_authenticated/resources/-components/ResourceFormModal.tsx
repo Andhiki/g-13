@@ -9,14 +9,15 @@ import {
 import { Typography } from "@/ui/typography";
 import {
   RESOURCE_FIELD_LIMITS,
-  resourceFieldsSchema,
-  resourceUrlSchema,
-  type ResourceFieldsInput,
-} from "../-shared/schemas";
+  ResourceFieldSchemas,
+  ResourceFields,
+  ResourceUrl,
+} from "@/server/resources/schemas";
+import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminResource } from "./AdminResourceRow";
 import { ResourceFavicon, resourceHost } from "./ResourceFavicon";
 
-type FieldErrors = Partial<Record<keyof ResourceFieldsInput, string>>;
+type FieldErrors = Partial<Record<keyof ResourceFields, string>>;
 
 export function ResourceFormModal({
   open,
@@ -31,7 +32,7 @@ export function ResourceFormModal({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: ResourceFieldsInput) => void;
+  onSubmit: (values: ResourceFields) => void;
 }) {
   return (
     <AdminFormModal
@@ -63,7 +64,7 @@ function ResourceFormBody({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: ResourceFieldsInput) => void;
+  onSubmit: (values: ResourceFields) => void;
 }) {
   const [titleId, setTitleId] = useState(resource?.titleId ?? "");
   const [titleEn, setTitleEn] = useState(resource?.titleEn ?? "");
@@ -73,22 +74,22 @@ function ResourceFormBody({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const editing = resource !== null;
-  const clearFieldError = (field: keyof ResourceFieldsInput) =>
+  const clearFieldError = (field: keyof ResourceFields) =>
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
 
-  const validateField = (field: keyof ResourceFieldsInput, value: string) => {
-    const parsed = resourceFieldsSchema.shape[field].safeParse(value);
-    if (field === "url" && parsed.success) setUrl(parsed.data);
+  const validateField = (field: keyof ResourceFields, value: string) => {
+    const parsed = validateInput(ResourceFieldSchemas[field], value);
+    if (field === "url" && parsed.success) setUrl(parsed.value);
     setFieldErrors((current) => ({
       ...current,
-      [field]: parsed.success ? undefined : parsed.error.issues[0]?.message,
+      [field]: parsed.success ? undefined : parsed.issues[0]?.message,
     }));
   };
 
-  const previewUrl = resourceUrlSchema.safeParse(url);
+  const previewUrl = validateInput(ResourceUrl, url);
 
   const handleFormSubmit = () => {
-    const parsed = resourceFieldsSchema.safeParse({
+    const parsed = validateInput(ResourceFields, {
       titleId,
       titleEn,
       descriptionId,
@@ -96,16 +97,19 @@ function ResourceFormBody({
       url,
     });
     if (!parsed.success) {
-      const nextErrors: FieldErrors = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0] as keyof ResourceFieldsInput | undefined;
-        if (key && !nextErrors[key]) nextErrors[key] = issue.message;
-      }
-      setFieldErrors(nextErrors);
+      setFieldErrors(
+        fieldMessages(parsed.issues, [
+          "titleId",
+          "titleEn",
+          "descriptionId",
+          "descriptionEn",
+          "url",
+        ]),
+      );
       return false;
     }
     setFieldErrors({});
-    onSubmit(parsed.data);
+    onSubmit(parsed.value);
   };
 
   return (
@@ -210,12 +214,12 @@ function ResourceFormBody({
               />
               {previewUrl.success && (
                 <div className="flex items-center gap-2 rounded-10 border border-stroke-soft-200 bg-bg-weak-50 px-3 py-2">
-                  <ResourceFavicon url={previewUrl.data} />
+                  <ResourceFavicon url={previewUrl.value} />
                   <Typography variant="caption" color="strong" className="min-w-0 truncate">
-                    {resourceHost(previewUrl.data)}
+                    {resourceHost(previewUrl.value)}
                   </Typography>
                   <a
-                    href={previewUrl.data}
+                    href={previewUrl.value}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="ml-auto inline-flex shrink-0 items-center gap-1 text-label-xs text-primary-base underline-offset-2 hover:underline"

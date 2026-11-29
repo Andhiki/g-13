@@ -1,0 +1,172 @@
+import { CourseId } from "@g13/domain/courses";
+import { testActor } from "../actor.test-support";
+import { expect, it } from "bun:test";
+import { runDatabase, runDatabaseResult } from "../database.test-support";
+import { createDatabase } from "@g13/db/client";
+import { courses } from "@g13/db/schema/courses";
+import { getLecturerDirectory } from "../lecturers/service";
+import { createTestPlatformProxy } from "@/test/database";
+import { changeCourseLifecycle, createCourse, inspectCourses, updateCourse } from "./service";
+
+it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const admin = testActor("admin", "admin");
+    const maintainer = testActor("maintainer", "maintainer");
+
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
+      expect(await runDatabaseResult(db, inspectCourses(actor))).toEqual({
+        data: null,
+        error: "FORBIDDEN",
+      });
+      expect(
+        await runDatabaseResult(
+          db,
+          createCourse(actor, { code: "CS101", nameId: "Dasar", nameEn: "Basics" }),
+        ),
+      ).toEqual({ data: null, error: "FORBIDDEN" });
+    }
+
+    const first = await runDatabase(
+      db,
+      createCourse(maintainer, {
+        code: "PACS262301",
+        nameId: "Basis Data",
+        nameEn: "Database",
+      }),
+    );
+    const second = await runDatabase(
+      db,
+      createCourse(admin, {
+        code: "PACS262302",
+        nameId: "Basis Data Lanjut",
+        nameEn: "Advanced Database",
+      }),
+    );
+    expect(first.id).toBe(CourseId.make("PACS262301"));
+    expect(second.id).toBe(CourseId.make("PACS262302"));
+
+    // The code is the identity now, so a duplicate is rejected instead of getting a suffix.
+    expect(
+      await runDatabaseResult(
+        db,
+        createCourse(admin, {
+          code: "PACS262301",
+          nameId: "Duplikat",
+          nameEn: "Duplicate",
+        }),
+      ),
+    ).toEqual({ data: null, error: "COURSE_CODE_TAKEN" });
+
+    expect((await runDatabase(db, inspectCourses(maintainer, 0, "active"))).counts).toEqual({
+      active: 2,
+      deleted: 0,
+    });
+    expect(
+      await runDatabaseResult(
+        db,
+        updateCourse(maintainer, {
+          courseId: first.id,
+          nameId: "Basis Data I",
+          nameEn: "Database I",
+        }),
+      ),
+    ).toEqual({ data: { courseId: first.id }, error: null });
+
+    // Soft-delete hides course from public catalog and moves it to deleted tab.
+    expect(
+      await runDatabaseResult(
+        db,
+        changeCourseLifecycle(admin, { courseId: first.id, action: "delete" }),
+      ),
+    ).toEqual({ data: { courseId: first.id, action: "delete" }, error: null });
+    expect((await runDatabase(db, getLecturerDirectory)).courses.map((row) => row.id)).toEqual([
+      second.id,
+    ]);
+    const deletedList = await runDatabase(db, inspectCourses(admin, 0, "deleted"));
+    expect(deletedList.rows.map((r) => r.id)).toEqual([first.id]);
+    expect(deletedList.counts).toEqual({ active: 1, deleted: 1 });
+
+    // Editing or deleting an already-deleted course is rejected.
+    expect(
+      await runDatabaseResult(
+        db,
+        updateCourse(admin, {
+          courseId: first.id,
+          nameId: "X",
+          nameEn: "X",
+        }),
+      ),
+    ).toEqual({ data: null, error: "COURSE_ACTION_UNAVAILABLE" });
+    expect(
+      await runDatabaseResult(
+        db,
+        changeCourseLifecycle(admin, { courseId: first.id, action: "delete" }),
+      ),
+    ).toEqual({ data: null, error: "COURSE_ACTION_UNAVAILABLE" });
+
+    // Restore brings it back to active and public catalog.
+    expect(
+      await runDatabaseResult(
+        db,
+        changeCourseLifecycle(maintainer, { courseId: first.id, action: "restore" }),
+      ),
+    ).toEqual({ data: { courseId: first.id, action: "restore" }, error: null });
+    const publicDirectory = await runDatabase(db, getLecturerDirectory);
+    expect(publicDirectory.courses.map((row) => row.id).sort()).toEqual([first.id, second.id]);
+    expect(
+      await runDatabaseResult(
+        db,
+        changeCourseLifecycle(maintainer, { courseId: first.id, action: "restore" }),
+      ),
+    ).toEqual({ data: null, error: "COURSE_ACTION_UNAVAILABLE" });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("filters the entire course catalog before paging and keeps status totals", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const admin = testActor("admin", "admin");
+    const inserts = Array.from({ length: 54 }, (_, index) => {
+      const code = `CS${100 + index}`;
+      return db.insert(courses).values({
+        id: CourseId.make(code),
+        code,
+        nameId: index > 50 ? "Basis Data 100%" : "Algoritma",
+        nameEn: index > 50 ? "Database Systems Édition" : "Algorithms",
+        deletedAt: index === 53 ? new Date() : null,
+      });
+    });
+    await db.batch([inserts[0]!, ...inserts.slice(1)]);
+    const firstPage = await runDatabase(db, inspectCourses(admin));
+    expect(firstPage.rows.slice(0, 50).some((row) => row.id === "CS151")).toBe(false);
+    const search = await runDatabase(db, inspectCourses(admin, 0, "active", "BASIS DATA 100%"));
+    expect(search.rows.map(({ id }) => id)).toEqual([
+      CourseId.make("CS151"),
+      CourseId.make("CS152"),
+    ]);
+    expect(search.total).toBe(2);
+    expect(search.counts).toEqual({ active: 53, deleted: 1 });
+    const pageTwo = await runDatabase(db, inspectCourses(admin, 50, "active", "CS"));
+    expect(pageTwo.rows.map(({ id }) => id)).toEqual([
+      CourseId.make("CS150"),
+      CourseId.make("CS151"),
+      CourseId.make("CS152"),
+    ]);
+    expect(pageTwo.total).toBe(53);
+    const deleted = await runDatabase(
+      db,
+      inspectCourses(admin, 0, "deleted", "database systems Édition"),
+    );
+    expect(deleted.rows.map(({ id }) => id)).toEqual([CourseId.make("CS153")]);
+    expect(deleted.total).toBe(1);
+    expect((await runDatabase(db, inspectCourses(admin, 0, "active", "_"))).total).toBe(0);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);

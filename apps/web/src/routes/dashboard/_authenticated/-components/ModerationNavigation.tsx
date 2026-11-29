@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Role } from "@g13/auth";
+import type { UserRole } from "@g13/domain/users";
 import {
   RiArrowDownSLine,
   RiCloseLine,
@@ -205,7 +205,7 @@ function ModerationNavSections({
   role,
   closeOnNavigate = false,
 }: {
-  role: Role;
+  role: UserRole;
   closeOnNavigate?: boolean;
 }) {
   const groups = getVisibleSectionGroups(role);

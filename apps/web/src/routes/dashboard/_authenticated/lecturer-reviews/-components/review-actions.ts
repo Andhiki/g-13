@@ -5,7 +5,7 @@ import {
   RiEyeOffLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import type { ReviewAction } from "../-shared/moderation";
+import type { ReviewAction } from "@/server/reviews/moderation";
 
 /** How the row and the inspector draw each moderation action. */
 export const reviewActionDisplay = {

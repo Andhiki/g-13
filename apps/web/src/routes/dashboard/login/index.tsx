@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { canModerate } from "@g13/auth";
 import { Loading } from "@/ui/loading";
 import { Typography } from "@/ui/typography";
-import { loadAdminIdentity } from "@/routes/-auth/server/identity";
+import { loadAdminIdentity } from "@/server/auth/handler";
 import { hasDashboardSessionCookie } from "../-shared/session-cookie-presence";
 import { clearDashboardIdentity } from "../_authenticated/-client/identity";
 import { LoginPage } from "./-components/LoginPage";

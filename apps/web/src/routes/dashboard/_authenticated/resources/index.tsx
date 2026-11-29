@@ -1,6 +1,7 @@
+import type { ResourceId } from "@g13/domain/resources";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "../-shared/admin-search";
+import { validateAdminListSearch } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -48,18 +49,18 @@ import {
   loadAdminResources,
   reorderAdminResources,
   updateAdminResource,
-} from "./-server/handler";
-import { resourceMutationErrorMessage } from "./-shared/errors";
+} from "@/server/resources/handler";
+import { resourceMutationErrorMessage } from "@/server/resources/errors";
 import {
-  resourceStatusSchema,
+  resourceStatuses,
   type ReorderResourcesInput,
-  type ResourceFieldsInput,
+  type ResourceFields,
   type ResourceLifecycleInput,
   type ResourceStatus,
-} from "./-shared/schemas";
+} from "@/server/resources/schemas";
 
 export const Route = createFileRoute("/dashboard/_authenticated/resources/")({
-  validateSearch: adminListSearchSchema,
+  validateSearch: validateAdminListSearch,
   loader: async ({ context }) => {
     try {
       return await context.queryClient.fetchQuery(adminResourcesQuery());
@@ -141,7 +142,7 @@ function ResourcesListBody({
   onSelect: (id: string) => void;
   onEdit: (resource: AdminResource) => void;
   onLifecycle: (input: ResourceLifecycleInput, label: string) => void;
-  onReorder: (movedId: string, orderedIds: string[]) => void;
+  onReorder: (movedId: ResourceId, orderedIds: ResourceId[]) => void;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -171,10 +172,11 @@ function ResourcesListBody({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const ids = visibleRows.map((resource) => resource.id);
-    const oldIndex = ids.indexOf(String(active.id));
-    const newIndex = ids.indexOf(String(over.id));
-    if (oldIndex < 0 || newIndex < 0) return;
-    onReorder(String(active.id), arrayMove(ids, oldIndex, newIndex));
+    const movedId = ids.find((id) => id === active.id);
+    const oldIndex = ids.findIndex((id) => id === active.id);
+    const newIndex = ids.findIndex((id) => id === over.id);
+    if (movedId === undefined || newIndex < 0) return;
+    onReorder(movedId, arrayMove(ids, oldIndex, newIndex));
   };
 
   return (
@@ -319,7 +321,7 @@ function ResourcesContent({
   onSelect: (id: string) => void;
   onEdit: (resource: AdminResource) => void;
   onLifecycle: (input: ResourceLifecycleInput, label: string) => void;
-  onReorder: (movedId: string, orderedIds: string[]) => void;
+  onReorder: (movedId: ResourceId, orderedIds: ResourceId[]) => void;
 }) {
   const list = (
     <ResourcesListBody
@@ -422,7 +424,7 @@ function ResourcesToolbar({
       />
       <AdminFilterBar
         ariaLabel="Resource status filters"
-        tabs={resourceStatusSchema.options.map((value) => ({
+        tabs={resourceStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
           count: counts[value],
@@ -468,7 +470,7 @@ function ResourcesModals({
   lifecycleError: boolean;
   onCloseForm: () => void;
   onCloseConfirmation: () => void;
-  onSave: (values: ResourceFieldsInput) => void;
+  onSave: (values: ResourceFields) => void;
   onConfirmLifecycle: () => void;
 }) {
   return (
@@ -510,7 +512,7 @@ function AdminResourcesPage() {
   } = useAdminList("active", adminResourcesQuery, initialData.counts);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
-  const [orderedIds, setOrderedIds] = useState<string[] | null>(null);
+  const [orderedIds, setOrderedIds] = useState<ResourceId[] | null>(null);
   const [formModal, setFormModal] = useState<{ open: boolean; resource: AdminResource | null }>({
     open: false,
     resource: null,
@@ -542,7 +544,7 @@ function AdminResourcesPage() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: { resourceId?: string; values: ResourceFieldsInput }) => {
+    mutationFn: async (payload: { resourceId?: string; values: ResourceFields }) => {
       if (payload.resourceId) {
         const updated = await updateAdminResource({
           data: { resourceId: payload.resourceId, ...payload.values },
@@ -581,7 +583,7 @@ function AdminResourcesPage() {
     onError: () => setOrderedIds(null),
   });
 
-  function reorderResources(movedId: string, ids: string[]) {
+  function reorderResources(movedId: ResourceId, ids: ResourceId[]) {
     setOrderedIds(ids);
     reorderMutation.mutate({ movedId, orderedIds: ids });
   }

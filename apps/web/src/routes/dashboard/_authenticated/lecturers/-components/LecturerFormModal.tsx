@@ -4,7 +4,8 @@ import {
   AdminFormField,
   AdminFormModal,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
-import { lecturerFieldsSchema, type LecturerFieldsInput } from "../-shared/schemas";
+import { LecturerFields } from "@/server/lecturers/schemas";
+import { validateInput } from "@/server/validation";
 import type { AdminLecturer } from "./AdminLecturerRow";
 
 export function LecturerFormModal({
@@ -20,7 +21,7 @@ export function LecturerFormModal({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: LecturerFieldsInput) => void;
+  onSubmit: (values: LecturerFields) => void;
 }) {
   return (
     <AdminFormModal
@@ -52,7 +53,7 @@ function LecturerFormBody({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onSubmit: (values: LecturerFieldsInput) => void;
+  onSubmit: (values: LecturerFields) => void;
 }) {
   const [name, setName] = useState(lecturer?.name ?? "");
   const [nameError, setNameError] = useState<string | undefined>();
@@ -66,13 +67,13 @@ function LecturerFormBody({
       error={error}
       onClose={onClose}
       onSubmit={() => {
-        const parsed = lecturerFieldsSchema.safeParse({ name });
+        const parsed = validateInput(LecturerFields, { name });
         if (!parsed.success) {
-          setNameError(parsed.error.issues[0]?.message);
+          setNameError(parsed.issues[0]?.message);
           return false;
         }
         setNameError(undefined);
-        onSubmit(parsed.data);
+        onSubmit(parsed.value);
       }}
     >
       <AdminFormField

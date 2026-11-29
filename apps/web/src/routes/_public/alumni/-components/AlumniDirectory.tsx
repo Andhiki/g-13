@@ -20,7 +20,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
 import { Typography } from "@/ui/typography";
 import { AlumniDirectoryCard } from "./AlumniDirectoryCard";
-import { filterAlumni, type AlumniDirectoryData } from "../-shared/directory";
+import { filterAlumni, type AlumniDirectoryData } from "@/server/alumni/directory";
 import { useAlumniDirectory } from "../-client/useAlumniDirectory";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 

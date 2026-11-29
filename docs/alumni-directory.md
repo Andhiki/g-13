@@ -3,7 +3,7 @@
 The `Alumni` collection lives in the community's Strapi instance at
 `https://strapi.kagamailkomp.id`. The website never calls Strapi from the browser.
 The `/alumni/all` route fetches and sanitises the data on the server before rendering.
-The [`/api/alumni`](../../apps/web/src/routes/api/alumni.ts) route supplies retries.
+The [`/api/alumni`](../apps/web/src/routes/api/alumni.ts) route supplies retries.
 
 ## Why a server route instead of a direct request
 
@@ -121,5 +121,5 @@ bun run dev
 
 Then open `/alumni` and `/alumni/all`, and check both desktop and mobile layouts.
 Automated tests cover the sanitisation, URL normalisation and filtering
-logic in [`directory.test.ts`](../../apps/web/src/routes/_public/alumni/-shared/directory.test.ts);
+logic in [`directory.test.ts`](../apps/web/src/server/alumni/directory.test.ts);
 UI behaviour is verified manually as the contribution guide requires.

@@ -1,15 +1,9 @@
 import { reviewClientIp } from "@/server/request-identity";
-import { verifyTurnstileToken } from "@/routes/_public/lecturers/-server/turnstile";
-import {
-  createQwenModerationProvider,
-  type ReviewContextualProvider,
-} from "@/routes/_public/lecturers/-server/review-contextual";
-import {
-  createOmniModerationProvider,
-  type ReviewModerationProvider,
-} from "@/routes/_public/lecturers/-server/review-screening";
-import { fetchAlumniPages, strapiToken } from "@/routes/_public/alumni/-server/upstream";
-import type { StrapiAlumniResponse } from "@/routes/_public/alumni/-shared/directory";
+import { verifyTurnstileToken } from "./reviews/turnstile";
+import { createQwenModerationProvider, type ReviewContextualProvider } from "./reviews/contextual";
+import { createOmniModerationProvider, type ReviewModerationProvider } from "./reviews/screening";
+import { fetchAlumniPages, strapiToken } from "./alumni/upstream";
+import type { StrapiAlumniResponse } from "./alumni/directory";
 import { e2eAdapters } from "@/test/adapters";
 
 /** Everything the server reaches outside the Worker, chosen once per build. */

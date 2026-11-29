@@ -6,8 +6,8 @@ import {
   type ModelClassification,
   type ModelStatus,
   type ModerationDecision,
-} from "@/routes/_public/lecturers/-server/review-contextual";
-import { hasReviewProfanity } from "@/routes/_public/lecturers/-server/review-screening";
+} from "@/server/reviews/contextual";
+import { hasReviewProfanity } from "@/server/reviews/screening";
 import type { SyntheticModerationCase } from "./review-moderation-evaluation-fixtures";
 
 export { classifyWithGroq, GROQ_ENDPOINT, GROQ_MODEL };
@@ -15,7 +15,7 @@ export type {
   GroqFetcher,
   ModelClassification,
   ModerationDecision,
-} from "@/routes/_public/lecturers/-server/review-contextual";
+} from "@/server/reviews/contextual";
 
 export type LocalChecks = {
   dictionary: boolean;

@@ -13,8 +13,8 @@ import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
 import { formatMonthYear } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import type { loadAdminUsers } from "../-server/handler";
-import type { AssignRoleInput } from "../-shared/schemas";
+import type { loadAdminUsers } from "@/server/users/handler";
+import type { AssignRoleInput } from "@/server/users/schemas";
 import { roleOptions, type AssignableRole } from "./role-options";
 import { AccountAvatar } from "./AccountAvatar";
 

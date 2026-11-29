@@ -5,8 +5,8 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { CourseChip } from "@/ui/course-chip";
 import { Typography } from "@/ui/typography";
-import type { loadLecturerReviewsPage } from "../-server/handler";
-import { courseDisplayName } from "../-shared/course-search";
+import type { loadLecturerReviewsPage } from "@/server/reviews/handler";
+import { courseDisplayName } from "@/server/reviews/course-search";
 
 type Review = Awaited<ReturnType<typeof loadLecturerReviewsPage>>["reviews"][number];
 

@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { ReviewStatus } from "../-shared/schemas";
-import { loadModerationReview, loadModerationReviews } from "../-server/handler";
+import type { ReviewStatus } from "@/server/reviews/schemas";
+import { loadModerationReview, loadModerationReviews } from "@/server/reviews/handler";
 import {
   ADMIN_STALE_TIME,
   adminRefetchOnFocus,

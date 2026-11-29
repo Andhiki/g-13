@@ -1,14 +1,13 @@
+import { announcementVariants, type AnnouncementId } from "@g13/domain/announcements";
+import type { UserId } from "@g13/domain/users";
 import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { authUser } from "./auth";
 
-export const announcementVariants = ["primary", "error", "neutral"] as const;
-export type AnnouncementVariant = (typeof announcementVariants)[number];
-
 export const announcements = sqliteTable(
   "announcements",
   {
-    id: text("id").primaryKey(),
+    id: text("id").$type<AnnouncementId>().primaryKey(),
     variant: text("variant", { enum: announcementVariants }).notNull().default("primary"),
     titleId: text("title_id").notNull(),
     titleEn: text("title_en").notNull(),
@@ -22,7 +21,9 @@ export const announcements = sqliteTable(
     endsAt: integer("ends_at", { mode: "timestamp_ms" }),
     countdownAt: integer("countdown_at", { mode: "timestamp_ms" }),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
-    createdById: text("created_by_id").references(() => authUser.id, { onDelete: "set null" }),
+    createdById: text("created_by_id")
+      .$type<UserId>()
+      .references(() => authUser.id, { onDelete: "set null" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),

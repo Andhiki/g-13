@@ -3,8 +3,8 @@ import {
   publishLecturerReview,
   updateReviewLike,
   type loadLecturerReviewsPage,
-} from "../-server/handler";
-import type { ReviewSubmissionInput } from "../-shared/submission-schema";
+} from "@/server/reviews/handler";
+import type { ReviewSubmissionInput } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,

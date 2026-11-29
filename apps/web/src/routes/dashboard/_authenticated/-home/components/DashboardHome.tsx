@@ -7,11 +7,11 @@ import { HalftoneIllustration } from "@/ui/halftone";
 import { Typography } from "@/ui/typography";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { AdminPageHeader } from "../../-components/AdminPageHeader";
-import { pendingReasonLabels } from "../../lecturer-reviews/-shared/moderation";
+import { pendingReasonLabels } from "@/server/reviews/moderation";
 import { AccountAvatar } from "../../users/-components/AccountAvatar";
 import { dashboardHomeQuery } from "../client/queries";
 import { WelcomeBanner } from "./WelcomeBanner";
-import type { loadDashboardHome } from "../server/handler";
+import type { loadDashboardHome } from "@/server/dashboard/handler";
 
 type DashboardHomeData = Awaited<ReturnType<typeof loadDashboardHome>>;
 type PendingReview = DashboardHomeData["pendingReviews"]["rows"][number];

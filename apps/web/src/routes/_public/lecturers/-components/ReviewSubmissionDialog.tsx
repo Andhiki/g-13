@@ -1,6 +1,6 @@
 import { Modal } from "@/ui/modal";
 import type { SubmittedReview } from "../-client/mutations";
-import type { ReviewCourseOption } from "../-shared/course-search";
+import type { ReviewCourseOption } from "@/server/reviews/course-search";
 import { ReviewSubmissionForm } from "./ReviewSubmissionForm";
 
 export function ReviewSubmissionDialog({

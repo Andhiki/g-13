@@ -1,0 +1,16 @@
+import { defineConfig } from "tsdown";
+
+export default defineConfig({
+  entry: {
+    announcements: "src/announcements.ts",
+    courses: "src/courses.ts",
+    lecturers: "src/lecturers.ts",
+    notifications: "src/notifications.ts",
+    resources: "src/resources.ts",
+    reviews: "src/reviews.ts",
+    users: "src/users.ts",
+  },
+  format: "esm",
+  dts: true,
+  sourcemap: false,
+});

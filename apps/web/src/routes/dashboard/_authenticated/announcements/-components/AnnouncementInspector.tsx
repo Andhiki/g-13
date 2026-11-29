@@ -7,8 +7,8 @@ import {
 import { RiDeleteBinLine, RiEditLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import { resolveAnnouncementStatus } from "@/routes/-announcements/schedule";
-import type { AnnouncementLifecycleInput } from "../-shared/schemas";
+import { resolveAnnouncementStatus } from "@/server/announcements/schedule";
+import type { AnnouncementLifecycleInput } from "@/server/announcements/schemas";
 import { AnnouncementStatusBadge, type AdminAnnouncement } from "./AdminAnnouncementRow";
 
 function AnnouncementInspectorFooter({

@@ -1,4 +1,4 @@
-import type { AnnouncementStatus } from "@/routes/-announcements/schedule";
+import type { AnnouncementStatus } from "@/server/announcements/schedule";
 
 export function announcementStatusLabel(status: AnnouncementStatus): string {
   switch (status) {

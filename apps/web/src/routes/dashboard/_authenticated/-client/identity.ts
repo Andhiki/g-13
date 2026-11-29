@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { skipToken, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { isMatch, useMatches } from "@tanstack/react-router";
-import { isRole, type Role } from "@g13/auth";
+import { isRole } from "@g13/auth";
+import type { UserRole } from "@g13/domain/users";
 
 export type DashboardIdentity = {
   id: string;
   name: string;
   email: string | null;
-  role: Role;
+  role: UserRole;
   image: string | null;
 };
 

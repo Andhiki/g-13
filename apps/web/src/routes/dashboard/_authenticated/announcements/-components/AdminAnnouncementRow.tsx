@@ -8,14 +8,17 @@ import {
 import { Badge } from "@/ui/badge";
 import { Typography } from "@/ui/typography";
 import { formatAbsoluteTime } from "@/date-format";
-import type { loadAdminAnnouncements } from "../-server/handler";
+import type { loadAdminAnnouncements } from "@/server/announcements/handler";
 import {
   resolveAnnouncementStatus,
   type AnnouncementStatus,
-} from "@/routes/-announcements/schedule";
+} from "@/server/announcements/schedule";
 import { announcementStatusLabel } from "../-shared/status";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import { announcementSearchFields, type AnnouncementLifecycleInput } from "../-shared/schemas";
+import {
+  announcementSearchFields,
+  type AnnouncementLifecycleInput,
+} from "@/server/announcements/schemas";
 
 const Highlight = createSearchHighlight(announcementSearchFields);
 

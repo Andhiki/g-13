@@ -1,0 +1,40 @@
+import type { Actor } from "@g13/domain/users";
+import { Effect } from "effect";
+import { canManageUsers } from "@g13/auth";
+import { Forbidden } from "../http-failure";
+import { dispatchNotification } from "../notifications/dispatch";
+import { UserNotFound } from "./errors";
+import { assignUserRole, getUserCounts, listAdminUsers } from "./repository";
+import type { AssignRoleInput, UserStatus } from "./schemas";
+
+export const inspectUsers = Effect.fn("inspectUsers")(function* (
+  actor: Actor,
+  offset = 0,
+  status: UserStatus = "all",
+) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
+  const [rows, counts] = yield* Effect.all([listAdminUsers(offset, status), getUserCounts], {
+    concurrency: "unbounded",
+  });
+  return { rows, counts };
+});
+
+export const approveUserRole = Effect.fn("approveUserRole")(function* (
+  actor: Actor,
+  input: AssignRoleInput,
+) {
+  if (!canManageUsers(actor.role) || input.userId === actor.id) return yield* new Forbidden();
+  if (!(yield* assignUserRole(input))) return yield* new UserNotFound();
+  // Notification delivery never blocks a role change.
+  yield* Effect.exit(
+    dispatchNotification({
+      type: "user.role_updated",
+      resourceType: "user",
+      resourceId: input.userId,
+      actorId: actor.id,
+      payload: { role: input.role },
+      recipients: { userIds: [input.userId], excludeUserIds: [actor.id] },
+    }),
+  );
+  return { userId: input.userId, role: input.role };
+});

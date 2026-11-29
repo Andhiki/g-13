@@ -1,0 +1,58 @@
+import type { ReviewId } from "@g13/domain/reviews";
+import type { Actor } from "@g13/domain/users";
+import { Effect } from "effect";
+import { canModerate } from "@g13/auth";
+import { loadAdminList } from "../admin/list";
+import { Forbidden } from "../http-failure";
+import { ReviewActionUnavailable } from "./errors";
+import type { ModerateReviewInput } from "./moderation";
+import {
+  countModerationReviews,
+  getModerationReview,
+  moderateReview,
+  moderationSearchColumns,
+  moderationStatusCondition,
+  selectModerationReviews,
+} from "./repository";
+import { reviewStatuses, type ReviewStatus } from "./schemas";
+
+export const inspectReviews = Effect.fn("inspectReviews")(function* (
+  actor: Actor,
+  offset = 0,
+  status: ReviewStatus = "all",
+  query = "",
+) {
+  const data = yield* loadAdminList(
+    {
+      canView: canModerate,
+      statuses: reviewStatuses,
+      statusCondition: moderationStatusCondition,
+      searchColumns: moderationSearchColumns,
+      rows: selectModerationReviews,
+      count: countModerationReviews,
+    },
+    actor,
+    { offset, status, query },
+  );
+  if (!data) return yield* new Forbidden();
+  return data;
+});
+
+export const inspectReview = Effect.fn("inspectReview")(function* (
+  actor: Actor,
+  reviewId: ReviewId,
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  return yield* getModerationReview(reviewId);
+});
+
+export const moderateLecturerReview = Effect.fn("moderateLecturerReview")(function* (
+  actor: Actor,
+  input: ModerateReviewInput,
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* moderateReview(input))) {
+    return yield* new ReviewActionUnavailable();
+  }
+  return { reviewId: input.reviewId, action: input.action };
+});

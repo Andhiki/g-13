@@ -1,0 +1,133 @@
+import type { LecturerId } from "@g13/domain/lecturers";
+import type { Actor } from "@g13/domain/users";
+import { Effect } from "effect";
+import { canModerate } from "@g13/auth";
+import { lecturers } from "@g13/db/schema/lecturers";
+import { Forbidden } from "../http-failure";
+import { LecturerActionUnavailable } from "./errors";
+import type {
+  CreateLecturerInput,
+  LecturerLifecycleInput,
+  LecturerStatus,
+  UpdateLecturerInput,
+} from "./schemas";
+import {
+  createLecturerRecord,
+  setLecturerDeletedState,
+  updateLecturerRecord,
+  adminLecturerSearchColumns,
+  countAdminLecturers,
+  getLecturerDetailData,
+  getLecturerDirectoryData,
+  selectAdminLecturerRows,
+} from "./repository";
+import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
+import { equalWeightAverage } from "../reviews/read.service";
+
+type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
+type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
+
+export function composeLecturerDirectory(data: DirectoryData) {
+  const coursesByLecturer = new Map<LecturerId, DirectoryData["courseAggregates"]>();
+  for (const course of data.courseAggregates) {
+    const lecturerCourses = coursesByLecturer.get(course.lecturerId) ?? [];
+    lecturerCourses.push(course);
+    coursesByLecturer.set(course.lecturerId, lecturerCourses);
+  }
+
+  return {
+    courses: data.courses,
+    lecturers: data.lecturers.map((lecturer) => ({
+      id: lecturer.id,
+      name: lecturer.name,
+      reviewCount: Number(lecturer.reviewCount),
+      overallAverage: equalWeightAverage(
+        lecturer.clarityAverage,
+        lecturer.supportAverage,
+        lecturer.organizationAverage,
+      ),
+      courses: (coursesByLecturer.get(lecturer.id) ?? []).map((course) => ({
+        courseId: course.courseId,
+        code: course.code,
+        nameId: course.nameId,
+        nameEn: course.nameEn,
+        overallAverage: equalWeightAverage(
+          course.clarityAverage,
+          course.supportAverage,
+          course.organizationAverage,
+        ),
+      })),
+    })),
+  };
+}
+
+function composeLecturerDetail(data: DetailData) {
+  const { lecturer, courses } = data;
+  return {
+    lecturer: {
+      ...lecturer,
+      overallAverage: equalWeightAverage(
+        lecturer.clarityAverage,
+        lecturer.supportAverage,
+        lecturer.organizationAverage,
+      ),
+      courses,
+    },
+  };
+}
+
+export const getLecturerDirectory = Effect.map(getLecturerDirectoryData, composeLecturerDirectory);
+
+export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lecturerId: LecturerId) {
+  const data = yield* getLecturerDetailData(lecturerId);
+  return data ? composeLecturerDetail(data) : null;
+});
+
+export const inspectLecturers = Effect.fn("inspectLecturers")(function* (
+  actor: Actor,
+  offset = 0,
+  status: LecturerStatus = "active",
+  query = "",
+) {
+  const data = yield* loadAdminList(
+    {
+      canView: canModerate,
+      statuses: softDeleteStatuses,
+      statusCondition: softDeleteCondition(lecturers.deletedAt),
+      searchColumns: adminLecturerSearchColumns,
+      rows: selectAdminLecturerRows,
+      count: countAdminLecturers,
+    },
+    actor,
+    { offset, status, query },
+  );
+  if (!data) return yield* new Forbidden();
+  return data;
+});
+
+export const createLecturer = Effect.fn("createLecturer")(function* (
+  actor: Actor,
+  input: CreateLecturerInput,
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  const created = yield* createLecturerRecord(input);
+  return { id: created.id };
+});
+
+export const updateLecturer = Effect.fn("updateLecturer")(function* (
+  actor: Actor,
+  input: UpdateLecturerInput,
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* updateLecturerRecord(input))) return yield* new LecturerActionUnavailable();
+  return { lecturerId: input.lecturerId };
+});
+
+export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(function* (
+  actor: Actor,
+  input: LecturerLifecycleInput,
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* setLecturerDeletedState(input))) return yield* new LecturerActionUnavailable();
+  return input;
+});

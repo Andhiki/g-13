@@ -1,22 +1,52 @@
-import { z } from "zod";
+import { Schema } from "effect";
 
 const hostPattern =
   /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{2,5})?$/i;
+const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
-const authEnvironmentSchema = z.object({
-  BETTER_AUTH_SECRET: z.string().min(32),
-  BETTER_AUTH_URL: z.url().refine((value) => {
+/** HTTPS, or plain HTTP on localhost for local development. */
+function isAuthUrl(value: string): boolean {
+  try {
     const url = new URL(value);
     return (
       url.protocol === "https:" ||
       (url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))
     );
-  }, "Use HTTPS except on localhost"),
-  BETTER_AUTH_ALLOWED_HOSTS: z.string().optional(),
-  ADMIN_EMAILS: z.string().optional(),
-  GITHUB_CLIENT_ID: z.string().min(1),
-  GITHUB_CLIENT_SECRET: z.string().min(1),
+  } catch {
+    return false;
+  }
+}
+
+const required = Schema.String.check(Schema.isMinLength(1));
+const secret = Schema.String.check(Schema.isMinLength(32));
+
+const RawAuthEnvironment = Schema.Struct({
+  BETTER_AUTH_SECRET: secret,
+  BETTER_AUTH_URL: Schema.String.check(
+    Schema.makeFilter((value: string) =>
+      isAuthUrl(value) ? undefined : "Use a valid URL with HTTPS except on localhost",
+    ),
+  ),
+  BETTER_AUTH_ALLOWED_HOSTS: Schema.optional(Schema.String),
+  ADMIN_EMAILS: Schema.optional(Schema.String),
+  GITHUB_CLIENT_ID: required,
+  GITHUB_CLIENT_SECRET: required,
 });
+
+const RawSubmissionEnvironment = Schema.Struct({
+  REVIEW_RATE_LIMIT_SECRET: secret,
+  TURNSTILE_SITE_KEY: Schema.optional(Schema.String),
+  TURNSTILE_SECRET_KEY: Schema.optional(Schema.String),
+  OPENAI_API_KEY: Schema.optional(Schema.String),
+  GROQ_API_KEY: Schema.optional(Schema.String),
+});
+
+function commaList(value: string | undefined, normalize: (entry: string) => string): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((entry) => normalize(entry.trim()))
+    .filter(Boolean);
+}
 
 export type AuthEnvironment = {
   BETTER_AUTH_SECRET: string;
@@ -27,23 +57,18 @@ export type AuthEnvironment = {
   GITHUB_CLIENT_SECRET: string;
 };
 
+/** Parses the auth bindings; throws on anything missing or malformed. */
 export function parseAuthEnvironment(input: unknown): AuthEnvironment {
-  const parsed = authEnvironmentSchema.parse(input);
-  const configuredHosts = (parsed.BETTER_AUTH_ALLOWED_HOSTS ?? "")
-    .split(",")
-    .map((host) => host.trim().toLowerCase())
-    .filter(Boolean);
+  const parsed = Schema.decodeUnknownSync(RawAuthEnvironment)(input);
+  const configuredHosts = commaList(parsed.BETTER_AUTH_ALLOWED_HOSTS, (host) => host.toLowerCase());
   const allowedHosts =
     configuredHosts.length > 0 ? configuredHosts : [new URL(parsed.BETTER_AUTH_URL).host];
   const invalidHosts = allowedHosts.filter((host) => !hostPattern.test(host));
   if (invalidHosts.length > 0) {
     throw new Error(`Invalid BETTER_AUTH_ALLOWED_HOSTS entry: ${invalidHosts.join(", ")}`);
   }
-  const adminEmails = (parsed.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-  const invalidEmails = adminEmails.filter((email) => !z.email().safeParse(email).success);
+  const adminEmails = commaList(parsed.ADMIN_EMAILS, (email) => email.toLowerCase());
+  const invalidEmails = adminEmails.filter((email) => !emailPattern.test(email));
   if (invalidEmails.length > 0) {
     throw new Error(`Invalid ADMIN_EMAILS entry: ${invalidEmails.join(", ")}`);
   }
@@ -57,6 +82,7 @@ export function parseAuthEnvironment(input: unknown): AuthEnvironment {
   };
 }
 
+/** Parses the review submission bindings; optional keys default to empty strings. */
 export function parseSubmissionEnvironment(input: unknown): {
   REVIEW_RATE_LIMIT_SECRET: string;
   TURNSTILE_SITE_KEY: string;
@@ -64,15 +90,7 @@ export function parseSubmissionEnvironment(input: unknown): {
   OPENAI_API_KEY: string;
   GROQ_API_KEY: string;
 } {
-  const parsed = z
-    .object({
-      REVIEW_RATE_LIMIT_SECRET: z.string().min(32),
-      TURNSTILE_SITE_KEY: z.string().optional(),
-      TURNSTILE_SECRET_KEY: z.string().optional(),
-      OPENAI_API_KEY: z.string().optional(),
-      GROQ_API_KEY: z.string().optional(),
-    })
-    .parse(input);
+  const parsed = Schema.decodeUnknownSync(RawSubmissionEnvironment)(input);
   return {
     REVIEW_RATE_LIMIT_SECRET: parsed.REVIEW_RATE_LIMIT_SECRET,
     TURNSTILE_SITE_KEY: parsed.TURNSTILE_SITE_KEY?.trim() ?? "",

@@ -1,0 +1,63 @@
+{
+  "name": "@g13/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./announcements": {
+      "types": "./dist/announcements.d.mts",
+      "import": "./dist/announcements.mjs",
+      "default": "./dist/announcements.mjs"
+    },
+    "./courses": {
+      "types": "./dist/courses.d.mts",
+      "import": "./dist/courses.mjs",
+      "default": "./dist/courses.mjs"
+    },
+    "./lecturers": {
+      "types": "./dist/lecturers.d.mts",
+      "import": "./dist/lecturers.mjs",
+      "default": "./dist/lecturers.mjs"
+    },
+    "./notifications": {
+      "types": "./dist/notifications.d.mts",
+      "import": "./dist/notifications.mjs",
+      "default": "./dist/notifications.mjs"
+    },
+    "./resources": {
+      "types": "./dist/resources.d.mts",
+      "import": "./dist/resources.mjs",
+      "default": "./dist/resources.mjs"
+    },
+    "./reviews": {
+      "types": "./dist/reviews.d.mts",
+      "import": "./dist/reviews.mjs",
+      "default": "./dist/reviews.mjs"
+    },
+    "./users": {
+      "types": "./dist/users.d.mts",
+      "import": "./dist/users.mjs",
+      "default": "./dist/users.mjs"
+    }
+  },
+  "scripts": {
+    "build": "bun --bun tsdown",
+    "typecheck": "effect-tsgo tsrs -p tsconfig.json",
+    "lint": "oxlint --deny-warnings src tsdown.config.ts",
+    "lint:fix": "oxlint --fix src tsdown.config.ts",
+    "format": "bun fmt src tsdown.config.ts package.json tsconfig.json",
+    "format:check": "bun fmt --check src tsdown.config.ts package.json tsconfig.json"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "tsdown": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:"
+  }
+}

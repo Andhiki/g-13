@@ -3,7 +3,7 @@ import {
   archiveNotificationAction,
   markAllNotificationsAsRead,
   markNotificationAsRead,
-} from "../-server/handler";
+} from "@/server/notifications/handler";
 import { notificationArchiveMutationKey, notificationReadMutationKey } from "./queries";
 import { usePendingNotificationReadIds } from "./usePendingNotificationReads";
 

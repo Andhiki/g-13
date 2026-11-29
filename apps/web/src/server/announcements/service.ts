@@ -1,0 +1,111 @@
+import type { AnnouncementId } from "@g13/domain/announcements";
+import type { Actor } from "@g13/domain/users";
+import { Clock, Effect } from "effect";
+import { canManageUsers } from "@g13/auth";
+import { loadAdminList } from "../admin/list";
+import { Forbidden } from "../http-failure";
+import { AnnouncementUnavailable, InvalidSchedule } from "./errors";
+import {
+  adminAnnouncementSearchColumns,
+  countAdminAnnouncements,
+  createAnnouncementRecord,
+  deleteAnnouncement,
+  listActiveAnnouncements,
+  selectAdminAnnouncements,
+  setAnnouncementEnabled,
+  updateAnnouncementRecord,
+  type AnnouncementWrite,
+} from "./repository";
+import {
+  announcementStatusCondition,
+  announcementStatuses,
+  hasValidScheduleWindow,
+  type AnnouncementStatus,
+} from "./schedule";
+import type {
+  AnnouncementLifecycleInput,
+  CreateAnnouncementInput,
+  UpdateAnnouncementInput,
+} from "./schemas";
+
+/**
+ * A schedule-checked write: its data, or the enabled announcements whose
+ * window it overlaps. Conflicts are a normal response the admin confirms.
+ */
+function writeResult<T>(
+  write: AnnouncementWrite | undefined,
+  data: (written: { id: AnnouncementId }) => T,
+) {
+  if (!write) return Effect.fail(new AnnouncementUnavailable());
+  if ("conflicts" in write) return Effect.succeed({ conflicts: write.conflicts });
+  return Effect.succeed(data(write));
+}
+
+export const inspectAnnouncements = Effect.fn("inspectAnnouncements")(function* (
+  actor: Actor,
+  offset = 0,
+  status: AnnouncementStatus = "live",
+  query = "",
+) {
+  const now = yield* Clock.currentTimeMillis;
+  const data = yield* loadAdminList(
+    {
+      canView: canManageUsers,
+      statuses: announcementStatuses,
+      statusCondition: (tab) => announcementStatusCondition(tab, now),
+      searchColumns: adminAnnouncementSearchColumns,
+      rows: selectAdminAnnouncements,
+      count: countAdminAnnouncements,
+    },
+    actor,
+    { offset, status, query },
+  );
+  if (!data) return yield* new Forbidden();
+  return data;
+});
+
+export const createAnnouncement = Effect.fn("createAnnouncement")(function* (
+  actor: Actor,
+  input: CreateAnnouncementInput,
+) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
+  if (!hasValidScheduleWindow(input)) return yield* new InvalidSchedule();
+  return yield* writeResult(yield* createAnnouncementRecord(input, actor.id), ({ id }) => ({
+    id,
+  }));
+});
+
+export const updateAnnouncement = Effect.fn("updateAnnouncement")(function* (
+  actor: Actor,
+  input: UpdateAnnouncementInput,
+) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
+  if (!hasValidScheduleWindow(input)) return yield* new InvalidSchedule();
+  return yield* writeResult(yield* updateAnnouncementRecord(input), () => ({
+    announcementId: input.announcementId,
+  }));
+});
+
+export const changeAnnouncementLifecycle = Effect.fn("changeAnnouncementLifecycle")(function* (
+  actor: Actor,
+  input: AnnouncementLifecycleInput,
+) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
+  const data = () => ({ announcementId: input.announcementId, action: input.action });
+  if (input.action === "delete") {
+    const deleted = yield* deleteAnnouncement(input.announcementId);
+    return yield* writeResult(deleted ? { id: input.announcementId } : undefined, data);
+  }
+  const write = yield* setAnnouncementEnabled(
+    input.announcementId,
+    input.action === "enable",
+    input.confirmedConflictIds,
+  );
+  return yield* writeResult(write, data);
+});
+
+/** Announcements that are enabled and inside their schedule right now. */
+export const getActiveAnnouncements = Effect.flatMap(
+  Clock.currentTimeMillis,
+  listActiveAnnouncements,
+);

@@ -14,7 +14,13 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "strict": true
+    "strict": true,
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": { "schemaClassMissingBrand": "off" }
+      }
+    ]
   },
   "include": ["src", "scripts", "vite.config.ts"]
 }

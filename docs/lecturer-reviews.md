@@ -4,7 +4,7 @@ The lecturer directory (`/lecturers` and `/lecturers/$lecturerId`) accepts commu
 reviews without an account. Submissions use an hourly per-browser limit with a per-IP
 backstop, [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), and
 server-side text moderation. These checks run through the `publishLecturerReview`
-server function in [`handler.ts`](../apps/web/src/routes/_public/lecturers/-server/handler.ts);
+server function in [`handler.ts`](../apps/web/src/server/reviews/handler.ts);
 the browser never calls Cloudflare Siteverify, OpenAI Moderations, or Groq directly.
 
 ## Submission flow
@@ -137,7 +137,7 @@ review that would otherwise publish waits in Pending with the `unscorable` reaso
 ## Fail-closed behavior
 
 `verifyTurnstileToken` in
-[`turnstile.ts`](../apps/web/src/routes/_public/lecturers/-server/turnstile.ts)
+[`turnstile.ts`](../apps/web/src/server/reviews/turnstile.ts)
 returns `false` — and the submission is rejected — when:
 
 - the secret or token is empty;
@@ -243,7 +243,7 @@ validation failures, and local matcher results for each field. It does not save
 raw provider responses. A local-only run does not establish Groq model behavior;
 a live Groq evaluation must be recorded and reviewed before rollout. The
 evaluation and the submission path share `classifyWithGroq` in
-[`review-contextual.ts`](../apps/web/src/routes/_public/lecturers/-server/review-contextual.ts);
+[`contextual.ts`](../apps/web/src/server/reviews/contextual.ts);
 the evaluation keeps the pilot's 10-second timeout while submissions use 5
 seconds.
 
@@ -251,5 +251,5 @@ Open a lecturer detail page, submit a review, and confirm it is stored. Then set
 `TURNSTILE_SECRET_KEY` to the "always fails" secret (or blank) and confirm the
 submission is rejected with the security message. Automated tests cover token
 verification in
-[`turnstile.test.ts`](../apps/web/src/routes/_public/lecturers/-server/turnstile.test.ts)
+[`turnstile.test.ts`](../apps/web/src/server/reviews/turnstile.test.ts)
 and the rate limit in `service.test.ts`; the widget itself is verified manually.

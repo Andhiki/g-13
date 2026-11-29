@@ -8,10 +8,10 @@ import {
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
-import type { loadModerationReviews } from "../-server/handler";
+import type { loadModerationReviews } from "@/server/reviews/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import { reviewActions, reviewState, type ModerateReviewInput } from "../-shared/moderation";
-import { reviewSearchFields } from "../-shared/schemas";
+import { reviewActions, reviewState, type ModerateReviewInput } from "@/server/reviews/moderation";
+import { reviewSearchFields } from "@/server/reviews/schemas";
 import { reviewActionDisplay } from "./review-actions";
 import { ReviewStatusBadge } from "./ReviewStatusBadge";
 

@@ -1,4 +1,4 @@
-import { adminSearchMaxLength } from "../-shared/admin-search";
+import { adminSearchMaxLength } from "@/server/admin/schemas";
 import { FormInput } from "@/ui/form-control";
 import type { ReactNode } from "react";
 import { RiCloseLine, RiSearchLine } from "@remixicon/react";

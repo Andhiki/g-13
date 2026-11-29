@@ -7,7 +7,7 @@ import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-comp
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import type { ResourceLifecycleInput } from "../-shared/schemas";
+import type { ResourceLifecycleInput } from "@/server/resources/schemas";
 import type { AdminResource } from "./AdminResourceRow";
 
 export function ResourceInspector({

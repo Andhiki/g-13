@@ -1,3 +1,5 @@
+import type { CourseId } from "@g13/domain/courses";
+import type { ReviewId } from "@g13/domain/reviews";
 import {
   useInfiniteQuery,
   useMutation,
@@ -23,8 +25,8 @@ import { ReviewFeedPagination } from "./ReviewFeedPagination";
 import { ReviewList } from "./ReviewList";
 import { ReviewSortMenu } from "./ReviewSortMenu";
 import { RatingStars } from "./LecturerReviewCard";
-import { courseDisplayName } from "../-shared/course-search";
-import { defaultReviewOrder, type ReviewOrder } from "../-shared/review-order";
+import { courseDisplayName } from "@/server/reviews/course-search";
+import { defaultReviewOrder, type ReviewOrder } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,
@@ -176,16 +178,16 @@ function CourseFilterSelect({
 }: {
   courseFilterId: string;
   courses: LecturerDetail["lecturer"]["courses"];
-  courseId: string | null;
+  courseId: CourseId | null;
   selectedCourse?: LecturerDetail["lecturer"]["courses"][number];
-  onCourseChange: (value: string | null) => void;
+  onCourseChange: (value: CourseId | null) => void;
 }) {
   const { text, language } = useLocale("lecturers");
   return (
     <Select.Root
       variant="compact"
       value={courseId ?? "all"}
-      onValueChange={(value) => onCourseChange(value === "all" ? null : value)}
+      onValueChange={(value) => onCourseChange(courses.find(({ id }) => id === value)?.id ?? null)}
     >
       <Select.Trigger
         id={courseFilterId}
@@ -225,10 +227,10 @@ function ReviewsFilterToolbar({
 }: {
   courseFilterId: string;
   courses: LecturerDetail["lecturer"]["courses"];
-  courseId: string | null;
+  courseId: CourseId | null;
   selectedCourse?: LecturerDetail["lecturer"]["courses"][number];
   reviewOrder: ReviewOrder;
-  onCourseChange: (value: string | null) => void;
+  onCourseChange: (value: CourseId | null) => void;
   onOrderChange: (value: ReviewOrder) => void;
 }) {
   const { text } = useLocale("lecturers");
@@ -298,7 +300,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const [browserId, setBrowserId] = useState<string | null>(null);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [reviewOrder, setReviewOrder] = useState<ReviewOrder>(defaultReviewOrder);
-  const [courseId, setCourseId] = useState<string | null>(null);
+  const [courseId, setCourseId] = useState<CourseId | null>(null);
   const reviewQuery = useInfiniteQuery(
     lecturerReviewsQueryOptions(lecturerId, courseId, reviewOrder),
   );
@@ -309,7 +311,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const [pendingConfirmation, setPendingConfirmation] = useState<"tracked" | "untracked" | null>(
     null,
   );
-  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [pendingIds, setPendingIds] = useState<ReviewId[]>([]);
   const pendingStorageKey = `lecturer-pending-reviews:${lecturerId}`;
   const pendingQuery = useQuery(ownPendingReviewsQueryOptions(lecturerId, pendingIds));
   const pendingReviews = (pendingQuery.data ?? []).filter((review) => !publishedIds.has(review.id));

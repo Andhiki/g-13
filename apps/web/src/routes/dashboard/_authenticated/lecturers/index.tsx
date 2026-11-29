@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "../-shared/admin-search";
+import { validateAdminListSearch } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -31,16 +31,16 @@ import {
   changeAdminLecturerLifecycle,
   createAdminLecturer,
   updateAdminLecturer,
-} from "./-server/handler";
+} from "@/server/lecturers/handler";
 import {
-  lecturerStatusSchema,
-  type LecturerFieldsInput,
+  lecturerStatuses,
+  type LecturerFields,
   type LecturerLifecycleInput,
   type LecturerStatus,
-} from "./-shared/schemas";
+} from "@/server/lecturers/schemas";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturers/")({
-  validateSearch: adminListSearchSchema,
+  validateSearch: validateAdminListSearch,
   loader: async ({ context }) => {
     try {
       return await context.queryClient.fetchQuery(adminLecturersQuery());
@@ -364,7 +364,7 @@ function AdminLecturersPage() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: { lecturerId?: string; values: LecturerFieldsInput }) => {
+    mutationFn: async (payload: { lecturerId?: string; values: LecturerFields }) => {
       if (payload.lecturerId) {
         const updated = await updateAdminLecturer({
           data: { lecturerId: payload.lecturerId, ...payload.values },
@@ -435,7 +435,7 @@ function AdminLecturersPage() {
       />
       <AdminFilterBar
         ariaLabel="Lecturer status filters"
-        tabs={lecturerStatusSchema.options.map((value) => ({
+        tabs={lecturerStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
           count: counts[value],

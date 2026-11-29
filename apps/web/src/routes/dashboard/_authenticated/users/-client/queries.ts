@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { UserStatus } from "../-shared/schemas";
-import { loadAdminUsers } from "../-server/handler";
+import type { UserStatus } from "@/server/users/schemas";
+import { loadAdminUsers } from "@/server/users/handler";
 import {
   ADMIN_STALE_TIME,
   adminRefetchOnFocus,

@@ -1,4 +1,4 @@
-import type { AnnouncementVariant } from "@g13/db/schema/announcements";
+import type { AnnouncementVariant } from "@g13/domain/announcements";
 import type { Language } from "@g13/i18n";
 import { RiArrowRightUpLine, RiCloseLine } from "@remixicon/react";
 import { cn } from "cn";

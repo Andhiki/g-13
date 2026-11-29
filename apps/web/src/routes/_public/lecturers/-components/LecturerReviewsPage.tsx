@@ -7,7 +7,7 @@ import { Typography } from "@/ui/typography";
 import { LecturerReviewCard } from "./LecturerReviewCard";
 import { RatingGuidePopover } from "./RatingGuidePopover";
 import { ReviewSortMenu } from "./ReviewSortMenu";
-import { orderLecturers, type LecturerOrder } from "../-shared/review-order";
+import { orderLecturers, type LecturerOrder } from "../-shared/lecturer-order";
 import { searchLecturers } from "../-shared/lecturer-search";
 import { Route } from "../../lecturers.index";
 import { defaultLecturerOrder } from "../-shared/search";

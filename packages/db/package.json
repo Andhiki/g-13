@@ -60,15 +60,17 @@
     "format:check": "bun fmt --check src tsdown.config.ts drizzle.config.ts package.json tsconfig.json"
   },
   "dependencies": {
-    "drizzle-orm": "^0.45.1"
+    "@g13/domain": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261023.1",
-    "@types/bun": "^1.4.4",
-    "@types/node": "^26.6.6",
+    "@cloudflare/workers-types": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
     "drizzle-kit": "0.31.11",
-    "oxlint": "^1.90.0",
-    "tsdown": "^0.23.4",
-    "typescript": "^7.0.2"
+    "oxlint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

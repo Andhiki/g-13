@@ -1,3 +1,4 @@
+import type { ReviewId } from "@g13/domain/reviews";
 import { useEffect, useRef, useState } from "react";
 import { RiLockLine } from "@remixicon/react";
 import {
@@ -15,9 +16,9 @@ import {
   reviewState,
   type ModerateReviewInput,
   type ReviewState,
-} from "../-shared/moderation";
+} from "@/server/reviews/moderation";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
-import type { loadModerationReviews } from "../-server/handler";
+import type { loadModerationReviews } from "@/server/reviews/handler";
 import { reviewActionDisplay } from "./review-actions";
 import { ReviewStatusBadge } from "./ReviewStatusBadge";
 
@@ -30,7 +31,7 @@ function ReviewInspectorFooter({
   onAction,
 }: {
   state: ReviewState;
-  reviewId: string;
+  reviewId: ReviewId;
   label: string;
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {

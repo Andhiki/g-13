@@ -20,12 +20,12 @@ import { SmallLoading } from "@/ui/small-loading";
 import { notificationsQuery } from "./-client/queries";
 import { useNotificationActions } from "./-client/useNotificationActions";
 import { usePendingNotificationReadIds } from "./-client/usePendingNotificationReads";
-import type { NotificationItem } from "./-server/repository";
+import type { NotificationItem } from "@/server/notifications/repository";
 import {
   getNotificationPresentation,
-  notificationFilterSchema,
+  notificationFilters,
   type NotificationFilter,
-} from "./-shared/schemas";
+} from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({
@@ -362,7 +362,7 @@ function NotificationsPage() {
       <AdminPageHeader title={text("title")} />
       <AdminFilterBar
         ariaLabel="Notification filters"
-        tabs={notificationFilterSchema.options.map((value) => ({
+        tabs={notificationFilters.map((value) => ({
           value,
           label: text(`filter.${value}`),
         }))}
