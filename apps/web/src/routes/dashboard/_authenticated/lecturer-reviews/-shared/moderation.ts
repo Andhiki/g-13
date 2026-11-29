@@ -53,6 +53,7 @@ const pendingReasonText = {
   "low-rating": "A rating of 2 or lower",
   "contact-details": "Contact details or a link",
   moderation: "Flagged by text moderation",
+  contextual: "Flagged by contextual moderation",
   profanity: "Profanity",
   unscorable: "Moderation could not score the text",
 } satisfies Record<ReviewPendingReason, string>;
