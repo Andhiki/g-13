@@ -4,20 +4,20 @@ import type { Database } from "../database";
 import { runDatabaseResult, type TestContext, type TestResult } from "../database.test-support";
 import type { HttpFailure } from "../http-failure";
 import { ClientIp } from "../request-identity";
-import { ReviewContextualScreening, type ReviewContextualProvider } from "./contextual";
+import { ReviewContextualScreening, type ReviewContextualResult } from "./contextual";
 import { ReviewRateLimit } from "./rate-limit";
-import { ReviewScreening, type ReviewModerationProvider } from "./screening";
+import { OmniModeration, type ReviewScreeningInput, type ReviewScreeningResult } from "./screening";
 import { Captcha } from "./turnstile";
 
 type ReviewServices =
-  Database | ClientIp | Captcha | ReviewScreening | ReviewContextualScreening | ReviewRateLimit;
+  Database | ClientIp | Captcha | OmniModeration | ReviewContextualScreening | ReviewRateLimit;
 
 export type ReviewTestContext = TestContext & {
   ip?: string | null;
   secret?: string;
   verifyCaptcha?: () => Promise<boolean>;
-  provider?: ReviewModerationProvider;
-  contextualProvider?: ReviewContextualProvider;
+  provider?: (input: ReviewScreeningInput) => Promise<ReviewScreeningResult>;
+  contextualProvider?: (input: ReviewScreeningInput) => Promise<ReviewContextualResult>;
 };
 
 /**
@@ -35,9 +35,17 @@ export function runReviewProgram<A, E extends HttpFailure>(
     contextualProvider = async () => "clear",
   } = context;
   const reviewLayer = Layer.mergeAll(
-    Captcha.layer(() => verifyCaptcha()),
-    ReviewScreening.layer(() => provider),
-    ReviewContextualScreening.layer(() => contextualProvider),
+    Layer.succeed(Captcha, Captcha.of({ verify: () => Effect.promise(verifyCaptcha) })),
+    Layer.succeed(
+      OmniModeration,
+      OmniModeration.of({ classify: (input) => Effect.promise(() => provider(input)) }),
+    ),
+    Layer.succeed(
+      ReviewContextualScreening,
+      ReviewContextualScreening.of({
+        screen: (input) => Effect.promise(() => contextualProvider(input)),
+      }),
+    ),
     ReviewRateLimit.layer(() => context.secret ?? "test-secret-".repeat(4)),
   );
   return runDatabaseResult(

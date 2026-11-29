@@ -1,15 +1,30 @@
 import { env } from "cloudflare:workers";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { Effect, Exit, Layer, ManagedRuntime } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { createDatabase } from "@g13/db/client";
+import { e2eIntegrationsLayer } from "@/test/adapters";
+import { AlumniUpstream } from "./alumni/upstream";
 import { Database } from "./database";
 import { failureResponse, type HttpFailure } from "./http-failure";
-import { reviewsLayer } from "./reviews/layer";
+import { RequestIdentity } from "./request-identity";
+import { reviewIntegrationsLayer, reviewRateLimitLayer } from "./reviews/layer";
 import { WorkersTracer } from "./tracer";
 
-const AppLayer = reviewsLayer.pipe(
+/** Everything the server reaches outside the Worker. */
+const liveIntegrationsLayer = Layer.mergeAll(
+  reviewIntegrationsLayer,
+  AlumniUpstream.layer,
+  RequestIdentity.layer,
+).pipe(Layer.provide(FetchHttpClient.layer));
+
+// The only place a build mode picks a stand-in. Production builds fold the
+// comparison to false and drop the e2e layer.
+export const IntegrationsLayer =
+  import.meta.env.MODE === "local-e2e" ? e2eIntegrationsLayer() : liveIntegrationsLayer;
+
+const AppLayer = Layer.mergeAll(IntegrationsLayer, reviewRateLimitLayer, WorkersTracer).pipe(
   Layer.provideMerge(Database.layer(createDatabase(env.DB))),
-  Layer.merge(WorkersTracer),
 );
 
 type AppServices = Layer.Success<typeof AppLayer>;

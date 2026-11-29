@@ -1,30 +1,47 @@
-import type { ServerAdapters } from "@/server/adapters";
+import { Effect, Layer } from "effect";
+import { AlumniUpstream } from "@/server/alumni/upstream";
+import { RequestIdentity } from "@/server/request-identity";
+import { ReviewContextualScreening } from "@/server/reviews/contextual";
+import { OmniModeration } from "@/server/reviews/screening";
+import { Captcha } from "@/server/reviews/turnstile";
 
 // Stand-ins for the isolated local-e2e Worker. e2e/fixtures relies on these
 // values: the fixed IP keys rate-limit rows, and the review form sends the
 // verified or rejected captcha token.
 export const e2eClientIp = "192.0.2.60";
-export const e2eCaptcha = { secret: "isolated-e2e-verifier", verifiedToken: "e2e-verified" };
+export const e2eCaptcha = { verifiedToken: "e2e-verified" };
 export const e2eAlumniOutageHeader = "x-e2e-alumni-failure";
 
-export const e2eAdapters: ServerAdapters = {
-  clientIp: () => e2eClientIp,
-  verifyCaptcha: async ({ secret, token }) =>
-    secret.trim() === e2eCaptcha.secret && token.trim() === e2eCaptcha.verifiedToken,
-  reviewModeration: () => async () => "clear",
-  contextualModeration: () => async () => "clear",
-  alumni: {
-    token: () => "isolated-e2e",
-    fetchPages: async () => [
-      {
-        data: [
-          { id: 1, name: "Alya Fixture", batch: 2020 },
-          { id: 2, name: "Bima Fixture", batch: 2020 },
-          { id: 3, name: "Citra Fixture", batch: 2021 },
-        ],
-        meta: { pagination: { page: 1, pageCount: 1, total: 3 } },
-      },
+const alumniPages = [
+  {
+    data: [
+      { id: 1, name: "Alya Fixture", batch: 2020 },
+      { id: 2, name: "Bima Fixture", batch: 2020 },
+      { id: 3, name: "Citra Fixture", batch: 2021 },
     ],
-    outage: (request) => request.headers.get(e2eAlumniOutageHeader) === "1",
+    meta: { pagination: { page: 1, pageCount: 1, total: 3 } },
   },
-};
+];
+
+/** Every external service the local-e2e Worker replaces. A function, so production builds drop it. */
+export const e2eIntegrationsLayer = () =>
+  Layer.mergeAll(
+    Layer.succeed(
+      Captcha,
+      Captcha.of({ verify: (token) => Effect.succeed(token.trim() === e2eCaptcha.verifiedToken) }),
+    ),
+    Layer.succeed(OmniModeration, OmniModeration.of({ classify: () => Effect.succeed("clear") })),
+    Layer.succeed(
+      ReviewContextualScreening,
+      ReviewContextualScreening.of({ screen: () => Effect.succeed("clear") }),
+    ),
+    Layer.succeed(RequestIdentity, RequestIdentity.of({ clientIp: () => e2eClientIp })),
+    Layer.succeed(
+      AlumniUpstream,
+      AlumniUpstream.of({
+        token: () => "isolated-e2e",
+        fetchPages: () => Effect.succeed(alumniPages),
+        outage: (request) => request.headers.get(e2eAlumniOutageHeader) === "1",
+      }),
+    ),
+  );

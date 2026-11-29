@@ -12,7 +12,7 @@ import { ReviewRateLimit, reviewRateLimitResetAt } from "./rate-limit";
 import { createReview, getReviewReferences } from "./repository";
 import type { ReviewSubmission } from "./schemas";
 import { ReviewContextualScreening } from "./contextual";
-import { ReviewScreening } from "./screening";
+import { screenReviewText } from "./screening";
 import { Captcha } from "./turnstile";
 
 /** Any rating of 2 or lower holds a review for moderation. */
@@ -48,7 +48,7 @@ export const submitReview = Effect.fn("submitReview")(function* (
   const screeningInput = review.anonymous
     ? { body: review.body }
     : { body: review.body, displayName: authorName };
-  const screening = yield* (yield* ReviewScreening).screen(screeningInput);
+  const screening = yield* screenReviewText(screeningInput);
   const lowRating = hasLowRating(review);
   // Held reviews skip the contextual model so they never consume Groq quota.
   const contextual =

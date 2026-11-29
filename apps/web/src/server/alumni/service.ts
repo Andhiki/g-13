@@ -1,25 +1,24 @@
 import "@tanstack/react-start/server-only";
-import type { ServerAdapters } from "../adapters";
+import { Effect } from "effect";
 import { collectAlumni, type AlumniDirectoryData } from "./directory";
-import { alumniCache, alumniCdnCache } from "./upstream";
-
-type AlumniSource = Pick<ServerAdapters["alumni"], "token" | "fetchPages">;
+import { alumniCache, alumniCdnCache, AlumniUpstream } from "./upstream";
 
 export type AlumniDirectoryResult =
   | { status: "ok"; data: AlumniDirectoryData }
   | { status: "unconfigured" }
   | { status: "upstream-error" };
 
-/** Fetches and sanitises the whole directory. Never throws. */
-export async function loadAlumniDirectory(source: AlumniSource): Promise<AlumniDirectoryResult> {
-  const token = source.token();
-  if (!token) return { status: "unconfigured" };
-  try {
-    return { status: "ok", data: collectAlumni(await source.fetchPages(token)) };
-  } catch {
-    return { status: "upstream-error" };
-  }
-}
+/** Fetches and sanitises the whole directory. Never fails. */
+export const loadAlumniDirectory: Effect.Effect<AlumniDirectoryResult, never, AlumniUpstream> =
+  Effect.gen(function* () {
+    const upstream = yield* AlumniUpstream;
+    const token = upstream.token();
+    if (!token) return { status: "unconfigured" };
+    return yield* upstream.fetchPages(token).pipe(
+      Effect.map((pages): AlumniDirectoryResult => ({ status: "ok", data: collectAlumni(pages) })),
+      Effect.orElseSucceed((): AlumniDirectoryResult => ({ status: "upstream-error" })),
+    );
+  });
 
 /**
  * The /api/alumni HTTP contract: cacheable JSON on success, an uncached 503 when
