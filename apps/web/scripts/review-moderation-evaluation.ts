@@ -1,4 +1,4 @@
-import { hasReviewProfanity } from "@/routes/_public/lecturers/-server/review-profanity";
+import { hasReviewProfanity } from "@/routes/_public/lecturers/-server/review-screening";
 import type { SyntheticModerationCase } from "./review-moderation-evaluation-fixtures";
 
 export const GROQ_MODEL = "qwen/qwen3.8-27b";
