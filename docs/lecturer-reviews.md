@@ -109,6 +109,9 @@ submitted, and the token is generated on demand. See
 | `TURNSTILE_SECRET_KEY`     | no       | Server-only Turnstile secret used by Siteverify. Never reaches the browser.                                          |
 | `OPENAI_API_KEY`           | yes for staging/production | Server-only Moderations API key. If missing or invalid, reviews are held in Pending. |
 | `GROQ_API_KEY`             | yes for staging/production | Server-only Groq key for Qwen contextual moderation. If missing or invalid, otherwise-publishable reviews are held in Pending. |
+| `LANGFUSE_PUBLIC_KEY`      | no                         | Server-only Langfuse public key (`pk-lf-...`). Must be paired with `LANGFUSE_SECRET_KEY`; tracing is disabled otherwise. |
+| `LANGFUSE_SECRET_KEY`      | no                         | Server-only Langfuse secret key (`sk-lf-...`). Must be paired with `LANGFUSE_PUBLIC_KEY`; tracing is disabled otherwise. |
+| `LANGFUSE_BASE_URL`        | no                         | Optional Langfuse base URL (HTTPS, or localhost HTTP). Defaults to `https://cloud.langfuse.com` (EU Cloud). |
 
 `packages/env` validates these values in `parseSubmissionEnvironment`. `REVIEW_RATE_LIMIT_SECRET`
 must be present. The Turnstile keys are optional **but fail closed**: when
@@ -126,6 +129,9 @@ bunx cf workers secrets update TURNSTILE_SITE_KEY
 bunx cf workers secrets update TURNSTILE_SECRET_KEY
 bunx cf workers secrets update OPENAI_API_KEY
 bunx cf workers secrets update GROQ_API_KEY
+bunx cf workers secrets update LANGFUSE_PUBLIC_KEY
+bunx cf workers secrets update LANGFUSE_SECRET_KEY
+bunx cf workers secrets update LANGFUSE_BASE_URL
 ```
 
 The bindings are declared in [`cloudflare.config.ts`](../apps/web/cloudflare.config.ts).
@@ -133,6 +139,28 @@ Set `OPENAI_API_KEY` and `GROQ_API_KEY` on staging and production before rollout
 Local E2E mode injects deterministic clear results and contacts neither OpenAI nor
 Groq. A deployment without `GROQ_API_KEY` still accepts submissions, but every
 review that would otherwise publish waits in Pending with the `unscorable` reason.
+
+## Moderation tracing (Langfuse)
+
+[`langfuse.ts`](../apps/web/src/server/reviews/langfuse.ts) optionally instruments
+post-pre-check moderation runs via Langfuse's v4 OTLP endpoint
+(`POST {LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Basic auth and
+`x-langfuse-ingestion-version: 4`):
+
+- **Quota preservation:** Tracing starts only after Turnstile verification,
+  requester IP check, lecturer/course validation, and rate limiting pass.
+- **Span hierarchy:** One parent span (`lecturer-review-moderation`) tagged with
+  the environment (`production`, `staging`, or `development`) and outcome
+  (`clear`, `flagged`, `blocked`, or `error`), plus an `omni-moderation`
+  generation span (when Omni runs) and a `qwen` generation span (when Qwen runs,
+  including model parameters and token `usageDetails`).
+- **Async fail-open flushing:** Traces are dispatched synchronously to
+  Cloudflare's `waitUntil(...)` with a 5-second timeout and swallowed errors,
+  adding no latency and never breaking submissions.
+- **Disabled when unconfigured:** Missing either key or configuring an invalid
+  base URL disables tracing with zero network calls.
+- **Retention & region:** Defaults to Langfuse EU Cloud (`https://cloud.langfuse.com`);
+  the free Hobby tier provides 50,000 observations/month and 30-day data access.
 
 ## Fail-closed behavior
 
@@ -203,9 +231,12 @@ Rate-limit identities and the submission browser identifier are HMAC'd before
 storage. Raw IPs are not stored in review records
 (see `packages/db/README.md`).
 
-OpenAI and Groq receive only the review body and a chosen display name. Review,
-lecturer, and course IDs, ratings, IP addresses, browser IDs, and raw provider
-responses are not sent or persisted by the moderation flow.
+OpenAI and Groq receive only the review body and a chosen display name. When
+Langfuse tracing is configured, post-pre-check moderation traces send the
+screened text and model request/response payloads to Langfuse with emails, phone
+numbers, IP addresses, auth headers, and API keys redacted. Review, lecturer,
+and course IDs, ratings, requester IP addresses, browser IDs, and Turnstile
+tokens are never included in moderation requests or traces.
 
 ## Verifying a change
 
