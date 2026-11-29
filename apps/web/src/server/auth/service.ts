@@ -4,6 +4,7 @@ import { createDatabase } from "@g13/db/client";
 import { parseAuthEnvironment } from "@g13/env";
 import { UserId } from "@g13/domain/users";
 import { env } from "cloudflare:workers";
+import { Effect } from "effect";
 import { dispatchNotification } from "../notifications/dispatch";
 import { runBackground } from "../runtime";
 
@@ -39,8 +40,9 @@ function buildAuth() {
     onUserCreated: async (user) => {
       if (user.role && user.role !== "user") return;
       const userId = UserId.make(user.id);
-      try {
-        await runBackground(
+      // Notification delivery never blocks sign-up.
+      await runBackground(
+        Effect.exit(
           dispatchNotification({
             type: "user.pending_approval",
             resourceType: "user",
@@ -50,10 +52,8 @@ function buildAuth() {
             dedupeKey: `user.pending_approval:${user.id}`,
             recipients: { roles: ["admin"], excludeUserIds: [userId] },
           }),
-        );
-      } catch {
-        // Notification delivery is non-blocking for user sign-up.
-      }
+        ),
+      );
     },
   });
 }
