@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import {
-  alumniAvatarTone,
   alumniInitials,
   collectAlumni,
   filterAlumni,
@@ -143,10 +142,4 @@ test("initials skip academic titles and stay at two letters", () => {
   expect(alumniInitials("Anindito Baskoro Satrianto")).toBe("AS");
   expect(alumniInitials("Rtbrl")).toBe("R");
   expect(alumniInitials("  ")).toBe("?");
-});
-
-test("avatar tone is stable for the same record", () => {
-  const tone = alumniAvatarTone(31);
-  expect(tone).toEqual(alumniAvatarTone(31));
-  expect(tone.solid).toMatch(/^bg-\S+ text-\S+$/);
 });

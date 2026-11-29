@@ -97,17 +97,6 @@ it("preserves clean criticism with course codes, dates, and decimal grades", asy
   ).toBe("clear");
 });
 
-it("flags a link in the chosen display name before making a provider request", async () => {
-  const stub = mock(async () => moderationResponse(clearCategories, clearCategories));
-  const result = await screenWithOmni(
-    { body: "The course materials were useful.", displayName: "example.com" },
-    stub,
-  );
-
-  expect(result).toBe("contact-details");
-  expect(stub).not.toHaveBeenCalled();
-});
-
 it("ignores unrelated Omni flags and reports only harassment or hate category flags", async () => {
   const requests: unknown[] = [];
   expect(

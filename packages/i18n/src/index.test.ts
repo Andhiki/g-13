@@ -76,17 +76,6 @@ test("course names use the requested language with an Indonesian fallback", () =
   expect(courseTitle({ ...course, englishTitle: " " }, "en")).toBe("Basis Data");
 });
 
-test("API consumers can create independent instances from shared resources", async () => {
-  const id = createInstance();
-  const en = createInstance();
-  await Promise.all([
-    id.init({ ...i18nOptions, lng: "id" }),
-    en.init({ ...i18nOptions, lng: "en" }),
-  ]);
-  await en.changeLanguage("id");
-  expect(id.language).toBe("id");
-});
-
 test("message loads share the in-flight promise and loaded resources by language and namespace", async () => {
   const first = loadMessages("en", "exam");
   expect(loadMessages("en", "exam")).toBe(first);

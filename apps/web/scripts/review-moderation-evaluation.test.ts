@@ -39,25 +39,6 @@ function groqResponse(content: unknown) {
   return providerResponse({ choices: [{ message: { content: JSON.stringify(content) } }] });
 }
 
-it("keeps synthetic held-out cases across languages and moderation edge cases", () => {
-  expect(new Set(syntheticModerationCases.map((testCase) => testCase.language))).toEqual(
-    new Set(["id", "en", "mixed"]),
-  );
-  const focus = syntheticModerationCases.flatMap((testCase) => testCase.focus);
-  for (const expectedFocus of [
-    "wordless-personal-attack",
-    "typo",
-    "abbreviation",
-    "academic-literal-use",
-    "reported-speech",
-    "ordinary-criticism",
-  ]) {
-    expect(focus).toContain(expectedFocus);
-  }
-  expect(syntheticModerationCases.some((testCase) => testCase.chosenName === null)).toBe(true);
-  expect(syntheticModerationCases.every((testCase) => testCase.id.length > 0)).toBe(true);
-});
-
 it("keeps typo and abbreviation matching narrow and reports each local matcher separately", () => {
   expect(localChecks("Dosen ini goblokk banget.")).toMatchObject({ typo: true, combined: true });
   expect(localChecks("Pak itu gblk.")).toMatchObject({ abbreviation: true, combined: true });

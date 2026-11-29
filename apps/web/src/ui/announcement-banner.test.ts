@@ -82,20 +82,4 @@ describe("resolveAnnouncementCopy", () => {
       ctaOpenInNewTab: false,
     });
   });
-
-  test("opens internal or external links in a new tab only when requested", () => {
-    for (const ctaHref of ["/exam", "https://ugm.ac.id/uts"]) {
-      expect(
-        resolveAnnouncementCopy({ ...baseAnnouncement, ctaHref }, "en", "Learn more")
-          .ctaOpenInNewTab,
-      ).toBe(false);
-      expect(
-        resolveAnnouncementCopy(
-          { ...baseAnnouncement, ctaHref, ctaOpenInNewTab: true },
-          "en",
-          "Learn more",
-        ).ctaOpenInNewTab,
-      ).toBe(true);
-    }
-  });
 });

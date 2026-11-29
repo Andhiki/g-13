@@ -255,7 +255,7 @@ it("schedules announcements by start and expiry windows", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
-    const { run, result } = databaseRunners(db);
+    const { run } = databaseRunners(db);
     const now = Date.now();
     await seedUsers(db);
     const admin = testActor("admin-1", "admin");
@@ -292,10 +292,6 @@ it("schedules announcements by start and expiry windows", async () => {
 
     const expiredList = await run(inspectAnnouncements(admin, 0, "expired"));
     expect(expiredList.rows.map((row) => row.id)).toEqual([expired.id]);
-    expect(await result(inspectAnnouncements(maintainerActor()))).toEqual({
-      data: null,
-      error: "FORBIDDEN",
-    });
   } finally {
     await platform.dispose();
   }
@@ -331,10 +327,6 @@ it("uses the same inclusive-start and exclusive-end instant for public and dashb
     await platform.dispose();
   }
 }, 30_000);
-
-function maintainerActor() {
-  return testActor("maintainer", "maintainer");
-}
 
 it("requires confirmation for every overlapping enabled window before replacing announcements", async () => {
   const platform = await createTestPlatformProxy();

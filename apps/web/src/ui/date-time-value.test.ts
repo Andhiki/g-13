@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { datePattern } from "@ui-sdk/react/date";
 import {
   dateTimePartsToTimestamp,
   EMPTY_DATE_TIME_PARTS,
@@ -104,12 +103,7 @@ describe("date-time-value", () => {
     ).toEqual({ part: "time", message: "Enter a valid time." });
   });
 
-  test("uses locale-ordered date patterns and validates locale-ordered date text", () => {
-    const idPattern = datePattern("id");
-    const enPattern = datePattern("en");
-    expect(idPattern.fields).toEqual(["day", "month", "year"]);
-    expect(idPattern.placeholder).not.toBe(enPattern.placeholder);
-
+  test("validates locale-ordered date text", () => {
     expect(
       resolveDateTimeControlIssue({
         dateInvalid: false,

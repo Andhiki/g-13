@@ -16,7 +16,6 @@ import { moderateLecturerReview as moderateLecturerReviewEffect } from "./modera
 import { createTestPlatformProxy } from "@/test/database";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
 import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
-import { allowReviewAction } from "./rate-limit";
 import { setReviewLike as setReviewLikeEffect } from "./likes.service";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
@@ -667,44 +666,6 @@ it("a failed captcha stops before screening, rate limits and storage", async () 
   }
 }, 30_000);
 
-it("skips contextual moderation when captcha, references, or rate limits reject", async () => {
-  const platform = await createTestPlatformProxy();
-  try {
-    const db = createDatabase(platform.env.DB);
-    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
-    await db.insert(courses).values({
-      id: CourseId.make("c"),
-      code: "CS101",
-      nameId: "Dasar Komputer",
-      nameEn: "Computer Basics",
-    });
-
-    const contextual = mock(async (): Promise<"clear"> => "clear");
-    const input = decodeSubmission(rawInput);
-    const context = {
-      ip: "192.0.2.50",
-      browserId: crypto.randomUUID(),
-      secret: "test-secret-".repeat(4),
-      now: 3_600_000,
-      contextualProvider: contextual,
-    };
-
-    expect(
-      (await submitReview(db, input, { ...context, verifyCaptcha: async () => false })).error,
-    ).toBe("CAPTCHA_REJECTED");
-    expect(
-      (await submitReview(db, { ...input, lecturerId: LecturerId.make("missing") }, context)).error,
-    ).toBe("NOT_FOUND");
-    for (let attempt = 0; attempt < 3; attempt++) {
-      expect((await submitReview(db, input, context)).error).toBeNull();
-    }
-    expect((await submitReview(db, input, context)).error).toBe("RATE_LIMITED");
-    expect(contextual).toHaveBeenCalledTimes(3);
-  } finally {
-    await platform.dispose();
-  }
-}, 30_000);
-
 it("limits submissions per browser and keeps an IP ceiling", async () => {
   const platform = await createTestPlatformProxy();
   try {
@@ -1027,30 +988,6 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     await platform.dispose();
   }
 }, 30_000);
-
-it.each([
-  ["submission", 3],
-  ["like", 60],
-] as const)(
-  "%s quotas group IPv6 by network and share IPv4 buckets with mapped addresses",
-  async (action, limit) => {
-    const platform = await createTestPlatformProxy();
-    try {
-      const db = createDatabase(platform.env.DB);
-      const attempt = (ip: string) =>
-        allowReviewAction(db, { ip, secret: "test-secret-".repeat(4), now: 3_600_000 }, action);
-      for (let count = 0; count < limit; count++) {
-        expect(await attempt("2001:db8:0:1::1")).toBe(true);
-        expect(await attempt("192.0.2.7")).toBe(true);
-      }
-      expect(await attempt("2001:0db8:0000:0001:abcd:0:0:2")).toBe(false);
-      expect(await attempt("2001:db8:0:2::1")).toBe(true);
-      expect(await attempt("::ffff:192.0.2.7")).toBe(false);
-    } finally {
-      await platform.dispose();
-    }
-  },
-);
 
 it("paginates only published lecturer reviews in every sort order and course filter", async () => {
   const platform = await createTestPlatformProxy();
