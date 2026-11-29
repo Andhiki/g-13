@@ -19,13 +19,13 @@
     "format:check": "bun fmt --check src tsdown.config.ts package.json tsconfig.json"
   },
   "dependencies": {
-    "effect": "4.1.7"
+    "effect": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
-    "@types/node": "^26.6.6",
-    "oxlint": "^1.90.0",
-    "tsdown": "^0.23.4",
-    "typescript": "^7.0.2"
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }
