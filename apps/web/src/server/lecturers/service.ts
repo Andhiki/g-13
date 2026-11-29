@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import type { createDatabase } from "@g13/db/client";
 import { lecturers } from "@g13/db/schema/lecturers";
@@ -100,17 +101,20 @@ export async function inspectLecturers(
   status: LecturerStatus = "active",
   query = "",
 ): Promise<LecturerAdminResult<LecturerListData>> {
-  const data = await loadAdminList(
-    {
-      canView: canModerate,
-      statuses: softDeleteStatuses,
-      statusCondition: softDeleteCondition(lecturers.deletedAt),
-      searchColumns: adminLecturerSearchColumns,
-      rows: (where, page) => selectAdminLecturerRows(db, where, page),
-      count: (counts, where) => countAdminLecturers(db, counts, where),
-    },
-    actor,
-    { offset, status, query },
+  // Runs the Effect list loader until this feature moves to Effect.
+  const data = await Effect.runPromise(
+    loadAdminList(
+      {
+        canView: canModerate,
+        statuses: softDeleteStatuses,
+        statusCondition: softDeleteCondition(lecturers.deletedAt),
+        searchColumns: adminLecturerSearchColumns,
+        rows: (where, page) => Effect.promise(() => selectAdminLecturerRows(db, where, page)),
+        count: (counts, where) => Effect.promise(() => countAdminLecturers(db, counts, where)),
+      },
+      actor,
+      { offset, status, query },
+    ),
   );
   return data ? { data, error: null } : { data: null, error: LECTURER_ADMIN_ERRORS.FORBIDDEN };
 }

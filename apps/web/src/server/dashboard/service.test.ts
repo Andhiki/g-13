@@ -1,10 +1,12 @@
 import { expect, it } from "bun:test";
+import { Effect } from "effect";
 import { createDatabase } from "@g13/db/client";
 import { authUser } from "@g13/db/schema/auth";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { createTestPlatformProxy } from "@/test/database";
+import { runDatabase } from "../database.test-support";
 import { inspectDashboardHome } from "./service";
 
 const now = Date.UTC(2026, 10, 28);
@@ -61,11 +63,18 @@ it("lists the newest pending reviews and shows access requests only to admins", 
         ),
       ]);
 
+    const inspect = (role: string | null | undefined) =>
+      runDatabase(
+        db,
+        inspectDashboardHome({ role }).pipe(
+          Effect.catchTag("Forbidden", () => Effect.succeed(null)),
+        ),
+      );
     for (const role of [undefined, null, "user", "moderator"]) {
-      expect(await inspectDashboardHome(db, { role })).toBeNull();
+      expect(await inspect(role)).toBeNull();
     }
 
-    const maintainerHome = await inspectDashboardHome(db, { role: "maintainer" });
+    const maintainerHome = await inspect("maintainer");
     expect(maintainerHome?.pendingReviews.total).toBe(6);
     expect(maintainerHome?.pendingReviews.rows.map((row) => row.id)).toEqual([
       "pending-0",
@@ -76,7 +85,7 @@ it("lists the newest pending reviews and shows access requests only to admins", 
     ]);
     expect(maintainerHome?.accessRequests).toBeNull();
 
-    const adminHome = await inspectDashboardHome(db, { role: "admin" });
+    const adminHome = await inspect("admin");
     expect(adminHome?.accessRequests?.total).toBe(6);
     expect(adminHome?.accessRequests?.rows.map((row) => row.id)).toEqual([
       "applicant-0",

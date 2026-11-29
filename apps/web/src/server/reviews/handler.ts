@@ -6,7 +6,6 @@ import { parseSubmissionEnvironment } from "@g13/env";
 import { serverAdapters } from "../adapters";
 import { projectAdminIdentity } from "../admin/operation";
 import { authorize } from "../auth/middleware";
-import { Database } from "../database";
 import { ClientIp } from "../request-identity";
 import { runHandler } from "../runtime";
 import { setReviewLike } from "./likes.service";
@@ -37,7 +36,7 @@ export const loadLecturerReviewsPage = createServerFn({ method: "GET" })
 
 export const loadCoursePickerPage = createServerFn({ method: "GET" })
   .validator(CoursePickerInput)
-  .handler(({ data }) => runHandler(Database.query((db) => getCoursePickerPage(db, data))));
+  .handler(({ data }) => runHandler(getCoursePickerPage(data)));
 
 export const loadTurnstileSiteKey = createServerFn({ method: "GET" }).handler(() =>
   runHandler(Effect.sync(() => ({ siteKey: parseSubmissionEnvironment(env).TURNSTILE_SITE_KEY }))),
@@ -51,17 +50,11 @@ export const publishLecturerReview = createServerFn({ method: "POST" })
 
 export const loadOwnPendingReviews = createServerFn({ method: "POST" })
   .validator(OwnPendingReviewsInput)
-  .handler(({ data }) =>
-    runHandler(
-      Database.query((db) => getOwnPendingReviews(db, data.lecturerId, [...data.reviewIds])),
-    ),
-  );
+  .handler(({ data }) => runHandler(getOwnPendingReviews(data.lecturerId, [...data.reviewIds])));
 
 export const loadBrowserLikes = createServerFn({ method: "POST" })
   .validator(BrowserLikesInput)
-  .handler(({ data }) =>
-    runHandler(Database.query((db) => getBrowserReviewLikes(db, data.browserId))),
-  );
+  .handler(({ data }) => runHandler(getBrowserReviewLikes(data.browserId)));
 
 export const updateReviewLike = createServerFn({ method: "POST" })
   .validator(ReviewLikeInput)

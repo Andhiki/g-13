@@ -16,10 +16,16 @@ import { allowReviewAction } from "./rate-limit";
 import { setReviewLike as setReviewLikeEffect } from "./likes.service";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
-import { getBrowserReviewLikes, getCoursePickerPage, getOwnPendingReviews } from "./repository";
+import {
+  getBrowserReviewLikes,
+  getCoursePickerPage,
+  getOwnPendingReviews,
+  type CoursePickerPage,
+} from "./repository";
 import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
 import { createOmniModerationProvider, type ReviewModerationProvider } from "./screening";
 import { submitReview as submitReviewEffect } from "./submission.service";
+import { runDatabase } from "../database.test-support";
 import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
@@ -110,17 +116,17 @@ it("returns only requested, live pending reviews for the matching lecturer", asy
     if (!result.data) throw new Error("Expected a pending review");
     const { reviewId } = result.data;
     const unknownId = crypto.randomUUID();
-    expect(await getOwnPendingReviews(db, "p", [])).toEqual([]);
-    expect(await getOwnPendingReviews(db, "p", [unknownId])).toEqual([]);
-    expect(await getOwnPendingReviews(db, "other", [reviewId])).toEqual([]);
-    expect(await getOwnPendingReviews(db, "p", [reviewId, unknownId])).toEqual([
+    expect(await runDatabase(db, getOwnPendingReviews("p", []))).toEqual([]);
+    expect(await runDatabase(db, getOwnPendingReviews("p", [unknownId]))).toEqual([]);
+    expect(await runDatabase(db, getOwnPendingReviews("other", [reviewId]))).toEqual([]);
+    expect(await runDatabase(db, getOwnPendingReviews("p", [reviewId, unknownId]))).toEqual([
       expect.objectContaining({ id: reviewId, body: input.body, code: "CS101" }),
     ]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
 
     for (const status of ["published", "hidden"] as const) {
       await db.update(reviews).set({ status }).where(eq(reviews.id, reviewId));
-      expect(await getOwnPendingReviews(db, "p", [reviewId])).toEqual([]);
+      expect(await runDatabase(db, getOwnPendingReviews("p", [reviewId]))).toEqual([]);
       expect(
         (await getLecturerReviewsPage(db, firstReviewPage)).reviews.map(({ id }) => id),
       ).toEqual(status === "published" ? [reviewId] : []);
@@ -129,7 +135,7 @@ it("returns only requested, live pending reviews for the matching lecturer", asy
       .update(reviews)
       .set({ status: "pending", deletedAt: new Date() })
       .where(eq(reviews.id, reviewId));
-    expect(await getOwnPendingReviews(db, "p", [reviewId])).toEqual([]);
+    expect(await runDatabase(db, getOwnPendingReviews("p", [reviewId]))).toEqual([]);
   } finally {
     await platform.dispose();
   }
@@ -670,7 +676,10 @@ it("pages the review course picker by keyset, orders by the active language, and
     ]);
 
     // Sorted by the active language's display name then id; only active courses page through.
-    const inIndonesian = await getCoursePickerPage(db, { cursor: null, query: "", language: "id" });
+    const inIndonesian = await runDatabase(
+      db,
+      getCoursePickerPage({ cursor: null, query: "", language: "id" }),
+    );
     expect(inIndonesian.rows.map((row) => row.id)).toEqual([
       "pacs",
       "lanjut",
@@ -681,7 +690,10 @@ it("pages the review course picker by keyset, orders by the active language, and
     const walkedIndonesian: string[] = [];
     let cursor: CoursePickerCursor | null = null;
     do {
-      const page = await getCoursePickerPage(db, { cursor, query: "", language: "id" });
+      const page: CoursePickerPage = await runDatabase(
+        db,
+        getCoursePickerPage({ cursor, query: "", language: "id" }),
+      );
       walkedIndonesian.push(...page.rows.map((row) => row.id));
       cursor = page.nextCursor;
     } while (cursor);
@@ -696,7 +708,10 @@ it("pages the review course picker by keyset, orders by the active language, and
     const walkedEnglish: string[] = [];
     cursor = null;
     do {
-      const page = await getCoursePickerPage(db, { cursor, query: "", language: "en" });
+      const page: CoursePickerPage = await runDatabase(
+        db,
+        getCoursePickerPage({ cursor, query: "", language: "en" }),
+      );
       walkedEnglish.push(...page.rows.map((row) => row.id));
       cursor = page.nextCursor;
     } while (cursor);
@@ -708,17 +723,25 @@ it("pages the review course picker by keyset, orders by the active language, and
 
     // Search matches code, nameId, and nameEn case-insensitively; LIKE wildcards stay literal.
     expect(
-      await getCoursePickerPage(db, { cursor: null, query: "pacs262", language: "id" }),
+      await runDatabase(
+        db,
+        getCoursePickerPage({ cursor: null, query: "pacs262", language: "id" }),
+      ),
     ).toEqual({
       rows: [{ id: "pacs", code: "PACS262", nameId: "Basis Data", nameEn: "Databases" }],
       nextCursor: null,
     });
     expect(
       (
-        await getCoursePickerPage(db, { cursor: null, query: "BASIS DATA", language: "id" })
+        await runDatabase(
+          db,
+          getCoursePickerPage({ cursor: null, query: "BASIS DATA", language: "id" }),
+        )
       ).rows.map((row) => row.id),
     ).toEqual(["pacs", "lanjut"]);
-    expect(await getCoursePickerPage(db, { cursor: null, query: "%", language: "en" })).toEqual({
+    expect(
+      await runDatabase(db, getCoursePickerPage({ cursor: null, query: "%", language: "en" })),
+    ).toEqual({
       rows: [],
       nextCursor: null,
     });
@@ -801,24 +824,24 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
       data: { reviewId: "r", liked: true, likeCount: 1 },
       error: null,
     });
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual(["r"]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual(["r"]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews[0]?.likeCount).toBe(1);
 
     await db.$client.prepare("UPDATE reviews SET status = 'hidden' WHERE id = 'r'").run();
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual([]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual([]);
     await db.$client.prepare("UPDATE reviews SET status = 'published' WHERE id = 'r'").run();
 
     await db.$client
       .prepare("UPDATE lecturers SET deleted_at = 1793491200000 WHERE id = 'p'")
       .run();
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual([]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual([]);
     await db.$client.prepare("UPDATE lecturers SET deleted_at = NULL WHERE id = 'p'").run();
 
     expect(await setReviewLike(db, { ...input, liked: false }, context)).toEqual({
       data: { reviewId: "r", liked: false, likeCount: 0 },
       error: null,
     });
-    expect(await getBrowserReviewLikes(db, browserId)).toEqual([]);
+    expect(await runDatabase(db, getBrowserReviewLikes(browserId))).toEqual([]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews[0]?.likeCount).toBe(0);
 
     for (let i = 0; i < 57; i++) {

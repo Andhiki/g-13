@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import type { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
@@ -38,17 +39,20 @@ export async function inspectCourses(
   status: CourseStatus = "active",
   query = "",
 ): Promise<CourseAdminResult<CourseListData>> {
-  const data = await loadAdminList(
-    {
-      canView: canModerate,
-      statuses: softDeleteStatuses,
-      statusCondition: softDeleteCondition(courses.deletedAt),
-      searchColumns: adminCourseSearchColumns,
-      rows: (where, page) => selectAdminCourseRows(db, where, page),
-      count: (counts, where) => countAdminCourses(db, counts, where),
-    },
-    actor,
-    { offset, status, query },
+  // Runs the Effect list loader until this feature moves to Effect.
+  const data = await Effect.runPromise(
+    loadAdminList(
+      {
+        canView: canModerate,
+        statuses: softDeleteStatuses,
+        statusCondition: softDeleteCondition(courses.deletedAt),
+        searchColumns: adminCourseSearchColumns,
+        rows: (where, page) => Effect.promise(() => selectAdminCourseRows(db, where, page)),
+        count: (counts, where) => Effect.promise(() => countAdminCourses(db, counts, where)),
+      },
+      actor,
+      { offset, status, query },
+    ),
   );
   return data ? { data, error: null } : { data: null, error: COURSE_ADMIN_ERRORS.FORBIDDEN };
 }

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import type { createDatabase } from "@g13/db/client";
 import { learningResources } from "@g13/db/schema/learning-resources";
@@ -41,17 +42,20 @@ export async function inspectResources(
   status: ResourceStatus = "active",
   query = "",
 ): Promise<ResourceAdminResult<ResourceListData>> {
-  const data = await loadAdminList(
-    {
-      canView: canModerate,
-      statuses: softDeleteStatuses,
-      statusCondition: softDeleteCondition(learningResources.deletedAt),
-      searchColumns: adminResourceSearchColumns,
-      rows: (where, page) => selectAdminResourceRows(db, where, page),
-      count: (counts, where) => countAdminResources(db, counts, where),
-    },
-    actor,
-    { offset, status, query },
+  // Runs the Effect list loader until this feature moves to Effect.
+  const data = await Effect.runPromise(
+    loadAdminList(
+      {
+        canView: canModerate,
+        statuses: softDeleteStatuses,
+        statusCondition: softDeleteCondition(learningResources.deletedAt),
+        searchColumns: adminResourceSearchColumns,
+        rows: (where, page) => Effect.promise(() => selectAdminResourceRows(db, where, page)),
+        count: (counts, where) => Effect.promise(() => countAdminResources(db, counts, where)),
+      },
+      actor,
+      { offset, status, query },
+    ),
   );
   return data ? { data, error: null } : { data: null, error: RESOURCE_ADMIN_ERRORS.FORBIDDEN };
 }

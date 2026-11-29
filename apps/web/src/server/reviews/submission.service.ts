@@ -34,7 +34,7 @@ export const submitReview = Effect.fn("submitReview")(function* (
   const captcha = yield* Captcha;
   if (!(yield* captcha.verify(submission.turnstileToken, ip))) return yield* new CaptchaRejected();
   if (!ip) return yield* new RequesterUnknown();
-  const references = yield* Database.query((db) => getReviewReferences(db, review));
+  const references = yield* getReviewReferences(review);
   if (!references) return yield* new ReviewReferenceNotFound();
   const rateLimit = yield* ReviewRateLimit;
   if (!(yield* rateLimit.allow({ ip, browserId: submission.browserId }, "submission"))) {
@@ -53,21 +53,19 @@ export const submitReview = Effect.fn("submitReview")(function* (
   ];
   const status = pendingReasons.length ? "pending" : "published";
   const { lecturerId, courseId, termLabel, clarity, support, organization, body } = review;
-  yield* Database.query((db) =>
-    createReview(db, {
-      id: reviewId,
-      lecturerId,
-      courseId,
-      termLabel,
-      authorName,
-      clarity,
-      support,
-      organization,
-      body,
-      pendingReasons: pendingReasons.length ? pendingReasons : null,
-      status,
-    }),
-  );
+  yield* createReview({
+    id: reviewId,
+    lecturerId,
+    courseId,
+    termLabel,
+    authorName,
+    clarity,
+    support,
+    organization,
+    body,
+    pendingReasons: pendingReasons.length ? pendingReasons : null,
+    status,
+  });
   if (status === "pending") {
     const now = yield* Clock.currentTimeMillis;
     // Notification delivery never blocks a submission.

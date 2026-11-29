@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import { Database } from "../database";
 import type { LecturerReviewsInput } from "./schemas";
 import { getLecturerReviewRows } from "./repository";
 
@@ -21,7 +20,7 @@ export function equalWeightAverage(
 export const getLecturerReviewsPage = Effect.fn("getLecturerReviewsPage")(function* (
   input: LecturerReviewsInput,
 ) {
-  const page = yield* Database.query((db) => getLecturerReviewRows(db, input));
+  const page = yield* getLecturerReviewRows(input);
   return {
     ...page,
     reviews: page.reviews.map((review) => ({

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
 import type { createDatabase } from "@g13/db/client";
 import {
@@ -58,17 +59,20 @@ export async function inspectAnnouncements(
   query = "",
   now = new Date(),
 ): Promise<AnnouncementAdminResult<AnnouncementListData>> {
-  const data = await loadAdminList(
-    {
-      canView: canManageUsers,
-      statuses: announcementStatuses,
-      statusCondition: (tab) => announcementStatusCondition(tab, now.getTime()),
-      searchColumns: adminAnnouncementSearchColumns,
-      rows: (where, page) => selectAdminAnnouncements(db, where, page),
-      count: (counts, where) => countAdminAnnouncements(db, counts, where),
-    },
-    actor,
-    { offset, status, query },
+  // Runs the Effect list loader until this feature moves to Effect.
+  const data = await Effect.runPromise(
+    loadAdminList(
+      {
+        canView: canManageUsers,
+        statuses: announcementStatuses,
+        statusCondition: (tab) => announcementStatusCondition(tab, now.getTime()),
+        searchColumns: adminAnnouncementSearchColumns,
+        rows: (where, page) => Effect.promise(() => selectAdminAnnouncements(db, where, page)),
+        count: (counts, where) => Effect.promise(() => countAdminAnnouncements(db, counts, where)),
+      },
+      actor,
+      { offset, status, query },
+    ),
   );
   return data ? { data, error: null } : { data: null, error: ANNOUNCEMENT_ADMIN_ERRORS.FORBIDDEN };
 }

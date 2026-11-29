@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { loadAdminList } from "../admin/list";
-import { Database } from "../database";
 import { Forbidden } from "../http-failure";
 import { ReviewActionUnavailable } from "./errors";
 import type { ModerateReviewInput } from "./moderation";
@@ -23,19 +22,17 @@ export const inspectReviews = Effect.fn("inspectReviews")(function* (
   status: ReviewStatus = "all",
   query = "",
 ) {
-  const data = yield* Database.query((db) =>
-    loadAdminList(
-      {
-        canView: canModerate,
-        statuses: reviewStatuses,
-        statusCondition: moderationStatusCondition,
-        searchColumns: moderationSearchColumns,
-        rows: (where, rowsPage) => selectModerationReviews(db, where, rowsPage),
-        count: (counts, where) => countModerationReviews(db, counts, where),
-      },
-      actor,
-      { offset, status, query },
-    ),
+  const data = yield* loadAdminList(
+    {
+      canView: canModerate,
+      statuses: reviewStatuses,
+      statusCondition: moderationStatusCondition,
+      searchColumns: moderationSearchColumns,
+      rows: selectModerationReviews,
+      count: countModerationReviews,
+    },
+    actor,
+    { offset, status, query },
   );
   if (!data) return yield* new Forbidden();
   return data;
@@ -43,7 +40,7 @@ export const inspectReviews = Effect.fn("inspectReviews")(function* (
 
 export const inspectReview = Effect.fn("inspectReview")(function* (actor: Actor, reviewId: string) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  return yield* Database.query((db) => getModerationReview(db, reviewId));
+  return yield* getModerationReview(reviewId);
 });
 
 export const moderateLecturerReview = Effect.fn("moderateLecturerReview")(function* (
@@ -51,7 +48,7 @@ export const moderateLecturerReview = Effect.fn("moderateLecturerReview")(functi
   input: ModerateReviewInput,
 ) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* Database.query((db) => moderateReview(db, input)))) {
+  if (!(yield* moderateReview(input))) {
     return yield* new ReviewActionUnavailable();
   }
   return { reviewId: input.reviewId, action: input.action };
