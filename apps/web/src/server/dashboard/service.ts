@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { canManageUsers, canModerate } from "@g13/auth";
-import { Database } from "../database";
 import { Forbidden } from "../http-failure";
 import {
   countModerationReviews,
@@ -14,14 +13,10 @@ type Actor = { role?: string | null };
 
 const queuePreviewSize = 5;
 
-// The users repository moves to Effect with its feature; until then it runs through Database.query.
-const inspectAccessRequests = Database.query(async (db) => {
-  const [rows, counts] = await Promise.all([
-    listNewestPendingUsers(db, queuePreviewSize),
-    getUserCounts(db),
-  ]);
-  return { rows, total: counts?.pending ?? 0 };
-});
+const inspectAccessRequests = Effect.all(
+  [listNewestPendingUsers(queuePreviewSize), getUserCounts()],
+  { concurrency: "unbounded" },
+).pipe(Effect.map(([rows, counts]) => ({ rows, total: counts?.pending ?? 0 })));
 
 export const inspectDashboardHome = Effect.fn("inspectDashboardHome")(function* (actor: Actor) {
   if (!canModerate(actor.role)) return yield* new Forbidden();

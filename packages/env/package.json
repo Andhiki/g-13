@@ -19,7 +19,7 @@
     "format:check": "bun fmt --check src tsdown.config.ts package.json tsconfig.json"
   },
   "dependencies": {
-    "zod": "^4.5.4"
+    "effect": "4.1.7"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",

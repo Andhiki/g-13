@@ -1,6 +1,6 @@
 // Pure alumni directory logic shared by the server route and the browser view.
 // No network access here: the route fetches, this module only transforms and filters.
-import { z } from "zod";
+import { Option, Schema } from "effect";
 
 export type AlumniCard = {
   id: number;
@@ -18,29 +18,32 @@ export type AlumniDirectoryData = {
   total: number;
 };
 
-const alumniDirectorySchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.number(),
-      name: z.string(),
-      batch: z.number().int(),
-      employer: z.string(),
-      position: z.string(),
-      education: z.string().optional(),
-      linkedin: z.string().nullable(),
+const AlumniDirectory = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.Number,
+      name: Schema.String,
+      batch: Schema.Int,
+      employer: Schema.String,
+      position: Schema.String,
+      education: Schema.optional(Schema.String),
+      linkedin: Schema.NullOr(Schema.String),
     }),
   ),
-  batches: z.array(z.number().int()),
-  total: z.number().int().nonnegative(),
-}) satisfies z.ZodType<AlumniDirectoryData>;
+  batches: Schema.Array(Schema.Int),
+  total: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+const decodeAlumniDirectory = Schema.decodeUnknownOption(AlumniDirectory);
 
 /**
  * Checks directory data that crossed the network (the API route's JSON, which a
  * cache or proxy could replace). Returns null for anything else.
  */
 export function parseAlumniDirectory(value: unknown): AlumniDirectoryData | null {
-  const result = alumniDirectorySchema.safeParse(value);
-  return result.success ? result.data : null;
+  return Option.match(decodeAlumniDirectory(value), {
+    onNone: () => null,
+    onSome: ({ items, batches, total }) => ({ items: [...items], batches: [...batches], total }),
+  });
 }
 
 // Shape of the Strapi response we request. Every field except name/batch is optional

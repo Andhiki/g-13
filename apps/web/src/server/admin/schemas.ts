@@ -1,22 +1,37 @@
-import { Schema } from "effect";
-import { z } from "zod";
+import { Option, Schema } from "effect";
 
 export const adminSearchMaxLength = 512;
-export const adminPageSchema = z.object({
-  offset: z.number().int().min(0),
-  query: z.string().trim().max(adminSearchMaxLength).optional(),
-});
+
+const AdminSearch = Schema.Trim.check(Schema.isMaxLength(adminSearchMaxLength));
 
 /** Paging and search fields every dashboard list accepts. */
 export const AdminPageFields = {
   offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-  query: Schema.optional(Schema.Trim.check(Schema.isMaxLength(adminSearchMaxLength))),
+  query: Schema.optional(AdminSearch),
 };
 
-/** URL search for dashboard lists; `q` holds the committed (debounced) search. */
-export const adminListSearchSchema = z.object({
-  q: z.string().trim().max(adminSearchMaxLength).optional().catch(undefined),
-});
+const decodeAdminSearch = Schema.decodeUnknownOption(AdminSearch);
+const decodeReviewId = Schema.decodeUnknownOption(Schema.String);
+
+export type AdminListSearch = { q?: string };
+
+/**
+ * URL search for dashboard lists; `q` holds the committed (debounced) search.
+ * A malformed `q` is dropped rather than failing the route.
+ */
+export function validateAdminListSearch(search: Record<string, unknown>): AdminListSearch {
+  return { q: Option.getOrUndefined(decodeAdminSearch(search.q)) };
+}
+
+/** The moderation list's URL search: the list search plus the open review. */
+export function validateReviewListSearch(
+  search: Record<string, unknown>,
+): AdminListSearch & { review?: string } {
+  return {
+    ...validateAdminListSearch(search),
+    review: Option.getOrUndefined(decodeReviewId(search.review)),
+  };
+}
 
 export type AdminSearchSegment = { text: string; match: boolean };
 

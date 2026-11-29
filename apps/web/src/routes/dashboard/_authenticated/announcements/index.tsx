@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "@/server/admin/schemas";
+import { validateAdminListSearch } from "@/server/admin/schemas";
 import { RiMegaphoneLine } from "@remixicon/react";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -59,7 +59,7 @@ const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: s
 };
 
 export const Route = createFileRoute("/dashboard/_authenticated/announcements/")({
-  validateSearch: adminListSearchSchema,
+  validateSearch: validateAdminListSearch,
   loader: async ({ context }) => {
     try {
       return await context.queryClient.fetchQuery(adminAnnouncementsQuery());

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
-import { projectAdminIdentity } from "../admin/operation";
+import { projectAdminIdentity } from "../admin/identity";
 import { authenticatedMiddleware } from "../auth/middleware";
 import { runHandler } from "../runtime";
 import { NotificationIdInput, NotificationsPageInput } from "./schemas";

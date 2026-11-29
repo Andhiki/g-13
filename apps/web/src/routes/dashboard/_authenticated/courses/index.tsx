@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { adminListSearchSchema } from "@/server/admin/schemas";
+import { validateAdminListSearch } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -36,7 +36,7 @@ import {
 } from "@/server/courses/schemas";
 
 export const Route = createFileRoute("/dashboard/_authenticated/courses/")({
-  validateSearch: adminListSearchSchema,
+  validateSearch: validateAdminListSearch,
   loader: async ({ context }) => {
     try {
       return await context.queryClient.fetchQuery(adminCoursesQuery());

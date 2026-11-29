@@ -1,11 +1,13 @@
 import { expect, it, spyOn } from "bun:test";
-import { z } from "zod";
+import { Schema } from "effect";
 import { createAuth } from "@g13/auth/server";
 import { authRateLimits, authSession, authUser } from "@g13/db/schema/auth";
 import { createDatabase } from "@g13/db/client";
 import { eq } from "drizzle-orm";
 import { createTestPlatformProxy } from "@/test/database";
 import { prepareAuthRequest } from "./request";
+
+const decodeRedirect = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }));
 
 it("creates only unprivileged GitHub accounts and rejects forged OAuth state", async () => {
   const platform = await createTestPlatformProxy();
@@ -63,7 +65,7 @@ it("creates only unprivileged GitHub accounts and rejects forged OAuth state", a
       }),
     );
     expect(signIn.status).toBe(200);
-    const result = z.object({ url: z.string() }).parse(await signIn.json());
+    const result = decodeRedirect(await signIn.json());
     const state = new URL(result.url).searchParams.get("state");
     expect(state).toBeTruthy();
     const cookies = signIn.headers
@@ -139,7 +141,7 @@ it("creates only unprivileged GitHub accounts and rejects forged OAuth state", a
         body: JSON.stringify({ provider: "github", callbackURL: "/dashboard/lecturer-reviews" }),
       }),
     );
-    const linkingData = z.object({ url: z.string() }).parse(await linkingAttempt.json());
+    const linkingData = decodeRedirect(await linkingAttempt.json());
     const linkingState = new URL(linkingData.url).searchParams.get("state");
     const linkingCookies = linkingAttempt.headers
       .getSetCookie()
@@ -207,7 +209,7 @@ it("derives the OAuth callback from the request host for each allowed domain", a
         }),
       );
       expect(response.status).toBe(200);
-      const { url } = z.object({ url: z.string() }).parse(await response.json());
+      const { url } = decodeRedirect(await response.json());
       expect(new URL(url).searchParams.get("redirect_uri")).toBe(
         `https://${host}/api/auth/callback/github`,
       );
@@ -245,7 +247,7 @@ it("signs in on the forwarded host when a trusted proxy forwards the browser hos
       }),
     );
     expect(response.status).toBe(200);
-    const { url } = z.object({ url: z.string() }).parse(await response.json());
+    const { url } = decodeRedirect(await response.json());
     expect(new URL(url).searchParams.get("redirect_uri")).toBe(
       "https://csugm.omahti.com/api/auth/callback/github",
     );
@@ -320,7 +322,7 @@ it("completes sign-in on the browser host when a proxy only forwards Origin and 
 
     const signIn = await auth.handler(signInRequest.request);
     expect(signIn.status).toBe(200);
-    const { url } = z.object({ url: z.string() }).parse(await signIn.json());
+    const { url } = decodeRedirect(await signIn.json());
     expect(new URL(url).searchParams.get("redirect_uri")).toBe(
       "https://csugm.omahti.com/api/auth/callback/github",
     );
@@ -412,7 +414,7 @@ it("promotes allowlisted bootstrap emails at sign-in", async () => {
       }),
     );
     expect(signIn.status).toBe(200);
-    const { url } = z.object({ url: z.string() }).parse(await signIn.json());
+    const { url } = decodeRedirect(await signIn.json());
     const state = new URL(url).searchParams.get("state");
     const cookies = signIn.headers
       .getSetCookie()

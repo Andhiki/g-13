@@ -123,7 +123,7 @@ test("dispatches, deduplicates, isolates, filters, and hides notifications after
     expect(archived.rows.map((row) => row.id)).toEqual([adminNotifId]);
 
     // Demoting a maintainer notifies them and hides privileged review notifications.
-    await approveUserRole(db, admin, { userId: "maintainer-1", role: "user" });
+    await run(approveUserRole(admin, { userId: "maintainer-1", role: "user" }));
     const demoted = { id: "maintainer-1", role: "user" };
     const demotedInbox = await run(inspectNotifications(demoted));
     expect(demotedInbox.rows.map((row) => row.type)).toEqual(["user.role_updated"]);

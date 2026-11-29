@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers";
 import { Effect } from "effect";
 import { parseSubmissionEnvironment } from "@g13/env";
 import { serverAdapters } from "../adapters";
-import { projectAdminIdentity } from "../admin/operation";
+import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
 import { ClientIp } from "../request-identity";
 import { runHandler } from "../runtime";

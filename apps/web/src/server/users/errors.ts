@@ -1,9 +1,7 @@
-export const USER_ERRORS = Object.freeze({
-  FORBIDDEN: "FORBIDDEN",
-  USER_NOT_FOUND: "USER_NOT_FOUND",
-});
+import { Schema } from "effect";
 
-export type UserOperationError = (typeof USER_ERRORS)[keyof typeof USER_ERRORS];
-
-export type UserOperationResult<T> =
-  { data: T; error: null } | { data: null; error: UserOperationError };
+/** No account has this id. */
+export class UserNotFound extends Schema.TaggedError<UserNotFound>()("UserNotFound", {}) {
+  readonly status = 404;
+  readonly code = "USER_NOT_FOUND";
+}
