@@ -16,7 +16,7 @@ import {
 } from "./service";
 
 const forbiddenResult = { data: null, error: "FORBIDDEN" };
-const unavailableResult = { data: null, error: "RESOURCE_ACTION_UNAVAILABLE" };
+const unavailableResult = { data: null, error: "CONFLICT" };
 
 function resourceFields(overrides: Partial<CreateResourceInput> = {}): CreateResourceInput {
   return {

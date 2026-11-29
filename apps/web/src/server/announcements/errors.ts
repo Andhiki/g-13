@@ -8,12 +8,10 @@ export class AnnouncementUnavailable extends Schema.TaggedError<AnnouncementUnav
   "AnnouncementUnavailable",
   {},
 ) {
-  readonly status = 409;
-  readonly code = "ANNOUNCEMENT_UNAVAILABLE";
+  readonly code = "CONFLICT";
 }
 
 /** The announcement would expire before it starts. */
 export class InvalidSchedule extends Schema.TaggedError<InvalidSchedule>()("InvalidSchedule", {}) {
-  readonly status = 400;
-  readonly code = "INVALID_SCHEDULE";
+  readonly code = "INVALID_INPUT";
 }

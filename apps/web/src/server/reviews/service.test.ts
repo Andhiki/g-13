@@ -14,7 +14,6 @@ import { notificationEvents } from "@g13/db/schema/notifications";
 import { Exit, Schema } from "effect";
 import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
-import { REVIEW_ERRORS } from "./errors";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
 import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
 import { allowReviewAction } from "./rate-limit";
@@ -206,7 +205,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
 
     expect(await submitReview(db, input, { ...context, ip: null })).toEqual({
       data: null,
-      error: REVIEW_ERRORS.UNAVAILABLE,
+      error: "UNAVAILABLE",
     });
     for (const invalid of [
       { courseId: CourseId.make("missing") },
@@ -216,7 +215,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
     ]) {
       expect(await submitReview(db, { ...input, ...invalid }, context)).toEqual({
         data: null,
-        error: REVIEW_ERRORS.INVALID,
+        error: "NOT_FOUND",
       });
     }
     expect(classifierCalls).toBe(0);
@@ -354,7 +353,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       Array.from({ length: 5 }, () => submitReview(db, input, context)),
     );
     expect(attempts.filter((result) => result.error === null)).toHaveLength(1);
-    expect(attempts.filter((result) => result.error === REVIEW_ERRORS.RATE_LIMIT)).toHaveLength(4);
+    expect(attempts.filter((result) => result.error === "RATE_LIMITED")).toHaveLength(4);
     expect(classifierCalls).toBe(4);
     expect(await submitReview(db, input, { ...context, ip: "192.0.2.2" })).toMatchObject({
       error: null,
@@ -655,7 +654,7 @@ it("a failed captcha stops before screening, rate limits and storage", async () 
     for (let attempt = 0; attempt < 5; attempt++) {
       expect(
         await submitReview(db, input, { ...context, provider, verifyCaptcha: async () => false }),
-      ).toEqual({ data: null, error: REVIEW_ERRORS.CAPTCHA });
+      ).toEqual({ data: null, error: "CAPTCHA_REJECTED" });
     }
     expect(classifierCalls).toBe(0);
     expect(await db.select().from(reviews)).toEqual([]);
@@ -692,14 +691,14 @@ it("skips contextual moderation when captcha, references, or rate limits reject"
 
     expect(
       (await submitReview(db, input, { ...context, verifyCaptcha: async () => false })).error,
-    ).toBe(REVIEW_ERRORS.CAPTCHA);
+    ).toBe("CAPTCHA_REJECTED");
     expect(
       (await submitReview(db, { ...input, lecturerId: LecturerId.make("missing") }, context)).error,
-    ).toBe(REVIEW_ERRORS.INVALID);
+    ).toBe("NOT_FOUND");
     for (let attempt = 0; attempt < 3; attempt++) {
       expect((await submitReview(db, input, context)).error).toBeNull();
     }
-    expect((await submitReview(db, input, context)).error).toBe(REVIEW_ERRORS.RATE_LIMIT);
+    expect((await submitReview(db, input, context)).error).toBe("RATE_LIMITED");
     expect(contextual).toHaveBeenCalledTimes(3);
   } finally {
     await platform.dispose();
@@ -742,7 +741,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
       }
       expect(await submitReview(db, input, { ip, browserId, secret, now, ...screening })).toEqual({
         data: null,
-        error: REVIEW_ERRORS.RATE_LIMIT,
+        error: "RATE_LIMITED",
         resetAt: 10_800_000,
       });
     }
@@ -756,7 +755,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
         now,
         ...screening,
       }),
-    ).toEqual({ data: null, error: REVIEW_ERRORS.RATE_LIMIT, resetAt: 10_800_000 });
+    ).toEqual({ data: null, error: "RATE_LIMITED", resetAt: 10_800_000 });
 
     // The IP backstop allows 14 more of the 21 rotated-browser attempts (6 used above).
     let allowed = 0;
@@ -772,7 +771,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
           ...screening,
         });
         if (result.error === null) allowed++;
-        else if (result.error === REVIEW_ERRORS.RATE_LIMIT) rejected++;
+        else if (result.error === "RATE_LIMITED") rejected++;
       }
     }
     expect(allowed).toBe(14);
@@ -974,12 +973,12 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     for (const reviewId of [ReviewId.make("hidden"), ReviewId.make("deleted-lecturer-review")]) {
       expect(await setReviewLike(db, { ...input, reviewId }, context)).toEqual({
         data: null,
-        error: REVIEW_ERRORS.INVALID,
+        error: "NOT_FOUND",
       });
     }
     expect(await setReviewLike(db, input, { ...context, ip: null })).toEqual({
       data: null,
-      error: REVIEW_ERRORS.UNAVAILABLE,
+      error: "UNAVAILABLE",
     });
 
     expect(await setReviewLike(db, input, context)).toEqual({
@@ -1015,7 +1014,7 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     }
     expect(await setReviewLike(db, input, context)).toEqual({
       data: null,
-      error: REVIEW_ERRORS.RATE_LIMIT,
+      error: "RATE_LIMITED",
       resetAt: 7_200_000,
     });
 

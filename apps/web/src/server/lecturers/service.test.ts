@@ -70,11 +70,11 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for lecture
     // Editing or deleting an already-deleted lecturer is rejected.
     expect(await result(updateLecturer(admin, { lecturerId: first.id, name: "Edited" }))).toEqual({
       data: null,
-      error: "LECTURER_ACTION_UNAVAILABLE",
+      error: "CONFLICT",
     });
     expect(
       await result(changeLecturerLifecycle(admin, { lecturerId: first.id, action: "delete" })),
-    ).toEqual({ data: null, error: "LECTURER_ACTION_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
 
     // Restore brings lecturer back to public views.
     expect(
@@ -90,7 +90,7 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for lecture
       await result(
         changeLecturerLifecycle(maintainer, { lecturerId: first.id, action: "restore" }),
       ),
-    ).toEqual({ data: null, error: "LECTURER_ACTION_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
   } finally {
     await platform.dispose();
   }

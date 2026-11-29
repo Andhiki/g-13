@@ -97,7 +97,7 @@ export type AnnouncementFields = typeof AnnouncementFields.Type;
 
 const confirmedConflictIds = Schema.optional(Schema.Array(AnnouncementId));
 
-// Server inputs leave the window rule to the service, which reports INVALID_SCHEDULE.
+// Server inputs leave the window rule to the service, which reports InvalidSchedule.
 export const CreateAnnouncementInput = Schema.toStandardSchemaV1(
   Schema.Struct({ ...announcementFields, confirmedConflictIds }),
 );

@@ -28,7 +28,7 @@ describe("failureResponse", () => {
     const resetAt = Date.now() + 90_000;
     const limited = await responseOf(new ReviewRateLimited({ resetAt }));
     expect(limited.status).toBe(429);
-    expect(limited.body).toEqual({ code: "rate-limit", resetAt });
+    expect(limited.body).toEqual({ code: "RATE_LIMITED", resetAt });
     expect(Number(limited.headers["Retry-After"])).toBeWithin(89, 91);
   });
 
@@ -85,6 +85,7 @@ describe("sign-in failures", () => {
     expect(failureCode(new Response("Access denied", { status: 403 }))).toBeUndefined();
     expect(failureCode(new Error("network down"))).toBeUndefined();
     expect(failureCode({ code: 403 })).toBeUndefined();
+    expect(failureCode({ code: "rate-limit" })).toBeUndefined();
     expect(failureCode(null)).toBeUndefined();
   });
 });

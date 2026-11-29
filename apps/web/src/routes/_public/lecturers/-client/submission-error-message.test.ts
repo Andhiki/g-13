@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { REVIEW_ERRORS } from "@/server/reviews/errors";
 import { likeErrorMessage, submissionErrorMessage } from "./submission-error-message";
 
 const text = (key: string, values?: Record<string, unknown>) =>
@@ -7,16 +6,16 @@ const text = (key: string, values?: Record<string, unknown>) =>
 const resetAt = new Date(2026, 10, 25, 14, 0).getTime();
 
 test("a rate-limited submission or like formats the server reset time in local time", () => {
-  const error = { code: REVIEW_ERRORS.RATE_LIMIT, resetAt };
+  const error = { code: "RATE_LIMITED", resetAt };
   expect(submissionErrorMessage(error, text)).toBe("Submission limit reached. Resets at 14:00.");
   expect(likeErrorMessage(error, text)).toBe("Like limit reached. Resets at 14:00.");
 });
 
 test("review failure codes map to their messages", () => {
-  expect(submissionErrorMessage({ code: REVIEW_ERRORS.CAPTCHA }, text)).toBe(
+  expect(submissionErrorMessage({ code: "CAPTCHA_REJECTED" }, text)).toBe(
     "Security verification failed. Please try again.",
   );
-  expect(submissionErrorMessage({ code: REVIEW_ERRORS.UNAVAILABLE }, text)).toBe(
+  expect(submissionErrorMessage({ code: "UNAVAILABLE" }, text)).toBe(
     "Reviews are temporarily unavailable. Please try again later.",
   );
 });

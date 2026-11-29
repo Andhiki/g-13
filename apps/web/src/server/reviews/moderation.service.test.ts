@@ -158,7 +158,7 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
         await moderateLecturerReview(db, admin, { reviewId: ReviewId.make("review"), action }),
       ).toEqual({
         data: null,
-        error: "REVIEW_ACTION_UNAVAILABLE",
+        error: "CONFLICT",
       });
     }
     expect(
@@ -166,7 +166,7 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
         reviewId: ReviewId.make("missing-review"),
         action: "hide",
       }),
-    ).toEqual({ data: null, error: "REVIEW_ACTION_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
   } finally {
     await platform.dispose();
   }
@@ -316,7 +316,7 @@ it("accepts only legal moderation moves", async () => {
       if (expected === null) {
         expect(result, move).toEqual({
           data: null,
-          error: "REVIEW_ACTION_UNAVAILABLE",
+          error: "CONFLICT",
         });
         expect(review?.status, move).toBe(from);
         expect(review?.deletedAt, move).toBeNull();

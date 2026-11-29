@@ -58,7 +58,7 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
           nameEn: "Duplicate",
         }),
       ),
-    ).toEqual({ data: null, error: "COURSE_CODE_TAKEN" });
+    ).toEqual({ data: null, error: "CONFLICT" });
 
     expect((await runDatabase(db, inspectCourses(maintainer, 0, "active"))).counts).toEqual({
       active: 2,
@@ -99,13 +99,13 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
           nameEn: "X",
         }),
       ),
-    ).toEqual({ data: null, error: "COURSE_ACTION_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
     expect(
       await runDatabaseResult(
         db,
         changeCourseLifecycle(admin, { courseId: first.id, action: "delete" }),
       ),
-    ).toEqual({ data: null, error: "COURSE_ACTION_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
 
     // Restore brings it back to active and public catalog.
     expect(
@@ -121,7 +121,7 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
         db,
         changeCourseLifecycle(maintainer, { courseId: first.id, action: "restore" }),
       ),
-    ).toEqual({ data: null, error: "COURSE_ACTION_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
   } finally {
     await platform.dispose();
   }
