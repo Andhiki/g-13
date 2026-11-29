@@ -1,8 +1,8 @@
 import { useLocale } from "@/useLocale";
 import { RiLinkedinBoxFill } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
-import { AlignFancyButton } from "@/ui/fancy-button";
-import { AlignButton } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 
 type AlumniProfile = {
@@ -18,7 +18,7 @@ type AlumniProfile = {
 const alumniProfiles: AlumniProfile[] = [
   {
     name: "Daniel Winston Mandela Tulung",
-    cohort: "Angkatan 2023",
+    cohort: "Class of 2023",
     currentRole: "Data Product Management Intern · Shopee",
     achievement:
       "Selected for the CIMB Niaga Scholarship (2025–27), DiscoverNUS 2026, and TF-LEaRN NTU 2025. As GDGoC UGM Lead, he helped five community teams reach the 2025 Google Solution Challenge APAC Top 50.",
@@ -39,7 +39,7 @@ const alumniProfiles: AlumniProfile[] = [
   },
   {
     name: "Albert Cristianto Halim",
-    cohort: "Angkatan 2022",
+    cohort: "Class of 2022",
     currentRole: "Product Development Consultant · Masterhooks",
     achievement:
       "At OPPO Indonesia, he built tools that improved manufacturing process consistency from 63% to 80% and layout standardization from 64% to 80%.",
@@ -66,7 +66,7 @@ const alumniProfiles: AlumniProfile[] = [
   },
   {
     name: "Wenka Wendira Putri Bun",
-    cohort: "Angkatan 2022",
+    cohort: "Class of 2022",
     currentRole: "Associate Product Manager · tiket.com",
     achievement:
       "As OmahTI’s CEO in 2024, she led an organization of more than 80 members across eight divisions.",
@@ -114,7 +114,7 @@ function AlumniStoryHeader({ story }: { story: AlumniProfile }) {
           </Typography>
         </div>
       </div>
-      <AlignButton.Root asChild variant="neutral" mode="stroke" iconOnly className="shrink-0">
+      <Button.Root asChild variant="neutral" mode="stroke" iconOnly className="shrink-0">
         <a
           href={story.linkedinUrl}
           target="_blank"
@@ -124,7 +124,7 @@ function AlumniStoryHeader({ story }: { story: AlumniProfile }) {
         >
           <RiLinkedinBoxFill aria-hidden="true" className="size-5" />
         </a>
-      </AlignButton.Root>
+      </Button.Root>
     </div>
   );
 }
@@ -170,9 +170,9 @@ export function AlumniPage() {
           <Typography as="h1" variant="pageTitle" className="m-0">
             {text("Meet Our Alumni")}
           </Typography>
-          <AlignFancyButton.Root asChild className="mt-6">
-            <Link to="/alumni/all">{text("Jelajahi semua alumni")}</Link>
-          </AlignFancyButton.Root>
+          <FancyButton.Root asChild className="mt-6">
+            <Link to="/alumni/all">{text("Explore all alumni")}</Link>
+          </FancyButton.Root>
         </header>
         <section aria-label={text("Alumni stories")} className="grid content-start gap-4">
           {alumniProfiles.map((story) => (

@@ -3,18 +3,18 @@ import { useLocale } from "../useLocale";
 import { Typography } from "./typography";
 
 const messages = [
-  "Biar kami masak dulu…",
-  "Mengumpulkan cincin emas…",
-  "Menyeduh kopi untuk server…",
-  "Merapikan kabel semesta…",
-  "Membujuk bit agar kompak…",
-  "Menggelar rapat para piksel…",
-  "Menunggu ilham dari kucing…",
-  "Memoles roda hamster…",
-  "Mencari titik koma yang kabur…",
-  "Menyiapkan bekal petualangan…",
-  "Menghangatkan mesin ide…",
-  "Menyusun bintang satu per satu…",
+  "Let us cook…",
+  "Collecting golden rings…",
+  "Brewing coffee for the server…",
+  "Untangling the universe…",
+  "Giving the bits a pep talk…",
+  "Calling a pixel meeting…",
+  "Consulting the cat…",
+  "Polishing the hamster wheel…",
+  "Tracking down a runaway semicolon…",
+  "Packing snacks for the adventure…",
+  "Warming up the idea engine…",
+  "Lining up the stars…",
 ];
 
 export function Loading({ tone = "accent" }: { tone?: "accent" | "neutral" }) {

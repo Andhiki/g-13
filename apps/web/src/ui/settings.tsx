@@ -2,10 +2,10 @@ import { type ReactNode } from "react";
 import { RiSettings3Line } from "@remixicon/react";
 import { useTranslation } from "react-i18next";
 import { usePreference } from "@ui-sdk/react/preferences";
-import { AlignButton } from "./button";
+import { Button } from "./button";
 import { LanguageSwitch } from "./language-switch";
-import { AlignLinkButton } from "./link-button";
-import { AlignModal } from "./modal";
+import { LinkButton } from "./link-button";
+import { Modal } from "./modal";
 import { ThemeSwitch } from "./theme-switch";
 import * as Switch from "./switch";
 import { useCursorPreference } from "./cursor-preference";
@@ -39,7 +39,7 @@ function SettingsBody() {
   const { value: blur } = usePreference(blurPreference);
 
   return (
-    <AlignModal.Body className="space-y-6">
+    <Modal.Body className="space-y-6">
       <section
         aria-labelledby="settings-language"
         className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center"
@@ -78,15 +78,15 @@ function SettingsBody() {
           onCheckedChange={(checked) => setCursor(checked ? "pointer" : "default")}
         />
       </section>
-    </AlignModal.Body>
+    </Modal.Body>
   );
 }
 
 function SettingsFooter() {
   const { t } = useTranslation();
   return (
-    <AlignModal.Footer className="justify-start py-3">
-      <AlignLinkButton.Root
+    <Modal.Footer className="justify-start py-3">
+      <LinkButton.Root
         asChild
         variant="gray"
         size="small"
@@ -98,8 +98,8 @@ function SettingsFooter() {
             {t("settings.contributeLink")}
           </Typography>
         </a>
-      </AlignLinkButton.Root>
-    </AlignModal.Footer>
+      </LinkButton.Root>
+    </Modal.Footer>
   );
 }
 
@@ -115,20 +115,20 @@ export function SettingsModal({
   const { t } = useTranslation();
 
   return (
-    <AlignModal.Root open={open} onOpenChange={onOpenChange}>
+    <Modal.Root open={open} onOpenChange={onOpenChange}>
       {children}
-      <AlignModal.Content aria-describedby={undefined} className="max-w-[640px]">
-        <AlignModal.Header className="pr-14">
-          <AlignModal.Title asChild>
+      <Modal.Content aria-describedby={undefined} className="max-w-[640px]">
+        <Modal.Header className="pr-14">
+          <Modal.Title asChild>
             <Typography as="h2" variant="subtitle1">
               {t("settings.title")}
             </Typography>
-          </AlignModal.Title>
-        </AlignModal.Header>
+          </Modal.Title>
+        </Modal.Header>
         <SettingsBody />
         <SettingsFooter />
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
 
@@ -137,16 +137,16 @@ export function Settings() {
 
   return (
     <SettingsModal>
-      <AlignModal.Trigger asChild>
-        <AlignButton.Root
+      <Modal.Trigger asChild>
+        <Button.Root
           variant="neutral"
           mode="stroke"
           className="size-10 p-2.5"
           aria-label={t("settings.title")}
         >
           <RiSettings3Line aria-hidden="true" className="size-5" />
-        </AlignButton.Root>
-      </AlignModal.Trigger>
+        </Button.Root>
+      </Modal.Trigger>
     </SettingsModal>
   );
 }

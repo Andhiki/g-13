@@ -1,8 +1,8 @@
 import { Typography } from "@/ui/typography";
 import { RiBriefcaseLine, RiGraduationCapLine, RiLinkedinBoxFill } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
-import { AlignButton } from "@/ui/button";
-import { alumniAvatarTone, alumniInitials, type AlumniCard } from "../-shared/directory";
+import { Button } from "@/ui/button";
+import { alumniAvatarTone, alumniInitials, type AlumniCard } from "@/server/alumni/directory";
 import { companyLogo } from "../-shared/company-logo";
 
 function AlumniCardHeader({ alumnus }: { alumnus: AlumniCard }) {
@@ -25,17 +25,17 @@ function AlumniCardHeader({ alumnus }: { alumnus: AlumniCard }) {
         {alumnus.name}
       </Typography>
       {alumnus.linkedin && (
-        <AlignButton.Root asChild variant="neutral" mode="ghost" iconOnly className="shrink-0">
+        <Button.Root asChild variant="neutral" mode="ghost" iconOnly className="shrink-0">
           <a
             href={alumnus.linkedin}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={text("Buka LinkedIn {{v0}} (tab baru)", { v0: alumnus.name })}
+            aria-label={text("Open {{v0}} on LinkedIn (new tab)", { v0: alumnus.name })}
             title="LinkedIn"
           >
             <RiLinkedinBoxFill aria-hidden="true" className="size-5" />
           </a>
-        </AlignButton.Root>
+        </Button.Root>
       )}
     </div>
   );
@@ -57,7 +57,7 @@ function AlumniCareerRow({
       <RiBriefcaseLine aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <Typography as="p" className="m-0 min-w-0 break-words">
         {position && <span className="text-label-sm text-text-strong-950">{position}</span>}
-        {position && employer && <span className="mx-1.5">{text("di")}</span>}
+        {position && employer && <span className="mx-1.5">{text("at")}</span>}
         {logo && (
           <img
             src={logo}
@@ -84,7 +84,7 @@ export function AlumniDirectoryCard({ alumnus }: { alumnus: AlumniCard }) {
           <RiGraduationCapLine aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <Typography as="p" className="m-0 min-w-0 break-words">
             {alumnus.education && `${alumnus.education} · `}
-            {text("Angkatan {{v0}}", { v0: String(alumnus.batch) })}
+            {text("Class of {{v0}}", { v0: String(alumnus.batch) })}
           </Typography>
         </div>
       </div>

@@ -33,7 +33,7 @@ function CourseListView({
     >
       <div className="mx-auto max-w-3xl">
         <Typography as="h1" variant="title" color="strong" className="m-0 mb-8 max-[640px]:mb-4">
-          {text("Mata kuliah")}
+          {text("Courses")}
         </Typography>
         <CourseList
           navigation={semesterNavigation}
@@ -62,8 +62,8 @@ function CurriculumOverlayBar({
   const { curriculum, data, selected, view, map } = explorer;
   return (
     <Overlay
-      controlsLabel={text("Kurikulum")}
-      shortcutDescription="Buka/tutup pilihan kurikulum"
+      controlsLabel={text("Curriculum")}
+      shortcutDescription="Toggle curriculum selection"
       navigation={
         <SemesterFilter
           visible={view === "map" && selected ? [] : visibleSemesters}
@@ -215,17 +215,17 @@ export function CurriculumPage() {
     setSemesterNavigation({ semester });
   };
   useKeyboardShortcuts({
-    "1": { run: () => navigateToSemester(1), description: "Ke semester {{v0}}" },
-    "2": { run: () => navigateToSemester(2), description: "Ke semester {{v0}}" },
-    "3": { run: () => navigateToSemester(3), description: "Ke semester {{v0}}" },
-    "4": { run: () => navigateToSemester(4), description: "Ke semester {{v0}}" },
-    "5": { run: () => navigateToSemester(5), description: "Ke semester {{v0}}" },
-    "6": { run: () => navigateToSemester(6), description: "Ke semester {{v0}}" },
-    "7": { run: () => navigateToSemester(7), description: "Ke semester {{v0}}" },
-    "8": { run: () => navigateToSemester(8), description: "Ke semester {{v0}}" },
+    "1": { run: () => navigateToSemester(1), description: "Go to semester {{v0}}" },
+    "2": { run: () => navigateToSemester(2), description: "Go to semester {{v0}}" },
+    "3": { run: () => navigateToSemester(3), description: "Go to semester {{v0}}" },
+    "4": { run: () => navigateToSemester(4), description: "Go to semester {{v0}}" },
+    "5": { run: () => navigateToSemester(5), description: "Go to semester {{v0}}" },
+    "6": { run: () => navigateToSemester(6), description: "Go to semester {{v0}}" },
+    "7": { run: () => navigateToSemester(7), description: "Go to semester {{v0}}" },
+    "8": { run: () => navigateToSemester(8), description: "Go to semester {{v0}}" },
     v: {
       run: () => explorer.setView((current) => (current === "map" ? "list" : "map")),
-      description: "Ganti tampilan",
+      description: "Switch view",
     },
   });
 

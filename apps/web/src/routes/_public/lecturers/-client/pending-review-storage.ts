@@ -1,4 +1,4 @@
-import { pendingReviewIdSchema } from "../-shared/schemas";
+import { pendingReviewIdSchema } from "@/server/reviews/schemas";
 
 export function readPendingReviewIds(key: string): string[] {
   const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");

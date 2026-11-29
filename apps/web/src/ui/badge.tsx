@@ -17,6 +17,8 @@ const badgeVariants = tv(
         stroke: "ring-1 ring-inset ring-current text-faded-base",
         information: "bg-information-light text-information-dark",
         warning: "bg-warning-light text-warning-dark",
+        success: "bg-success-light text-success-dark",
+        error: "bg-error-light text-error-dark",
       },
       shape: {
         pill: "",
@@ -38,4 +40,4 @@ function Root({ className, variant, size, shape, ...props }: BadgeProps) {
   return <div className={badgeVariants({ variant, size, shape, className })} {...props} />;
 }
 
-export const AlignBadge = { Root };
+export const Badge = { Root };

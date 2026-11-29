@@ -36,7 +36,7 @@ export function semesterLabel(
   ];
   return terms.length
     ? "Semester " + terms.map((term) => text(term)).join(" / ")
-    : text("Semester tidak dinyatakan");
+    : text("Semester unspecified");
 }
 
 export function requirementText(course: Course) {
@@ -54,16 +54,16 @@ export function sourceLocation(course: Course, text: (key: string) => string = (
   for (const placement of course.placements) {
     if (placement.printedPage && placement.pdfPage)
       locations.add(
-        text("Cetak hlm.") +
+        text("Printed p.") +
           " " +
           placement.printedPage +
           " · " +
-          text("PDF hlm.") +
+          text("PDF p.") +
           " " +
           placement.pdfPage,
       );
-    else if (placement.printedPage) locations.add(text("Cetak hlm.") + " " + placement.printedPage);
-    else if (placement.pdfPage) locations.add(text("PDF hlm.") + " " + placement.pdfPage);
+    else if (placement.printedPage) locations.add(text("Printed p.") + " " + placement.printedPage);
+    else if (placement.pdfPage) locations.add(text("PDF p.") + " " + placement.pdfPage);
   }
   return [...locations];
 }

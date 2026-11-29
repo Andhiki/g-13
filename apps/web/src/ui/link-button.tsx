@@ -70,4 +70,4 @@ function Root({
   );
 }
 
-export const AlignLinkButton = { Root };
+export const LinkButton = { Root };

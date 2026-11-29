@@ -42,4 +42,4 @@ function Root({
   );
 }
 
-export const AlignProgressBar = { Root };
+export const ProgressBar = { Root };

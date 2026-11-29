@@ -1,6 +1,6 @@
 import startHandler from "@tanstack/react-start/server-entry";
 import { createDatabase } from "@g13/db/client";
-import { pruneOldNotifications } from "./server/notifications";
+import { pruneOldNotifications } from "./server/notifications/dispatch";
 
 const NOTIFICATION_PRUNE_CRON = "0 3 * * *";
 const E2E_DATABASE_PATH = "/__e2e/database";

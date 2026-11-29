@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { AlignAvatar } from "@/ui/avatar";
+import { Avatar } from "@/ui/avatar";
 
 export function AccountAvatar({ name, image }: { name: string; image: string | null }) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
   return (
-    <AlignAvatar.Root size="32" aria-hidden="true" className="overflow-hidden text-label-xs">
+    <Avatar.Root size="32" aria-hidden="true" className="overflow-hidden text-label-xs">
       {image && image !== failedImage ? (
         <img
           src={image}
@@ -19,6 +19,6 @@ export function AccountAvatar({ name, image }: { name: string; image: string | n
           .map((part) => part[0])
           .join("")
       )}
-    </AlignAvatar.Root>
+    </Avatar.Root>
   );
 }

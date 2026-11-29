@@ -21,9 +21,9 @@ import type { RoadmapSearch } from "../-shared/search";
 
 const kinds = {
   required: "Wajib",
-  interest: "Wajib minat",
-  elective: "Rekomendasi pilihan",
-  internship: "Magang pilihan",
+  interest: "Required specialization",
+  elective: "Recommended elective",
+  internship: "Optional internship",
 } as const;
 
 function PlannedCourseFooter({
@@ -41,7 +41,7 @@ function PlannedCourseFooter({
   return (
     <div className="space-y-3">
       <Typography as="p" variant="paragraph" className="m-0">
-        {text(kinds[selected.kind])} {text("· Rencana semester")} {selected.semester}
+        {text(kinds[selected.kind])} {text("· Planned semester")} {selected.semester}
       </Typography>
       {selected.kind === "elective" && (
         <ElectiveReplacement
@@ -78,13 +78,13 @@ function RoadmapOverlay({
   const { text } = useLocale("roadmap");
   return (
     <Overlay
-      controlsLabel={text("Filter roadmap")}
-      shortcutDescription="Buka/tutup filter"
+      controlsLabel={text("Roadmap filters")}
+      shortcutDescription="Toggle filters"
       panelCopy={{
-        title: text("Filter roadmap"),
-        openLabel: text("Buka filter roadmap"),
+        title: text("Roadmap filters"),
+        openLabel: text("Open roadmap filters"),
         icon: RiFilter3Line,
-        description: text("Bandingkan target selesai dan waktu kegiatan."),
+        description: text("Compare completion targets and activity timing."),
       }}
       home={
         <Link
@@ -97,7 +97,7 @@ function RoadmapOverlay({
           })}
         >
           <RiArrowLeftLine className="size-5" aria-hidden="true" />
-          {text("Kembali")}
+          {text("Back")}
         </Link>
       }
       navigation={
@@ -149,7 +149,7 @@ export function RoadmapResult({
     Object.fromEntries(
       Array.from({ length: Math.min(lastSemester, 8) }, (_, index) => [
         String(index + 1),
-        { run: () => navigateToSemester(index + 1), description: "Ke semester {{v0}}" },
+        { run: () => navigateToSemester(index + 1), description: "Go to semester {{v0}}" },
       ]),
     ),
   );
@@ -180,15 +180,15 @@ export function RoadmapResult({
             interest: text(
               answers.minat && answers.minat !== "tanpa-minat"
                 ? answers.minat.replace(/^Lab /, "")
-                : "Tanpa peminatan",
+                : "No specialization",
             ),
             target: answers.lulus,
             activities:
               plan.activities.map((activity) => text(activity.title)).join(", ") ||
-              text("Tanpa kegiatan tambahan"),
+              text("No additional activities"),
             review: plan.conflicts.length
               ? text("reviewCount", { count: plan.conflicts.length })
-              : text("Cek catatan roadmap sebelum menyusun KRS."),
+              : text("Review the roadmap notes before registering for courses."),
           })}
           selectedId={selectedId}
           choose={choose}

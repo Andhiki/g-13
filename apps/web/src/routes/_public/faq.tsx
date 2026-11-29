@@ -10,14 +10,14 @@ export const Route = createFileRoute("/_public/faq")({
         name: "description",
         content:
           match.context.common[
-            "Pertanyaan umum tentang studi S1 Ilmu Komputer UGM, kurikulum, tugas akhir, dan aturan akademik."
+            "Common questions about studying UGM Computer Science, the curriculum, final projects, and academic requirements."
           ],
       },
       {
         property: "og:description",
         content:
           match.context.common[
-            "Pertanyaan umum tentang studi S1 Ilmu Komputer UGM, kurikulum, tugas akhir, dan aturan akademik."
+            "Common questions about studying UGM Computer Science, the curriculum, final projects, and academic requirements."
           ],
       },
     ],

@@ -4,7 +4,7 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import { toast, SuccessToast } from "../ui/toast";
 import { CompactButton } from "../ui/compact-button";
-import { AlignTooltip } from "../ui/tooltip";
+import { Tooltip } from "../ui/tooltip";
 
 export function CopyCourseButton({ value, label }: { value: string; label: string }) {
   const { text } = useLocale();
@@ -18,10 +18,10 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
 
   const statusLabel =
     status === "copied"
-      ? text("{{v0}} disalin", { v0: label })
+      ? text("{{v0}} copied", { v0: label })
       : status === "error"
-        ? text("Gagal menyalin. Coba lagi.")
-        : text("Salin {{v0}}", { v0: label });
+        ? text("Could not copy. Please try again.")
+        : text("Copy {{v0}}", { v0: label });
   const Icon = status === "copied" ? RiCheckLine : RiFileCopyLine;
   const hidden = {
     opacity: 0,
@@ -31,15 +31,15 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
     try {
       await navigator.clipboard.writeText(value);
       setStatus("copied");
-      toast.custom(() => <SuccessToast message={text("{{v0}} disalin", { v0: label })} />);
+      toast.custom(() => <SuccessToast message={text("{{v0}} copied", { v0: label })} />);
     } catch {
       setStatus("error");
     }
   };
   return (
-    <AlignTooltip.Provider>
-      <AlignTooltip.Root>
-        <AlignTooltip.Trigger asChild>
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
           <CompactButton aria-label={statusLabel} onClick={copyValue}>
             <span className="grid size-4" aria-hidden="true">
               <AnimatePresence initial={false}>
@@ -58,14 +58,14 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
               </AnimatePresence>
             </span>
           </CompactButton>
-        </AlignTooltip.Trigger>
-        <AlignTooltip.Content size="xsmall" side="bottom">
+        </Tooltip.Trigger>
+        <Tooltip.Content size="xsmall" side="bottom">
           {statusLabel}
-        </AlignTooltip.Content>
-      </AlignTooltip.Root>
+        </Tooltip.Content>
+      </Tooltip.Root>
       <span role="status" className="sr-only">
         {status === "idle" ? "" : statusLabel}
       </span>
-    </AlignTooltip.Provider>
+    </Tooltip.Provider>
   );
 }

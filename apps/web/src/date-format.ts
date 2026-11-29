@@ -39,3 +39,12 @@ export function formatMonthYear(date: Date, locale: string): string {
     timeZone: "UTC",
   }).format(date);
 }
+
+/** How old something is, in whole days, months, or years. */
+export function formatAge(ms: number, locale: string, now = Date.now()): string {
+  const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "id", { numeric: "auto" });
+  const days = Math.round((ms - now) / 86_400_000);
+  if (Math.abs(days) >= 365) return rtf.format(Math.round(days / 365), "year");
+  if (Math.abs(days) >= 30) return rtf.format(Math.round(days / 30), "month");
+  return rtf.format(days, "day");
+}

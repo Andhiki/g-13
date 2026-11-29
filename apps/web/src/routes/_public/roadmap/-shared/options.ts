@@ -15,8 +15,8 @@ export const interests = (curriculum: CurriculumId): Choice[] =>
       label: group.name.replace(/^Lab /, ""),
       detail:
         getAcademicRules(curriculum).interestMode === "laboratory"
-          ? "Rekomendasi pilihan dari laboratorium ini."
-          : "Termasuk mata kuliah wajib minat.",
+          ? "Recommended electives from this laboratory."
+          : "Includes required specialization courses.",
     }));
 
 export type { Exposure };
@@ -25,28 +25,28 @@ export function exposureOptions(curriculum: CurriculumId) {
   return [
     {
       value: "exchange",
-      label: "Pertukaran mahasiswa",
-      detail: "Satu semester di universitas tujuan.",
+      label: "Student exchange",
+      detail: "One semester at the host university.",
     },
     {
       value: "internship",
-      label: "Magang internasional",
+      label: "International internship",
       detail: getAcademicRules(curriculum).exposure.internshipDetail,
     },
     {
       value: "course",
-      label: "Short course atau workshop",
-      detail: "Sekitar 1–4 minggu, tanpa mengosongkan satu semester.",
+      label: "Short course or workshop",
+      detail: "About 1–4 weeks, without reserving a full semester.",
     },
     {
       value: "competition",
-      label: "Kompetisi internasional",
-      detail: "Sekitar 1–8 minggu. Konfirmasi bukti kegiatan ke prodi.",
+      label: "International competition",
+      detail: "About 1–8 weeks. Confirm activity evidence with the program.",
     },
     {
       value: "conference",
-      label: "Presentasi internasional",
-      detail: "Presentasi makalah atau poster, sekitar 1 hari–1 minggu.",
+      label: "International presentation",
+      detail: "Paper or poster presentation, about 1 day–1 week.",
     },
     {
       value: "double",
@@ -55,8 +55,8 @@ export function exposureOptions(curriculum: CurriculumId) {
     },
     {
       value: "undecided",
-      label: "Belum menentukan",
-      detail: "Tetap tampil sebagai kegiatan yang perlu direncanakan.",
+      label: "Undecided",
+      detail: "Remains an activity that needs planning.",
     },
   ] satisfies (Choice & { value: Exposure })[];
 }

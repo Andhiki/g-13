@@ -20,7 +20,7 @@ export function CurriculumVersionFilter({
         className="m-0"
         id="curriculum-version-label"
       >
-        {text("Versi kurikulum")}
+        {text("Curriculum version")}
       </Typography>
       <SegmentedControl.Root
         value={curriculum}

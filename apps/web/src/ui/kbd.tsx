@@ -16,4 +16,4 @@ function Root({ className, children, ...props }: ComponentProps<"div">) {
   );
 }
 
-export const AlignKbd = { Root };
+export const Kbd = { Root };

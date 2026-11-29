@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { RiGithubFill } from "@remixicon/react";
 import { canModerate } from "@g13/auth";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { authClient } from "@/routes/-auth/client/auth";
-import type { loadAdminIdentity } from "@/routes/-auth/server/identity";
+import type { loadAdminIdentity } from "@/server/auth/handler";
 
 type Identity = Awaited<ReturnType<typeof loadAdminIdentity>>;
 
@@ -35,7 +35,7 @@ export function LoginPage({ identity }: { identity: Identity }) {
     try {
       const result = await authClient.signIn.social({
         provider: "github",
-        callbackURL: "/dashboard/lecturer-reviews",
+        callbackURL: "/dashboard",
       });
       if (result.error) {
         setError(true);
@@ -56,7 +56,7 @@ export function LoginPage({ identity }: { identity: Identity }) {
           </Typography>
         </div>
         <div className="space-y-3 p-6">
-          <AlignButton.Root
+          <Button.Root
             size="medium"
             variant="neutral"
             mode="lighter"
@@ -70,7 +70,7 @@ export function LoginPage({ identity }: { identity: Identity }) {
             onClick={() => void signIn()}
           >
             Sign in with GitHub
-          </AlignButton.Root>
+          </Button.Root>
           {error && (
             <Typography role="alert" variant="caption" color="danger" className="block text-center">
               Sign-in failed. Please try again.

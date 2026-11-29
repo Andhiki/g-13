@@ -1,7 +1,7 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 
 import {
-  Popover,
+  Popover as PopoverPrimitive,
   PopoverArrow,
   PopoverClose as PopoverClosePrimitive,
   PopoverContent as PopoverContentPrimitive,
@@ -17,14 +17,14 @@ const PopoverAnchorContext = React.createContext<{
   setAnchor: (anchor: HTMLElement | null) => void;
 }>({ anchor: null, setAnchor: () => {} });
 
-function PopoverRoot({ children, ...props }: React.ComponentProps<typeof Popover>) {
+function PopoverRoot({ children, ...props }: React.ComponentProps<typeof PopoverPrimitive>) {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   return (
-    <Popover {...props}>
+    <PopoverPrimitive {...props}>
       <PopoverAnchorContext.Provider value={{ anchor, setAnchor }}>
         {children}
       </PopoverAnchorContext.Provider>
-    </Popover>
+    </PopoverPrimitive>
   );
 }
 
@@ -146,7 +146,7 @@ const PopoverClose = React.forwardRef<
 ));
 PopoverClose.displayName = "PopoverClose";
 
-export const AlignPopover = {
+export const Popover = {
   Root: PopoverRoot,
   Anchor: PopoverAnchor,
   Trigger: PopoverTrigger,

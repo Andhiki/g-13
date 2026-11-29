@@ -5,7 +5,8 @@ import { RatingStars } from "@/ui/rating-stars";
 import { CourseChip } from "@/ui/course-chip";
 import { Typography } from "@/ui/typography";
 import type { lecturerDirectoryQueryOptions } from "../-client/queries";
-import { courseDisplayName } from "../-shared/course-search";
+import { courseDisplayName } from "@/server/reviews/course-search";
+import { Button } from "@/ui/button";
 
 export { RatingStars };
 
@@ -65,9 +66,12 @@ export function LecturerReviewCard({ lecturer }: { lecturer: Lecturer }) {
             ))}
             {lecturer.courses.length > 3 && (
               <li className="flex items-center">
-                <button
-                  type="button"
-                  className="pointer-events-auto relative z-20 inline-flex items-center rounded-md bg-bg-weak-50 px-2 py-1 text-paragraph-xs text-text-sub-600 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-primary-base pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']"
+                <Button.Root
+                  size="xxsmall"
+                  variant="neutral"
+                  mode="lighter"
+                  compact
+                  className="pointer-events-auto relative z-20"
                   aria-expanded={showAllCourses}
                   onClick={() => setShowAllCourses((current) => !current)}
                 >
@@ -76,7 +80,7 @@ export function LecturerReviewCard({ lecturer }: { lecturer: Lecturer }) {
                     : text("{{count}} more", {
                         count: lecturer.courses.length - 3,
                       })}
-                </button>
+                </Button.Root>
               </li>
             )}
           </ul>

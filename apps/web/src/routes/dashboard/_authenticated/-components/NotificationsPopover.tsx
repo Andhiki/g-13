@@ -8,16 +8,16 @@ import {
   RiExternalLinkLine,
   RiNotification3Line,
 } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
-import { AlignPopover } from "@/ui/popover";
+import { Button } from "@/ui/button";
+import { Popover } from "@/ui/popover";
 import { SmallLoading } from "@/ui/small-loading";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
 import { notificationPopoverQuery } from "../notifications/-client/queries";
 import { useNotificationActions } from "../notifications/-client/useNotificationActions";
 import { usePendingNotificationReadIds } from "../notifications/-client/usePendingNotificationReads";
-import type { NotificationItem } from "../notifications/-server/repository";
-import { getNotificationPresentation } from "../notifications/-shared/schemas";
+import type { NotificationItem } from "@/server/notifications/repository";
+import { getNotificationPresentation } from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 
 function NotificationPopoverItem({
@@ -61,7 +61,7 @@ function NotificationPopoverItem({
       </div>
       <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
         {linkTarget && (
-          <AlignButton.Root
+          <Button.Root
             asChild
             size="xxsmall"
             variant="neutral"
@@ -74,9 +74,9 @@ function NotificationPopoverItem({
             <Link to={linkTarget.to} search={linkTarget.search}>
               <RiExternalLinkLine className="size-3.5" />
             </Link>
-          </AlignButton.Root>
+          </Button.Root>
         )}
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -87,8 +87,8 @@ function NotificationPopoverItem({
           onClick={() => onRead(item.id)}
         >
           <RiCheckLine className="size-3.5" />
-        </AlignButton.Root>
-        <AlignButton.Root
+        </Button.Root>
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -99,7 +99,7 @@ function NotificationPopoverItem({
           onClick={() => onArchive(item.id)}
         >
           <RiArchiveLine className="size-3.5" />
-        </AlignButton.Root>
+        </Button.Root>
       </div>
     </li>
   );
@@ -109,7 +109,7 @@ function NotificationPopoverList({
   isError,
   isPending,
   items,
-  busy,
+  isBusy,
   onClose,
   onRead,
   onArchive,
@@ -117,7 +117,7 @@ function NotificationPopoverList({
   isError: boolean;
   isPending: boolean;
   items: NotificationItem[];
-  busy: boolean;
+  isBusy: (id: string) => boolean;
   onClose: () => void;
   onRead: (id: string) => void;
   onArchive: (id: string) => void;
@@ -154,7 +154,7 @@ function NotificationPopoverList({
         <NotificationPopoverItem
           key={item.id}
           item={item}
-          busy={busy}
+          busy={isBusy(item.id)}
           onClose={onClose}
           onRead={onRead}
           onArchive={onArchive}
@@ -166,7 +166,8 @@ function NotificationPopoverList({
 
 function NotificationsPopoverPanel({
   hasUnread,
-  busy,
+  markingAllRead,
+  isBusy,
   readMutationError,
   isError,
   isPending,
@@ -177,7 +178,8 @@ function NotificationsPopoverPanel({
   onArchive,
 }: {
   hasUnread: boolean;
-  busy: boolean;
+  markingAllRead: boolean;
+  isBusy: (id: string) => boolean;
   readMutationError: boolean;
   isError: boolean;
   isPending: boolean;
@@ -197,18 +199,18 @@ function NotificationsPopoverPanel({
           </Typography>
         </div>
         {hasUnread && (
-          <AlignButton.Root
+          <Button.Root
             size="xxsmall"
             variant="neutral"
             mode="ghost"
             iconOnly
             aria-label={text("action.markAllRead")}
             title={text("action.markAllRead")}
-            disabled={busy}
+            disabled={markingAllRead}
             onClick={onMarkAllRead}
           >
             <RiCheckDoubleLine className="size-4" />
-          </AlignButton.Root>
+          </Button.Root>
         )}
       </div>
       {readMutationError && (
@@ -223,14 +225,14 @@ function NotificationsPopoverPanel({
           isError={isError}
           isPending={isPending}
           items={items}
-          busy={busy}
+          isBusy={isBusy}
           onClose={onClose}
           onRead={onRead}
           onArchive={onArchive}
         />
       </div>
       <div className="border-t border-stroke-soft-200 bg-bg-weak-50/50 px-2 py-1.5">
-        <AlignButton.Root
+        <Button.Root
           asChild
           size="xxsmall"
           variant="neutral"
@@ -239,7 +241,7 @@ function NotificationsPopoverPanel({
           onClick={onClose}
         >
           <Link to="/dashboard/notifications">{text("action.viewAll")}</Link>
-        </AlignButton.Root>
+        </Button.Root>
       </div>
     </>
   );
@@ -255,12 +257,12 @@ export function NotificationsPopover({ side = "right" }: { side?: "right" | "bot
   const hasUnread = serverRows.some((item) => !pendingReadIdSet.has(item.id));
   const items = serverRows.filter((item) => !pendingReadIdSet.has(item.id)).slice(0, 8);
 
-  const { readMutation, readAllMutation, archiveMutation, busy } = useNotificationActions();
+  const { readMutation, readAllMutation, archiveMutation, isBusy } = useNotificationActions();
 
   return (
-    <AlignPopover.Root open={open} onOpenChange={setOpen}>
-      <AlignPopover.Trigger asChild>
-        <AlignButton.Root
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <Button.Root
           variant="neutral"
           mode="ghost"
           size="xsmall"
@@ -277,9 +279,9 @@ export function NotificationsPopover({ side = "right" }: { side?: "right" | "bot
               aria-label={text("status.unread")}
             />
           )}
-        </AlignButton.Root>
-      </AlignPopover.Trigger>
-      <AlignPopover.Content
+        </Button.Root>
+      </Popover.Trigger>
+      <Popover.Content
         side={side}
         align="end"
         sideOffset={10}
@@ -288,7 +290,8 @@ export function NotificationsPopover({ side = "right" }: { side?: "right" | "bot
       >
         <NotificationsPopoverPanel
           hasUnread={hasUnread}
-          busy={busy}
+          markingAllRead={readAllMutation.isPending}
+          isBusy={isBusy}
           readMutationError={readMutation.isError}
           isError={listQuery.isError}
           isPending={listQuery.isPending}
@@ -298,7 +301,7 @@ export function NotificationsPopover({ side = "right" }: { side?: "right" | "bot
           onRead={(id) => readMutation.mutate(id)}
           onArchive={(id) => archiveMutation.mutate(id)}
         />
-      </AlignPopover.Content>
-    </AlignPopover.Root>
+      </Popover.Content>
+    </Popover.Root>
   );
 }

@@ -8,6 +8,21 @@ namespace with `@g13/i18n/messages`; other pages and the other language remain
 separate chunks. Add corresponding keys and interpolation placeholders to both
 locale files. Phrase keys use `keySeparator: false`.
 
+Keys follow one of three conventions:
+
+- **UI copy** is keyed by its English source text: `text("Clear search")`, with
+  the `en` value repeating the key. This is the default for new copy.
+- **Data values** from Indonesian sources, such as exam archive course names,
+  curriculum labels and prerequisite text, are keyed by the source value
+  (`text(course.name)`). Do not rewrite these keys; the source records keep
+  their original text.
+- **Structured sets** selected at runtime use dotted or camelCase IDs, such as
+  `navigation.*`, `settings.*`, the notification `filter.*` and `event.*` keys,
+  and interpolated summaries like `roadmapSummary`.
+
+`index.test.ts` checks that namespaces holding only UI copy (alumni, faq,
+lecturers, resources) are keyed by English text.
+
 An API can create an instance for each request:
 
 ```ts

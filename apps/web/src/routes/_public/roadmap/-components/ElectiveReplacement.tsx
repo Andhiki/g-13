@@ -2,9 +2,9 @@ import { useLocale } from "@/useLocale";
 import { defaultCurriculumId } from "@g13/curriculum";
 import { Typography } from "@/ui/typography";
 import { useState } from "react";
-import { AlignButton } from "@/ui/button";
-import { AlignModal } from "@/ui/modal";
-import { AlignSelect } from "@/ui/select";
+import { Button } from "@/ui/button";
+import { Modal } from "@/ui/modal";
+import { Select } from "@/ui/select";
 import { creditsFor, requirementText, sourceLocation } from "@/courses/course-utils";
 import type { PlannedCourse, Roadmap } from "../-shared/planner";
 import { electiveOptions } from "../-shared/options";
@@ -18,10 +18,10 @@ function ReplacementCourseSummary({ course }: { course: PlannedCourse["course"] 
   return (
     <div className="mt-4 text-paragraph-sm">
       <Typography as="p" variant="paragraph">
-        {course.code} · {creditsFor(course)} {text("SKS")}
+        {course.code} · {creditsFor(course)} {text("Credits")}
       </Typography>
       <Typography as="p" variant="paragraph">
-        {text("Prasyarat:")} {prerequisites || text("Tidak dinyatakan dalam tabel.")}
+        {text("Prerequisites:")} {prerequisites || text("Not specified in the table.")}
       </Typography>
       <Typography as="p" variant="caption" color="muted">
         {sourceLocation(course, text).join("; ")}
@@ -48,39 +48,39 @@ function ElectiveReplacementDialogBody({
   const { text, courseName } = useLocale("roadmap");
   return (
     <>
-      <AlignModal.Header>
-        <AlignModal.Title asChild>
+      <Modal.Header>
+        <Modal.Title asChild>
           <Typography as="h2" variant="subtitle1">
-            {text("Ganti mata kuliah pilihan")}
+            {text("Replace elective course")}
           </Typography>
-        </AlignModal.Title>
-      </AlignModal.Header>
-      <AlignModal.Body>
-        <AlignModal.Description asChild>
+        </Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <Modal.Description asChild>
           <Typography as="p" variant="paragraph" color="muted" className="mb-5">
-            {text("Menggantikan")} {courseName(item.course)}
-            {text(". Beban dan prasyarat rencana dihitung ulang.")}
+            {text("Replaces")} {courseName(item.course)}
+            {text(". The plan’s credits and prerequisites will be recalculated.")}
           </Typography>
-        </AlignModal.Description>
-        <AlignSelect.Root value={choice} onValueChange={onChoiceChange}>
-          <AlignSelect.Trigger aria-label={text("Mata kuliah pengganti")}>
-            <AlignSelect.Value placeholder={text("Pilih mata kuliah")} />
-          </AlignSelect.Trigger>
-          <AlignSelect.Content>
+        </Modal.Description>
+        <Select.Root value={choice} onValueChange={onChoiceChange}>
+          <Select.Trigger aria-label={text("Replacement course")}>
+            <Select.Value placeholder={text("Choose a course")} />
+          </Select.Trigger>
+          <Select.Content>
             {available.map((x) => (
-              <AlignSelect.Item key={x.id} value={x.id}>
-                {courseName(x)} · {creditsFor(x)} {text("SKS")}
-              </AlignSelect.Item>
+              <Select.Item key={x.id} value={x.id}>
+                {courseName(x)} · {creditsFor(x)} {text("Credits")}
+              </Select.Item>
             ))}
-          </AlignSelect.Content>
-        </AlignSelect.Root>
+          </Select.Content>
+        </Select.Root>
         {course && <ReplacementCourseSummary course={course} />}
-      </AlignModal.Body>
-      <AlignModal.Footer>
-        <AlignButton.Root variant="neutral" disabled={!course} onClick={onConfirm}>
-          {text("Gunakan mata kuliah ini")}
-        </AlignButton.Root>
-      </AlignModal.Footer>
+      </Modal.Body>
+      <Modal.Footer>
+        <Button.Root variant="neutral" disabled={!course} onClick={onConfirm}>
+          {text("Use this course")}
+        </Button.Root>
+      </Modal.Footer>
     </>
   );
 }
@@ -106,8 +106,8 @@ export function ElectiveReplacement({
   );
   const course = available.find((x) => x.id === choice);
   return (
-    <AlignModal.Root open={open} onOpenChange={setOpen}>
-      <AlignButton.Root
+    <Modal.Root open={open} onOpenChange={setOpen}>
+      <Button.Root
         variant="neutral"
         mode="stroke"
         onClick={() => {
@@ -115,9 +115,9 @@ export function ElectiveReplacement({
           setOpen(true);
         }}
       >
-        {text("Ganti mata kuliah pilihan")}
-      </AlignButton.Root>
-      <AlignModal.Content>
+        {text("Replace elective course")}
+      </Button.Root>
+      <Modal.Content>
         <ElectiveReplacementDialogBody
           item={item}
           available={available}
@@ -130,7 +130,7 @@ export function ElectiveReplacement({
             setOpen(false);
           }}
         />
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }

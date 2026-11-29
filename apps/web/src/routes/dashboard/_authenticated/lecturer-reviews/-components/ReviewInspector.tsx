@@ -1,43 +1,41 @@
 import { useEffect, useRef, useState } from "react";
+import { RiLockLine } from "@remixicon/react";
 import {
-  RiCheckLine,
-  RiDeleteBinLine,
-  RiEyeLine,
-  RiEyeOffLine,
-  RiLockLine,
-} from "@remixicon/react";
-import {
+  AdminInspectorActions,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { RatingStars } from "@/ui/rating-stars";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
+import {
+  pendingReasonLabels,
+  reviewActions,
+  reviewState,
+  type ModerateReviewInput,
+  type ReviewState,
+} from "@/server/reviews/moderation";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
-import type { loadModerationReviews } from "../-server/handler";
-import type { ModerateReviewInput } from "../-shared/moderation";
+import type { loadModerationReviews } from "@/server/reviews/handler";
+import { reviewActionDisplay } from "./review-actions";
 import { ReviewStatusBadge } from "./ReviewStatusBadge";
 
 type Review = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
 
 function ReviewInspectorFooter({
-  deleted,
-  pending,
-  hidden,
+  state,
   reviewId,
   label,
   onAction,
 }: {
-  deleted: boolean;
-  pending: boolean;
-  hidden: boolean;
+  state: ReviewState;
   reviewId: string;
   label: string;
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {
-  if (deleted) {
+  const actions = reviewActions(state);
+  if (!actions.length) {
     return (
       <div className="flex items-center justify-center gap-1.5 py-1">
         <RiLockLine className="size-3.5" />
@@ -47,59 +45,13 @@ function ReviewInspectorFooter({
       </div>
     );
   }
-  if (pending) {
-    return (
-      <div className="grid grid-cols-2 gap-2">
-        <AlignButton.Root
-          size="small"
-          variant="neutral"
-          mode="stroke"
-          compact
-          className="w-full"
-          onClick={() => onAction({ reviewId, action: "hide" }, label)}
-        >
-          <RiEyeOffLine className="size-3.5" />
-          Hide
-        </AlignButton.Root>
-        <AlignButton.Root
-          size="small"
-          variant="primary"
-          mode="lighter"
-          compact
-          className="w-full"
-          onClick={() => onAction({ reviewId, action: "approve" }, label)}
-        >
-          <RiCheckLine className="size-3.5" />
-          Approve
-        </AlignButton.Root>
-      </div>
-    );
-  }
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <AlignButton.Root
-        size="small"
-        variant="neutral"
-        mode="stroke"
-        compact
-        className="w-full"
-        onClick={() => onAction({ reviewId, action: hidden ? "restore" : "hide" }, label)}
-      >
-        {hidden ? <RiEyeLine className="size-3.5" /> : <RiEyeOffLine className="size-3.5" />}
-        {hidden ? "Restore" : "Hide"}
-      </AlignButton.Root>
-      <AlignButton.Root
-        size="small"
-        variant="error"
-        mode="lighter"
-        compact
-        className="w-full"
-        onClick={() => onAction({ reviewId, action: "delete" }, label)}
-      >
-        <RiDeleteBinLine className="size-3.5" />
-        Delete
-      </AlignButton.Root>
-    </div>
+    <AdminInspectorActions
+      actions={actions.map((action) => ({
+        ...reviewActionDisplay[action],
+        onClick: () => onAction({ reviewId, action }, label),
+      }))}
+    />
   );
 }
 
@@ -159,16 +111,15 @@ export function ReviewInspector({
   review: Review;
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {
-  const { language } = useLocale("notifications");
   const [expanded, setExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const bodyRef = useRef<HTMLParagraphElement>(null);
-  const deleted = review.deletedAt !== null;
-  const pending = review.status === "pending";
-  const hidden = review.status === "hidden";
+  const state = reviewState(review);
+  const pending = state === "pending";
   const label = `${review.lecturerName} · ${review.authorName}`;
   const overall = (review.clarity + review.support + review.organization) / 3;
   const createdMs = review.createdAt.getTime();
+  const heldFor = pendingReasonLabels(review.pendingReasons);
 
   useEffect(() => {
     const element = bodyRef.current;
@@ -193,9 +144,7 @@ export function ReviewInspector({
       ariaLabel="Selected review details"
       footer={
         <ReviewInspectorFooter
-          deleted={deleted}
-          pending={pending}
-          hidden={hidden}
+          state={state}
           reviewId={review.id}
           label={label}
           onAction={onAction}
@@ -207,7 +156,7 @@ export function ReviewInspector({
           <Typography as="h2" variant="label" className="min-w-0">
             {review.lecturerName}
           </Typography>
-          <ReviewStatusBadge status={review.status} deleted={deleted} />
+          <ReviewStatusBadge state={state} />
         </div>
         <Typography variant="caption" color="muted" className="mt-1 block">
           {review.courseCode} · {review.termLabel}
@@ -217,11 +166,16 @@ export function ReviewInspector({
         <AdminInspectorMetaRow label="Author" valueClassName="break-words">
           {review.authorName}
         </AdminInspectorMetaRow>
+        {pending && heldFor.length > 0 && (
+          <AdminInspectorMetaRow label="Held for" valueClassName="break-words">
+            {heldFor.join(" · ")}
+          </AdminInspectorMetaRow>
+        )}
         <AdminInspectorMetaRow
           label={pending ? "Submitted" : "Published"}
-          title={formatAbsoluteTime(createdMs, language)}
+          title={formatAbsoluteTime(createdMs, "en")}
         >
-          {formatRelativeTime(createdMs, language)}
+          {formatRelativeTime(createdMs, "en")}
         </AdminInspectorMetaRow>
       </AdminInspectorMeta>
       <ReviewRatingsSection
@@ -238,7 +192,7 @@ export function ReviewInspector({
           {review.body}
         </Typography>
         {(canExpand || expanded) && (
-          <AlignButton.Root
+          <Button.Root
             size="xxsmall"
             variant="neutral"
             mode="ghost"
@@ -250,7 +204,7 @@ export function ReviewInspector({
             onClick={() => setExpanded((current) => !current)}
           >
             {expanded ? "Show less" : "Show more"}
-          </AlignButton.Root>
+          </Button.Root>
         )}
       </section>
     </AdminInspectorPanel>

@@ -6,6 +6,7 @@ import { tv } from "tailwind-variants";
 import { courseLayout } from "../courses/layout";
 import { creditsFor, isCore } from "../courses/course-utils";
 import type { CourseNodeData, LaneNodeData } from "./model";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const courseStyles = tv({
   slots: {
@@ -73,7 +74,7 @@ function CourseNodeMetadata({
         variant="caption"
         className={surface({ class: tab + " max-w-[calc(100%-72px)]" })}
       >
-        {course.code || (choice ? text("Slot pilihan") : courseName(course))}
+        {course.code || (choice ? text("Elective slot") : courseName(course))}
       </Typography>
       <Typography
         as="span"
@@ -82,7 +83,7 @@ function CourseNodeMetadata({
           class: tab + " -ml-px flex-none " + creditClass,
         })}
       >
-        {credit === null ? "—" : credit + text(" SKS")}
+        {credit === null ? "—" : credit + text(" credits")}
       </Typography>
     </div>
   );
@@ -115,13 +116,12 @@ export const CourseNode = memo(function CourseNode({
       {data.incoming.length > 0 && (
         <Handle id="in" type="target" position={Position.Left} className="invisible!" />
       )}
-      <button
+      <ButtonPrimitive
         data-course-button
-        type="button"
         style={{ height: courseLayout.cardHeight }}
         className={styles.button()}
         onClick={() => data.choose(course.id)}
-        aria-label={text("Buka detail ") + courseName(course)}
+        aria-label={text("Open details ") + courseName(course)}
         aria-pressed={data.state === "selected"}
       >
         <CourseNodeMetadata
@@ -142,7 +142,7 @@ export const CourseNode = memo(function CourseNode({
         >
           {courseName(course)}
         </Typography>
-      </button>
+      </ButtonPrimitive>
       {data.outgoing.length > 0 && (
         <Handle id="out" type="source" position={Position.Right} className="invisible!" />
       )}

@@ -63,10 +63,32 @@ const requireTypography = {
   },
 };
 
+const sharedControls = {
+  button:
+    "Use Button, FancyButton, or CompactButton from @/ui. For a custom clickable surface, import Button from @ui-sdk/react/button as ButtonPrimitive.",
+  input: "Use FormInput from @/ui/form-control, or SearchField from @/ui/search-field.",
+  textarea: "Use FormTextarea from @/ui/form-control.",
+  select: "Use Select from @/ui/select.",
+};
+
+const requireSharedControls = {
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (node.name.type !== "JSXIdentifier") return;
+        const message = sharedControls[node.name.name];
+        if (message)
+          context.report({ node: node.name, message: `Raw <${node.name.name}>. ${message}` });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "design-system" },
   rules: {
     "respect-cursor-preference": respectCursorPreference,
     "require-typography": requireTypography,
+    "require-shared-controls": requireSharedControls,
   },
 };

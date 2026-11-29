@@ -1,14 +1,21 @@
-import { useAdminSearch } from "../-client/useAdminSearch";
+import { AdminSearchHighlightScope } from "../-client/search-highlight";
+import { useAdminList } from "../-client/useAdminList";
+import { adminListSearchSchema } from "@/server/admin/schemas";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { RiChatCheckLine } from "@remixicon/react";
-import type { ModerateReviewInput } from "./-shared/moderation";
-import { changeReviewVisibility, type loadModerationReviews } from "./-server/handler";
+import {
+  reviewState,
+  reviewTransitions,
+  type ModerateReviewInput,
+  type ReviewState,
+} from "@/server/reviews/moderation";
+import { changeReviewVisibility, type loadModerationReviews } from "@/server/reviews/handler";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
-import { reviewStatusSchema, type ReviewStatus } from "./-shared/schemas";
-import { AlignButton } from "@/ui/button";
+import { reviewStatusSchema, type ReviewStatus } from "@/server/reviews/schemas";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
 import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
@@ -24,7 +31,7 @@ import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow
 import { ReviewStatusBadge } from "./-components/ReviewStatusBadge";
 import { ReviewInspector } from "./-components/ReviewInspector";
 
-const reviewsSearchSchema = z.object({
+const reviewsSearchSchema = adminListSearchSchema.extend({
   review: z.string().optional(),
 });
 
@@ -47,7 +54,7 @@ type ModerationReview = Awaited<ReturnType<typeof loadModerationReviews>>["rows"
 type ReviewConfirmation = {
   input: ModerateReviewInput;
   label: string;
-  status: "pending" | "published" | "hidden";
+  state: ReviewState;
 };
 
 function reviewEmptyTitle(needle: string, status: ReviewStatus): string {
@@ -59,13 +66,13 @@ function reviewEmptyTitle(needle: string, status: ReviewStatus): string {
 function reviewEmptyDescription(needle: string, status: ReviewStatus): string {
   if (needle) return "Try another search term or clear the search to see submitted reviews.";
   if (status === "all") {
-    return "Reviews with any rating of 2 or lower wait in Pending; all others publish immediately.";
+    return "Reviews with any rating of 2 or lower, or text flagged by screening, wait in Pending; all others publish immediately.";
   }
   if (status === "pending") {
-    return "Reviews with a rating of 2 or lower wait here until an admin approves or hides them.";
+    return "Reviews with a rating of 2 or lower, or text flagged by screening, wait here until an admin approves or hides them.";
   }
   if (status === "published") {
-    return "Reviews with every rating at 3 or higher publish immediately and appear here.";
+    return "Reviews with every rating at 3 or higher and clear screening publish immediately and appear here.";
   }
   return `Reviews appear here after an admin moves them to ${status}.`;
 }
@@ -119,27 +126,29 @@ function ReviewsListBody({
           description={reviewEmptyDescription(needle, status)}
           action={
             showReset ? (
-              <AlignButton.Root
+              <Button.Root
                 size="small"
                 variant="neutral"
                 mode="stroke"
                 onClick={needle ? onClearSearch : onViewAll}
               >
                 {needle ? "Clear search" : "View all reviews"}
-              </AlignButton.Root>
+              </Button.Root>
             ) : undefined
           }
         />
       )}
-      {visibleRows.map((review) => (
-        <AdminReviewRow
-          key={review.id}
-          review={review}
-          selected={selectedReviewId === review.id}
-          onSelect={() => onSelectReview(review.id)}
-          onAction={onAction}
-        />
-      ))}
+      <AdminSearchHighlightScope needle={needle}>
+        {visibleRows.map((review) => (
+          <AdminReviewRow
+            key={review.id}
+            review={review}
+            selected={selectedReviewId === review.id}
+            onSelect={() => onSelectReview(review.id)}
+            onAction={onAction}
+          />
+        ))}
+      </AdminSearchHighlightScope>
     </>
   );
 }
@@ -194,17 +203,8 @@ function ReviewConfirmModal({
     >
       {confirmation && (
         <ConfirmationChange
-          from={<ReviewStatusBadge status={confirmation.status} deleted={false} />}
-          to={
-            <ReviewStatusBadge
-              status={
-                confirmation.input.action === "hide" || confirmation.input.action === "delete"
-                  ? "hidden"
-                  : "published"
-              }
-              deleted={confirmation.input.action === "delete"}
-            />
-          }
+          from={<ReviewStatusBadge state={confirmation.state} />}
+          to={<ReviewStatusBadge state={reviewTransitions[confirmation.input.action].to} />}
         />
       )}
     </ConfirmActionModal>
@@ -256,6 +256,7 @@ function ReviewsContent({
     <AdminInspectorLayout
       title="Review details"
       desktopOpen={detailsVisible}
+      pending={reviewsState.isPending}
       mobileOpen={mobileDetailsOpen}
       onMobileOpenChange={onMobileDetailsOpenChange}
       details={
@@ -301,8 +302,21 @@ function LecturerReviewsPage() {
   const initialData = Route.useLoaderData();
   const { review: linkedReviewId } = Route.useSearch();
   const { detailsOpen, setDetailsOpen } = useAdminLayout();
-  const { query, setQuery, needle, offset, setOffset, searchPending } = useAdminSearch();
-  const [status, setStatus] = useState<ReviewStatus>("all");
+  const {
+    query,
+    setQuery,
+    needle,
+    searchPending,
+    offset,
+    status,
+    setStatus,
+    result: reviews,
+    counts,
+    listState,
+    rows: visibleRows,
+    total,
+    page,
+  } = useAdminList("all", moderationReviewsQuery, initialData.counts);
   const [selectedId, setSelectedId] = useState<string | null>(linkedReviewId ?? null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(!!linkedReviewId);
   const [syncedLinkId, setSyncedLinkId] = useState(linkedReviewId);
@@ -313,17 +327,8 @@ function LecturerReviewsPage() {
   }
   const [confirmation, setConfirmation] = useState<ReviewConfirmation | null>(null);
   const queryClient = useQueryClient();
-  const reviews = useQuery(moderationReviewsQuery(offset, status, needle));
-  const counts = reviews.data?.counts ?? initialData.counts;
-  const listState = {
-    isPending: searchPending || reviews.isPending,
-    isError: !searchPending && reviews.isError,
-  };
-  const reviewRows = searchPending ? [] : (reviews.data?.rows ?? []);
-  const visibleRows = reviewRows.slice(0, 50);
 
   const count = visibleRows.length;
-  const total = reviews.data?.total ?? 0;
   // A notification can link to a review outside the loaded page; load it directly rather
   // than falling back to an unrelated row the moderator might act on by mistake.
   const linkedOffPage =
@@ -340,7 +345,7 @@ function LecturerReviewsPage() {
     ? (linkedReview.data ?? undefined)
     : (visibleRows.find((review) => review.id === selectedId) ?? visibleRows[0]);
   const detailsVisible =
-    detailsOpen && !!selectedReview && !listState.isPending && !listState.isError;
+    detailsOpen && !listState.isError && (listState.isPending || !!selectedReview);
   const mutation = useMutation({
     mutationFn: (input: ModerateReviewInput) => changeReviewVisibility({ data: input }),
     onSuccess: async () => {
@@ -350,6 +355,8 @@ function LecturerReviewsPage() {
       ]);
       setConfirmation(null);
     },
+    // A rejected move usually means another moderator changed the review first.
+    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
   });
 
   function confirmReview(input: ModerateReviewInput, label: string) {
@@ -359,7 +366,7 @@ function LecturerReviewsPage() {
         : visibleRows.find(({ id }) => id === input.reviewId);
     if (!review) return;
     mutation.reset();
-    setConfirmation({ input, label, status: review.status });
+    setConfirmation({ input, label, state: reviewState(review) });
   }
 
   const searchAndDetails = (
@@ -371,7 +378,7 @@ function LecturerReviewsPage() {
         ariaLabel="Filter reviews"
       />
       <DetailsToggleButton
-        available={!!selectedReview}
+        available={listState.isPending || !!selectedReview}
         visible={detailsVisible}
         onToggle={() => setDetailsOpen((open) => !open)}
       />
@@ -392,7 +399,6 @@ function LecturerReviewsPage() {
         tabLabelClassName="capitalize"
         onTabChange={(value) => {
           setStatus(value);
-          setOffset(0);
           setSelectedId(null);
         }}
       >
@@ -404,7 +410,6 @@ function LecturerReviewsPage() {
         count={count}
         offset={offset}
         total={total}
-        hasNext={reviewRows.length > 50}
         needle={needle}
         status={status}
         allCount={counts.all}
@@ -412,12 +417,12 @@ function LecturerReviewsPage() {
         detailsVisible={detailsVisible}
         mobileDetailsOpen={mobileDetailsOpen}
         onMobileDetailsOpenChange={setMobileDetailsOpen}
-        onPreviousPage={() => setOffset((current) => Math.max(0, current - 50))}
-        onNextPage={() => setOffset((current) => current + 50)}
+        hasNext={page.hasNext}
+        onPreviousPage={page.previous}
+        onNextPage={page.next}
         onClearSearch={() => setQuery("")}
         onViewAll={() => {
           setStatus("all");
-          setOffset(0);
           setSelectedId(null);
         }}
         onSelectReview={(id) => {

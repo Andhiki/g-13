@@ -1,5 +1,5 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import { Button } from "@ui-sdk/react/button";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 import { isValidElement, type ComponentProps, type MouseEvent } from "react";
 import { createTV, type VariantProps } from "tailwind-variants";
 import { ButtonContent, type ButtonContentProps } from "./button-spinner";
@@ -227,11 +227,13 @@ function Root({
     : undefined;
   if (asChild) {
     if (!isValidElement(children)) return null;
-    return <Button render={children} className={classes} onClick={handleClick} {...props} />;
+    return (
+      <ButtonPrimitive render={children} className={classes} onClick={handleClick} {...props} />
+    );
   }
   const spinnerSize = size === "xxsmall" || size === "xsmall" ? "sm" : "md";
   return (
-    <Button
+    <ButtonPrimitive
       className={classes}
       type={type}
       disabled={disabled || isLoading}
@@ -247,8 +249,8 @@ function Root({
       >
         {children}
       </ButtonContent>
-    </Button>
+    </ButtonPrimitive>
   );
 }
 
-export const AlignButton = { Root };
+export const Button = { Root };

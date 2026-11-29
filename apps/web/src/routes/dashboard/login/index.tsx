@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { canModerate } from "@g13/auth";
 import { Loading } from "@/ui/loading";
 import { Typography } from "@/ui/typography";
-import { loadAdminIdentity } from "@/routes/-auth/server/identity";
+import { loadAdminIdentity } from "@/server/auth/handler";
 import { hasDashboardSessionCookie } from "../-shared/session-cookie-presence";
 import { clearDashboardIdentity } from "../_authenticated/-client/identity";
 import { LoginPage } from "./-components/LoginPage";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/dashboard/login/")({
       return { identity: null };
     }
     const identity = await loadAdminIdentity();
-    if (canModerate(identity?.role)) throw redirect({ to: "/dashboard/lecturer-reviews" });
+    if (canModerate(identity?.role)) throw redirect({ to: "/dashboard" });
     clearDashboardIdentity(context.queryClient);
     return { identity };
   },

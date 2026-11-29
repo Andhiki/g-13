@@ -76,4 +76,4 @@ function ArrowIcon({ asChild, className, ...props }: BreadcrumbProps) {
   );
 }
 
-export const AlignBreadcrumb = { Root, Item, ArrowIcon };
+export const Breadcrumb = { Root, Item, ArrowIcon };

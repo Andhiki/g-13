@@ -51,7 +51,7 @@ export const Route = createRootRouteWithContext<{
         name: "description",
         content:
           loaderData?.common[
-            "Jelajahi peta kurikulum 2021 dan 2026, prasyarat mata kuliah, roadmap personal, dan arsip ujian S1 Ilmu Komputer UGM."
+            "Explore the 2021 and 2026 curricula, course prerequisites, personal roadmaps, and exam archives for UGM Computer Science."
           ],
       },
       { title: loaderData?.common["Everything CS UGM"] },
@@ -63,7 +63,7 @@ export const Route = createRootRouteWithContext<{
         property: "og:description",
         content:
           loaderData?.common[
-            "Jelajahi peta kurikulum 2021 dan 2026, prasyarat mata kuliah, roadmap personal, dan arsip ujian S1 Ilmu Komputer UGM."
+            "Explore the 2021 and 2026 curricula, course prerequisites, personal roadmaps, and exam archives for UGM Computer Science."
           ],
       },
     ],

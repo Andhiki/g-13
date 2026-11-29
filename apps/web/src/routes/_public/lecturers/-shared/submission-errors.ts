@@ -3,7 +3,7 @@ import {
   submissionInputSchema,
   type ReviewSubmissionInput,
   type SubmissionField,
-} from "./submission-schema";
+} from "@/server/reviews/schemas";
 
 export type SubmissionErrors = Partial<Record<SubmissionField, string>>;
 

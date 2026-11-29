@@ -1,7 +1,8 @@
 import { RiSortDesc } from "@remixicon/react";
-import { AlignSelect } from "@/ui/select";
+import { Select } from "@/ui/select";
 import { useLocale } from "@/useLocale";
-import type { LecturerOrder, ReviewOrder } from "../-shared/review-order";
+import type { ReviewOrder } from "@/server/reviews/schemas";
+import type { LecturerOrder } from "../-shared/lecturer-order";
 
 const lecturerOptions: [LecturerOrder, string][] = [
   ["name", "Name A–Z"],
@@ -27,7 +28,7 @@ export function ReviewSortMenu(props: Props) {
   const { text } = useLocale("lecturers");
   const isLecturer = props.kind === "lecturer";
   return (
-    <AlignSelect.Root
+    <Select.Root
       variant="compact"
       value={props.value}
       onValueChange={(value) => {
@@ -40,20 +41,20 @@ export function ReviewSortMenu(props: Props) {
         if (option) props.onValueChange(option[0]);
       }}
     >
-      <AlignSelect.Trigger
+      <Select.Trigger
         className="h-9 min-h-9 gap-2"
         aria-label={text(isLecturer ? "Lecturer order" : "Review order")}
       >
         <RiSortDesc aria-hidden="true" className="hidden size-5 sm:block" />
-        <AlignSelect.Value />
-      </AlignSelect.Trigger>
-      <AlignSelect.Content align="end" viewportClassName={isLecturer ? "max-h-60" : undefined}>
+        <Select.Value />
+      </Select.Trigger>
+      <Select.Content align="end" viewportClassName={isLecturer ? "max-h-60" : undefined}>
         {(isLecturer ? lecturerOptions : reviewOptions).map(([value, label]) => (
-          <AlignSelect.Item key={value} value={value}>
+          <Select.Item key={value} value={value}>
             {text(label)}
-          </AlignSelect.Item>
+          </Select.Item>
         ))}
-      </AlignSelect.Content>
-    </AlignSelect.Root>
+      </Select.Content>
+    </Select.Root>
   );
 }

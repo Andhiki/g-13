@@ -1,21 +1,20 @@
-import { defaultReviewOrder, type ReviewOrder } from "../-shared/review-order";
+import { defaultReviewOrder, type ReviewOrder } from "@/server/reviews/schemas";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
 import type { Language } from "@g13/i18n";
 import {
   loadBrowserLikes,
   loadCoursePickerPage,
-  loadLecturerDetail,
-  loadLecturerDirectory,
   loadLecturerReviewsPage,
   loadOwnPendingReviews,
   loadTurnstileSiteKey,
-} from "../-server/handler";
+} from "@/server/reviews/handler";
+import { loadLecturerDetail, loadLecturerDirectory } from "@/server/lecturers/handler";
 import {
   pendingReviewBatchSize,
   type CoursePickerCursor,
   type LecturerReviewCursor,
-} from "../-shared/schemas";
+} from "@/server/reviews/schemas";
 
 const publicDataStaleTime = 5 * 60 * 1000;
 const firstPage: CoursePickerCursor | null = null;

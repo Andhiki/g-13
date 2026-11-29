@@ -1,6 +1,6 @@
 import { useSharedLink } from "@/ui/use-shared-link";
 import { useLocale } from "@/useLocale";
-import { AlignTooltip } from "@/ui/tooltip";
+import { Tooltip } from "@/ui/tooltip";
 import { toast, SuccessToast } from "@/ui/toast";
 import { useRef } from "react";
 import {
@@ -10,20 +10,21 @@ import {
   RiFileCopyLine,
   RiDriveLine,
 } from "@remixicon/react";
-import { AlignButton, buttonVariants } from "@/ui/button";
-import { AlignModal } from "@/ui/modal";
+import { Button, buttonVariants } from "@/ui/button";
+import { Modal } from "@/ui/modal";
 import { Typography } from "@/ui/typography";
 import { paperLinks } from "../-shared/archive";
 import type { ExamPaper, ArchiveLocation } from "../-shared/contracts";
 import type { RefObject } from "react";
+import { FormInput } from "@/ui/form-control";
 
 function PaperShareButton({ copied, onShare }: { copied: boolean; onShare: () => void }) {
   const { text } = useLocale("exam");
   return (
-    <AlignTooltip.Provider>
-      <AlignTooltip.Root>
-        <AlignTooltip.Trigger asChild>
-          <AlignButton.Root
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <Button.Root
             variant="neutral"
             mode="stroke"
             size="xsmall"
@@ -32,7 +33,7 @@ function PaperShareButton({ copied, onShare }: { copied: boolean; onShare: () =>
               // oxlint-disable-next-line shadcn/no-restyle -- copy-link press feedback: a deliberate quick transform scale with its own timing
               "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.98]"
             }
-            aria-label={copied ? text("Tautan berhasil disalin") : text("Salin tautan")}
+            aria-label={copied ? text("Link copied successfully") : text("Copy link")}
             onClick={onShare}
           >
             {copied ? (
@@ -44,13 +45,13 @@ function PaperShareButton({ copied, onShare }: { copied: boolean; onShare: () =>
             ) : (
               <RiFileCopyLine key="copy" className="size-4" aria-hidden="true" />
             )}
-          </AlignButton.Root>
-        </AlignTooltip.Trigger>
-        <AlignTooltip.Content size="xsmall" side="bottom">
-          {copied ? text("Tautan disalin") : text("Salin tautan")}
-        </AlignTooltip.Content>
-      </AlignTooltip.Root>
-    </AlignTooltip.Provider>
+          </Button.Root>
+        </Tooltip.Trigger>
+        <Tooltip.Content size="xsmall" side="bottom">
+          {copied ? text("Link copied") : text("Copy link")}
+        </Tooltip.Content>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }
 
@@ -71,13 +72,17 @@ function PaperPreviewActions({
     iconOnly: true,
   });
   return (
-    <div className="flex shrink-0 items-center gap-1" role="group" aria-label={text("Aksi berkas")}>
+    <div
+      className="flex shrink-0 items-center gap-1"
+      role="group"
+      aria-label={text("File actions")}
+    >
       <a
         href={links.download}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={text("Unduh")}
-        title={text("Unduh")}
+        aria-label={text("Download")}
+        title={text("Download")}
         className={iconButton}
       >
         <RiDownloadLine className="size-4" aria-hidden="true" />
@@ -87,24 +92,24 @@ function PaperPreviewActions({
         href={links.drive}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={text("Buka di Drive")}
-        title={text("Buka di Drive")}
+        aria-label={text("Open in Drive")}
+        title={text("Open in Drive")}
         className={iconButton}
       >
         <RiDriveLine className="size-4" aria-hidden="true" />
       </a>
-      <AlignModal.Close asChild>
-        <AlignButton.Root
+      <Modal.Close asChild>
+        <Button.Root
           variant="neutral"
           mode="stroke"
           size="xsmall"
           iconOnly
-          aria-label={text("Tutup dialog")}
-          title={text("Tutup")}
+          aria-label={text("Close dialog")}
+          title={text("Close")}
         >
           <RiCloseLine className="size-4" aria-hidden="true" />
-        </AlignButton.Root>
-      </AlignModal.Close>
+        </Button.Root>
+      </Modal.Close>
     </div>
   );
 }
@@ -124,8 +129,8 @@ function PaperPreviewHeader({
 }) {
   const { text } = useLocale("exam");
   return (
-    <AlignModal.Header className="flex min-w-0 items-center justify-between gap-4 p-4">
-      <AlignModal.Title asChild>
+    <Modal.Header className="flex min-w-0 items-center justify-between gap-4 p-4">
+      <Modal.Title asChild>
         <Typography
           ref={modalTitle}
           as="h2"
@@ -139,12 +144,12 @@ function PaperPreviewHeader({
         >
           {paperName}
         </Typography>
-      </AlignModal.Title>
+      </Modal.Title>
       {links && <PaperPreviewActions links={links} copied={copied} onShare={onShare} />}
       <span className="sr-only" role="status" aria-live="polite">
-        {copied ? text("Tautan berhasil disalin") : ""}
+        {copied ? text("Link copied successfully") : ""}
       </span>
-    </AlignModal.Header>
+    </Modal.Header>
   );
 }
 
@@ -168,17 +173,17 @@ export function PaperPreview({
   const links = paper ? paperLinks(paper) : null;
   async function sharePaper() {
     if (await copyLink())
-      toast.custom(() => <SuccessToast message={text("Tautan arsip ujian disalin")} />);
+      toast.custom(() => <SuccessToast message={text("Exam archive link copied")} />);
   }
   return (
-    <AlignModal.Root
+    <Modal.Root
       presentation="dialog"
       open={paper !== null}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <AlignModal.Content
+      <Modal.Content
         className="flex h-[90dvh] max-w-5xl flex-col overflow-hidden"
         showClose={false}
         aria-describedby={undefined}
@@ -206,14 +211,14 @@ export function PaperPreview({
         {share?.status === "manual" && (
           <div className="shrink-0 border-b border-stroke-soft-200 px-4 py-2">
             <Typography variant="caption" role="status">
-              {text("Gagal menyalin otomatis. Salin tautan berikut.")}
+              {text("Could not copy automatically. Copy the link below.")}
             </Typography>
-            <input
-              aria-label={text("Tautan berkas")}
+            <FormInput
+              aria-label={text("File link")}
               readOnly
               value={share.url}
               onFocus={(event) => event.currentTarget.select()}
-              className="mt-2 w-full rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-3 text-paragraph-sm"
+              className="mt-2"
             />
           </div>
         )}
@@ -225,7 +230,7 @@ export function PaperPreview({
             allow="fullscreen"
           />
         )}
-      </AlignModal.Content>
-    </AlignModal.Root>
+      </Modal.Content>
+    </Modal.Root>
   );
 }

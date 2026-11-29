@@ -1,6 +1,6 @@
 import { RiGithubFill, RiStarFill } from "@remixicon/react";
 import { toast } from "./toast";
-import { AlignButton } from "./button";
+import { Button } from "./button";
 import { GITHUB_REPOSITORY_URL, markStarGiven } from "./star-nudge";
 
 function StarNudgeToast({
@@ -21,15 +21,15 @@ function StarNudgeToast({
       <RiGithubFill className="size-7 shrink-0" aria-hidden="true" />
       <p className="m-0 min-w-0 flex-1 text-label-sm">{message}</p>
       <div className="ml-auto flex basis-full items-center justify-end gap-2 sm:basis-auto">
-        <AlignButton.Root variant="neutral" mode="ghost" size="xsmall" onClick={onLater}>
+        <Button.Root variant="neutral" mode="ghost" size="xsmall" onClick={onLater}>
           <span className="text-label-sm">{laterLabel}</span>
-        </AlignButton.Root>
-        <AlignButton.Root asChild variant="neutral" mode="filled" size="xsmall">
+        </Button.Root>
+        <Button.Root asChild variant="neutral" mode="filled" size="xsmall">
           <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noreferrer" onClick={onStar}>
             <RiStarFill className="size-4" aria-hidden="true" />
             <span className="text-label-sm">{starLabel}</span>
           </a>
-        </AlignButton.Root>
+        </Button.Root>
       </div>
     </div>
   );
@@ -39,9 +39,9 @@ export function showStarNudgeToast(text: (key: string) => string): void {
   toast.custom(
     (id) => (
       <StarNudgeToast
-        message={text("Suka aplikasi ini? Beri bintang di GitHub.")}
-        starLabel={text("Beri bintang")}
-        laterLabel={text("Nanti saja")}
+        message={text("Enjoying the app? Give us a star on GitHub.")}
+        starLabel={text("Star on GitHub")}
+        laterLabel={text("Not now")}
         onStar={() => {
           markStarGiven();
           toast.dismiss(id);

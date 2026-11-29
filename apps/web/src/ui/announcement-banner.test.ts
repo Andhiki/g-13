@@ -14,7 +14,7 @@ const baseAnnouncement: AnnouncementCopySource = {
 
 describe("resolveAnnouncementCopy", () => {
   test("picks Indonesian and English titles, bodies, and CTA labels", () => {
-    expect(resolveAnnouncementCopy(baseAnnouncement, "id", "Selengkapnya")).toEqual({
+    expect(resolveAnnouncementCopy(baseAnnouncement, "id", "Learn more")).toEqual({
       title: "Jadwal UTS",
       body: "Jadwal UTS sudah terbit, cek arsip ujian.",
       ctaHref: "/exam",
@@ -33,7 +33,7 @@ describe("resolveAnnouncementCopy", () => {
 
   test("returns no CTA when href is null or blank", () => {
     expect(
-      resolveAnnouncementCopy({ ...baseAnnouncement, ctaHref: null }, "id", "Selengkapnya"),
+      resolveAnnouncementCopy({ ...baseAnnouncement, ctaHref: null }, "id", "Learn more"),
     ).toEqual({
       title: "Jadwal UTS",
       body: "Jadwal UTS sudah terbit, cek arsip ujian.",
@@ -58,13 +58,13 @@ describe("resolveAnnouncementCopy", () => {
       resolveAnnouncementCopy(
         { ...baseAnnouncement, ctaLabelId: " ", ctaLabelEn: "Open archive" },
         "id",
-        "Selengkapnya",
+        "Learn more",
       ),
     ).toEqual({
       title: "Jadwal UTS",
       body: "Jadwal UTS sudah terbit, cek arsip ujian.",
       ctaHref: "/exam",
-      ctaLabel: "Selengkapnya",
+      ctaLabel: "Learn more",
       ctaOpenInNewTab: false,
     });
 

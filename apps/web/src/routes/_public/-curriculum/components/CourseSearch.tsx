@@ -2,9 +2,9 @@ import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useMemo, useRef, useState } from "react";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
-import { AlignButton } from "@/ui/button";
-import { AlignCommandMenu } from "@/ui/command-menu";
-import { AlignKbd } from "@/ui/kbd";
+import { Button } from "@/ui/button";
+import { CommandMenu } from "@/ui/command-menu";
+import { Kbd } from "@/ui/kbd";
 import type { Course, Curriculum } from "@g13/curriculum";
 import { matches, semesterLabel } from "@/courses/course-utils";
 
@@ -17,7 +17,7 @@ function CourseSearchResultItem({
 }) {
   const { text, courseName } = useLocale();
   return (
-    <AlignCommandMenu.Item value={course.id} onSelect={() => onSelect(course)}>
+    <CommandMenu.Item value={course.id} onSelect={() => onSelect(course)}>
       <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5">
         <span>{courseName(course)}</span>
         {course.code && (
@@ -29,22 +29,22 @@ function CourseSearchResultItem({
           {semesterLabel(course, text)}
         </Typography>
       </span>
-    </AlignCommandMenu.Item>
+    </CommandMenu.Item>
   );
 }
 
 function CourseSearchFooter() {
   const { text } = useLocale();
   const hints = [
-    { key: "↓", label: "Turun", ariaLabel: text("Panah bawah") },
-    { key: "↑", label: "Naik", ariaLabel: text("Panah atas") },
-    { key: "Enter", label: "Buka mata kuliah", ariaLabel: undefined },
+    { key: "↓", label: "Down", ariaLabel: text("Down arrow") },
+    { key: "↑", label: "Up", ariaLabel: text("Up arrow") },
+    { key: "Enter", label: "Open course", ariaLabel: undefined },
   ];
   return (
     <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 bg-bg-weak-50 px-5 py-3 text-text-sub-600 min-[650px]:flex">
       {hints.map((hint) => (
         <span key={hint.key} className="flex items-center gap-1.5">
-          <AlignKbd.Root aria-label={hint.ariaLabel}>{hint.key}</AlignKbd.Root>
+          <Kbd.Root aria-label={hint.ariaLabel}>{hint.key}</Kbd.Root>
           <Typography as="span" variant="caption">
             {text(hint.label)}
           </Typography>
@@ -59,22 +59,22 @@ function CourseSearchInputRow({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex items-center gap-3 px-5 py-4">
       <div className="min-w-0 flex-1">
-        <AlignCommandMenu.Input
+        <CommandMenu.Input
           autoFocus
-          aria-label={text("Cari mata kuliah")}
-          placeholder={text("Nama, kode, prasyarat…")}
+          aria-label={text("Search courses")}
+          placeholder={text("Name, code, prerequisite…")}
         />
       </div>
       <div className="shrink-0 min-[650px]:hidden">
-        <AlignButton.Root
+        <Button.Root
           variant="neutral"
           mode="ghost"
           size="small"
           onClick={onClose}
-          aria-label={text("Tutup pencarian")}
+          aria-label={text("Close search")}
         >
-          {text("Batal")}
-        </AlignButton.Root>
+          {text("Cancel")}
+        </Button.Root>
       </div>
     </div>
   );
@@ -99,7 +99,7 @@ function CourseSearchDialog({
 }) {
   const { text } = useLocale();
   return (
-    <AlignCommandMenu.Dialog
+    <CommandMenu.Dialog
       open={open}
       onOpenChange={onOpenChange}
       className="max-[650px]:my-0 max-[650px]:h-dvh max-[650px]:max-h-none max-[650px]:w-full max-[650px]:max-w-none max-[650px]:rounded-none"
@@ -111,16 +111,16 @@ function CourseSearchDialog({
       query={query}
       onQueryChange={onQueryChange}
     >
-      <AlignCommandMenu.DialogTitle className="sr-only">
-        {text("Cari mata kuliah")}
-      </AlignCommandMenu.DialogTitle>
-      <AlignCommandMenu.DialogDescription className="sr-only">
-        {text("Cari berdasarkan nama, kode, atau prasyarat.")}
-      </AlignCommandMenu.DialogDescription>
+      <CommandMenu.DialogTitle className="sr-only">
+        {text("Search courses")}
+      </CommandMenu.DialogTitle>
+      <CommandMenu.DialogDescription className="sr-only">
+        {text("Search by name, code, or prerequisite.")}
+      </CommandMenu.DialogDescription>
       <CourseSearchInputRow onClose={() => onOpenChange(false)} />
-      <AlignCommandMenu.List className="max-[650px]:max-h-none">
+      <CommandMenu.List className="max-[650px]:max-h-none">
         {results.length ? (
-          <AlignCommandMenu.Group>
+          <CommandMenu.Group>
             {results.map((course) => (
               <CourseSearchResultItem
                 key={course.id}
@@ -131,15 +131,15 @@ function CourseSearchDialog({
                 }}
               />
             ))}
-          </AlignCommandMenu.Group>
+          </CommandMenu.Group>
         ) : query.trim() ? (
           <div className="px-5 py-4 text-text-sub-600" role="status">
-            <Typography>{text("Tidak ada mata kuliah yang cocok.")}</Typography>
+            <Typography>{text("No matching courses.")}</Typography>
           </div>
         ) : null}
-      </AlignCommandMenu.List>
+      </CommandMenu.List>
       <CourseSearchFooter />
-    </AlignCommandMenu.Dialog>
+    </CommandMenu.Dialog>
   );
 }
 
@@ -159,7 +159,7 @@ export function CourseSearch({
     if (!nextOpen) setQuery("");
   };
   useKeyboardShortcuts({
-    "/": { run: () => setOpen(true), description: "Cari mata kuliah" },
+    "/": { run: () => setOpen(true), description: "Search courses" },
   });
   const searchHint = useShortcutHint("/");
   const results = useMemo(
@@ -169,20 +169,20 @@ export function CourseSearch({
 
   return (
     <div className="relative flex min-w-0 flex-col gap-[5px]">
-      <AlignButton.Root
+      <Button.Root
         ref={triggerRef}
         variant="neutral"
         mode="stroke"
         size="medium"
-        aria-label={text("Cari mata kuliah")}
+        aria-label={text("Search courses")}
         aria-haspopup="dialog"
         aria-keyshortcuts={searchHint.ariaKeyshortcuts}
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <span className="min-w-0 flex-1 truncate text-left">{text("Cari mata kuliah")}</span>
-        <AlignKbd.Root aria-hidden="true">{searchHint.text}</AlignKbd.Root>
-      </AlignButton.Root>
+        <span className="min-w-0 flex-1 truncate text-left">{text("Search courses")}</span>
+        <Kbd.Root aria-hidden="true">{searchHint.text}</Kbd.Root>
+      </Button.Root>
       <CourseSearchDialog
         open={open}
         query={query}

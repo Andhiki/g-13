@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { DeferredContent } from "../ui/deferred-content";
-import { AlignDrawer } from "../ui/drawer";
+import { Drawer } from "../ui/drawer";
 import { CompactButton } from "../ui/compact-button";
 import { RiCloseLine } from "@remixicon/react";
 import { CopyCourseButton } from "./CopyCourseButton";
@@ -55,12 +55,12 @@ function CourseDrawerToolbar({
       data-drawer-no-drag=""
       className="absolute right-4 top-4 z-10 flex items-center gap-3 sm:right-5 sm:top-5"
     >
-      <CopyCourseButton key={courseId} value={courseId} label={text("ID mata kuliah")} />
-      <AlignDrawer.Close asChild>
-        <CompactButton ref={closeButton} aria-label={text("Tutup detail mata kuliah")}>
+      <CopyCourseButton key={courseId} value={courseId} label={text("Course ID")} />
+      <Drawer.Close asChild>
+        <CompactButton ref={closeButton} aria-label={text("Close course details")}>
           <RiCloseLine className="size-5" aria-hidden="true" />
         </CompactButton>
-      </AlignDrawer.Close>
+      </Drawer.Close>
     </div>
   );
 }
@@ -78,9 +78,9 @@ function CourseDrawerContent({
 }) {
   const { text, courseName } = useLocale();
   return (
-    <AlignDrawer.Content
+    <Drawer.Content
       aria-describedby={undefined}
-      aria-label={text("Detail {{v0}}", { v0: courseName(content.course) })}
+      aria-label={text("Details for {{v0}}", { v0: courseName(content.course) })}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
         closeButton.current?.focus();
@@ -92,24 +92,19 @@ function CourseDrawerContent({
       }
       className="min-[650px]:mt-[var(--app-header-height)] min-[650px]:max-w-[var(--course-details-width)] pt-0 max-[650px]:h-[75dvh]"
     >
-      <AlignDrawer.Handle
-        aria-label={text("Tinggi detail mata kuliah")}
-        className="min-[650px]:hidden"
-      />
+      <Drawer.Handle aria-label={text("Course details height")} className="min-[650px]:hidden" />
       <CourseDrawerToolbar courseId={content.course.id} closeButton={closeButton} />
       <DeferredContent
         fallback={
           <>
-            <AlignDrawer.Title className="sr-only">
-              {text("Memuat detail mata kuliah…")}
-            </AlignDrawer.Title>
+            <Drawer.Title className="sr-only">{text("Loading course details…")}</Drawer.Title>
             <Loading />
           </>
         }
       >
         <CourseDetailsPanel {...content} select={select} footer={footer} />
       </DeferredContent>
-    </AlignDrawer.Content>
+    </Drawer.Content>
   );
 }
 
@@ -148,7 +143,7 @@ export function CourseDetails({
   const content = selection ?? lastSelection;
 
   return (
-    <AlignDrawer.Root
+    <Drawer.Root
       modal={phone ? true : modal}
       modalAbove={phone ? sheetSnapPoints[0] : undefined}
       open={course !== null}
@@ -172,6 +167,6 @@ export function CourseDetails({
           footer={footer}
         />
       )}
-    </AlignDrawer.Root>
+    </Drawer.Root>
   );
 }

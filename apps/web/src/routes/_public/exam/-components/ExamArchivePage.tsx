@@ -1,22 +1,19 @@
 import { PaperPreview } from "./PaperPreview";
+import { formatAge } from "@/date-format";
 import { useLocale } from "@/useLocale";
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  RiFilePdf2Line,
-  RiFileTextLine,
-  RiFolder3Line,
-  RiArrowRightSLine,
-  RiSearchLine,
-} from "@remixicon/react";
-import { AlignBreadcrumb } from "@/ui/breadcrumb";
-import { AlignBadge } from "@/ui/badge";
-import { AlignKbd } from "@/ui/kbd";
+import { RiFilePdf2Line, RiFileTextLine, RiFolder3Line, RiArrowRightSLine } from "@remixicon/react";
+import { Breadcrumb } from "@/ui/breadcrumb";
+import { Badge } from "@/ui/badge";
+import { Kbd } from "@/ui/kbd";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
+import { EmptyState } from "@/ui/empty-state";
+import { SearchField } from "@/ui/search-field";
 import { Typography } from "@/ui/typography";
 import { browseArchive, prepareCourseSearch, resolveArchive } from "../-shared/archive";
 import { folderSearch } from "../-shared/search";
-import { examArchive } from "../-shared/catalog";
+import { examCourses } from "../-shared/catalog";
 import { archiveUpdatedAt } from "../-shared/metadata";
 import { Route } from "@/routes/_public/exam";
 import type { ArchiveLocation } from "../-shared/contracts";
@@ -24,19 +21,11 @@ import type { ArchiveLocation } from "../-shared/contracts";
 function ExamBadge({ exam }: { exam: "UTS" | "UAS" }) {
   const { text } = useLocale("exam");
   return (
-    <AlignBadge.Root variant={exam === "UTS" ? "information" : "warning"} size="small">
+    <Badge.Root variant={exam === "UTS" ? "information" : "warning"} size="small">
       {text(exam)}
-    </AlignBadge.Root>
+    </Badge.Root>
   );
 }
-
-const formatCreatedAt = (value: string | null, relativeTimeFormatter: Intl.RelativeTimeFormat) => {
-  if (!value) return "—";
-  const days = Math.round((Date.parse(value) - Date.now()) / 86_400_000);
-  if (Math.abs(days) >= 365) return relativeTimeFormatter.format(Math.round(days / 365), "year");
-  if (Math.abs(days) >= 30) return relativeTimeFormatter.format(Math.round(days / 30), "month");
-  return relativeTimeFormatter.format(days, "day");
-};
 
 function ExamKeyboardTips({ searchText }: { searchText: string }) {
   const { text } = useLocale("exam");
@@ -49,15 +38,15 @@ function ExamKeyboardTips({ searchText }: { searchText: string }) {
   const minusHint = useShortcutHint("-");
   const leftHint = useShortcutHint("arrowleft");
   const pairs = [
-    { keys: [searchText], label: text("Cari mata kuliah"), prefix: " — " },
-    { keys: [jHint.text, downHint.text], label: text("Ke bawah"), prefix: " — " },
-    { keys: [kHint.text, upHint.text], label: text("Ke atas"), prefix: " — " },
+    { keys: [searchText], label: text("Search courses"), prefix: " — " },
+    { keys: [jHint.text, downHint.text], label: text("Move down"), prefix: " — " },
+    { keys: [kHint.text, upHint.text], label: text("Move up"), prefix: " — " },
     {
       keys: [enterHint.text, rightHint.text],
-      label: text("Buka folder atau berkas"),
+      label: text("Open folder or file"),
       prefix: "— ",
     },
-    { keys: [minusHint.text, leftHint.text], label: text("Naik satu folder"), prefix: " — " },
+    { keys: [minusHint.text, leftHint.text], label: text("Up one folder"), prefix: " — " },
   ];
   return (
     <div className="mt-8 hidden text-text-sub-600 min-[650px]:block">
@@ -65,11 +54,11 @@ function ExamKeyboardTips({ searchText }: { searchText: string }) {
         {pairs.map((tip) => (
           <li key={tip.label}>
             <span className="flex items-center gap-1.5">
-              <AlignKbd.Root>{tip.keys[0]}</AlignKbd.Root>
+              <Kbd.Root>{tip.keys[0]}</Kbd.Root>
               {tip.keys[1] && (
                 <>
                   {" / "}
-                  <AlignKbd.Root>{tip.keys[1]}</AlignKbd.Root>
+                  <Kbd.Root>{tip.keys[1]}</Kbd.Root>
                 </>
               )}
               <Typography as="span">
@@ -91,22 +80,22 @@ function ExamBreadcrumbs({
 }) {
   const { text } = useLocale("exam");
   return (
-    <AlignBreadcrumb.Root asChild>
-      <nav aria-label={text("Lokasi folder")} className="min-w-0">
+    <Breadcrumb.Root asChild>
+      <nav aria-label={text("Folder location")} className="min-w-0">
         {breadcrumbs.map((crumb, index) => (
           <Fragment key={crumb.name}>
             {index > 0 && (
-              <AlignBreadcrumb.ArrowIcon asChild>
+              <Breadcrumb.ArrowIcon asChild>
                 <RiArrowRightSLine aria-hidden="true" />
-              </AlignBreadcrumb.ArrowIcon>
+              </Breadcrumb.ArrowIcon>
             )}
-            <AlignBreadcrumb.Item
+            <Breadcrumb.Item
               asChild
               active={index === breadcrumbs.length - 1}
               className="min-w-0 max-w-full break-words"
             >
               <Link
-                aria-label={index === 0 ? text("Arsip ujian — direktori home") : undefined}
+                aria-label={index === 0 ? text("Exam archive — home directory") : undefined}
                 to="/exam"
                 search={folderSearch(crumb.location)}
                 resetScroll={false}
@@ -114,11 +103,11 @@ function ExamBreadcrumbs({
               >
                 {index === 0 ? "~" : text(crumb.name)}
               </Link>
-            </AlignBreadcrumb.Item>
+            </Breadcrumb.Item>
           </Fragment>
         ))}
       </nav>
-    </AlignBreadcrumb.Root>
+    </Breadcrumb.Root>
   );
 }
 
@@ -137,30 +126,22 @@ function ExamFolderSearch({
 }) {
   const { text } = useLocale("exam");
   return (
-    <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-lg border border-stroke-soft-200 px-3 text-text-sub-600 sm:w-72">
-      <RiSearchLine className="size-4 shrink-0" aria-hidden="true" />
-      <input
-        ref={searchInput}
-        type="search"
-        className="w-full min-w-0 bg-transparent text-paragraph-sm text-text-strong-950 outline-none placeholder:text-text-soft-400"
-        aria-label={text("Cari mata kuliah")}
-        placeholder={text("Mata kuliah")}
-        value={query}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.currentTarget.blur();
-            return;
-          }
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            onFocusList();
-          }
-        }}
-      />
-      <AlignKbd.Root aria-hidden="true">{hintText}</AlignKbd.Root>
-    </label>
+    <SearchField
+      className="ml-auto sm:w-72"
+      inputRef={searchInput}
+      label={text("Search courses")}
+      placeholder={text("Courses")}
+      clearLabel={text("Clear search")}
+      hint={hintText}
+      value={query}
+      onValueChange={onChange}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          onFocusList();
+        }
+      }}
+    />
   );
 }
 
@@ -177,14 +158,12 @@ function ExamEntryIcon({ entry }: { entry: ReturnType<typeof browseArchive>["ent
 function ExamEntryRow({
   entry,
   location,
-  relativeTimeFormatter,
 }: {
   entry: ReturnType<typeof browseArchive>["entries"][number];
   location: ArchiveLocation;
-  relativeTimeFormatter: Intl.RelativeTimeFormat;
 }) {
-  const { text } = useLocale("exam");
-  const createdLabel = formatCreatedAt(entry.createdAt, relativeTimeFormatter);
+  const { text, language } = useLocale("exam");
+  const createdLabel = entry.createdAt ? formatAge(Date.parse(entry.createdAt), language) : "—";
   return (
     <Link
       data-folder={entry.kind === "folder"}
@@ -205,7 +184,7 @@ function ExamEntryRow({
             {entry.kind === "folder" ? text(entry.name) : entry.name}
           </Typography>
           <Typography as="span" variant="caption" color="soft" className="sm:hidden">
-            {text("Dibuat")} {createdLabel}
+            {text("Created")} {createdLabel}
           </Typography>
         </span>
       </span>
@@ -221,13 +200,9 @@ function ExamEntryRow({
           </Typography>
         )}
       </span>
-      <AlignBadge.Root
-        variant="light"
-        size="small"
-        className="w-fit justify-self-center rounded-md"
-      >
-        {entry.kind === "folder" ? text("Folder") : text("Berkas")}
-      </AlignBadge.Root>
+      <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
+        {entry.kind === "folder" ? text("Folder") : text("File")}
+      </Badge.Root>
     </Link>
   );
 }
@@ -275,7 +250,6 @@ function ExamArchiveList({
   query,
   list,
   focusNextFolder,
-  relativeTimeFormatter,
   onOpenFolder,
 }: {
   folder: ReturnType<typeof browseArchive>;
@@ -283,7 +257,6 @@ function ExamArchiveList({
   query: string;
   list: React.RefObject<HTMLDivElement | null>;
   focusNextFolder: React.MutableRefObject<boolean>;
-  relativeTimeFormatter: Intl.RelativeTimeFormat;
   onOpenFolder: (next: ArchiveLocation) => void;
 }) {
   const { text } = useLocale("exam");
@@ -292,7 +265,7 @@ function ExamArchiveList({
     <div
       ref={list}
       tabIndex={-1}
-      aria-label={text("Isi folder")}
+      aria-label={text("Folder contents")}
       onKeyDown={(event) =>
         handleArchiveListKeyDown(event, parent?.location, focusNextFolder, onOpenFolder)
       }
@@ -304,7 +277,7 @@ function ExamArchiveList({
           to="/exam"
           search={folderSearch(parent.location)}
           resetScroll={false}
-          aria-label={text("Naik satu folder")}
+          aria-label={text("Up one folder")}
           className="flex w-full items-center gap-3 border-b border-stroke-soft-200 px-3 py-3 text-paragraph-sm text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)]"
         >
           <RiFolder3Line className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />
@@ -312,21 +285,16 @@ function ExamArchiveList({
         </Link>
       )}
       {folder.entries.map((entry) => (
-        <ExamEntryRow
-          key={entry.id}
-          entry={entry}
-          location={location}
-          relativeTimeFormatter={relativeTimeFormatter}
-        />
+        <ExamEntryRow key={entry.id} entry={entry} location={location} />
       ))}
       {folder.entries.length === 0 && (
-        <div className="px-3 py-16 text-center">
-          <Typography color="muted" role="status">
+        <EmptyState.Root align="center" role="status" className="py-16 sm:py-16">
+          <EmptyState.Title>
             {location.length === 0 && query.trim()
-              ? text("Tidak ada mata kuliah yang cocok.")
-              : text("Folder kosong")}
-          </Typography>
-        </div>
+              ? text("No matching courses.")
+              : text("Empty folder")}
+          </EmptyState.Title>
+        </EmptyState.Root>
       )}
     </div>
   );
@@ -340,7 +308,6 @@ function ExamArchiveExplorer({
   searchInput,
   list,
   focusNextFolder,
-  relativeTimeFormatter,
   onQueryChange,
   onOpenFolder,
 }: {
@@ -351,13 +318,12 @@ function ExamArchiveExplorer({
   searchInput: React.RefObject<HTMLInputElement | null>;
   list: React.RefObject<HTMLDivElement | null>;
   focusNextFolder: React.MutableRefObject<boolean>;
-  relativeTimeFormatter: Intl.RelativeTimeFormat;
   onQueryChange: (value: string) => void;
   onOpenFolder: (next: ArchiveLocation) => void;
 }) {
   const { text } = useLocale("exam");
   return (
-    <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Penjelajah arsip ujian")}>
+    <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Exam archive browser")}>
       <div className="flex min-h-0 flex-1 flex-col border-t border-stroke-soft-200 lg:overflow-hidden lg:border-l lg:border-t-0">
         <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-3 py-2 lg:static">
           <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} />
@@ -376,16 +342,16 @@ function ExamArchiveExplorer({
           aria-hidden="true"
         >
           <Typography as="span" variant="caption" className="flex items-center">
-            {text("Nama")}
+            {text("Name")}
           </Typography>
           <Typography as="span" variant="caption" className="hidden text-center sm:block">
-            {text("Dibuat")}
+            {text("Created")}
           </Typography>
           <Typography as="span" variant="caption" className="text-center">
-            {text("Ujian")}
+            {text("Exam")}
           </Typography>
           <Typography as="span" variant="caption" className="text-center">
-            {text("Jenis")}
+            {text("Type")}
           </Typography>
         </div>
         <ExamArchiveList
@@ -394,7 +360,6 @@ function ExamArchiveExplorer({
           query={query}
           list={list}
           focusNextFolder={focusNextFolder}
-          relativeTimeFormatter={relativeTimeFormatter}
           onOpenFolder={onOpenFolder}
         />
       </div>
@@ -413,13 +378,10 @@ export function ExamArchivePage() {
       }).format(new Date(archiveUpdatedAt)),
     [language],
   );
-  const relativeTimeFormatter = useMemo(
-    () => new Intl.RelativeTimeFormat(language, { numeric: "auto" }),
-    [language],
-  );
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { location, paper } = resolveArchive(search);
+  const course = Route.useLoaderData();
+  const { location, paper } = resolveArchive(search, course);
   const [query, setQuery] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
   const focusSearch = useRef(false);
@@ -460,15 +422,15 @@ export function ExamArchivePage() {
   // list's own keydown handler keeps moving inside the list and wins by
   // preventing the event before the registry sees it.
   useKeyboardShortcuts({
-    j: { run: goFirstLink, description: "Ke bawah" },
-    k: { run: goFirstLink, description: "Ke atas" },
-    arrowdown: { run: goFirstLink, description: "Ke bawah" },
-    arrowup: { run: goFirstLink, description: "Ke atas" },
+    j: { run: goFirstLink, description: "Move down" },
+    k: { run: goFirstLink, description: "Move up" },
+    arrowdown: { run: goFirstLink, description: "Move down" },
+    arrowup: { run: goFirstLink, description: "Move up" },
     g: goListTop,
     "shift+g": goListEnd,
     "/": {
       run: focusCourseSearch,
-      description: "Cari mata kuliah",
+      description: "Search courses",
       when: () => window.matchMedia("(min-width: 640px)").matches,
     },
     "shift+/": {
@@ -498,12 +460,13 @@ export function ExamArchivePage() {
     }
   }, [locationKey]);
   const searchIndex = useMemo(
-    () => prepareCourseSearch(examArchive, (course) => text(course.name), language),
+    () => prepareCourseSearch(examCourses, (course) => text(course.name), language),
     [text, language],
   );
   const folder = browseArchive({
     location,
     query,
+    course,
     searchIndex,
     displayName: (course) => text(course.name),
     locale: language,
@@ -516,7 +479,7 @@ export function ExamArchivePage() {
     <main className="flex min-h-[calc(100dvh-var(--app-header-height))] flex-col bg-bg-white-0 text-text-strong-950 lg:grid lg:h-[calc(100dvh-var(--app-header-height))] lg:grid-cols-[minmax(250px,0.85fr)_minmax(0,1.15fr)]">
       <header className="shrink-0 px-5 py-10 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
         <Typography as="h1" variant="pageTitle" className="m-0">
-          {text("Arsip Ujian")}
+          {text("Exam archive")}
         </Typography>
         <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-5 max-w-md">
           {text("Provided by")}{" "}
@@ -542,7 +505,6 @@ export function ExamArchivePage() {
         searchInput={searchInput}
         list={list}
         focusNextFolder={focusNextFolder}
-        relativeTimeFormatter={relativeTimeFormatter}
         onQueryChange={setQuery}
         onOpenFolder={openFolder}
       />

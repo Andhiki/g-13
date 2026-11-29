@@ -28,4 +28,4 @@ function Trigger({ className, ...props }: ComponentProps<typeof TabsTab>) {
   );
 }
 
-export const AlignTabMenuVertical = { Root, List, Trigger, Content: TabsPanel };
+export const TabMenuVertical = { Root, List, Trigger, Content: TabsPanel };

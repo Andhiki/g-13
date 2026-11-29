@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RiLayoutLeftLine, RiLayoutRightLine } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { useAdminLayout } from "./AdminLayoutContext";
 import { NotificationsPopover } from "./NotificationsPopover";
@@ -13,7 +13,7 @@ export function AdminPageHeader({ title, action }: { title: string; action?: Rea
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-stroke-soft-200 px-3">
       <div className="flex min-w-0 items-center gap-2">
         <MobileModerationMenu />
-        <AlignButton.Root
+        <Button.Root
           size="xsmall"
           variant="neutral"
           mode="ghost"
@@ -27,7 +27,7 @@ export function AdminPageHeader({ title, action }: { title: string; action?: Rea
           onClick={() => setSidebarOpen((open) => !open)}
         >
           <RiLayoutLeftLine className="size-4 text-text-sub-600" />
-        </AlignButton.Root>
+        </Button.Root>
         <Typography as="h1" variant="label" className="min-w-0">
           <span className="block truncate px-1">{title}</span>
         </Typography>
@@ -52,7 +52,7 @@ export function DetailsToggleButton({
   onToggle: () => void;
 }) {
   return (
-    <AlignButton.Root
+    <Button.Root
       size="xsmall"
       variant="neutral"
       mode="ghost"
@@ -67,6 +67,6 @@ export function DetailsToggleButton({
       onClick={onToggle}
     >
       <RiLayoutRightLine className="size-4 text-text-sub-600" />
-    </AlignButton.Root>
+    </Button.Root>
   );
 }

@@ -7,8 +7,7 @@ import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-comp
 import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
-import type { ResourceLifecycleInput } from "../-shared/schemas";
+import type { ResourceLifecycleInput } from "@/server/resources/schemas";
 import type { AdminResource } from "./AdminResourceRow";
 
 export function ResourceInspector({
@@ -20,7 +19,6 @@ export function ResourceInspector({
   onEdit: (resource: AdminResource) => void;
   onLifecycle: (input: ResourceLifecycleInput, label: string) => void;
 }) {
-  const { language } = useLocale("notifications");
   const deleted = resource.deletedAt !== null;
   const label = resource.titleId;
 
@@ -81,16 +79,16 @@ export function ResourceInspector({
         <AdminInspectorMetaRow
           label="Updated"
           valueClassName="tabular-nums"
-          title={formatAbsoluteTime(resource.updatedAt.getTime(), language)}
+          title={formatAbsoluteTime(resource.updatedAt.getTime(), "en")}
         >
-          {formatRelativeTime(resource.updatedAt.getTime(), language)}
+          {formatRelativeTime(resource.updatedAt.getTime(), "en")}
         </AdminInspectorMetaRow>
         {resource.deletedAt && (
           <AdminInspectorMetaRow
             label="Deleted"
-            title={formatAbsoluteTime(resource.deletedAt.getTime(), language)}
+            title={formatAbsoluteTime(resource.deletedAt.getTime(), "en")}
           >
-            {formatRelativeTime(resource.deletedAt.getTime(), language)}
+            {formatRelativeTime(resource.deletedAt.getTime(), "en")}
           </AdminInspectorMetaRow>
         )}
       </AdminInspectorMeta>

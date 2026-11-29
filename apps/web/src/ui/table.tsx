@@ -52,4 +52,4 @@ function Cell({ className, ...props }: ComponentProps<"td">) {
   );
 }
 
-export const AlignTable = { Root, Header, Head, Body, Row, Cell };
+export const Table = { Root, Header, Head, Body, Row, Cell };

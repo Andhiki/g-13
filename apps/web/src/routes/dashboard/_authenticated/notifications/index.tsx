@@ -9,7 +9,7 @@ import {
   RiExternalLinkLine,
   RiNotification3Line,
 } from "@remixicon/react";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
@@ -20,12 +20,12 @@ import { SmallLoading } from "@/ui/small-loading";
 import { notificationsQuery } from "./-client/queries";
 import { useNotificationActions } from "./-client/useNotificationActions";
 import { usePendingNotificationReadIds } from "./-client/usePendingNotificationReads";
-import type { NotificationItem } from "./-server/repository";
+import type { NotificationItem } from "@/server/notifications/repository";
 import {
   getNotificationPresentation,
   notificationFilterSchema,
   type NotificationFilter,
-} from "./-shared/schemas";
+} from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({
@@ -74,15 +74,15 @@ function NotificationRowActions({
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       {linkTarget && (
-        <AlignButton.Root asChild size="xxsmall" variant="neutral" mode="stroke" compact>
+        <Button.Root asChild size="xxsmall" variant="neutral" mode="stroke" compact>
           <Link to={linkTarget.to} search={linkTarget.search}>
             <RiExternalLinkLine className="size-3.5" />
             {text("action.open")}
           </Link>
-        </AlignButton.Root>
+        </Button.Root>
       )}
       {unread && (
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -92,10 +92,10 @@ function NotificationRowActions({
           onClick={() => onMarkRead(itemId)}
         >
           {text("action.markRead")}
-        </AlignButton.Root>
+        </Button.Root>
       )}
       {!archived && (
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
@@ -106,7 +106,7 @@ function NotificationRowActions({
           onClick={() => onArchive(itemId)}
         >
           {text("action.archive")}
-        </AlignButton.Root>
+        </Button.Root>
       )}
     </div>
   );
@@ -245,8 +245,8 @@ function NotificationsFeed({
   filter,
   displayedRows,
   pendingReadIdSet,
-  busy,
-  archivingId,
+  isBusy,
+  isArchiving,
   nextPageRef,
   onViewAll,
   onMarkRead,
@@ -261,8 +261,8 @@ function NotificationsFeed({
   filter: NotificationFilter;
   displayedRows: NotificationItem[];
   pendingReadIdSet: Set<string>;
-  busy: boolean;
-  archivingId?: string;
+  isBusy: (id: string) => boolean;
+  isArchiving: (id: string) => boolean;
   nextPageRef: React.RefObject<HTMLDivElement | null>;
   onViewAll: () => void;
   onMarkRead: (id: string) => void;
@@ -279,9 +279,9 @@ function NotificationsFeed({
         description={text(`empty.${filter}.contextDescription`)}
         action={
           filter !== "all" && hasInitialRows ? (
-            <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onViewAll}>
+            <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewAll}>
               {text("action.viewAll")}
-            </AlignButton.Root>
+            </Button.Root>
           ) : undefined
         }
       />
@@ -295,9 +295,9 @@ function NotificationsFeed({
           <NotificationRow
             key={item.id}
             item={item}
-            busy={busy}
+            busy={isBusy(item.id)}
             optimisticallyRead={pendingReadIdSet.has(item.id)}
-            archiving={archivingId === item.id}
+            archiving={isArchiving(item.id)}
             onMarkRead={onMarkRead}
             onArchive={onArchive}
           />
@@ -308,14 +308,9 @@ function NotificationsFeed({
           {isFetchingNextPage ? (
             <SmallLoading label={text("status.loading")} />
           ) : isFetchNextPageError ? (
-            <AlignButton.Root
-              variant="neutral"
-              mode="stroke"
-              size="small"
-              onClick={onRetryNextPage}
-            >
+            <Button.Root variant="neutral" mode="stroke" size="small" onClick={onRetryNextPage}>
               {text("action.retry")}
-            </AlignButton.Root>
+            </Button.Root>
           ) : null}
         </div>
       )}
@@ -352,7 +347,8 @@ function NotificationsPage() {
     return () => observer.disconnect();
   }, [filter, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError]);
 
-  const { readMutation, readAllMutation, archiveMutation, busy } = useNotificationActions();
+  const { readMutation, readAllMutation, archiveMutation, isBusy, isArchiving } =
+    useNotificationActions();
   const mutationError = readMutation.isError || readAllMutation.isError || archiveMutation.isError;
   const errorMessage =
     list.isError && !isFetchNextPageError ? text("error.load") : text("error.update");
@@ -376,18 +372,18 @@ function NotificationsPage() {
           scrollArea.current?.scrollTo({ top: 0 });
         }}
       >
-        <AlignButton.Root
+        <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
           compact
           isLoading={readAllMutation.isPending}
           icon={<RiCheckDoubleLine className="size-3.5" />}
-          disabled={busy}
+          disabled={readAllMutation.isPending}
           onClick={() => readAllMutation.mutate()}
         >
           {text("action.markAllRead")}
-        </AlignButton.Root>
+        </Button.Root>
       </AdminFilterBar>
       <div
         ref={scrollArea}
@@ -409,8 +405,8 @@ function NotificationsPage() {
           filter={filter}
           displayedRows={displayedRows}
           pendingReadIdSet={pendingReadIdSet}
-          busy={busy}
-          archivingId={archiveMutation.isPending ? archiveMutation.variables : undefined}
+          isBusy={isBusy}
+          isArchiving={isArchiving}
           nextPageRef={nextPage}
           onViewAll={handleViewAll}
           onMarkRead={(id) => readMutation.mutate(id)}

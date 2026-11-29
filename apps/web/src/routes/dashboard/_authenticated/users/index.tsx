@@ -3,10 +3,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { canModerate } from "@g13/auth";
-import { changeUserRole, type loadAdminUsers } from "./-server/handler";
+import { changeUserRole, type loadAdminUsers } from "@/server/users/handler";
 import { adminUsersQuery } from "./-client/queries";
-import { userStatusSchema, type AssignRoleInput, type UserStatus } from "./-shared/schemas";
-import { AlignButton } from "@/ui/button";
+import { userStatusSchema, type AssignRoleInput, type UserStatus } from "@/server/users/schemas";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { useAdminLayout } from "../-components/AdminLayoutContext";
@@ -85,9 +85,9 @@ function UsersTableBody({
           description={USER_EMPTY_DESCRIPTIONS[userStatus]}
           action={
             userStatus !== "all" && allCount > 0 ? (
-              <AlignButton.Root size="small" variant="neutral" mode="stroke" onClick={onShowAll}>
+              <Button.Root size="small" variant="neutral" mode="stroke" onClick={onShowAll}>
                 View all accounts
-              </AlignButton.Root>
+              </Button.Root>
             ) : undefined
           }
         />
@@ -139,6 +139,7 @@ function UsersContent({
     <AdminInspectorLayout
       title="Account details"
       desktopOpen={detailsVisible}
+      pending={users.isPending}
       mobileOpen={mobileDetailsOpen}
       onMobileOpenChange={onMobileDetailsOpenChange}
       details={
@@ -247,7 +248,7 @@ function AdminUsersPage() {
     visibleRows.find((user) => user.id === selectedUserId) ??
     visibleRows.find((user) => !canModerate(user.role)) ??
     visibleRows[0];
-  const detailsVisible = detailsOpen && !!selectedUser && !users.isPending && !users.isError;
+  const detailsVisible = detailsOpen && !users.isError && (users.isPending || !!selectedUser);
   const mutation = useMutation({
     mutationFn: (input: AssignRoleInput) => changeUserRole({ data: input }),
     onSuccess: async () => {
@@ -292,7 +293,7 @@ function AdminUsersPage() {
         }}
       >
         <DetailsToggleButton
-          available={!!selectedUser}
+          available={users.isPending || !!selectedUser}
           visible={detailsVisible}
           onToggle={() => setDetailsOpen((open) => !open)}
         />

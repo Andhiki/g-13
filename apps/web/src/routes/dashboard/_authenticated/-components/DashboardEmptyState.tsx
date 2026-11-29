@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlignEmptyState } from "@/ui/empty-state";
+import { EmptyState } from "@/ui/empty-state";
 
 export function DashboardEmptyState({
   icon,
@@ -14,12 +14,12 @@ export function DashboardEmptyState({
 }) {
   return (
     <div className="grid min-h-64 flex-1 place-items-center px-5">
-      <AlignEmptyState.Root>
-        <AlignEmptyState.Icon>{icon}</AlignEmptyState.Icon>
-        <AlignEmptyState.Title>{title}</AlignEmptyState.Title>
-        {description && <AlignEmptyState.Description>{description}</AlignEmptyState.Description>}
-        {action && <AlignEmptyState.Actions>{action}</AlignEmptyState.Actions>}
-      </AlignEmptyState.Root>
+      <EmptyState.Root>
+        <EmptyState.Icon>{icon}</EmptyState.Icon>
+        <EmptyState.Title>{title}</EmptyState.Title>
+        {description && <EmptyState.Description>{description}</EmptyState.Description>}
+        {action && <EmptyState.Actions>{action}</EmptyState.Actions>}
+      </EmptyState.Root>
     </div>
   );
 }

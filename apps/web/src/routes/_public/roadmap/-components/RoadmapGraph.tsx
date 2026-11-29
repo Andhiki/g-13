@@ -1,7 +1,7 @@
 import { RiRefreshLine } from "@remixicon/react";
-import { mapCourseState } from "@/graph/map-state";
+import { withCourseFocus } from "@/graph/graph-builder";
 import { useLocale } from "@/useLocale";
-import { AlignButton } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import {
   createContext,
@@ -62,15 +62,15 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
         {data.summary}
       </Typography>
       <div className="nodrag nopan mt-4 flex items-center gap-3">
-        <AlignButton.Root
+        <Button.Root
           variant="primary"
           mode="filled"
           className="pointer-events-auto"
           onClick={title?.restart}
         >
           <RiRefreshLine className="size-5" />
-          {text("Coba lagi")}
-        </AlignButton.Root>
+          {text("Try again")}
+        </Button.Root>
         {title?.shareLink}
       </div>
     </div>
@@ -239,7 +239,7 @@ function RoadmapFlowCanvas({
       zoomOnScroll={false}
       fitView={false}
       proOptions={{ hideAttribution: true }}
-      aria-label={text("Roadmap mata kuliah per semester")}
+      aria-label={text("Course roadmap by semester")}
     >
       <RoadmapFocus
         resetVersion={resetVersion}
@@ -310,15 +310,12 @@ export function RoadmapGraph({
         if (selectedId !== null && (node.type !== "course" || !focusIds.has(node.id)))
           return { ...node, hidden: true };
         if (node.type !== "course") return node;
-        return {
-          ...node,
-          ...(selectedId !== null ? { position: focusPositions.get(node.id)! } : {}),
-          data: {
-            ...node.data,
-            choose,
-            state: mapCourseState(node.id, selectedId, node.data.incoming, node.data.outgoing),
-          },
-        };
+        return withCourseFocus(
+          node,
+          selectedId,
+          choose,
+          selectedId !== null ? focusPositions.get(node.id) : undefined,
+        );
       }),
     [graph, selectedId, choose, focusIds, focusPositions],
   );
@@ -350,7 +347,7 @@ export function RoadmapGraph({
     <section
       ref={stage}
       className="absolute inset-0 overflow-hidden bg-bg-weak-25"
-      aria-label={text("Grafik roadmap personal")}
+      aria-label={text("Personal roadmap graph")}
     >
       <RoadmapTitleContext.Provider value={{ heading, restart, shareLink }}>
         <EdgeRouting>

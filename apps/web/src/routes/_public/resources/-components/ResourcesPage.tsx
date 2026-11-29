@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useLocale } from "@/useLocale";
 import { RiExternalLinkLine } from "@remixicon/react";
-import { AlignLinkButton } from "@/ui/link-button";
+import { LinkButton } from "@/ui/link-button";
 import { Typography } from "@/ui/typography";
 import { learningResourcesQueryOptions } from "../-client/queries";
 
@@ -25,7 +25,7 @@ export function ResourcesPage() {
             const description = language === "en" ? resource.descriptionEn : resource.descriptionId;
             return (
               <article key={resource.id} className="py-6 first:pt-0 last:pb-0">
-                <AlignLinkButton.Root
+                <LinkButton.Root
                   asChild
                   variant="black"
                   className="h-auto max-w-full justify-start whitespace-normal text-left"
@@ -37,7 +37,7 @@ export function ResourcesPage() {
                     <RiExternalLinkLine aria-hidden="true" className="size-4 shrink-0" />
                     <span className="sr-only"> {text("(opens in a new tab)")}</span>
                   </a>
-                </AlignLinkButton.Root>
+                </LinkButton.Root>
                 <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-3">
                   {description}
                 </Typography>

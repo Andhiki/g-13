@@ -289,7 +289,7 @@ const Content = React.forwardRef<HTMLDivElement, ModalContentProps>(
                   <span className="h-1 w-10 rounded-full bg-stroke-soft-200" />
                 </div>
               )}
-              <ModalPanel open={state.open} showClose={showClose} closeLabel={text("Tutup dialog")}>
+              <ModalPanel open={state.open} showClose={showClose} closeLabel={text("Close dialog")}>
                 {children}
               </ModalPanel>
               {state.presentation === "sheet" && (
@@ -304,7 +304,7 @@ const Content = React.forwardRef<HTMLDivElement, ModalContentProps>(
 );
 Content.displayName = "ModalContent";
 
-export const AlignModal = {
+export const Modal = {
   Root,
   Trigger,
   Close,

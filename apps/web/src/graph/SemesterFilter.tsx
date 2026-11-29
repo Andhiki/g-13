@@ -2,7 +2,7 @@ import { Typography } from "../ui/typography";
 import { useLocale } from "../useLocale";
 import { useState } from "react";
 import { m, useReducedMotion } from "motion/react";
-import { AlignButton } from "../ui/button";
+import { Button } from "../ui/button";
 
 function SemesterPill({
   semester,
@@ -15,7 +15,7 @@ function SemesterPill({
 }) {
   const { text } = useLocale();
   return (
-    <AlignButton.Root
+    <Button.Root
       variant={active ? "primary" : "neutral"}
       mode="ghost"
       size="xsmall"
@@ -23,11 +23,11 @@ function SemesterPill({
       aria-label={text("Semester {{v0}}", { v0: semester })}
       aria-pressed={active}
       aria-keyshortcuts={semester}
-      title={text("Ke semester {{v0}}", { v0: semester })}
+      title={text("Go to semester {{v0}}", { v0: semester })}
       onClick={() => onNavigate(Number(semester))}
     >
       {semester}
-    </AlignButton.Root>
+    </Button.Root>
   );
 }
 
@@ -103,7 +103,7 @@ export function SemesterFilter({
     <div
       className="flex min-w-0 items-center gap-2 max-[1100px]:w-full max-[1100px]:max-w-[360px]"
       role="group"
-      aria-label={text("Navigasi semester")}
+      aria-label={text("Semester navigation")}
     >
       <m.span
         initial={reducedMotion ? false : { x: "120%", opacity: 0 }}

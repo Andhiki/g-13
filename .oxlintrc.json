@@ -41,6 +41,7 @@
       "rules": {
         "design-system/respect-cursor-preference": "error",
         "design-system/require-typography": "error",
+        "design-system/require-shared-controls": "error",
         "shadcn/no-raw-colors": "error",
         "shadcn/no-unknown-classes": [
           "error",
@@ -77,7 +78,7 @@
                 ]
               },
               {
-                "pattern": "^(AlignButtonRoot|AlignFancyButtonRoot)$",
+                "pattern": "^(ButtonRoot|FancyButtonRoot)$",
                 "allow": [
                   "layout"
                 ]
@@ -93,7 +94,8 @@
       ],
       "rules": {
         "shadcn/no-restyle": "off",
-        "design-system/require-typography": "off"
+        "design-system/require-typography": "off",
+        "design-system/require-shared-controls": "off"
       }
     }
   ]

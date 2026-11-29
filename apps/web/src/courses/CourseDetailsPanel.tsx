@@ -2,8 +2,8 @@ import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
 import { useMemo } from "react";
 import { RiArrowRightLine, RiArrowRightUpLine } from "@remixicon/react";
-import { AlignBadge } from "../ui/badge";
-import { AlignDrawer } from "../ui/drawer";
+import { Badge } from "../ui/badge";
+import { Drawer } from "../ui/drawer";
 import { syllabusPoints } from "./syllabus-format";
 import * as Accordion from "../ui/accordion";
 import {
@@ -17,6 +17,7 @@ import { courseLabels, creditsFor, semesterLabel } from "./course-utils";
 import { SemesterIndicator } from "./SemesterIndicator";
 
 import type { CourseDetailsProps } from "./CourseDetails";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 function CoursePanelHeader({
   course,
@@ -29,16 +30,16 @@ function CoursePanelHeader({
 }) {
   const { text, courseName } = useLocale();
   return (
-    <AlignDrawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
+    <Drawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
       <div className="min-w-0 flex-1">
         <Typography as="p" variant="caption" color="muted" className="m-0">
-          {course.code || text("Mata kuliah pilihan")}
+          {course.code || text("Elective courses")}
         </Typography>
         <div className="mt-2 flex items-center gap-3">
           {credit !== null && (
             <span
               role="img"
-              aria-label={text("{{v0}} SKS", { v0: credit })}
+              aria-label={text("{{v0}} credits", { v0: credit })}
               className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-stroke-sub-300 text-text-strong-950"
             >
               <Typography as="span" variant="label" className="font-display" aria-hidden="true">
@@ -46,21 +47,21 @@ function CoursePanelHeader({
               </Typography>
             </span>
           )}
-          <AlignDrawer.Title asChild>
+          <Drawer.Title asChild>
             <Typography as="h2" variant="subtitle1" color="strong" className="m-0 min-w-0">
               {courseName(course)}
             </Typography>
-          </AlignDrawer.Title>
+          </Drawer.Title>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2" aria-label={text("Kategori mata kuliah")}>
+        <div className="mt-3 flex flex-wrap gap-2" aria-label={text("Course categories")}>
           {labels.map((label) => (
-            <AlignBadge.Root variant="light" size="medium" shape="tag" key={label}>
+            <Badge.Root variant="light" size="medium" shape="tag" key={label}>
               {text(label)}
-            </AlignBadge.Root>
+            </Badge.Root>
           ))}
         </div>
       </div>
-    </AlignDrawer.Header>
+    </Drawer.Header>
   );
 }
 
@@ -76,17 +77,16 @@ function RelatedCourseList({
     <ul className="-mx-2 divide-y divide-stroke-soft-200">
       {courses.map((item) => (
         <li key={item.id}>
-          <button
-            type="button"
+          <ButtonPrimitive
             className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
             onClick={() => select(item.id)}
-            aria-label={text("Buka detail ") + courseName(item)}
+            aria-label={text("Open details ") + courseName(item)}
           >
             <Typography as="span" className="min-w-0">
               {courseName(item)}
             </Typography>
             <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
-          </button>
+          </ButtonPrimitive>
         </li>
       ))}
     </ul>
@@ -107,7 +107,7 @@ function CourseSyllabusAccordion({ data, course }: { data: Curriculum; course: C
           <Accordion.Header className="m-0 text-label-sm text-text-strong-950">
             <Accordion.Trigger>
               <Typography as="span" variant="subtitle1">
-                {text("Silabus")}
+                {text("Syllabus")}
               </Typography>
               <Accordion.Arrow aria-hidden="true" />
             </Accordion.Trigger>
@@ -144,17 +144,17 @@ export function CourseDetailsPanel({
   return (
     <>
       <CoursePanelHeader course={course} credit={credit} labels={labels} />
-      <AlignDrawer.Description asChild>
+      <Drawer.Description asChild>
         <Typography as="p" variant="caption" className="sr-only">
-          {text("Informasi akademik mata kuliah")} {courseName(course)}.
+          {text("Academic information for")} {courseName(course)}.
         </Typography>
-      </AlignDrawer.Description>
-      <AlignDrawer.Body className="min-h-0 overflow-y-auto">
+      </Drawer.Description>
+      <Drawer.Body className="min-h-0 overflow-y-auto">
         <div className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
           <div className="mb-6">
             {credit === null && (
               <Typography as="p" variant="caption" color="muted" className="mt-2">
-                {text("SKS belum dinyatakan")}
+                {text("Credits not specified")}
               </Typography>
             )}
             <SemesterIndicator label={semesterLabel(course, text)} />
@@ -163,7 +163,7 @@ export function CourseDetailsPanel({
           {(prereqs.length > 0 || requirements.length > 0) && (
             <section className="mt-4 border-t border-stroke-soft-200 pt-2">
               <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
-                {text("Prasyarat")}
+                {text("Prerequisites")}
               </Typography>
               {prereqs.length > 0 && <RelatedCourseList courses={prereqs} select={select} />}
               {requirements.map((item) => (
@@ -182,13 +182,13 @@ export function CourseDetailsPanel({
           {next.length > 0 && (
             <section className="mt-4 border-t border-stroke-soft-200 pt-2">
               <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
-                {text("Menjadi prasyarat untuk")}
+                {text("Prerequisite for")}
               </Typography>
               <RelatedCourseList courses={next} select={select} />
             </section>
           )}
         </div>
-      </AlignDrawer.Body>
+      </Drawer.Body>
       {footer && <div className="shrink-0 border-t border-stroke-soft-200 p-4">{footer}</div>}
     </>
   );
@@ -204,15 +204,15 @@ function CourseSyllabus({ data, code }: { data: Curriculum; code: string }) {
         <>
           {versions.length > 1 && (
             <Typography as="p" variant="caption" color="muted" className="mt-3">
-              {text("Dokumen kurikulum memuat")} {versions.length}{" "}
-              {text("versi silabus untuk kode ini. Keduanya ditampilkan sesuai halaman sumber.")}
+              {text("The curriculum document contains")} {versions.length}{" "}
+              {text("syllabus versions for this code. Both are shown as recorded in the source.")}
             </Typography>
           )}
           {versions.map((version) => (
             <div key={version.pdfPage}>
               {versions.length > 1 && (
                 <Typography as="p" variant="label" className="mt-4">
-                  {text("Versi sumber — halaman cetak")} {version.printedPage}
+                  {text("Source version — printed page")} {version.printedPage}
                 </Typography>
               )}
               <SyllabusContent syllabus={version} sourceTitle={data.sourceTitle} />
@@ -221,7 +221,7 @@ function CourseSyllabus({ data, code }: { data: Curriculum; code: string }) {
         </>
       ) : (
         <Typography as="p" variant="paragraph">
-          {text("Silabus mata kuliah ini belum tersedia dalam data kurikulum")} {data.id}.
+          {text("The syllabus is not available in curriculum")} {data.id}.
         </Typography>
       )}
     </>
@@ -234,7 +234,7 @@ function SyllabusReferences({ references }: { references: string[] }) {
   return (
     <>
       <Typography as="h3" variant="subtitle2" color="strong" className="mt-4">
-        {text("Referensi")}
+        {text("References")}
       </Typography>
       <ul className="mt-3 list-disc space-y-1 pl-5">
         {references.map((reference, index) => (
@@ -244,7 +244,7 @@ function SyllabusReferences({ references }: { references: string[] }) {
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary-base underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
-              aria-label={text("{{v0}} (cari di Google, tab baru)", { v0: reference })}
+              aria-label={text("{{v0}} (search Google, new tab)", { v0: reference })}
             >
               <Typography as="span" variant="paragraph">
                 {reference}
@@ -272,7 +272,7 @@ function SyllabusContent({ syllabus, sourceTitle }: { syllabus: Syllabus; source
       {syllabus.description && (
         <>
           <Typography as="h3" variant="subtitle2" color="strong" className="mt-3">
-            {text("Tujuan pembelajaran")}
+            {text("Learning objectives")}
           </Typography>
           <Typography as="p" variant="paragraph" className="mt-2" lang="id">
             {syllabus.description}
@@ -280,7 +280,7 @@ function SyllabusContent({ syllabus, sourceTitle }: { syllabus: Syllabus; source
         </>
       )}
       {topics.length > 1 ? (
-        <ul aria-label={text("Pokok bahasan")} lang="id" className="list-disc space-y-1 pl-5">
+        <ul aria-label={text("Topics")} lang="id" className="list-disc space-y-1 pl-5">
           {topics.map((topic, index) => (
             <li key={index}>
               <Typography as="span" variant="paragraph">
@@ -296,8 +296,8 @@ function SyllabusContent({ syllabus, sourceTitle }: { syllabus: Syllabus; source
       )}
       <SyllabusReferences references={syllabus.references} />
       <Typography as="p" variant="caption" className="mt-4 ">
-        {text("Sumber:")} {sourceTitle}
-        {text(", halaman cetak")} {syllabus.printedPage} {text("(halaman PDF")} {syllabus.pdfPage}
+        {text("Source:")} {sourceTitle}
+        {text(", printed page")} {syllabus.printedPage} {text("(PDF page")} {syllabus.pdfPage}
         ).
       </Typography>
     </>

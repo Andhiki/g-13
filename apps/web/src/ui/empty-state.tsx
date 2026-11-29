@@ -61,4 +61,4 @@ function Actions({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("mt-4 flex flex-wrap items-center gap-2", className)} {...props} />;
 }
 
-export const AlignEmptyState = { Root, Icon, Title, Description, Actions };
+export const EmptyState = { Root, Icon, Title, Description, Actions };

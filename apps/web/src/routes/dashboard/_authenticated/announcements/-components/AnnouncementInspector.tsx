@@ -1,17 +1,15 @@
 import {
+  AdminInspectorActions,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
-import { AlignButton } from "@/ui/button";
-import { AlignFancyButton } from "@/ui/fancy-button";
-import { RiEditLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiEditLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import { useLocale } from "@/useLocale";
-import { announcementStatusLabel, resolveAnnouncementStatus } from "../-shared/status";
-import type { AnnouncementLifecycleInput } from "../-shared/schemas";
-import type { AdminAnnouncement } from "./AdminAnnouncementRow";
+import { resolveAnnouncementStatus } from "@/server/announcements/schedule";
+import type { AnnouncementLifecycleInput } from "@/server/announcements/schemas";
+import { AnnouncementStatusBadge, type AdminAnnouncement } from "./AdminAnnouncementRow";
 
 function AnnouncementInspectorFooter({
   announcement,
@@ -26,51 +24,18 @@ function AnnouncementInspectorFooter({
   onEdit: (announcement: AdminAnnouncement) => void;
   onLifecycle: (input: AnnouncementLifecycleInput, label: string) => void;
 }) {
+  const lifecycle = (action: AnnouncementLifecycleInput["action"]) => () =>
+    onLifecycle({ announcementId: announcement.id, action }, label);
   return (
-    <div className="flex items-center justify-between gap-2">
-      <AlignButton.Root
-        size="xxsmall"
-        variant="neutral"
-        mode="ghost"
-        compact
-        onClick={() => onEdit(announcement)}
-      >
-        <RiEditLine className="size-3.5" />
-        Edit
-      </AlignButton.Root>
-      <div className="flex items-center gap-1">
-        {enabled ? (
-          <AlignButton.Root
-            size="xxsmall"
-            variant="neutral"
-            mode="stroke"
-            onClick={() =>
-              onLifecycle({ announcementId: announcement.id, action: "disable" }, label)
-            }
-          >
-            Disable
-          </AlignButton.Root>
-        ) : (
-          <AlignFancyButton.Root
-            size="xxsmall"
-            onClick={() =>
-              onLifecycle({ announcementId: announcement.id, action: "enable" }, label)
-            }
-          >
-            Enable
-          </AlignFancyButton.Root>
-        )}
-        <AlignButton.Root
-          size="xxsmall"
-          variant="error"
-          mode="ghost"
-          compact
-          onClick={() => onLifecycle({ announcementId: announcement.id, action: "delete" }, label)}
-        >
-          Delete
-        </AlignButton.Root>
-      </div>
-    </div>
+    <AdminInspectorActions
+      actions={[
+        { label: "Edit", Icon: RiEditLine, tone: "neutral", onClick: () => onEdit(announcement) },
+        enabled
+          ? { label: "Disable", Icon: RiEyeOffLine, tone: "neutral", onClick: lifecycle("disable") }
+          : { label: "Enable", Icon: RiEyeLine, tone: "primary", onClick: lifecycle("enable") },
+        { label: "Delete", Icon: RiDeleteBinLine, tone: "error", onClick: lifecycle("delete") },
+      ]}
+    />
   );
 }
 
@@ -81,15 +46,14 @@ function AnnouncementInspectorMeta({
   announcement: AdminAnnouncement;
   enabled: boolean;
 }) {
-  const { language } = useLocale("notifications");
   const expiresTitle = announcement.endsAt
-    ? formatAbsoluteTime(announcement.endsAt.getTime(), language)
+    ? formatAbsoluteTime(announcement.endsAt.getTime(), "en")
     : undefined;
   const expiresLabel = announcement.endsAt
-    ? formatRelativeTime(announcement.endsAt.getTime(), language)
+    ? formatRelativeTime(announcement.endsAt.getTime(), "en")
     : "Never";
   const countdownTitle = announcement.countdownAt
-    ? formatAbsoluteTime(announcement.countdownAt.getTime(), language)
+    ? formatAbsoluteTime(announcement.countdownAt.getTime(), "en")
     : undefined;
 
   return (
@@ -103,16 +67,16 @@ function AnnouncementInspectorMeta({
       <AdminInspectorMetaRow
         label="Starts"
         valueClassName="tabular-nums"
-        title={formatAbsoluteTime(announcement.startsAt.getTime(), language)}
+        title={formatAbsoluteTime(announcement.startsAt.getTime(), "en")}
       >
-        {formatRelativeTime(announcement.startsAt.getTime(), language)}
+        {formatRelativeTime(announcement.startsAt.getTime(), "en")}
       </AdminInspectorMetaRow>
       <AdminInspectorMetaRow label="Expires" valueClassName="tabular-nums" title={expiresTitle}>
         {expiresLabel}
       </AdminInspectorMetaRow>
       <AdminInspectorMetaRow label="Countdown" valueClassName="tabular-nums" title={countdownTitle}>
         {announcement.countdownAt
-          ? formatRelativeTime(announcement.countdownAt.getTime(), language)
+          ? formatRelativeTime(announcement.countdownAt.getTime(), "en")
           : "None"}
       </AdminInspectorMetaRow>
       <AdminInspectorMetaRow label="CTA" valueClassName="break-all">
@@ -126,9 +90,9 @@ function AnnouncementInspectorMeta({
       <AdminInspectorMetaRow
         label="Updated"
         valueClassName="tabular-nums"
-        title={formatAbsoluteTime(announcement.updatedAt.getTime(), language)}
+        title={formatAbsoluteTime(announcement.updatedAt.getTime(), "en")}
       >
-        {formatRelativeTime(announcement.updatedAt.getTime(), language)}
+        {formatRelativeTime(announcement.updatedAt.getTime(), "en")}
       </AdminInspectorMetaRow>
     </AdminInspectorMeta>
   );
@@ -166,7 +130,7 @@ export function AnnouncementInspector({
           <Typography as="h2" variant="label" className="min-w-0 break-words">
             {announcement.titleId}
           </Typography>
-          <span className="shrink-0 text-text-sub-600">· {announcementStatusLabel(status)}</span>
+          <AnnouncementStatusBadge status={status} />
         </div>
         <Typography variant="caption" color="muted" className="mt-1 block break-words">
           {announcement.titleEn}

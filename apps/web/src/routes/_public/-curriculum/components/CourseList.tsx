@@ -88,7 +88,7 @@ export function CourseList({
     return (
       <div className="p-4">
         <Typography as="p" variant="paragraph" color="muted" role="status">
-          {text("Tidak ada mata kuliah pada filter ini.")}
+          {text("No courses match these filters.")}
         </Typography>
       </div>
     );
@@ -97,7 +97,7 @@ export function CourseList({
   return (
     <div
       className="space-y-10 [&>section+section]:border-t [&>section+section]:border-stroke-soft-200 [&>section+section]:pt-6"
-      aria-label={text("Daftar mata kuliah")}
+      aria-label={text("Course list")}
     >
       {sections.map((section) => (
         <CourseTable key={section.id} section={section} selectedId={selectedId} select={select} />

@@ -10,8 +10,8 @@ export function quizQuestions(answers: RoadmapSearch): Question[] {
   const questions: Question[] = [
     {
       key: "kurikulum",
-      title: "Kurikulum mana yang kamu ikuti?",
-      description: "Rencana dimulai dari semester 1. Gunakan versi kurikulum yang berlaku untukmu.",
+      title: "Which curriculum do you follow?",
+      description: "The plan starts in semester 1. Use the curriculum version that applies to you.",
       choices: listCurricula()
         .reverse()
         .map((item) => ({
@@ -22,18 +22,18 @@ export function quizQuestions(answers: RoadmapSearch): Question[] {
     },
     {
       key: "iup",
-      title: "Kamu mahasiswa IUP?",
-      description: "Mahasiswa kelas internasional perlu merencanakan international exposure.",
+      title: "Are you an IUP student?",
+      description: "International class students need to plan international exposure.",
       choices: [
         {
           value: "ya",
           label: "IUP",
-          detail: "Tambahkan kegiatan international exposure.",
+          detail: "Add an international exposure activity.",
         },
         {
           value: "tidak",
-          label: "Reguler",
-          detail: "Lanjut ke pilihan bidang yang kamu minati.",
+          label: "Regular class",
+          detail: "Continue to your preferred field.",
         },
       ],
     },
@@ -41,61 +41,61 @@ export function quizQuestions(answers: RoadmapSearch): Question[] {
   if (answers.iup === "ya")
     questions.push({
       key: "paparan",
-      title: "Exposure apa yang kamu inginkan?",
-      description: "Pilih rencana awal. Waktu kegiatan bisa kamu bandingkan di hasil.",
+      title: "What kind of exposure would you like?",
+      description: "Choose an initial plan. You can compare activity timing in the results.",
       choices: exposureOptions(curriculum),
     });
   const choices = interests(curriculum);
   if (rules.doubleDegreeWithoutInterest && answers.paparan === "double")
     choices.push({
       value: "tanpa-minat",
-      label: "Tanpa peminatan",
-      detail: "Sumber mengizinkan mahasiswa double degree tidak memilih minat.",
+      label: "No specialization",
+      detail: "The source allows double degree students to forgo a specialization.",
     });
   questions.push({
     key: "minat",
     title:
       rules.interestMode === "laboratory"
-        ? "Bidang apa yang kamu minati?"
-        : "Peminatan mana yang kamu pilih?",
+        ? "What field interests you?"
+        : "Which specialization do you choose?",
     description:
       rules.interestMode === "laboratory"
-        ? "Pilihan mengikuti laboratorium. Software dan data berada di satu kelompok RPLD."
-        : "Pemilihan minat pada awal semester 4. Ini membantu menyusun rencana dari sekarang.",
+        ? "Choices follow laboratories. Software and data belong to the RPLD group."
+        : "Specializations are chosen at the start of semester 4. This helps you plan ahead.",
     choices,
   });
   questions.push({
     key: "magang",
-    title: "Mau mengambil Magang?",
+    title: "Would you like to do an internship?",
     description:
       rules.internship.kind === "credited"
-        ? "Magang bersifat pilihan. Kerja Praktik 4 SKS tetap wajib untuk semua mahasiswa."
-        : "Magang dapat diakui melalui modul kegiatan. Konversi SKS perlu persetujuan prodi.",
+        ? "Internships are optional. The 4-credit Practical Work course remains required for everyone."
+        : "An internship may count through activity modules. Credit conversion requires program approval.",
     choices: [
       {
         value: "ya",
-        label: "Ya",
+        label: "Yes",
         detail:
           answers.paparan === "internship"
-            ? "Rencanakan sebagai kegiatan yang sama dengan Magang internasional."
-            : "Tambahkan pengalaman kerja ke rencana kuliah.",
+            ? "Plan it as the same activity as your international internship."
+            : "Add work experience to your study plan.",
       },
       {
         value: "tidak",
-        label: "Tidak",
+        label: "No",
         detail:
           rules.internship.kind === "credited"
-            ? "Tetap ada Kerja Praktik antar semester."
-            : "Isi kebutuhan SKS dengan mata kuliah pilihan.",
+            ? "Practical Work still takes place between semesters."
+            : "Fill your credit requirements with elective courses.",
       },
     ],
   });
   if (answers.magang === "ya" && rules.internship.kind === "credited")
     questions.push({
       key: "durasi",
-      title: "Seberapa lama rencana Magangmu?",
+      title: "How long is your planned internship?",
       description:
-        "Pilih tier beban Magang. Durasi kalender mengikuti panduan prodi, bukan konversi bulan otomatis.",
+        "Choose an internship credit tier. Calendar duration follows program guidelines, rather than automatic month-to-credit conversion.",
       choices: rules.internship.options,
     });
   return questions;

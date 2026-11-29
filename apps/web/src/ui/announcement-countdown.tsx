@@ -158,12 +158,12 @@ function longUnit(unit: AnnouncementCountdownUnit, value: number): string {
 function shortUnit(unit: AnnouncementCountdownUnit): string {
   switch (unit) {
     case "day":
-      return "day short";
+      return "d";
     case "hour":
-      return "hour short";
+      return "h";
     case "minute":
-      return "minute short";
+      return "m";
     case "second":
-      return "second short";
+      return "s";
   }
 }

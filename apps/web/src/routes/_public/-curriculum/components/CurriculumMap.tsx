@@ -21,7 +21,7 @@ import {
   type NodeTypes,
 } from "@xyflow/react";
 import type { CurriculumId } from "@g13/curriculum";
-import { AlignFancyButton } from "@/ui/fancy-button";
+import { FancyButton } from "@/ui/fancy-button";
 import { EdgeRouting, routedEdgeTypes } from "@/graph/EdgeRouting";
 import { CourseNode, LaneNode } from "@/graph/MapNodes";
 import { GraphOrigin, MotionGraph } from "@/graph/MotionGraph";
@@ -168,11 +168,11 @@ function MapTitle({
             {text("Everything CS UGM")}
           </Typography>
           <span className="pointer-events-auto nodrag nopan">
-            <AlignFancyButton.Root asChild>
+            <FancyButton.Root asChild>
               <Link to="/roadmap" search={{ lulus: 8, semesterPaparan: 6 }}>
-                {text("Buat roadmap sendiri")}
+                {text("Build your own roadmap")}
               </Link>
-            </AlignFancyButton.Root>
+            </FancyButton.Root>
           </span>
         </div>
       )}
@@ -247,7 +247,7 @@ export function CurriculumMap({
         zoomOnScroll={false}
         zoomOnDoubleClick={false}
         fitView={false}
-        aria-label={text("Peta kurikulum Ilmu Komputer UGM")}
+        aria-label={text("UGM Computer Science curriculum map")}
       >
         <ViewportFocus
           active={active}
