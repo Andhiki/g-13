@@ -32,7 +32,7 @@ The installed declarations are the source of truth: `apps/web/node_modules/effec
 
 ## Rules the compiler enforces
 
-`typecheck` here runs `effect-tsgo tsc`: TypeScript 7 with the Effect language service built in, so one pass reports type errors and fails on Effect-specific mistakes that are valid TypeScript: an Effect that is never run (`floatingEffect`), `yield` without `*` (`missingStarInYieldEffectGen`), and a failure yielded without `return` (`missingReturnYieldStar`). Lint's `no-new` catches a tagged error constructed but never yielded. Rule severities live in the `@effect/language-service` plugin entry of each `tsconfig.json`.
+`typecheck` here runs `effect-tsgo tsrs`: tsrs (oxc's Rust port of TypeScript 7.1) with the Effect language service built in, so one pass reports type errors and fails on Effect-specific mistakes that are valid TypeScript: an Effect that is never run (`floatingEffect`), `yield` without `*` (`missingStarInYieldEffectGen`), and a failure yielded without `return` (`missingReturnYieldStar`). Lint's `no-new` catches a tagged error constructed but never yielded. Rule severities live in the `@effect/language-service` plugin entry of each `tsconfig.json`.
 
 - `runHandler` accepts a program only when every failure in its error type declares `status` and `code`. The client gets `{ code, ...details }` with that status; anything undeclared is logged and returned as a 500 `INTERNAL_ERROR`. A failed query is a defect, so it lands there.
 - A branded ID only accepts its own brand: a `LecturerId` passed where a `ReviewId` is expected fails to compile. New IDs are `XId.make(crypto.randomUUID())`.
