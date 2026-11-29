@@ -21,7 +21,7 @@ export type AlumniDirectoryData = {
 const AlumniDirectory = Schema.Struct({
   items: Schema.Array(
     Schema.Struct({
-      id: Schema.Number,
+      id: Schema.Finite,
       name: Schema.String,
       batch: Schema.Int,
       employer: Schema.String,

@@ -13,7 +13,7 @@ export const inspectUsers = Effect.fn("inspectUsers")(function* (
   status: UserStatus = "all",
 ) {
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
-  const [rows, counts] = yield* Effect.all([listAdminUsers(offset, status), getUserCounts()], {
+  const [rows, counts] = yield* Effect.all([listAdminUsers(offset, status), getUserCounts], {
     concurrency: "unbounded",
   });
   return { rows, counts };

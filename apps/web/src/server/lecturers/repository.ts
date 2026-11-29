@@ -108,50 +108,48 @@ async function getCourseCatalog(db: DrizzleDatabase) {
     .orderBy(asc(courses.code));
 }
 
-export function getLecturerDirectoryData() {
-  return Database.query(async (db) => {
-    const [courseRows, lecturerRows, courseReviewRows] = await Promise.all([
-      getCourseCatalog(db),
-      db
-        .select({
-          id: lecturers.id,
-          name: lecturers.name,
-          reviewCount: sql<number>`count(${reviews.id})`,
-          clarityAverage: sql<number | null>`avg(${reviews.clarity})`,
-          supportAverage: sql<number | null>`avg(${reviews.support})`,
-          organizationAverage: sql<number | null>`avg(${reviews.organization})`,
-        })
-        .from(lecturers)
-        .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
-        .where(activeLecturer)
-        .groupBy(lecturers.id)
-        .orderBy(asc(lecturers.name)),
-      db
-        .select({
-          lecturerId: reviews.lecturerId,
-          courseId: courses.id,
-          code: courses.code,
-          nameId: courses.nameId,
-          nameEn: courses.nameEn,
-          clarityAverage: sql<number>`avg(${reviews.clarity})`,
-          supportAverage: sql<number>`avg(${reviews.support})`,
-          organizationAverage: sql<number>`avg(${reviews.organization})`,
-        })
-        .from(reviews)
-        .innerJoin(lecturers, and(eq(lecturers.id, reviews.lecturerId), activeLecturer))
-        .innerJoin(courses, eq(courses.id, reviews.courseId))
-        .where(visibleReview)
-        .groupBy(reviews.lecturerId, courses.id)
-        .orderBy(asc(courses.code)),
-    ]);
+export const getLecturerDirectoryData = Database.query(async (db) => {
+  const [courseRows, lecturerRows, courseReviewRows] = await Promise.all([
+    getCourseCatalog(db),
+    db
+      .select({
+        id: lecturers.id,
+        name: lecturers.name,
+        reviewCount: sql<number>`count(${reviews.id})`,
+        clarityAverage: sql<number | null>`avg(${reviews.clarity})`,
+        supportAverage: sql<number | null>`avg(${reviews.support})`,
+        organizationAverage: sql<number | null>`avg(${reviews.organization})`,
+      })
+      .from(lecturers)
+      .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
+      .where(activeLecturer)
+      .groupBy(lecturers.id)
+      .orderBy(asc(lecturers.name)),
+    db
+      .select({
+        lecturerId: reviews.lecturerId,
+        courseId: courses.id,
+        code: courses.code,
+        nameId: courses.nameId,
+        nameEn: courses.nameEn,
+        clarityAverage: sql<number>`avg(${reviews.clarity})`,
+        supportAverage: sql<number>`avg(${reviews.support})`,
+        organizationAverage: sql<number>`avg(${reviews.organization})`,
+      })
+      .from(reviews)
+      .innerJoin(lecturers, and(eq(lecturers.id, reviews.lecturerId), activeLecturer))
+      .innerJoin(courses, eq(courses.id, reviews.courseId))
+      .where(visibleReview)
+      .groupBy(reviews.lecturerId, courses.id)
+      .orderBy(asc(courses.code)),
+  ]);
 
-    return {
-      courses: courseRows,
-      lecturers: lecturerRows,
-      courseAggregates: courseReviewRows,
-    };
-  });
-}
+  return {
+    courses: courseRows,
+    lecturers: lecturerRows,
+    courseAggregates: courseReviewRows,
+  };
+});
 
 export function getLecturerDetailData(lecturerId: LecturerId) {
   return Database.query(async (db) => {

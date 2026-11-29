@@ -24,6 +24,7 @@
   },
   "rules": {
     "no-dupe-else-if": "error",
+    "no-new": "error",
     "max-nested-callbacks": "error",
     "max-depth": "error",
     "max-lines-per-function": [

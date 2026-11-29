@@ -54,5 +54,5 @@ export const reorderAdminResources = createServerFn({ method: "POST" })
   .handler(({ data, context: { session } }) => runHandler(reorderResources(session.user, data)));
 
 export const loadLearningResources = createServerFn({ method: "GET" }).handler(() =>
-  runHandler(listPublicResources()),
+  runHandler(listPublicResources),
 );

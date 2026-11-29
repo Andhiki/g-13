@@ -24,7 +24,7 @@ import {
 import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
 import { equalWeightAverage } from "../reviews/read.service";
 
-type DirectoryData = Effect.Success<ReturnType<typeof getLecturerDirectoryData>>;
+type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
 
 export function composeLecturerDirectory(data: DirectoryData) {
@@ -76,10 +76,7 @@ function composeLecturerDetail(data: DetailData) {
   };
 }
 
-export const getLecturerDirectory = Effect.map(
-  getLecturerDirectoryData(),
-  composeLecturerDirectory,
-);
+export const getLecturerDirectory = Effect.map(getLecturerDirectoryData, composeLecturerDirectory);
 
 export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lecturerId: LecturerId) {
   const data = yield* getLecturerDetailData(lecturerId);

@@ -169,23 +169,21 @@ export function applyResourceSortOrders(updates: ResourceSortUpdate[]) {
  * Public read: explicit column allowlist, soft-deleted rows excluded, editorial order first.
  * Timestamps never leave the server.
  */
-export function listPublicResources() {
-  return Database.query(async (db) => {
-    return db
-      .select({
-        id: learningResources.id,
-        titleId: learningResources.titleId,
-        titleEn: learningResources.titleEn,
-        descriptionId: learningResources.descriptionId,
-        descriptionEn: learningResources.descriptionEn,
-        url: learningResources.url,
-      })
-      .from(learningResources)
-      .where(isNull(learningResources.deletedAt))
-      .orderBy(
-        asc(learningResources.sortOrder),
-        asc(learningResources.titleId),
-        asc(learningResources.id),
-      );
-  });
-}
+export const listPublicResources = Database.query(async (db) => {
+  return db
+    .select({
+      id: learningResources.id,
+      titleId: learningResources.titleId,
+      titleEn: learningResources.titleEn,
+      descriptionId: learningResources.descriptionId,
+      descriptionEn: learningResources.descriptionEn,
+      url: learningResources.url,
+    })
+    .from(learningResources)
+    .where(isNull(learningResources.deletedAt))
+    .orderBy(
+      asc(learningResources.sortOrder),
+      asc(learningResources.titleId),
+      asc(learningResources.id),
+    );
+});

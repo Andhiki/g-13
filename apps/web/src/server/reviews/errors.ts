@@ -41,7 +41,7 @@ export class ReviewNotFound extends Schema.TaggedError<ReviewNotFound>()("Review
 /** The requester used up this hour's allowance; it resets at `resetAt`. */
 export class ReviewRateLimited extends Schema.TaggedError<ReviewRateLimited>()(
   "ReviewRateLimited",
-  { resetAt: Schema.Number },
+  { resetAt: Schema.Finite },
 ) {
   readonly status = 429;
   readonly code = REVIEW_ERRORS.RATE_LIMIT;

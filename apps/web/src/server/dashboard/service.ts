@@ -14,7 +14,7 @@ type Actor = { role?: string | null };
 const queuePreviewSize = 5;
 
 const inspectAccessRequests = Effect.all(
-  [listNewestPendingUsers(queuePreviewSize), getUserCounts()],
+  [listNewestPendingUsers(queuePreviewSize), getUserCounts],
   { concurrency: "unbounded" },
 ).pipe(Effect.map(([rows, counts]) => ({ rows, total: counts?.pending ?? 0 })));
 

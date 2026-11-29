@@ -45,18 +45,16 @@ export function listNewestPendingUsers(limit: number) {
   });
 }
 
-export function getUserCounts() {
-  return Database.query(async (db) => {
-    const [counts] = await db
-      .select({
-        all: sql<number>`count(*)`,
-        approved: sql<number>`coalesce(sum(case when ${authUser.role} in ('admin', 'maintainer') then 1 else 0 end), 0)`,
-        pending: sql<number>`coalesce(sum(case when ${authUser.role} not in ('admin', 'maintainer') then 1 else 0 end), 0)`,
-      })
-      .from(authUser);
-    return counts;
-  });
-}
+export const getUserCounts = Database.query(async (db) => {
+  const [counts] = await db
+    .select({
+      all: sql<number>`count(*)`,
+      approved: sql<number>`coalesce(sum(case when ${authUser.role} in ('admin', 'maintainer') then 1 else 0 end), 0)`,
+      pending: sql<number>`coalesce(sum(case when ${authUser.role} not in ('admin', 'maintainer') then 1 else 0 end), 0)`,
+    })
+    .from(authUser);
+  return counts;
+});
 
 export function assignUserRole(input: AssignRoleInput) {
   return Database.query(async (db) => {

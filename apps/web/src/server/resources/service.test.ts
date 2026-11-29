@@ -85,7 +85,7 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
     );
 
     // The public read keeps editorial order and never exposes timestamps.
-    const publicRows = await run(listPublicResources());
+    const publicRows = await run(listPublicResources);
     expect(publicRows.map((row) => row.id)).toEqual([first.id, second.id, third.id]);
     expect(publicRows[0]).toEqual({
       id: first.id,
@@ -120,7 +120,7 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
         expect(row.updatedAt.getTime()).toBe(before!);
       }
     }
-    expect((await run(listPublicResources())).map((row) => row.id)).toEqual([
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([
       third.id,
       first.id,
       second.id,
@@ -143,7 +143,7 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
     expect(
       await result(changeResourceLifecycle(admin, { resourceId: first.id, action: "delete" })),
     ).toEqual({ data: { resourceId: first.id, action: "delete" }, error: null });
-    expect((await run(listPublicResources())).map((row) => row.id)).toEqual([third.id, second.id]);
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([third.id, second.id]);
     const deletedList = await run(inspectResources(admin, 0, "deleted"));
     expect(deletedList.rows.map((row) => row.id)).toEqual([first.id]);
     expect(deletedList.counts).toEqual({ active: 2, deleted: 1 });
@@ -167,7 +167,7 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
         changeResourceLifecycle(maintainer, { resourceId: first.id, action: "restore" }),
       ),
     ).toEqual({ data: { resourceId: first.id, action: "restore" }, error: null });
-    expect((await run(listPublicResources())).map((row) => row.id)).toEqual([
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([
       third.id,
       first.id,
       second.id,
@@ -267,12 +267,12 @@ it("keeps deleted rows' order slots when reordering the active page", async () =
     });
 
     // Only the dragged rows swap slots; the deleted row keeps its place between them.
-    expect((await run(listPublicResources())).map((row) => row.id)).toEqual([gamma.id, alpha.id]);
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([gamma.id, alpha.id]);
     const deleted = await run(inspectResources(admin, 0, "deleted"));
     expect(deleted.rows.map((row) => row.id)).toEqual([beta.id]);
 
     await result(changeResourceLifecycle(admin, { resourceId: beta.id, action: "restore" }));
-    expect((await run(listPublicResources())).map((row) => row.id)).toEqual([
+    expect((await run(listPublicResources)).map((row) => row.id)).toEqual([
       gamma.id,
       beta.id,
       alpha.id,

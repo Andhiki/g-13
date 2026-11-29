@@ -71,7 +71,7 @@ function moderateLecturerReview(
   return runReviewProgram(db, moderateLecturerReviewEffect(...args));
 }
 
-const firstReviewPage = Schema.decodeUnknownSync(LecturerReviewsInput)({ lecturerId: "p" });
+const firstReviewPage = Schema.decodeSync(LecturerReviewsInput)({ lecturerId: "p" });
 
 const clearScreening: { provider: ReviewModerationProvider } = {
   provider: async () => "clear",

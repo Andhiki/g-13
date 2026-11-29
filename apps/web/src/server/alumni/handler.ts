@@ -21,7 +21,7 @@ const fetchDirectory = Effect.gen(function* () {
 export const loadAlumniDirectoryPage = createServerFn({ method: "GET" }).handler(() =>
   runHandler(
     fetchDirectory.pipe(
-      Effect.catch(() => Effect.succeed(null)),
+      Effect.orElseSucceed(() => null),
       Effect.tap((directory) =>
         Effect.sync(() => {
           if (directory === null) setResponseStatus(503, "Service Unavailable");

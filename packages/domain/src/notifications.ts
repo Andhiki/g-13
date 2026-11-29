@@ -10,7 +10,7 @@ export type NotificationId = typeof NotificationId.Type;
 
 export const NotificationPayload = Schema.Record(
   Schema.String,
-  Schema.Union([Schema.String, Schema.Number, Schema.Boolean, Schema.Null]),
+  Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Null]),
 );
 export type NotificationPayload = typeof NotificationPayload.Type;
 

@@ -80,7 +80,7 @@ export const loadAdminList = Effect.fnUntraced(function* <Status extends string,
         offset: page.offset,
       }),
       spec.count(counts, undefined),
-      search ? spec.count(counts, search) : Effect.succeed(undefined),
+      search ? spec.count(counts, search) : Effect.undefined,
     ],
     { concurrency: "unbounded" },
   );
