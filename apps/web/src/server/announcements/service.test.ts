@@ -115,7 +115,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
     // An expiry before the start is rejected.
     expect(
       await result(createAnnouncement(admin, createBulletin({ startsAt: now, endsAt: now - day }))),
-    ).toEqual({ data: null, error: "INVALID_SCHEDULE" });
+    ).toEqual({ data: null, error: "INVALID_INPUT" });
 
     // Editing keeps the announcement live with new copy.
     expect(
@@ -216,7 +216,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
           ...createBulletin(),
         }),
       ),
-    ).toEqual({ data: null, error: "ANNOUNCEMENT_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
     expect(
       await result(
         changeAnnouncementLifecycle(maintainer, {
@@ -232,7 +232,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
           action: "delete",
         }),
       ),
-    ).toEqual({ data: null, error: "ANNOUNCEMENT_UNAVAILABLE" });
+    ).toEqual({ data: null, error: "CONFLICT" });
 
     // Deleting removes it everywhere.
     expect(
@@ -499,7 +499,7 @@ it("rejects invalid schedule edits without changing the published announcement",
       );
       expect(scheduleUpdateResult).toEqual({
         data: null,
-        error: "INVALID_SCHEDULE",
+        error: "INVALID_INPUT",
       });
     }
 

@@ -1,17 +1,8 @@
 import { Schema } from "effect";
 
-/** The `code` each review failure carries to the client. */
-export const REVIEW_ERRORS = Object.freeze({
-  INVALID: "invalid",
-  UNAVAILABLE: "unavailable",
-  RATE_LIMIT: "rate-limit",
-  CAPTCHA: "captcha",
-});
-
 /** The captcha token did not verify. */
 export class CaptchaRejected extends Schema.TaggedError<CaptchaRejected>()("CaptchaRejected", {}) {
-  readonly status = 400;
-  readonly code = REVIEW_ERRORS.CAPTCHA;
+  readonly code = "CAPTCHA_REJECTED";
 }
 
 /** The requester's IP is unknown, so rate limits cannot apply. */
@@ -19,8 +10,7 @@ export class RequesterUnknown extends Schema.TaggedError<RequesterUnknown>()(
   "RequesterUnknown",
   {},
 ) {
-  readonly status = 503;
-  readonly code = REVIEW_ERRORS.UNAVAILABLE;
+  readonly code = "UNAVAILABLE";
 }
 
 /** The submitted lecturer or course does not exist or was deleted. */
@@ -28,14 +18,12 @@ export class ReviewReferenceNotFound extends Schema.TaggedError<ReviewReferenceN
   "ReviewReferenceNotFound",
   {},
 ) {
-  readonly status = 400;
-  readonly code = REVIEW_ERRORS.INVALID;
+  readonly code = "NOT_FOUND";
 }
 
 /** The review is missing or not publicly visible. */
 export class ReviewNotFound extends Schema.TaggedError<ReviewNotFound>()("ReviewNotFound", {}) {
-  readonly status = 404;
-  readonly code = REVIEW_ERRORS.INVALID;
+  readonly code = "NOT_FOUND";
 }
 
 /** The requester used up this hour's allowance; it resets at `resetAt`. */
@@ -43,8 +31,7 @@ export class ReviewRateLimited extends Schema.TaggedError<ReviewRateLimited>()(
   "ReviewRateLimited",
   { resetAt: Schema.Finite },
 ) {
-  readonly status = 429;
-  readonly code = REVIEW_ERRORS.RATE_LIMIT;
+  readonly code = "RATE_LIMITED";
   get details() {
     return { resetAt: this.resetAt };
   }
@@ -58,6 +45,5 @@ export class ReviewActionUnavailable extends Schema.TaggedError<ReviewActionUnav
   "ReviewActionUnavailable",
   {},
 ) {
-  readonly status = 409;
-  readonly code = "REVIEW_ACTION_UNAVAILABLE";
+  readonly code = "CONFLICT";
 }

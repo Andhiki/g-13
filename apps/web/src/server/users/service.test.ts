@@ -75,7 +75,7 @@ it("enforces admin-only account approval and role updates", async () => {
       ),
     ).toEqual({
       data: null,
-      error: "USER_NOT_FOUND",
+      error: "NOT_FOUND",
     });
 
     const initial = await runDatabase(db, inspectUsers(admin));

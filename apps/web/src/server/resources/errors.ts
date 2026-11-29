@@ -5,6 +5,5 @@ export class ResourceActionUnavailable extends Schema.TaggedError<ResourceAction
   "ResourceActionUnavailable",
   {},
 ) {
-  readonly status = 409;
-  readonly code = "RESOURCE_ACTION_UNAVAILABLE";
+  readonly code = "CONFLICT";
 }

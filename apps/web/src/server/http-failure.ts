@@ -1,45 +1,71 @@
 import { Cause, Option, Schema } from "effect";
 
 /**
- * An expected failure a server function reports to the client: the HTTP status,
- * a stable `code`, and optional details sent alongside it as `{ code, ...details }`.
+ * Every code a server function can fail with, and the HTTP status it answers
+ * with. A failure declares only its code; the status always comes from here.
+ * The client branches on these codes and owns the message it shows for each.
+ * Add a code only when a screen needs to react to it differently.
+ */
+export const failureStatus = {
+  /** The payload or a business rule on it was rejected; `message` may say why. */
+  INVALID_INPUT: 400,
+  CAPTCHA_REJECTED: 400,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  /** The target exists but is not in a state that allows the action. */
+  CONFLICT: 409,
+  /** `resetAt` says when the allowance renews. */
+  RATE_LIMITED: 429,
+  /** Any failure the server did not declare; its detail is only logged. */
+  INTERNAL_ERROR: 500,
+  /** A dependency the operation needs is unavailable; retrying later may work. */
+  UNAVAILABLE: 503,
+} as const;
+
+export type FailureCode = keyof typeof failureStatus;
+
+function isFailureCode(value: string): value is FailureCode {
+  return Object.hasOwn(failureStatus, value);
+}
+
+/**
+ * An expected failure a server function reports to the client: a catalog
+ * `code`, and optional details sent alongside it as `{ code, ...details }`.
  */
 export interface HttpFailure {
-  readonly status: number;
-  readonly code: string;
+  readonly code: FailureCode;
   readonly details?: Readonly<Record<string, unknown>>;
   readonly headers?: Readonly<Record<string, string>>;
 }
 
 export type FailureResponse = {
   status: number;
-  body: { code: string } & Record<string, unknown>;
+  body: { code: FailureCode } & Record<string, unknown>;
   headers: Readonly<Record<string, string>>;
 };
 
 /**
  * What the client receives when a server function fails. Declared failures
- * report their own status and code; anything else is logged and masked as a 500.
+ * answer with their code's status; anything else is logged and masked as a 500.
  */
 export function failureResponse(cause: Cause.Cause<HttpFailure>): FailureResponse {
   const failure = Cause.findErrorOption(cause);
   if (Option.isSome(failure)) {
-    const { status, code, details, headers = {} } = failure.value;
-    return { status, body: { ...details, code }, headers };
+    const { code, details, headers = {} } = failure.value;
+    return { status: failureStatus[code], body: { ...details, code }, headers };
   }
   console.error("Unexpected server operation failure", Cause.pretty(cause));
-  return { status: 500, body: { code: "INTERNAL_ERROR" }, headers: {} };
+  return { status: failureStatus.INTERNAL_ERROR, body: { code: "INTERNAL_ERROR" }, headers: {} };
 }
 
 /** The request has no signed-in session. */
 export class Unauthenticated extends Schema.TaggedError<Unauthenticated>()("Unauthenticated", {}) {
-  readonly status = 401;
   readonly code = "UNAUTHENTICATED";
 }
 
 /** The signed-in user lacks the permission this operation needs. */
 export class Forbidden extends Schema.TaggedError<Forbidden>()("Forbidden", {}) {
-  readonly status = 403;
   readonly code = "FORBIDDEN";
 }
 
@@ -47,7 +73,6 @@ export class Forbidden extends Schema.TaggedError<Forbidden>()("Forbidden", {}) 
 export class InvalidInput extends Schema.TaggedError<InvalidInput>()("InvalidInput", {
   message: Schema.String,
 }) {
-  readonly status = 400;
   readonly code = "INVALID_INPUT";
   get details() {
     return { message: this.message };
@@ -55,9 +80,9 @@ export class InvalidInput extends Schema.TaggedError<InvalidInput>()("InvalidInp
 }
 
 /** The `code` a server function failed with, or undefined for any other error. */
-export function failureCode(error: unknown): string | undefined {
+export function failureCode(error: unknown): FailureCode | undefined {
   if (typeof error !== "object" || error === null || !("code" in error)) return undefined;
-  return typeof error.code === "string" ? error.code : undefined;
+  return typeof error.code === "string" && isFailureCode(error.code) ? error.code : undefined;
 }
 
 /** The message of a rejected payload, for forms that show it next to the fields. */
