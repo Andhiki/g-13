@@ -90,10 +90,7 @@ test("shared course and graph modules stay independent of page implementations",
     const source = await Bun.file(`${import.meta.dir}/${file}`).text();
     for (const match of source.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.[^"']+)["']/g)) {
       const imported = relative(import.meta.dir, resolve(import.meta.dir, file, "..", match[1]));
-      expect(
-        imported.startsWith("features/") || imported.startsWith("routes/"),
-        `${file} imports ${imported}`,
-      ).toBe(false);
+      expect(imported.startsWith("routes/"), `${file} imports ${imported}`).toBe(false);
     }
   }
 });

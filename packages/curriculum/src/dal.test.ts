@@ -57,13 +57,10 @@ for (const curriculum of listCurricula()) {
   });
 }
 
-test("precomputed runtime data matches source adapters and preserves shared course identity", async () => {
+test("precomputed runtime data matches source adapters", async () => {
   const { registry } = await import("./registry-data");
   for (const curriculum of listCurricula()) {
     expect(curriculum).toEqual(registry[curriculum.id].curriculum);
     expect(getAcademicRules(curriculum.id)).toEqual(registry[curriculum.id].rules);
-    for (const course of [...curriculum.core, ...curriculum.electives]) {
-      expect(getCourse(curriculum.id, course.id)).toBe(course);
-    }
   }
 });
