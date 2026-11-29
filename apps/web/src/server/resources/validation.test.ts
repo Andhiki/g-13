@@ -1,9 +1,9 @@
 import { expect, it } from "bun:test";
 import { resourceMutationErrorMessage } from "./errors";
-import { RESOURCE_FIELD_LIMITS, resourceFieldsSchema, type ResourceFieldsInput } from "./schemas";
+import { RESOURCE_FIELD_LIMITS, ResourceFields } from "./schemas";
 import { ResourceValidationError, validateResourceInput } from "./validation";
 
-const validFields: ResourceFieldsInput = {
+const validFields: ResourceFields = {
   titleId: "Arsip ujian HIMAKOM",
   titleEn: "HIMAKOM exam archive",
   descriptionId: "Arsip ujian dari HIMAKOM.",
@@ -11,7 +11,7 @@ const validFields: ResourceFieldsInput = {
   url: "https://example.com/resources",
 };
 
-const validate = validateResourceInput(resourceFieldsSchema);
+const validate = validateResourceInput(ResourceFields);
 
 function expectValidationError(input: Parameters<typeof validate>[0], message: string) {
   try {
@@ -66,12 +66,12 @@ it("rejects over-limit fields with a readable 400 message", () => {
   );
 });
 
-it("shows validation messages but hides known server error codes", () => {
+it("shows validation messages but hides declared failures", () => {
   const validationMessage = `The English title must be ${RESOURCE_FIELD_LIMITS.title} characters or fewer.`;
   expect(resourceMutationErrorMessage(new Error(validationMessage))).toBe(validationMessage);
-  expect(resourceMutationErrorMessage(new Error("FORBIDDEN"))).toBeUndefined();
-  expect(resourceMutationErrorMessage(new Error("RESOURCE_ACTION_UNAVAILABLE"))).toBeUndefined();
-  expect(resourceMutationErrorMessage(new Error("INTERNAL_ERROR"))).toBeUndefined();
+  expect(resourceMutationErrorMessage({ code: "FORBIDDEN" })).toBeUndefined();
+  expect(resourceMutationErrorMessage({ code: "RESOURCE_ACTION_UNAVAILABLE" })).toBeUndefined();
+  expect(resourceMutationErrorMessage({ code: "INTERNAL_ERROR" })).toBeUndefined();
   expect(resourceMutationErrorMessage(new Error("   "))).toBeUndefined();
   expect(resourceMutationErrorMessage("not an error")).toBeUndefined();
 });

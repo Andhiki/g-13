@@ -3,6 +3,7 @@ import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
+import { runDatabase } from "../database.test-support";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { createTestPlatformProxy } from "@/test/database";
@@ -91,7 +92,7 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
       await moderateLecturerReview(db, maintainer, { reviewId: "review", action: "hide" }),
     ).toEqual({ data: { reviewId: "review", action: "hide" }, error: null });
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
-    expect((await getLecturerDirectory(db)).lecturers[0]).toMatchObject({
+    expect((await runDatabase(db, getLecturerDirectory)).lecturers[0]).toMatchObject({
       reviewCount: 0,
       overallAverage: null,
       courses: [],
@@ -108,7 +109,7 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
     expect(
       await moderateLecturerReview(db, admin, { reviewId: "review", action: "restore" }),
     ).toEqual({ data: { reviewId: "review", action: "restore" }, error: null });
-    expect((await getLecturerDetail(db, "lecturer"))?.lecturer).toMatchObject({
+    expect((await runDatabase(db, getLecturerDetail("lecturer")))?.lecturer).toMatchObject({
       reviewCount: 1,
       overallAverage: 3,
     });
@@ -192,7 +193,7 @@ it("holds pending reviews out of public reads until an admin approves or hides t
         .sort(),
     ).toEqual(["to-approve", "to-hide"]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
-    expect((await getLecturerDirectory(db)).lecturers[0]).toMatchObject({
+    expect((await runDatabase(db, getLecturerDirectory)).lecturers[0]).toMatchObject({
       reviewCount: 0,
       overallAverage: null,
       courses: [],
@@ -201,7 +202,9 @@ it("holds pending reviews out of public reads until an admin approves or hides t
     expect(
       await moderateLecturerReview(db, admin, { reviewId: "to-approve", action: "approve" }),
     ).toEqual({ data: { reviewId: "to-approve", action: "approve" }, error: null });
-    expect((await getLecturerDetail(db, "lecturer"))?.lecturer).toMatchObject({ reviewCount: 1 });
+    expect((await runDatabase(db, getLecturerDetail("lecturer")))?.lecturer).toMatchObject({
+      reviewCount: 1,
+    });
     expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
       all: 2,
       pending: 1,
@@ -220,7 +223,9 @@ it("holds pending reviews out of public reads until an admin approves or hides t
       hidden: 1,
       deleted: 0,
     });
-    expect((await getLecturerDetail(db, "lecturer"))?.lecturer).toMatchObject({ reviewCount: 1 });
+    expect((await runDatabase(db, getLecturerDetail("lecturer")))?.lecturer).toMatchObject({
+      reviewCount: 1,
+    });
   } finally {
     await platform.dispose();
   }

@@ -1,13 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
+import { Effect } from "effect";
+import { projectAdminIdentity } from "../admin/operation";
 import { authorize } from "../auth/middleware";
-import { loadAdminPage, runAdminOperation } from "../admin/operation";
-import { RESOURCE_ADMIN_ERRORS, type ResourceAdminError } from "./errors";
+import { runHandler } from "../runtime";
+import { listPublicResources } from "./repository";
 import {
-  createResourceSchema,
-  reorderResourcesSchema,
-  resourceLifecycleSchema,
-  resourcePageSchema,
-  updateResourceSchema,
+  CreateResourceInput,
+  ReorderResourcesInput,
+  ResourceLifecycleInput,
+  ResourcePageInput,
+  UpdateResourceInput,
 } from "./schemas";
 import {
   changeResourceLifecycle,
@@ -17,55 +19,40 @@ import {
   updateResource,
 } from "./service";
 import { validateResourceInput } from "./validation";
-import { env } from "cloudflare:workers";
-import { createDatabase } from "@g13/db/client";
-import { runServerOperation } from "../server-function-error";
-import { listPublicResources } from "./repository";
-
-const resourceErrorStatuses = {
-  [RESOURCE_ADMIN_ERRORS.FORBIDDEN]: 403,
-  [RESOURCE_ADMIN_ERRORS.RESOURCE_ACTION_UNAVAILABLE]: 409,
-} satisfies Record<ResourceAdminError, number>;
 
 export const loadAdminResources = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
-  .validator(validateResourceInput(resourcePageSchema))
+  .validator(validateResourceInput(ResourcePageInput))
   .handler(({ data, context: { session } }) =>
-    loadAdminPage(session.user, resourceErrorStatuses, (db) =>
-      inspectResources(db, session.user, data.offset, data.status, data.query),
+    runHandler(
+      inspectResources(session.user, data.offset, data.status, data.query).pipe(
+        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
+      ),
     ),
   );
 
 export const createAdminResource = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(validateResourceInput(createResourceSchema))
-  .handler(({ data, context: { session } }) =>
-    runAdminOperation(resourceErrorStatuses, (db) => createResource(db, session.user, data)),
-  );
+  .validator(validateResourceInput(CreateResourceInput))
+  .handler(({ data, context: { session } }) => runHandler(createResource(session.user, data)));
 
 export const updateAdminResource = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(validateResourceInput(updateResourceSchema))
-  .handler(({ data, context: { session } }) =>
-    runAdminOperation(resourceErrorStatuses, (db) => updateResource(db, session.user, data)),
-  );
+  .validator(validateResourceInput(UpdateResourceInput))
+  .handler(({ data, context: { session } }) => runHandler(updateResource(session.user, data)));
 
 export const changeAdminResourceLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(validateResourceInput(resourceLifecycleSchema))
+  .validator(validateResourceInput(ResourceLifecycleInput))
   .handler(({ data, context: { session } }) =>
-    runAdminOperation(resourceErrorStatuses, (db) =>
-      changeResourceLifecycle(db, session.user, data),
-    ),
+    runHandler(changeResourceLifecycle(session.user, data)),
   );
 
 export const reorderAdminResources = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(validateResourceInput(reorderResourcesSchema))
-  .handler(({ data, context: { session } }) =>
-    runAdminOperation(resourceErrorStatuses, (db) => reorderResources(db, session.user, data)),
-  );
+  .validator(validateResourceInput(ReorderResourcesInput))
+  .handler(({ data, context: { session } }) => runHandler(reorderResources(session.user, data)));
 
-export const loadLearningResources = createServerFn({ method: "GET" }).handler(async () =>
-  runServerOperation(() => listPublicResources(createDatabase(env.DB))),
+export const loadLearningResources = createServerFn({ method: "GET" }).handler(() =>
+  runHandler(listPublicResources()),
 );

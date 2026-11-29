@@ -282,7 +282,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       },
     ]);
 
-    const directory = await getLecturerDirectory(db);
+    const directory = await runDatabase(db, getLecturerDirectory);
     expect(directory.lecturers.map((row) => row.id)).toEqual(["p", "empty"]);
     expect(directory.courses.map((row) => row.id)).toEqual(["c"]);
     const visibleLecturer = directory.lecturers.find((row) => row.id === "p");
@@ -301,7 +301,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       courses: [],
     });
 
-    const detail = await getLecturerDetail(db, "p");
+    const detail = await runDatabase(db, getLecturerDetail("p"));
     expect(detail?.lecturer.courses.map((row) => row.id).sort()).toEqual(["c", "deleted-course"]);
     const page = await getLecturerReviewsPage(db, firstReviewPage);
     expect(page.reviews.map((row) => row.authorName).sort()).toEqual([
@@ -310,8 +310,8 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       "Student",
     ]);
     expect(page.reviews.some((row) => row.courseId === "deleted-course")).toBe(true);
-    expect(await getLecturerDetail(db, "deleted-lecturer")).toBeNull();
-    expect(await getLecturerDetail(db, "missing")).toBeNull();
+    expect(await runDatabase(db, getLecturerDetail("deleted-lecturer"))).toBeNull();
+    expect(await runDatabase(db, getLecturerDetail("missing"))).toBeNull();
 
     // Concurrent requests share the hourly IP limit (3 total: 2 above + 1 here).
     const attempts = await Promise.all(
@@ -495,7 +495,7 @@ https://t.me/example`;
       { status: "pending" },
     ]);
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
-    const directory = await getLecturerDirectory(db);
+    const directory = await runDatabase(db, getLecturerDirectory);
     expect(directory.lecturers[0]).toMatchObject({ reviewCount: 0, overallAverage: null });
     expect(searchLecturers(directory.lecturers, directory.courses, "CS101")).toEqual([]);
 
@@ -507,13 +507,13 @@ https://t.me/example`;
       { action: "approve", reviewId: courseReviewId },
     );
     expect(approval.error).toBeNull();
-    expect(await getLecturerDetail(db, "p")).toMatchObject({
+    expect(await runDatabase(db, getLecturerDetail("p"))).toMatchObject({
       lecturer: { reviewCount: 1, overallAverage: 5 },
     });
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toMatchObject([
       { id: courseReviewId, body: courseFeedback },
     ]);
-    const updatedDirectory = await getLecturerDirectory(db);
+    const updatedDirectory = await runDatabase(db, getLecturerDirectory);
     expect(searchLecturers(updatedDirectory.lecturers, updatedDirectory.courses, "CS101")).toEqual([
       expect.objectContaining({ id: "p", reviewCount: 1, overallAverage: 5 }),
     ]);
@@ -916,7 +916,7 @@ it("paginates only published lecturer reviews in every sort order and course fil
       db.insert(reviews).values({ ...first!, id: "deleted", deletedAt: new Date() }),
     ]);
 
-    const summary = await getLecturerDetail(db, "p");
+    const summary = await runDatabase(db, getLecturerDetail("p"));
     expect(summary?.lecturer.reviewCount).toBe(published.length);
     expect(summary?.lecturer.overallAverage).toBeCloseTo(
       published.reduce((sum, row) => sum + row.clarity + row.support + row.organization, 0) /

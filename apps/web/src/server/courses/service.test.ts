@@ -1,6 +1,7 @@
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
+import { runDatabase } from "../database.test-support";
 import { getLecturerDirectory } from "../lecturers/service";
 import { createTestPlatformProxy } from "@/test/database";
 import { COURSE_ADMIN_ERRORS, type CourseAdminResult } from "./errors";
@@ -71,7 +72,9 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
     expect(
       await changeCourseLifecycle(db, admin, { courseId: first.id, action: "delete" }),
     ).toEqual({ data: { courseId: first.id, action: "delete" }, error: null });
-    expect((await getLecturerDirectory(db)).courses.map((row) => row.id)).toEqual([second.id]);
+    expect((await runDatabase(db, getLecturerDirectory)).courses.map((row) => row.id)).toEqual([
+      second.id,
+    ]);
     const deletedList = resultData(await inspectCourses(db, admin, 0, "deleted"));
     expect(deletedList.rows.map((r) => r.id)).toEqual([first.id]);
     expect(deletedList.counts).toEqual({ active: 1, deleted: 1 });
@@ -92,7 +95,7 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
     expect(
       await changeCourseLifecycle(db, maintainer, { courseId: first.id, action: "restore" }),
     ).toEqual({ data: { courseId: first.id, action: "restore" }, error: null });
-    const publicDirectory = await getLecturerDirectory(db);
+    const publicDirectory = await runDatabase(db, getLecturerDirectory);
     expect(publicDirectory.courses.map((row) => row.id).sort()).toEqual([first.id, second.id]);
     expect(
       await changeCourseLifecycle(db, maintainer, { courseId: first.id, action: "restore" }),

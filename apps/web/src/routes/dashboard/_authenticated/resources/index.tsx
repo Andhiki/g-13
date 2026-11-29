@@ -51,9 +51,9 @@ import {
 } from "@/server/resources/handler";
 import { resourceMutationErrorMessage } from "@/server/resources/errors";
 import {
-  resourceStatusSchema,
+  resourceStatuses,
   type ReorderResourcesInput,
-  type ResourceFieldsInput,
+  type ResourceFields,
   type ResourceLifecycleInput,
   type ResourceStatus,
 } from "@/server/resources/schemas";
@@ -422,7 +422,7 @@ function ResourcesToolbar({
       />
       <AdminFilterBar
         ariaLabel="Resource status filters"
-        tabs={resourceStatusSchema.options.map((value) => ({
+        tabs={resourceStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
           count: counts[value],
@@ -468,7 +468,7 @@ function ResourcesModals({
   lifecycleError: boolean;
   onCloseForm: () => void;
   onCloseConfirmation: () => void;
-  onSave: (values: ResourceFieldsInput) => void;
+  onSave: (values: ResourceFields) => void;
   onConfirmLifecycle: () => void;
 }) {
   return (
@@ -542,7 +542,7 @@ function AdminResourcesPage() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: { resourceId?: string; values: ResourceFieldsInput }) => {
+    mutationFn: async (payload: { resourceId?: string; values: ResourceFields }) => {
       if (payload.resourceId) {
         const updated = await updateAdminResource({
           data: { resourceId: payload.resourceId, ...payload.values },

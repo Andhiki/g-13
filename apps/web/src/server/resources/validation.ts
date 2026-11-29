@@ -1,6 +1,7 @@
-import type { z } from "zod";
+import type { StandardSchema } from "effect";
+import { validateInput } from "../validation";
 
-/** A readable 400 for a rejected resource payload, instead of an unlabelled Zod 500. */
+/** A readable 400 for a rejected resource payload, instead of an unlabelled validation failure. */
 export class ResourceValidationError extends Error {
   readonly status = 400;
 
@@ -11,12 +12,12 @@ export class ResourceValidationError extends Error {
 }
 
 /** Validates inside the server-function boundary so over-limit input gets a 400. */
-export function validateResourceInput<T extends z.ZodType>(schema: T) {
-  return (input: z.input<T>): z.output<T> => {
-    const result = schema.safeParse(input);
-    if (result.success) return result.data;
+export function validateResourceInput<I, O>(schema: StandardSchema.StandardSchemaV1<I, O>) {
+  return (input: I): O => {
+    const result = validateInput(schema, input);
+    if (result.success) return result.value;
     throw new ResourceValidationError(
-      result.error.issues[0]?.message ?? "Check the resource details and try again.",
+      result.issues[0]?.message ?? "Check the resource details and try again.",
     );
   };
 }

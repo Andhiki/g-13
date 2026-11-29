@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from "effect";
 import type { createDatabase } from "@g13/db/client";
 
-type DrizzleDatabase = ReturnType<typeof createDatabase>;
+export type DrizzleDatabase = ReturnType<typeof createDatabase>;
 
 /** The app's D1 database. A failed query is a defect: callers never recover from it. */
 export class Database extends Context.Service<

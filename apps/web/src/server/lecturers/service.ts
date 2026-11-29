@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
-import type { createDatabase } from "@g13/db/client";
 import { lecturers } from "@g13/db/schema/lecturers";
-import { LECTURER_ADMIN_ERRORS, type LecturerAdminResult } from "./errors";
+import { Forbidden } from "../http-failure";
+import { LecturerActionUnavailable } from "./errors";
 import type {
   CreateLecturerInput,
   LecturerLifecycleInput,
@@ -19,22 +19,12 @@ import {
   getLecturerDirectoryData,
   selectAdminLecturerRows,
 } from "./repository";
-import {
-  loadAdminList,
-  softDeleteCondition,
-  softDeleteStatuses,
-  type AdminListData,
-} from "../admin/list";
+import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
 import { equalWeightAverage } from "../reviews/read.service";
 
-type Database = ReturnType<typeof createDatabase>;
 type Actor = { id: string; role?: string | null };
-type LecturerListData = AdminListData<
-  LecturerStatus,
-  Awaited<ReturnType<typeof selectAdminLecturerRows>>[number]
->;
-type DirectoryData = Awaited<ReturnType<typeof getLecturerDirectoryData>>;
-type DetailData = NonNullable<Awaited<ReturnType<typeof getLecturerDetailData>>>;
+type DirectoryData = Effect.Success<ReturnType<typeof getLecturerDirectoryData>>;
+type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
 
 export function composeLecturerDirectory(data: DirectoryData) {
   const coursesByLecturer = new Map<string, DirectoryData["courseAggregates"]>();
@@ -85,70 +75,61 @@ function composeLecturerDetail(data: DetailData) {
   };
 }
 
-export async function getLecturerDirectory(db: Database) {
-  return composeLecturerDirectory(await getLecturerDirectoryData(db));
-}
+export const getLecturerDirectory = Effect.map(
+  getLecturerDirectoryData(),
+  composeLecturerDirectory,
+);
 
-export async function getLecturerDetail(db: Database, lecturerId: string) {
-  const data = await getLecturerDetailData(db, lecturerId);
+export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lecturerId: string) {
+  const data = yield* getLecturerDetailData(lecturerId);
   return data ? composeLecturerDetail(data) : null;
-}
+});
 
-export async function inspectLecturers(
-  db: Database,
+export const inspectLecturers = Effect.fn("inspectLecturers")(function* (
   actor: Actor,
   offset = 0,
   status: LecturerStatus = "active",
   query = "",
-): Promise<LecturerAdminResult<LecturerListData>> {
-  // Runs the Effect list loader until this feature moves to Effect.
-  const data = await Effect.runPromise(
-    loadAdminList(
-      {
-        canView: canModerate,
-        statuses: softDeleteStatuses,
-        statusCondition: softDeleteCondition(lecturers.deletedAt),
-        searchColumns: adminLecturerSearchColumns,
-        rows: (where, page) => Effect.promise(() => selectAdminLecturerRows(db, where, page)),
-        count: (counts, where) => Effect.promise(() => countAdminLecturers(db, counts, where)),
-      },
-      actor,
-      { offset, status, query },
-    ),
+) {
+  const data = yield* loadAdminList(
+    {
+      canView: canModerate,
+      statuses: softDeleteStatuses,
+      statusCondition: softDeleteCondition(lecturers.deletedAt),
+      searchColumns: adminLecturerSearchColumns,
+      rows: selectAdminLecturerRows,
+      count: countAdminLecturers,
+    },
+    actor,
+    { offset, status, query },
   );
-  return data ? { data, error: null } : { data: null, error: LECTURER_ADMIN_ERRORS.FORBIDDEN };
-}
+  if (!data) return yield* new Forbidden();
+  return data;
+});
 
-export async function createLecturer(
-  db: Database,
+export const createLecturer = Effect.fn("createLecturer")(function* (
   actor: Actor,
   input: CreateLecturerInput,
-): Promise<LecturerAdminResult<{ id: string }>> {
-  if (!canModerate(actor.role)) return { data: null, error: LECTURER_ADMIN_ERRORS.FORBIDDEN };
-  const created = await createLecturerRecord(db, input);
-  return { data: { id: created.id }, error: null };
-}
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  const created = yield* createLecturerRecord(input);
+  return { id: created.id };
+});
 
-export async function updateLecturer(
-  db: Database,
+export const updateLecturer = Effect.fn("updateLecturer")(function* (
   actor: Actor,
   input: UpdateLecturerInput,
-): Promise<LecturerAdminResult<{ lecturerId: string }>> {
-  if (!canModerate(actor.role)) return { data: null, error: LECTURER_ADMIN_ERRORS.FORBIDDEN };
-  if (!(await updateLecturerRecord(db, input))) {
-    return { data: null, error: LECTURER_ADMIN_ERRORS.LECTURER_ACTION_UNAVAILABLE };
-  }
-  return { data: { lecturerId: input.lecturerId }, error: null };
-}
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* updateLecturerRecord(input))) return yield* new LecturerActionUnavailable();
+  return { lecturerId: input.lecturerId };
+});
 
-export async function changeLecturerLifecycle(
-  db: Database,
+export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(function* (
   actor: Actor,
   input: LecturerLifecycleInput,
-): Promise<LecturerAdminResult<LecturerLifecycleInput>> {
-  if (!canModerate(actor.role)) return { data: null, error: LECTURER_ADMIN_ERRORS.FORBIDDEN };
-  if (!(await setLecturerDeletedState(db, input))) {
-    return { data: null, error: LECTURER_ADMIN_ERRORS.LECTURER_ACTION_UNAVAILABLE };
-  }
-  return { data: input, error: null };
-}
+) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* setLecturerDeletedState(input))) return yield* new LecturerActionUnavailable();
+  return input;
+});
