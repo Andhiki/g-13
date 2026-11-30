@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { m, useReducedMotion } from "motion/react";
+import { motion as m, useReducedMotion } from "motion/react";
 import { RiRouteLine } from "@remixicon/react";
 import { Drawer } from "./drawer";
 import { Link } from "@tanstack/react-router";

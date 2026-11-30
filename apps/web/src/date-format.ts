@@ -1,8 +1,32 @@
+// Intl formatters are slow to create and lists format one date per row, so each
+// configuration is created once and reused.
+const formatters = new Map<string, Intl.RelativeTimeFormat | Intl.DateTimeFormat>();
+
+function relative(lang: "en" | "id"): Intl.RelativeTimeFormat {
+  const key = `relative:${lang}`;
+  let formatter = formatters.get(key) as Intl.RelativeTimeFormat | undefined;
+  if (!formatter) {
+    formatter = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
+function dateTime(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `date:${locale}:${JSON.stringify(options)}`;
+  let formatter = formatters.get(key) as Intl.DateTimeFormat | undefined;
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function formatRelativeTime(ms: number, locale: string, now = Date.now()): string {
   const diffSeconds = Math.round((ms - now) / 1000);
   const absSeconds = Math.abs(diffSeconds);
   const lang = locale === "en" ? "en" : "id";
-  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
+  const rtf = relative(lang);
 
   if (absSeconds < 60) {
     return rtf.format(0, "second");
@@ -19,21 +43,20 @@ export function formatRelativeTime(ms: number, locale: string, now = Date.now())
   if (Math.abs(diffDays) < 7) {
     return rtf.format(diffDays, "day");
   }
-  return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "id-ID", {
-    month: "short",
-    day: "numeric",
-  }).format(new Date(ms));
+  return dateTime(lang === "en" ? "en-US" : "id-ID", { month: "short", day: "numeric" }).format(
+    new Date(ms),
+  );
 }
 
 export function formatAbsoluteTime(ms: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "id-ID", {
+  return dateTime(locale === "en" ? "en-US" : "id-ID", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(ms));
 }
 
 export function formatMonthYear(date: Date, locale: string): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "id-ID", {
+  return dateTime(locale === "en" ? "en-US" : "id-ID", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -42,7 +65,7 @@ export function formatMonthYear(date: Date, locale: string): string {
 
 /** How old something is, in whole days, months, or years. */
 export function formatAge(ms: number, locale: string, now = Date.now()): string {
-  const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "id", { numeric: "auto" });
+  const rtf = relative(locale === "en" ? "en" : "id");
   const days = Math.round((ms - now) / 86_400_000);
   if (Math.abs(days) >= 365) return rtf.format(Math.round(days / 365), "year");
   if (Math.abs(days) >= 30) return rtf.format(Math.round(days / 30), "month");

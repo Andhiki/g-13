@@ -1,7 +1,7 @@
 import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import { AnnouncementBannerRow, resolveAnnouncementCopy } from "@/ui/announcement-banner";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
 import { useLocale } from "@/useLocale";

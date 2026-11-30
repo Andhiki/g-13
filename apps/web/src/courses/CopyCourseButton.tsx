@@ -1,6 +1,6 @@
 import { useLocale } from "../useLocale";
 import { useEffect, useState } from "react";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import { toast, SuccessToast } from "../ui/toast";
 import { CompactButton } from "../ui/compact-button";

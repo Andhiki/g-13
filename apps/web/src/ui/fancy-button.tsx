@@ -2,12 +2,9 @@
 import type { ComponentProps, MouseEvent } from "react";
 import { Children, isValidElement } from "react";
 import { Button } from "@ui-sdk/react/button";
-import { createTV, type VariantProps } from "tailwind-variants";
+import type { VariantProps } from "tailwind-variants";
+import { tv } from "./tv";
 import { ButtonContent, type ButtonContentProps } from "./button-spinner";
-
-const tv = createTV({
-  twMergeConfig: { extend: { classGroups: { "font-size": ["text-label-sm", "text-label-xs"] } } },
-});
 
 const fancyButton = tv({
   base: [
