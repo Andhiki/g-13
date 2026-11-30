@@ -111,7 +111,7 @@ submitted, and the token is generated on demand. See
 | `GROQ_API_KEY`             | yes for staging/production | Server-only Groq key for Qwen contextual moderation. If missing or invalid, otherwise-publishable reviews are held in Pending. |
 | `LANGFUSE_PUBLIC_KEY`      | no                         | Server-only Langfuse public key (`pk-lf-...`). Must be paired with `LANGFUSE_SECRET_KEY`; tracing is disabled otherwise. |
 | `LANGFUSE_SECRET_KEY`      | no                         | Server-only Langfuse secret key (`sk-lf-...`). Must be paired with `LANGFUSE_PUBLIC_KEY`; tracing is disabled otherwise. |
-| `LANGFUSE_BASE_URL`        | no                         | Optional Langfuse base URL (HTTPS, or localhost HTTP). Defaults to `https://cloud.langfuse.com` (EU Cloud). |
+| `LANGFUSE_BASE_URL`        | no                         | Optional Langfuse base URL (HTTPS, or localhost HTTP). Not a secret: a plain-text binding in `cloudflare.config.ts`, so the region is visible in config. Empty defaults to `https://cloud.langfuse.com` (EU Cloud). |
 
 `packages/env` validates these values in `parseSubmissionEnvironment`. `REVIEW_RATE_LIMIT_SECRET`
 must be present. The Turnstile keys are optional **but fail closed**: when
@@ -131,7 +131,6 @@ bunx cf workers secrets update OPENAI_API_KEY
 bunx cf workers secrets update GROQ_API_KEY
 bunx cf workers secrets update LANGFUSE_PUBLIC_KEY
 bunx cf workers secrets update LANGFUSE_SECRET_KEY
-bunx cf workers secrets update LANGFUSE_BASE_URL
 ```
 
 The bindings are declared in [`cloudflare.config.ts`](../apps/web/cloudflare.config.ts).
@@ -151,7 +150,7 @@ post-pre-check moderation runs via Langfuse's v4 OTLP endpoint
   requester IP check, lecturer/course validation, and rate limiting pass.
 - **Span hierarchy:** One parent span (`lecturer-review-moderation`) tagged with
   the environment (`production`, `staging`, or `development`) and outcome
-  (`clear`, `flagged`, `blocked`, or `error`), plus an `omni-moderation`
+  (`clear`, `held` for a low-rating hold, `flagged`, `blocked`, or `error`), plus an `omni-moderation`
   generation span (when Omni runs) and a `qwen` generation span (when Qwen runs,
   including model parameters and token `usageDetails`).
 - **Async fail-open flushing:** Traces are dispatched synchronously to
@@ -234,9 +233,10 @@ storage. Raw IPs are not stored in review records
 OpenAI and Groq receive only the review body and a chosen display name. When
 Langfuse tracing is configured, post-pre-check moderation traces send the
 screened text and model request/response payloads to Langfuse with emails, phone
-numbers, IP addresses, auth headers, and API keys redacted. Review, lecturer,
-and course IDs, ratings, requester IP addresses, browser IDs, and Turnstile
-tokens are never included in moderation requests or traces.
+numbers, IP addresses, auth headers, and API keys redacted. Traces include a
+`lowRating` boolean but never the raw ratings. Review, lecturer, and course IDs,
+requester IP addresses, browser IDs, and Turnstile tokens are never included in
+moderation requests or traces.
 
 ## Verifying a change
 

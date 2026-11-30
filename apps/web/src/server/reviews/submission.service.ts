@@ -18,7 +18,7 @@ import { ReviewRateLimit, reviewRateLimitResetAt } from "./rate-limit";
 import { createReview, getReviewReferences } from "./repository";
 import type { ReviewSubmission } from "./schemas";
 import { ReviewContextualScreening, type ContextualScreeningRun } from "./contextual";
-import { screenReviewTextDetailed } from "./screening";
+import { screenReviewTextDetailed, type ReviewScreeningOutcome } from "./screening";
 import { Captcha } from "./turnstile";
 
 /** Any rating of 2 or lower holds a review for moderation. */
@@ -59,11 +59,13 @@ export const submitReview = Effect.fn("submitReview")(function* (
   const lowRating = hasLowRating(review);
   let omniObservation: OmniModerationObservation | undefined;
   let qwenObservation: QwenModerationObservation | undefined;
+  let observedScreening: ReviewScreeningOutcome | undefined;
 
   const { pendingReasons, status } = yield* Effect.gen(function* () {
     const screeningRun = yield* screenReviewTextDetailed(screeningInput);
     omniObservation = screeningRun.omni;
     const screening = screeningRun.outcome;
+    observedScreening = screening;
     // Held reviews skip the contextual model so they never consume Groq quota.
     const contextualService = yield* ReviewContextualScreening;
     const contextualRun: ContextualScreeningRun | null =
@@ -106,8 +108,8 @@ export const submitReview = Effect.fn("submitReview")(function* (
               input: screeningInput,
               startedAtMs: moderationStartedAtMs,
               endedAtMs,
-              screening: "unscorable",
-              contextual: "skipped",
+              screening: observedScreening ?? "unscorable",
+              contextual: qwenObservation?.verdict ?? "skipped",
               lowRating,
               status: "pending",
               ...(omniObservation ? { omni: omniObservation } : {}),

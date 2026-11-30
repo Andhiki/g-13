@@ -239,9 +239,13 @@ export const classifyWithOmniDetailed = Effect.fn("classifyWithOmniDetailed")(fu
 
   return yield* Effect.gen(function* () {
     const response = yield* client.execute(request);
-    const rawText = yield* response.text;
+    const ok = response.status >= 200 && response.status < 300;
+    // A failed status keeps its code even when the error body can't be read.
+    const rawText = ok
+      ? yield* response.text
+      : yield* response.text.pipe(Effect.orElseSucceed(() => ""));
     const endedAtMs = yield* Clock.currentTimeMillis;
-    if (response.status < 200 || response.status >= 300) {
+    if (!ok) {
       return {
         result: "unscorable",
         observation: {
