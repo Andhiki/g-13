@@ -36,7 +36,6 @@ export function composeLecturerDirectory(data: DirectoryData) {
   }
 
   return {
-    courses: data.courses,
     lecturers: data.lecturers.map((lecturer) => ({
       id: lecturer.id,
       name: lecturer.name,

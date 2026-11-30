@@ -4,7 +4,7 @@ import { expect, it } from "bun:test";
 import { runDatabase, runDatabaseResult } from "../database.test-support";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
-import { getLecturerDirectory } from "../lecturers/service";
+import { getCoursePickerPage } from "../reviews/repository";
 import { createTestPlatformProxy } from "@/test/database";
 import { changeCourseLifecycle, createCourse, inspectCourses, updateCourse } from "./service";
 
@@ -75,16 +75,18 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
       ),
     ).toEqual({ data: { courseId: first.id }, error: null });
 
-    // Soft-delete hides course from public catalog and moves it to deleted tab.
+    // Soft-delete hides the course from the public course picker and moves it to the deleted tab.
+    const pickerIds = async () =>
+      (await runDatabase(db, getCoursePickerPage({ cursor: null, query: "", language: "id" }))).rows
+        .map((row) => row.id)
+        .sort();
     expect(
       await runDatabaseResult(
         db,
         changeCourseLifecycle(admin, { courseId: first.id, action: "delete" }),
       ),
     ).toEqual({ data: { courseId: first.id, action: "delete" }, error: null });
-    expect((await runDatabase(db, getLecturerDirectory)).courses.map((row) => row.id)).toEqual([
-      second.id,
-    ]);
+    expect(await pickerIds()).toEqual([second.id]);
     const deletedList = await runDatabase(db, inspectCourses(admin, 0, "deleted"));
     expect(deletedList.rows.map((r) => r.id)).toEqual([first.id]);
     expect(deletedList.counts).toEqual({ active: 1, deleted: 1 });
@@ -107,15 +109,14 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
       ),
     ).toEqual({ data: null, error: "CONFLICT" });
 
-    // Restore brings it back to active and public catalog.
+    // Restore brings it back to active and to the public course picker.
     expect(
       await runDatabaseResult(
         db,
         changeCourseLifecycle(maintainer, { courseId: first.id, action: "restore" }),
       ),
     ).toEqual({ data: { courseId: first.id, action: "restore" }, error: null });
-    const publicDirectory = await runDatabase(db, getLecturerDirectory);
-    expect(publicDirectory.courses.map((row) => row.id).sort()).toEqual([first.id, second.id]);
+    expect(await pickerIds()).toEqual([first.id, second.id].sort());
     expect(
       await runDatabaseResult(
         db,
