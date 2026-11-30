@@ -2,10 +2,12 @@ import { useCallback, useMemo, useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import { getCurriculum, getRelations, isCurriculumId, type CurriculumId } from "@g13/curriculum";
 import { getPreparedMap } from "../shared/prepared-maps";
+import { useCourseProgress } from "./useCourseProgress";
 
 const route = getRouteApi("/_public/");
 
-export function useCurriculumExplorer() {
+/** With `highlight`, map nodes show each course's unlock state from the student's progress. */
+export function useCurriculumExplorer(highlight = false) {
   const { kurikulum: curriculum, mk: courseId } = route.useSearch();
   const navigate = route.useNavigate();
   const [view, setView] = useState<"map" | "list">("map");
@@ -22,6 +24,8 @@ export function useCurriculumExplorer() {
   );
 
   const data = getCurriculum(curriculum);
+  const progress = useCourseProgress(curriculum);
+  const unlock = highlight ? progress.status : null;
   const relations = getRelations(curriculum);
   const selectCourse = useCallback(
     (id: string) => {
@@ -43,15 +47,25 @@ export function useCurriculumExplorer() {
     return {
       ...prepared,
       nodes: prepared.nodes.map((node) =>
-        node.type === "course" ? { ...node, data: { ...node.data, choose: selectCourse } } : node,
+        node.type === "course"
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                choose: selectCourse,
+                progress: unlock?.get(node.data.course.id)?.state ?? null,
+              },
+            }
+          : node,
       ),
     };
-  }, [curriculum, selected?.id, selectCourse]);
+  }, [curriculum, selected?.id, selectCourse, unlock]);
 
   return {
     curriculum,
     data,
     relations,
+    progress,
     selected,
     view,
     map,

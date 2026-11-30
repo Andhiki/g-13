@@ -45,6 +45,14 @@ const courseStyles = tv({
       },
       unrelated: { root: "opacity-[0.42]" },
     },
+    progress: {
+      passed: {
+        root: "opacity-60",
+        surface: "bg-bg-weak-50 group-hover:bg-bg-soft-200",
+      },
+      available: { button: "ring-2 ring-success-base hover:ring-success-base" },
+      blocked: { root: "opacity-[0.42]" },
+    },
   },
 });
 
@@ -54,12 +62,14 @@ function CourseNodeMetadata({
   course,
   choice,
   credit,
+  passed,
   surface,
   creditClass,
 }: {
   course: CourseNodeData["course"];
   choice: boolean;
   credit: number | null;
+  passed: boolean;
   surface: ReturnType<typeof courseStyles>["surface"];
   creditClass: string;
 }) {
@@ -83,7 +93,7 @@ function CourseNodeMetadata({
           class: tab + " -ml-px flex-none " + creditClass,
         })}
       >
-        {credit === null ? "—" : credit + text(" credits")}
+        {passed ? text("Passed") : credit === null ? "—" : credit + text(" credits")}
       </Typography>
     </div>
   );
@@ -96,7 +106,8 @@ export const CourseNode = memo(function CourseNode({
   const course = data.course;
   const credit = creditsFor(course);
   const choice = !isCore(course) || course.id.startsWith("2021-slot-");
-  const styles = courseStyles({ choice, state: data.state ?? undefined });
+  const progress = data.state ? undefined : (data.progress ?? undefined);
+  const styles = courseStyles({ choice, state: data.state ?? undefined, progress });
   return (
     <div
       style={{ width: courseLayout.cardWidth }}
@@ -104,6 +115,7 @@ export const CourseNode = memo(function CourseNode({
       data-course={course.id}
       data-course-kind={choice ? "choice" : "core"}
       data-course-state={data.state ?? undefined}
+      data-course-progress={progress}
     >
       <div
         data-course-surface
@@ -128,6 +140,7 @@ export const CourseNode = memo(function CourseNode({
           course={course}
           choice={choice}
           credit={credit}
+          passed={progress === "passed"}
           surface={styles.surface}
           creditClass={styles.credit()}
         />

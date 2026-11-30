@@ -336,5 +336,19 @@
   "d": "d",
   "h": "h",
   "m": "m",
-  "s": "s"
+  "s": "s",
+  "You can take this": "You can take this",
+  "Not yet available": "Not yet available",
+  "Pass first:": "Pass first:",
+  "Needs {{v0}} credits; you have {{v1}}": "Needs {{v0}} credits; you have {{v1}}",
+  "Can be taken together with:": "Can be taken together with:",
+  "Also check yourself:": "Also check yourself:",
+  "I passed this course": "I passed this course",
+  "Your progress": "Your progress",
+  "{{v0}} passed · {{v1}} credits · {{v2}} available": "{{v0}} passed · {{v1}} credits · {{v2}} available",
+  "Highlight what I can take": "Highlight what I can take",
+  "Mark required courses passed through semester": "Mark required courses passed through semester",
+  "Mark passed through…": "Mark passed through…",
+  "Clear": "Clear",
+  "Passed": "Passed"
 }

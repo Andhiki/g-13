@@ -336,5 +336,19 @@
   "d": "h",
   "h": "j",
   "m": "m",
-  "s": "d"
+  "s": "d",
+  "You can take this": "Kamu bisa mengambil ini",
+  "Not yet available": "Belum bisa diambil",
+  "Pass first:": "Luluskan dulu:",
+  "Needs {{v0}} credits; you have {{v1}}": "Butuh {{v0}} SKS; kamu punya {{v1}}",
+  "Can be taken together with:": "Bisa diambil bersamaan dengan:",
+  "Also check yourself:": "Periksa sendiri juga:",
+  "I passed this course": "Saya sudah lulus mata kuliah ini",
+  "Your progress": "Progres kamu",
+  "{{v0}} passed · {{v1}} credits · {{v2}} available": "{{v0}} lulus · {{v1}} SKS · {{v2}} bisa diambil",
+  "Highlight what I can take": "Sorot yang bisa saya ambil",
+  "Mark required courses passed through semester": "Tandai mata kuliah wajib lulus sampai semester",
+  "Mark passed through…": "Tandai lulus sampai…",
+  "Clear": "Hapus",
+  "Passed": "Lulus"
 }

@@ -12,6 +12,29 @@ import { ViewSwitch } from "./ViewSwitch";
 import { Overlay } from "@/graph/Overlay";
 import { useCurriculumExplorer } from "../client/useCurriculumExplorer";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
+import { CourseProgressControls, CourseProgressFooter } from "./CourseProgress";
+
+const highlightKey = "cs-courses:progress-highlight";
+
+function useHighlightPreference() {
+  const [highlight, setHighlight] = useState(() => {
+    try {
+      return localStorage.getItem(highlightKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const update = useCallback((value: boolean) => {
+    setHighlight(value);
+    try {
+      if (value) localStorage.setItem(highlightKey, "1");
+      else localStorage.removeItem(highlightKey);
+    } catch {
+      // A per-viewer convenience only; the switch still works for this visit.
+    }
+  }, []);
+  return [highlight, update] as const;
+}
 
 function CourseListView({
   courses,
@@ -52,11 +75,15 @@ function CurriculumOverlayBar({
   visibleSemesters,
   navigateToSemester,
   onVersionReset,
+  highlight,
+  onHighlightChange,
 }: {
   explorer: ReturnType<typeof useCurriculumExplorer>;
   visibleSemesters: number[];
   navigateToSemester: (semester: number) => void;
   onVersionReset: () => void;
+  highlight: boolean;
+  onHighlightChange: (value: boolean) => void;
 }) {
   const { text } = useLocale();
   const { curriculum, data, selected, view, map } = explorer;
@@ -86,6 +113,12 @@ function CurriculumOverlayBar({
           onVersionReset();
           explorer.changeVersion(value);
         }}
+      />
+      <CourseProgressControls
+        progress={explorer.progress}
+        lastSemester={map.lastSemester}
+        highlight={highlight}
+        onHighlightChange={onHighlightChange}
       />
     </Overlay>
   );
@@ -192,13 +225,19 @@ function CurriculumMain({
         relations={relations}
         select={explorer.selectCourse}
         close={explorer.closeDetails}
+        footer={
+          selected && (
+            <CourseProgressFooter course={selected} data={data} progress={explorer.progress} />
+          )
+        }
       />
     </main>
   );
 }
 
 export function CurriculumPage() {
-  const explorer = useCurriculumExplorer();
+  const [highlight, setHighlight] = useHighlightPreference();
+  const explorer = useCurriculumExplorer(highlight);
   const { view, map } = explorer;
 
   const [resetVersion, setResetVersion] = useState(0);
@@ -242,6 +281,8 @@ export function CurriculumPage() {
         visibleSemesters={visibleSemesters}
         navigateToSemester={navigateToSemester}
         onVersionReset={() => setSemesterNavigation(null)}
+        highlight={highlight}
+        onHighlightChange={setHighlight}
       />
       <CurriculumMain
         stage={stage}
