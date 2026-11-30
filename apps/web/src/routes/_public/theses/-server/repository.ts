@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, type Column } from "drizzle-orm";
 import type { createDatabase } from "@g13/db/client";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { thesisFieldLinks, thesisFields } from "@g13/db/schema/thesis-fields";
@@ -13,6 +13,19 @@ import type {
 type Database = ReturnType<typeof createDatabase>;
 
 const visibleThesis = and(eq(theses.status, "published"), isNull(theses.deletedAt));
+
+/**
+ * Which theses a relationship read covers. `"published"` filters by a subquery
+ * instead of binding one parameter per thesis: D1 allows 100 bound parameters
+ * per statement, so the directory must not grow with the thesis count.
+ */
+type ThesisScope = "published" | [string];
+
+function inScope(db: Database, column: Column, scope: ThesisScope) {
+  return scope === "published"
+    ? inArray(column, db.select({ id: theses.id }).from(theses).where(visibleThesis))
+    : inArray(column, scope);
+}
 
 const cardColumns = {
   id: theses.id,
@@ -37,9 +50,8 @@ const detailColumns = {
 
 async function getSupervisors(
   db: Database,
-  thesisIds: string[],
+  scope: ThesisScope,
 ): Promise<Map<string, ThesisSupervisorRecord[]>> {
-  if (thesisIds.length === 0) return new Map();
   const rows = await db
     .select({
       thesisId: thesisSupervisors.thesisId,
@@ -51,7 +63,7 @@ async function getSupervisors(
     })
     .from(thesisSupervisors)
     .leftJoin(lecturers, eq(lecturers.id, thesisSupervisors.lecturerId))
-    .where(inArray(thesisSupervisors.thesisId, thesisIds))
+    .where(inScope(db, thesisSupervisors.thesisId, scope))
     .orderBy(asc(thesisSupervisors.thesisId), asc(thesisSupervisors.position));
 
   const grouped = new Map<string, ThesisSupervisorRecord[]>();
@@ -71,9 +83,8 @@ async function getSupervisors(
 
 async function getFields(
   db: Database,
-  thesisIds: string[],
+  scope: ThesisScope,
 ): Promise<Map<string, ThesisFieldRecord[]>> {
-  if (thesisIds.length === 0) return new Map();
   const rows = await db
     .select({
       thesisId: thesisFieldLinks.thesisId,
@@ -83,7 +94,7 @@ async function getFields(
     })
     .from(thesisFieldLinks)
     .innerJoin(thesisFields, eq(thesisFields.id, thesisFieldLinks.fieldId))
-    .where(inArray(thesisFieldLinks.thesisId, thesisIds))
+    .where(inScope(db, thesisFieldLinks.thesisId, scope))
     .orderBy(asc(thesisFieldLinks.thesisId), asc(thesisFields.lab), asc(thesisFields.position));
 
   const grouped = new Map<string, ThesisFieldRecord[]>();
@@ -95,12 +106,11 @@ async function getFields(
   return grouped;
 }
 
-async function getKeywords(db: Database, thesisIds: string[]): Promise<Map<string, string[]>> {
-  if (thesisIds.length === 0) return new Map();
+async function getKeywords(db: Database, scope: ThesisScope): Promise<Map<string, string[]>> {
   const rows = await db
     .select({ thesisId: thesisKeywords.thesisId, keyword: thesisKeywords.keyword })
     .from(thesisKeywords)
-    .where(inArray(thesisKeywords.thesisId, thesisIds))
+    .where(inScope(db, thesisKeywords.thesisId, scope))
     .orderBy(asc(thesisKeywords.thesisId), asc(thesisKeywords.keyword));
 
   const grouped = new Map<string, string[]>();
@@ -120,11 +130,10 @@ export async function getPublishedThesisCards(db: Database): Promise<ThesisCardR
     .orderBy(desc(theses.year), asc(theses.title));
 
   if (rows.length === 0) return [];
-  const ids = rows.map((row) => row.id);
   const [supervisors, keywords, fields] = await Promise.all([
-    getSupervisors(db, ids),
-    getKeywords(db, ids),
-    getFields(db, ids),
+    getSupervisors(db, "published"),
+    getKeywords(db, "published"),
+    getFields(db, "published"),
   ]);
 
   return rows.map((row) => ({
