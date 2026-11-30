@@ -247,9 +247,13 @@ export const classifyWithGroqDetailed = Effect.fn("classifyWithGroqDetailed")(fu
   const client = yield* HttpClient.HttpClient;
   return yield* Effect.gen(function* () {
     const response = yield* client.execute(request);
-    const rawText = yield* response.text;
+    const ok = response.status >= 200 && response.status < 300;
+    // A failed status keeps its code even when the error body can't be read.
+    const rawText = ok
+      ? yield* response.text
+      : yield* response.text.pipe(Effect.orElseSucceed(() => ""));
     const endedAtMs = yield* Clock.currentTimeMillis;
-    if (response.status < 200 || response.status >= 300) {
+    if (!ok) {
       const errorCode = `http_${response.status}`;
       const classification = requestError(errorCode);
       return {
@@ -275,7 +279,11 @@ export const classifyWithGroqDetailed = Effect.fn("classifyWithGroqDetailed")(fu
     Effect.catch((error) =>
       Effect.gen(function* () {
         const endedAtMs = yield* Clock.currentTimeMillis;
-        const errorCode = Cause.isTimeoutError(error) ? "timeout" : "fetch_failed";
+        const errorCode = Cause.isTimeoutError(error)
+          ? "timeout"
+          : error.reason._tag === "DecodeError" || error.reason._tag === "EmptyBodyError"
+            ? "invalid_provider_json"
+            : "fetch_failed";
         const classification = requestError(errorCode);
         return {
           classification,

@@ -19,7 +19,7 @@ export type LangfuseConfig = {
   environment: LangfuseEnvironment;
 };
 
-export type ModerationOutcomeTag = "blocked" | "flagged" | "clear" | "error";
+export type ModerationOutcomeTag = "blocked" | "flagged" | "held" | "clear" | "error";
 
 export type OmniResultDetail = {
   flagged?: boolean;
@@ -164,7 +164,8 @@ export function resolveLangfuseConfig(
 
 /** Maps a moderation run to the single outcome tag used on Langfuse traces. */
 export function moderationOutcomeTag(
-  trace: Pick<ModerationTraceRecord, "screening" | "contextual" | "error">,
+  trace: Pick<ModerationTraceRecord, "screening" | "contextual" | "error"> &
+    Partial<Pick<ModerationTraceRecord, "lowRating">>,
 ): ModerationOutcomeTag {
   if (trace.error || trace.screening === "unscorable" || trace.contextual === "unscorable") {
     return "error";
@@ -177,7 +178,7 @@ export function moderationOutcomeTag(
   ) {
     return "flagged";
   }
-  return "clear";
+  return trace.lowRating ? "held" : "clear";
 }
 
 /** Bounds raw response or error payloads so traces stay compact under Worker limits. */
@@ -466,9 +467,13 @@ function postLangfuseOtlp(
     HttpClientRequest.bodyJsonUnsafe(payload),
   );
   return client.execute(request).pipe(
-    Effect.flatMap((response) => response.text),
+    Effect.flatMap((response) =>
+      response.status >= 200 && response.status < 300
+        ? Effect.void
+        : Effect.logDebug(`Langfuse trace export rejected: http_${response.status}`),
+    ),
     Effect.timeout(LANGFUSE_TIMEOUT_MS),
-    Effect.ignoreCause,
+    Effect.catchCause((cause) => Effect.logDebug("Langfuse trace export failed", cause)),
   );
 }
 
@@ -478,14 +483,16 @@ function createModerationRecorder(
   schedule: (promise: Promise<unknown>) => void,
 ) {
   return (trace: ModerationTraceRecord) =>
-    Effect.sync(() => {
+    Effect.gen(function* () {
+      // Runs the export with the request's services (tracer, logger), not the default runtime.
+      const services = yield* Effect.context<never>();
       try {
         const resolved = config();
         if (!resolved) return;
         const payload = buildOtlpTracePayload(trace, resolved.environment);
-        const promise = Effect.runPromise(postLangfuseOtlp(client, resolved, payload)).catch(
-          () => {},
-        );
+        const promise = Effect.runPromiseWith(services)(
+          postLangfuseOtlp(client, resolved, payload),
+        ).catch(() => {});
         schedule(promise);
       } catch {
         // Fail open: tracing errors never affect moderation or submissions.

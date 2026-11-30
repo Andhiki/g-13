@@ -106,7 +106,7 @@ export default defineConfig(({ mode }) => {
 				GROQ_API_KEY: isE2E ? bindings.text("") : bindings.secret(),
 				LANGFUSE_PUBLIC_KEY: isE2E ? bindings.text("") : bindings.secret(),
 				LANGFUSE_SECRET_KEY: isE2E ? bindings.text("") : bindings.secret(),
-				LANGFUSE_BASE_URL: isE2E ? bindings.text("") : bindings.secret(),
+				LANGFUSE_BASE_URL: bindings.text(""),
 			},
 		},
 	};

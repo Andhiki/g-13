@@ -331,6 +331,9 @@ it("emits only expected child spans and outcome tags across screening branches",
   expect(moderationOutcomeTag({ screening: "clear", contextual: "contextual" })).toBe("flagged");
   expect(moderationOutcomeTag({ screening: "unscorable", contextual: "skipped" })).toBe("error");
   expect(moderationOutcomeTag({ screening: "clear", contextual: "unscorable" })).toBe("error");
+  expect(moderationOutcomeTag({ screening: "clear", contextual: "skipped", lowRating: true })).toBe(
+    "held",
+  );
 });
 
 it("flushes asynchronously via schedule without blocking and fails open on errors", async () => {
