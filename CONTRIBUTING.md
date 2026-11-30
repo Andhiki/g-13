@@ -15,6 +15,8 @@ agar mudah dibaca semua maintainer dan agent. Teks sumber berbahasa Indonesia
    GitHub Issues terlebih dahulu. Koreksi kecil boleh langsung melalui PR.
 2. Fork repo, clone fork, dan buat branch dari `main` terbaru.
 3. Jalankan `bun install --frozen-lockfile`, `bun run build:packages`, lalu `bun run dev`.
+   `bun install` sekaligus memasang pre-commit hook (`.githooks/pre-commit`); bila
+   belum terpasang, jalankan `bun run hooks:install`.
    Gunakan versi Bun dan Node.js di `package.json` (`packageManager` dan
    `engines`): Bun 1.4.4 dan Node.js 26.13+. Node.js hanya diperlukan untuk build
    trailer, CLI Cloudflare, dan runner E2E lokal.
@@ -129,8 +131,11 @@ yang ambigu. Pertahankan provenance di data sumber dan tambahkan tes yang releva
 - `*.test.ts`: tes Bun untuk perilaku data dan logika aplikasi.
 - Verifikasi tampilan UI secara manual. Pakai E2E untuk perilaku pengguna dan
   hasil yang dapat diamati, seperti navigasi, persistensi, dan pemulihan dari error.
-- Ikuti gaya kode di sekitar perubahan. Gunakan `bun run format` dan
-  `bun run lint:fix` seperlunya. Jangan edit `apps/web/src/routeTree.gen.ts` manual.
+- Ikuti gaya kode di sekitar perubahan. Pre-commit hook memformat berkas yang
+  di-stage (lalu men-stage ulang) dan menjalankan lint; commit gagal bila ada error
+  lint. Lewati sekali dengan `git commit --no-verify`; CI tetap menjalankan lint dan
+  `format:check`. Gunakan `bun run format` dan `bun run lint:fix` seperlunya.
+  Jangan edit `apps/web/src/routeTree.gen.ts` manual.
 - Aturan design system untuk `apps/web` didefinisikan di `.oxlintrc.json` lewat
   plugin `@shadcn/lint`. Tambahkan aturan baru di berkas itu, bukan sebagai
   argumen CLI tiap paket, lalu pastikan `bun run lint` tetap lolos. Berkas yang
