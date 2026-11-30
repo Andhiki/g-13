@@ -1,7 +1,8 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { Layer } from "effect";
 import { parseSubmissionEnvironment } from "@g13/env";
 import { ReviewContextualScreening } from "./contextual";
+import { ModerationTracing, resolveLangfuseConfig } from "./langfuse";
 import { ReviewRateLimit } from "./rate-limit";
 import { OmniModeration } from "./screening";
 import { Captcha } from "./turnstile";
@@ -14,6 +15,10 @@ export const reviewIntegrationsLayer = Layer.mergeAll(
   Captcha.layer(() => submissionEnvironment().TURNSTILE_SECRET_KEY),
   OmniModeration.layer(() => submissionEnvironment().OPENAI_API_KEY),
   ReviewContextualScreening.layer(() => submissionEnvironment().GROQ_API_KEY),
+  ModerationTracing.layer(
+    () => resolveLangfuseConfig(submissionEnvironment(), import.meta.env.MODE),
+    (promise) => waitUntil(promise),
+  ),
 );
 
 /** Review rate limits. Needs `Database`. */

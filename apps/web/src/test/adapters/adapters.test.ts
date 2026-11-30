@@ -6,8 +6,9 @@ import { e2eCaptcha } from ".";
 test("non-e2e builds use the live integrations", async () => {
   mock.module("cloudflare:workers", () => ({
     env: { REVIEW_RATE_LIMIT_SECRET: "s".repeat(32) },
-    // runtime.ts passes `tracing` to the tracer; this test never starts a span.
+    // runtime.ts passes `tracing` to the tracer and layer.ts passes `waitUntil`; this test starts neither.
     tracing: {},
+    waitUntil: () => {},
   }));
   const { IntegrationsLayer } = await import("@/server/runtime");
   // The live verifier fails closed without a secret, even for the e2e token.
