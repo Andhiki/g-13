@@ -22,6 +22,7 @@ import {
 } from "@xyflow/react";
 import type { CurriculumId } from "@g13/curriculum";
 import { FancyButton } from "@/ui/fancy-button";
+import { Button } from "@/ui/button";
 import { EdgeRouting, routedEdgeTypes } from "@/graph/EdgeRouting";
 import { CourseNode, LaneNode } from "@/graph/MapNodes";
 import { GraphOrigin, MotionGraph } from "@/graph/MotionGraph";
@@ -149,9 +150,11 @@ function SemesterViewport({
 function MapTitle({
   selectedId,
   title,
+  onTrackProgress,
 }: {
   selectedId: string | null;
   title: RefObject<HTMLDivElement | null>;
+  onTrackProgress: () => void;
 }) {
   const { text } = useLocale();
   const origin = useContext(GraphOrigin);
@@ -167,12 +170,15 @@ function MapTitle({
           <Typography as="h1" variant="graphTitle" color="strong" className="m-0 whitespace-nowrap">
             {text("Everything CS UGM")}
           </Typography>
-          <span className="pointer-events-auto nodrag nopan">
+          <span className="pointer-events-auto nodrag nopan flex flex-wrap gap-3">
             <FancyButton.Root asChild>
               <Link to="/roadmap" search={{ lulus: 8, semesterPaparan: 6 }}>
                 {text("Build your own roadmap")}
               </Link>
             </FancyButton.Root>
+            <Button.Root variant="neutral" mode="stroke" size="medium" onClick={onTrackProgress}>
+              {text("What can I take next?")}
+            </Button.Root>
           </span>
         </div>
       )}
@@ -192,6 +198,7 @@ export function CurriculumMap({
   selectedId,
   nodes,
   edges,
+  onTrackProgress,
 }: {
   stage: RefObject<HTMLDivElement | null>;
   active: boolean;
@@ -204,6 +211,7 @@ export function CurriculumMap({
   selectedId: string | null;
   nodes: MapNode[];
   edges: Edge[];
+  onTrackProgress: () => void;
 }) {
   const { text } = useLocale();
   const title = useRef<HTMLDivElement>(null);
@@ -264,7 +272,7 @@ export function CurriculumMap({
           nodes={nodes}
           onVisibleSemesters={onVisibleSemesters}
         />
-        <MapTitle selectedId={selectedId} title={title} />
+        <MapTitle selectedId={selectedId} title={title} onTrackProgress={onTrackProgress} />
         <Background
           className="bg-bg-weak-25"
           variant={BackgroundVariant.Dots}

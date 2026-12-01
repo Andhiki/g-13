@@ -68,6 +68,18 @@ export function useCourseProgress(curriculum: CurriculumId) {
     [curriculum, passed],
   );
 
+  const setManyPassed = useCallback(
+    (ids: readonly string[], value: boolean) => {
+      const next = new Set(passed);
+      for (const id of ids) {
+        if (value) next.add(id);
+        else next.delete(id);
+      }
+      write(curriculum, next);
+    },
+    [curriculum, passed],
+  );
+
   /** Marks every required course placed in semesters 1 to `semester` as passed. */
   const passThrough = useCallback(
     (semester: number) => {
@@ -88,5 +100,5 @@ export function useCourseProgress(curriculum: CurriculumId) {
 
   const clear = useCallback(() => write(curriculum, new Set()), [curriculum]);
 
-  return { passed, status, credits, setPassed, passThrough, clear };
+  return { passed, status, credits, setPassed, setManyPassed, passThrough, clear };
 }

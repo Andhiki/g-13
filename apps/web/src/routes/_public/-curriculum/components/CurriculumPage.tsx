@@ -1,6 +1,6 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { courseLayout } from "@/courses/layout";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { CurriculumVersionFilter } from "./CourseFilters";
@@ -12,28 +12,41 @@ import { ViewSwitch } from "./ViewSwitch";
 import { Overlay } from "@/graph/Overlay";
 import { useCurriculumExplorer } from "../client/useCurriculumExplorer";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
-import { CourseProgressControls, CourseProgressFooter } from "./CourseProgress";
+import { CourseProgressFooter, MarkBar, ProgressButton } from "./CourseProgress";
 
 const highlightKey = "cs-courses:progress-highlight";
 
+const highlightListeners = new Set<() => void>();
+
+function readHighlight() {
+  try {
+    return localStorage.getItem(highlightKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function subscribeToHighlight(listener: () => void) {
+  highlightListeners.add(listener);
+  return () => highlightListeners.delete(listener);
+}
+
+// Read through useSyncExternalStore so the server render and hydration both start unhighlighted.
 function useHighlightPreference() {
-  const [highlight, setHighlight] = useState(() => {
-    try {
-      return localStorage.getItem(highlightKey) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const stored = useSyncExternalStore(subscribeToHighlight, readHighlight, () => false);
+  const [fallback, setFallback] = useState<boolean | null>(null);
   const update = useCallback((value: boolean) => {
-    setHighlight(value);
     try {
       if (value) localStorage.setItem(highlightKey, "1");
       else localStorage.removeItem(highlightKey);
+      setFallback(null);
     } catch {
       // A per-viewer convenience only; the switch still works for this visit.
+      setFallback(value);
     }
+    for (const listener of highlightListeners) listener();
   }, []);
-  return [highlight, update] as const;
+  return [fallback ?? stored, update] as const;
 }
 
 function CourseListView({
@@ -75,15 +88,13 @@ function CurriculumOverlayBar({
   visibleSemesters,
   navigateToSemester,
   onVersionReset,
-  highlight,
-  onHighlightChange,
+  progressButton,
 }: {
   explorer: ReturnType<typeof useCurriculumExplorer>;
   visibleSemesters: number[];
   navigateToSemester: (semester: number) => void;
   onVersionReset: () => void;
-  highlight: boolean;
-  onHighlightChange: (value: boolean) => void;
+  progressButton: React.ReactNode;
 }) {
   const { text } = useLocale();
   const { curriculum, data, selected, view, map } = explorer;
@@ -98,7 +109,12 @@ function CurriculumOverlayBar({
           lastSemester={map.lastSemester}
         />
       }
-      searchLeading={<ViewSwitch view={view} onViewChange={explorer.setView} />}
+      searchLeading={
+        <div className="flex gap-2">
+          <ViewSwitch view={view} onViewChange={explorer.setView} />
+          {progressButton}
+        </div>
+      }
       search={
         <CourseSearch
           key={curriculum}
@@ -114,12 +130,6 @@ function CurriculumOverlayBar({
           explorer.changeVersion(value);
         }}
       />
-      <CourseProgressControls
-        progress={explorer.progress}
-        lastSemester={map.lastSemester}
-        highlight={highlight}
-        onHighlightChange={onHighlightChange}
-      />
     </Overlay>
   );
 }
@@ -131,6 +141,7 @@ function CurriculumStage({
   semesterNavigation,
   onReset,
   onVisibleSemesters,
+  onTrackProgress,
 }: {
   stage: React.RefObject<HTMLDivElement | null>;
   explorer: ReturnType<typeof useCurriculumExplorer>;
@@ -138,6 +149,7 @@ function CurriculumStage({
   semesterNavigation: { semester: number } | null;
   onReset: () => void;
   onVisibleSemesters: (next: number[]) => void;
+  onTrackProgress: () => void;
 }) {
   const { curriculum, selected, view, map } = explorer;
   return (
@@ -161,6 +173,7 @@ function CurriculumStage({
         selectedId={selected?.id ?? null}
         nodes={map.nodes}
         edges={map.edges}
+        onTrackProgress={onTrackProgress}
       />
     </div>
   );
@@ -175,6 +188,7 @@ function CurriculumMain({
   onReset,
   onVisibleSemesters,
   onDetailsHeightChange,
+  onTrackProgress,
 }: {
   stage: React.RefObject<HTMLDivElement | null>;
   explorer: ReturnType<typeof useCurriculumExplorer>;
@@ -184,6 +198,7 @@ function CurriculumMain({
   onReset: () => void;
   onVisibleSemesters: (next: number[]) => void;
   onDetailsHeightChange: (height: number) => void;
+  onTrackProgress: () => void;
 }) {
   const { data, relations, selected, view } = explorer;
   return (
@@ -207,6 +222,7 @@ function CurriculumMain({
         semesterNavigation={semesterNavigation}
         onReset={onReset}
         onVisibleSemesters={onVisibleSemesters}
+        onTrackProgress={onTrackProgress}
       />
       {view === "list" && (
         <CourseListView
@@ -237,8 +253,19 @@ function CurriculumMain({
 
 export function CurriculumPage() {
   const [highlight, setHighlight] = useHighlightPreference();
-  const explorer = useCurriculumExplorer(highlight);
+  const [marking, setMarking] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
+  const explorer = useCurriculumExplorer({ highlight, marking });
   const { view, map } = explorer;
+  const startMarking = () => {
+    explorer.closeDetails();
+    explorer.setView("map");
+    setMarking(true);
+  };
+  const finishMarking = () => {
+    setMarking(false);
+    setHighlight(true);
+  };
 
   const [resetVersion, setResetVersion] = useState(0);
   const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
@@ -281,8 +308,18 @@ export function CurriculumPage() {
         visibleSemesters={visibleSemesters}
         navigateToSemester={navigateToSemester}
         onVersionReset={() => setSemesterNavigation(null)}
-        highlight={highlight}
-        onHighlightChange={setHighlight}
+        progressButton={
+          <ProgressButton
+            progress={explorer.progress}
+            data={explorer.data}
+            lastSemester={map.lastSemester}
+            open={progressOpen}
+            onOpenChange={setProgressOpen}
+            highlight={highlight}
+            onHighlightChange={setHighlight}
+            onStartMarking={startMarking}
+          />
+        }
       />
       <CurriculumMain
         stage={stage}
@@ -297,7 +334,9 @@ export function CurriculumPage() {
         }}
         onVisibleSemesters={reportSemesters}
         onDetailsHeightChange={setDetailsHeight}
+        onTrackProgress={() => setProgressOpen(true)}
       />
+      {marking && <MarkBar progress={explorer.progress} onDone={finishMarking} />}
     </div>
   );
 }

@@ -7,6 +7,8 @@ import { courseLayout } from "../courses/layout";
 import { creditsFor, isCore } from "../courses/course-utils";
 import type { CourseNodeData, LaneNodeData } from "./model";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
+import { RiCheckboxBlankCircleLine, RiCheckboxCircleFill } from "@remixicon/react";
+import { Button } from "../ui/button";
 
 const courseStyles = tv({
   slots: {
@@ -52,6 +54,13 @@ const courseStyles = tv({
       },
       available: { button: "ring-2 ring-success-base hover:ring-success-base" },
       blocked: { root: "opacity-[0.42]" },
+    },
+    marked: {
+      true: {
+        button: "ring-2 ring-success-base hover:ring-success-base",
+        surface: "bg-success-lighter group-hover:bg-success-lighter",
+        credit: "bg-success-lighter group-hover:bg-success-lighter",
+      },
     },
   },
 });
@@ -106,8 +115,17 @@ export const CourseNode = memo(function CourseNode({
   const course = data.course;
   const credit = creditsFor(course);
   const choice = !isCore(course) || course.id.startsWith("2021-slot-");
-  const progress = data.state ? undefined : (data.progress ?? undefined);
-  const styles = courseStyles({ choice, state: data.state ?? undefined, progress });
+  const mark = data.mark ?? null;
+  const unlock = data.state ? undefined : (data.progress ?? undefined);
+  // Only required courses get the "can take" ring; open electives would ring the whole map.
+  const progress = unlock === "available" && choice ? undefined : unlock;
+  const styles = courseStyles({
+    choice,
+    state: data.state ?? undefined,
+    progress,
+    marked: mark?.passed ?? false,
+  });
+  const MarkIcon = mark?.passed ? RiCheckboxCircleFill : RiCheckboxBlankCircleLine;
   return (
     <div
       style={{ width: courseLayout.cardWidth }}
@@ -116,6 +134,7 @@ export const CourseNode = memo(function CourseNode({
       data-course-kind={choice ? "choice" : "core"}
       data-course-state={data.state ?? undefined}
       data-course-progress={progress}
+      data-course-marked={mark ? mark.passed : undefined}
     >
       <div
         data-course-surface
@@ -132,15 +151,19 @@ export const CourseNode = memo(function CourseNode({
         data-course-button
         style={{ height: courseLayout.cardHeight }}
         className={styles.button()}
-        onClick={() => data.choose(course.id)}
-        aria-label={text("Open details ") + courseName(course)}
-        aria-pressed={data.state === "selected"}
+        onClick={() => (mark ? mark.toggle(course.id) : data.choose(course.id))}
+        aria-label={
+          mark
+            ? text("I passed {{v0}}", { v0: courseName(course) })
+            : text("Open details ") + courseName(course)
+        }
+        aria-pressed={mark ? mark.passed : data.state === "selected"}
       >
         <CourseNodeMetadata
           course={course}
           choice={choice}
           credit={credit}
-          passed={progress === "passed"}
+          passed={mark ? mark.passed : unlock === "passed"}
           surface={styles.surface}
           creditClass={styles.credit()}
         />
@@ -155,6 +178,12 @@ export const CourseNode = memo(function CourseNode({
         >
           {courseName(course)}
         </Typography>
+        {mark && (
+          <MarkIcon
+            aria-hidden="true"
+            className={`absolute right-2.5 bottom-2.5 size-6 ${mark.passed ? "text-success-base" : "text-text-soft-400"}`}
+          />
+        )}
       </ButtonPrimitive>
       {data.outgoing.length > 0 && (
         <Handle id="out" type="source" position={Position.Right} className="invisible!" />
@@ -184,6 +213,20 @@ export const LaneNode = memo(function LaneNode({
       >
         {text(data.title)}
       </Typography>
+      {data.bulk && (
+        <Button.Root
+          variant="neutral"
+          mode="stroke"
+          size="xxsmall"
+          className="nodrag nopan pointer-events-auto ml-3"
+          aria-label={text(data.bulk.allPassed ? "Untick all of {{v0}}" : "Tick all of {{v0}}", {
+            v0: text(data.title),
+          })}
+          onClick={data.bulk.run}
+        >
+          {text(data.bulk.allPassed ? "Untick all" : "Tick all")}
+        </Button.Root>
+      )}
     </div>
   );
 });
