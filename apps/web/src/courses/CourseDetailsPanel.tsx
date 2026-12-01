@@ -149,6 +149,9 @@ export function CourseDetailsPanel({
           {text("Academic information for")} {courseName(course)}.
         </Typography>
       </Drawer.Description>
+      {footer && (
+        <div className="shrink-0 border-b border-stroke-soft-200 px-4 pb-4 sm:px-5">{footer}</div>
+      )}
       <Drawer.Body className="min-h-0 overflow-y-auto">
         <div className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
           <div className="mb-6">
@@ -189,7 +192,6 @@ export function CourseDetailsPanel({
           )}
         </div>
       </Drawer.Body>
-      {footer && <div className="shrink-0 border-t border-stroke-soft-200 p-4">{footer}</div>}
     </>
   );
 }

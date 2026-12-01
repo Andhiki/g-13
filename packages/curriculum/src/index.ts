@@ -7,11 +7,19 @@ import {
   deriveRelations,
   type Relation,
 } from "./relations";
+import { computeUnlockStatus, type UnlockStatus } from "./unlock";
 
 export type { Course, Curriculum, Placement } from "./contracts/model";
 export type { AcademicOption, AcademicRules, Syllabus } from "./contracts/rules";
 export { defaultCurriculumId, isCurriculumId, type CurriculumId } from "./registry";
 export type { Relation } from "./relations";
+export {
+  parseCreditRequirement,
+  parsePassedCourses,
+  passedCredits,
+  type UnlockState,
+  type UnlockStatus,
+} from "./unlock";
 
 export function listCurricula(): Curriculum[] {
   return Object.values(registry).map((slice) => slice.curriculum);
@@ -51,5 +59,17 @@ export function getPrerequisites(
     course,
     indexCourseTitles(getCurriculum(curriculum).all),
     getAcademicRules(curriculum).scheduling.starredPrerequisitesConcurrent,
+  );
+}
+
+/** Passed, available or blocked for every course in a curriculum. */
+export function getUnlockStatus(
+  curriculum: CurriculumId,
+  passed: ReadonlySet<string>,
+): Map<string, UnlockStatus> {
+  return computeUnlockStatus(
+    getCurriculum(curriculum),
+    getAcademicRules(curriculum).scheduling.starredPrerequisitesConcurrent,
+    passed,
   );
 }
