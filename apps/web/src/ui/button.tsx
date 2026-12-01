@@ -1,12 +1,9 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 import { isValidElement, type ComponentProps, type MouseEvent } from "react";
-import { createTV, type VariantProps } from "tailwind-variants";
+import type { VariantProps } from "tailwind-variants";
+import { tv } from "./tv";
 import { ButtonContent, type ButtonContentProps } from "./button-spinner";
-
-const tv = createTV({
-  twMergeConfig: { extend: { classGroups: { "font-size": ["text-label-sm", "text-label-xs"] } } },
-});
 
 export const buttonVariants = tv({
   base: [

@@ -325,7 +325,10 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       LecturerId.make("p"),
       LecturerId.make("empty"),
     ]);
-    expect(directory.courses.map((row) => row.id)).toEqual([CourseId.make("c")]);
+    // Search covers every course shown on a lecturer's card, including deleted ones.
+    expect(searchLecturers(directory.lecturers, "CS102").map((row) => row.id)).toEqual([
+      LecturerId.make("p"),
+    ]);
     const visibleLecturer = directory.lecturers.find((row) => row.id === "p");
     expect(visibleLecturer).toMatchObject({
       reviewCount: 3,
@@ -615,7 +618,7 @@ https://t.me/example`;
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
     const directory = await runDatabase(db, getLecturerDirectory);
     expect(directory.lecturers[0]).toMatchObject({ reviewCount: 0, overallAverage: null });
-    expect(searchLecturers(directory.lecturers, directory.courses, "CS101")).toEqual([]);
+    expect(searchLecturers(directory.lecturers, "CS101")).toEqual([]);
 
     const [, courseReviewId] = heldReviewIds;
     if (!courseReviewId) throw new Error("Expected the course-link review to be stored");
@@ -631,7 +634,7 @@ https://t.me/example`;
       { id: courseReviewId, body: courseFeedback },
     ]);
     const updatedDirectory = await runDatabase(db, getLecturerDirectory);
-    expect(searchLecturers(updatedDirectory.lecturers, updatedDirectory.courses, "CS101")).toEqual([
+    expect(searchLecturers(updatedDirectory.lecturers, "CS101")).toEqual([
       expect.objectContaining({ id: "p", reviewCount: 1, overallAverage: 5 }),
     ]);
   } finally {

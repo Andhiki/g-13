@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { createContext, useContext, useEffect } from "react";
 import { shortcuts, useShortcutHint, type ShortcutHandler } from "@ui-sdk/react/shortcuts";
 
 /**
@@ -17,6 +17,14 @@ export type ShortcutAction =
       when?: () => boolean;
     };
 
+const ShortcutsActive = createContext(true);
+
+/**
+ * Turns off `useKeyboardShortcuts` for a subtree that stays mounted while hidden, such as
+ * the home page kept alive behind other pages.
+ */
+export const ShortcutScope = ShortcutsActive.Provider;
+
 /**
  * Registers keyboard shortcuts while the component is mounted, in the shared
  * ui-sdk registry (one per page; ui-sdk popups register into the same one).
@@ -26,7 +34,9 @@ export type ShortcutAction =
  * the latest passed in.
  */
 export function useKeyboardShortcuts(shortcutsByName: Record<string, ShortcutAction>) {
+  const active = useContext(ShortcutsActive);
   useEffect(() => {
+    if (!active) return;
     const unregisters = Object.entries(shortcutsByName).map(([keys, action]) => {
       if (typeof action === "function") return shortcuts.register(keys, action);
       const { run, ...options } = action;

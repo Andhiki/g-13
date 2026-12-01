@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { BaseEdge, ReactFlowProvider, type Edge, type EdgeProps } from "@xyflow/react";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import type { RoutingResult } from "./connection-routing.worker";
 
 export const ConnectionPaths = createContext<RoutingResult>(new Map());

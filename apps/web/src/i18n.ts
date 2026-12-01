@@ -25,6 +25,21 @@ export function createI18n({
   return instance;
 }
 
+/**
+ * Adds a page's message namespace to an existing instance. Navigation reuses one
+ * instance per language: rebuilding it re-rendered every translated component.
+ */
+export function ensureNamespace(
+  instance: i18n,
+  language: Language,
+  namespace: MessageNamespace,
+  messages: Messages,
+): void {
+  if (!instance.hasResourceBundle(language, namespace)) {
+    instance.addResourceBundle(language, namespace, messages);
+  }
+}
+
 export function messageNamespace(pathname: string): MessageNamespace {
   const path = pathname.replace(/\/+$/, "").toLowerCase();
   if (path === "/lecturers" || path.startsWith("/lecturers/")) return "lecturers";
