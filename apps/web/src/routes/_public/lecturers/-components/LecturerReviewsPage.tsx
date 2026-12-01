@@ -59,10 +59,7 @@ export function LecturerReviewsPage() {
   function changeLecturerOrder(sort: LecturerOrder) {
     void navigate({ search: sort === defaultLecturerOrder ? {} : { sort }, resetScroll: false });
   }
-  const visibleLecturers = orderLecturers(
-    searchLecturers(data.lecturers, data.courses, query),
-    lecturerOrder,
-  );
+  const visibleLecturers = orderLecturers(searchLecturers(data.lecturers, query), lecturerOrder);
 
   return (
     <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-10 text-text-strong-950 sm:px-8 sm:py-12 lg:px-12">

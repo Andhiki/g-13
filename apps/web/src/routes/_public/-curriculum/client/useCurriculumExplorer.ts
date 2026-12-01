@@ -1,12 +1,17 @@
-import { useCallback, useMemo, useState } from "react";
-import { getRouteApi } from "@tanstack/react-router";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { getRouteApi, useSearch } from "@tanstack/react-router";
 import { getCurriculum, getRelations, isCurriculumId, type CurriculumId } from "@g13/curriculum";
 import { getPreparedMap } from "../shared/prepared-maps";
 
 const route = getRouteApi("/_public/");
 
 export function useCurriculumExplorer() {
-  const { kurikulum: curriculum, mk: courseId } = route.useSearch();
+  // The page stays mounted (hidden) while other pages show; their URLs have no curriculum
+  // search, so keep the last one instead of throwing.
+  const current = useSearch({ from: "/_public/", shouldThrow: false });
+  const last = useRef(current);
+  if (current) last.current = current;
+  const { kurikulum: curriculum, mk: courseId } = (current ?? last.current)!;
   const navigate = route.useNavigate();
   const [view, setView] = useState<"map" | "list">("map");
 

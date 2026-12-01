@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { animate, m, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { animate, motion as m, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
   RiArchiveLine,

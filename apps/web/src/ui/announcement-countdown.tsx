@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { m, useReducedMotion, type Variants } from "motion/react";
+import { motion as m, useReducedMotion, type Variants } from "motion/react";
 
 export type AnnouncementCountdownUnit = "day" | "hour" | "minute" | "second";
 export type AnnouncementCountdownPart = { unit: AnnouncementCountdownUnit; value: number };
