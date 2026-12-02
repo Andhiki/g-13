@@ -1,4 +1,4 @@
-import { createContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
   useReactFlow,
@@ -9,12 +9,10 @@ import {
   type Viewport,
   type XYPosition,
 } from "@xyflow/react";
-import { ConnectionPaths } from "./EdgeRouting";
+import { ConnectionPaths, GraphOrigin } from "./graph-context";
 import { getConnectionRoutes, routingRequest } from "./routing-cache";
 import type { RoutingNode } from "./connection-routes";
 import { courseLayout } from "../courses/layout";
-
-export const GraphOrigin = createContext<XYPosition>({ x: 0, y: 0 });
 
 const duration = 400;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -65,6 +63,17 @@ const defaultMeasurement: NodeMeasurement = {
   source: { x: courseLayout.cardWidth, y: courseLayout.cardHeight / 2 },
   target: { x: 0, y: courseLayout.cardHeight / 2 },
 };
+
+/** A node whose position changes in this transition, to follow its CSS transition clock. */
+function findMovingNode<N extends Node>(targets: N[], starts: Map<string, Node>) {
+  return targets.find((node) => {
+    const start = starts.get(node.id);
+    return (
+      start &&
+      Math.hypot(start.position.x - node.position.x, start.position.y - node.position.y) > 0.01
+    );
+  });
+}
 
 function snapshotLiveNodes<N extends Node>(
   nodes: N[],
@@ -224,6 +233,8 @@ function useMotionGraphRouting<N extends Node>({
   const settled = useEffectEvent(() => {
     if (active) onMoveEnd?.(null, getViewport());
   });
+  // Edges restyle on hover; routes are recomputed when nodes move, reading the edges then.
+  const routeRequest = useEffectEvent((nodes: RoutingNode[]) => routingRequest(nodes, edges));
 
   useLayoutEffect(() => {
     if (!viewportInitialized || !nodesInitialized || !element) return;
@@ -287,13 +298,7 @@ function useMotionGraphRouting<N extends Node>({
     let started = 0;
     let nodeProgress = 0;
     let routesReady = false;
-    const movingNode = targets.find((node) => {
-      const start = starts.get(node.id);
-      return (
-        start &&
-        Math.hypot(start.position.x - node.position.x, start.position.y - node.position.y) > 0.01
-      );
-    });
+    const movingNode = findMovingNode(targets, starts);
     const movingElement = movingNode ? elements.get(movingNode.id) : undefined;
     let nodeAnimation: Animation | undefined;
     const render = (time: number) => {
@@ -319,6 +324,8 @@ function useMotionGraphRouting<N extends Node>({
           y: mix(startViewport.y, endViewport.y, t),
           zoom: mix(startViewport.zoom, endViewport.zoom, t),
         });
+      // Every frame id is stored in `frame`, which the effect cleanup cancels.
+      // react-doctor-disable-next-line react-doctor/effect-raf-loop-needs-cancel
       if (progress < 1) frame = requestAnimationFrame(render);
       else if (routesReady) {
         motion.current.inFlight = false;
@@ -332,9 +339,10 @@ function useMotionGraphRouting<N extends Node>({
     current.current = next;
     setDisplayed(next);
     started = performance.now();
+    // react-doctor-disable-next-line react-doctor/effect-raf-loop-needs-cancel
     if (returning && animate) frame = requestAnimationFrame(render);
     else render(started);
-    const request = routingRequest(buildRoutingNodes(targets, measure), edges);
+    const request = routeRequest(buildRoutingNodes(targets, measure));
     getConnectionRoutes(JSON.stringify(request), request).then(
       (nextRoutes) => {
         if (cancelled) return;

@@ -94,6 +94,8 @@ test("shared elective replacements update the planned course and restore identic
   const answers = validateRoadmapSearch({ ...baseline, ganti: { PACS262422: "PACS262501" } });
   const plan = buildRoadmap(answers);
   expect(plan.courses.find((x) => x.originalId === "PACS262422")?.course.id).toBe("PACS262501");
+  // The JSON round trip is what the test checks: answers survive serialization.
+  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
   const restored = validateRoadmapSearch(JSON.parse(JSON.stringify(answers)));
   expect(buildRoadmap(restored)).toEqual(plan);
 });

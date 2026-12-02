@@ -32,12 +32,13 @@ export function connectionRoutes(
   const occupied: Vertical[] = [];
   const centered = new Map<string, number[][]>();
   const obstacles = nodes.map((node) => ({ ...node, data: {} }));
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
   const routable = edges
     .filter((edge) => !edge.hidden && (options.includeUnrevealed || edge.data?.visible !== false))
     .sort((a, b) => Number(!!a.data?.optional) - Number(!!b.data?.optional));
   const requests = routable.flatMap((edge): SmartEdgeBatchItem[] => {
-    const source = nodes.find((node) => node.id === edge.source)?.source;
-    const target = nodes.find((node) => node.id === edge.target)?.target;
+    const source = nodesById.get(edge.source)?.source;
+    const target = nodesById.get(edge.target)?.target;
     if (!source || !target) return [];
     const otherNodes = nodes.filter((node) => node.id !== edge.source && node.id !== edge.target);
     if (
@@ -87,8 +88,8 @@ export function connectionRoutes(
   const batch = routeSmartEdgeBatch(obstacles, requests);
   for (const edge of routable) {
     if (routes.has(edge.id)) continue;
-    const source = nodes.find((node) => node.id === edge.source)?.source;
-    const target = nodes.find((node) => node.id === edge.target)?.target;
+    const source = nodesById.get(edge.source)?.source;
+    const target = nodesById.get(edge.target)?.target;
     if (!source || !target) continue;
     const otherNodes = nodes.filter((node) => node.id !== edge.source && node.id !== edge.target);
     const route = batch[edge.id];

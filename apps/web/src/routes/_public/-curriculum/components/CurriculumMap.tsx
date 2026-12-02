@@ -22,9 +22,11 @@ import {
 } from "@xyflow/react";
 import type { CurriculumId } from "@g13/curriculum";
 import { FancyButton } from "@/ui/fancy-button";
-import { EdgeRouting, routedEdgeTypes } from "@/graph/EdgeRouting";
+import { EdgeRouting } from "@/graph/EdgeRouting";
+import { routedEdgeTypes } from "@/graph/edge-types";
 import { CourseNode, LaneNode } from "@/graph/MapNodes";
-import { GraphOrigin, MotionGraph } from "@/graph/MotionGraph";
+import { GraphOrigin } from "@/graph/graph-context";
+import { MotionGraph } from "@/graph/MotionGraph";
 import { GraphFocus } from "@/graph/GraphFocus";
 import { ZoomControls } from "@/graph/ZoomControls";
 import { LANE_X, LANE_STEP, LANE_WIDTH, type MapNode } from "@/graph/model";
@@ -141,6 +143,8 @@ function SemesterViewport({
   useEffect(() => {
     if (!enabled) return;
     lastVisible.current = null;
+    // Reports which semesters React Flow's viewport shows, measured after it renders.
+    // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent
     update();
   }, [enabled, update]);
   return null;

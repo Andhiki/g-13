@@ -30,11 +30,9 @@ import { useAdminLayout } from "../-components/AdminLayoutContext";
 import { AdminPageHeader, DetailsToggleButton } from "../-components/AdminPageHeader";
 import { AdminPagination } from "../-components/AdminPagination";
 import { AdminTableHeader } from "../-components/AdminTable";
-import { ConfirmActionModal } from "../-components/ConfirmActionModal";
-import { ConfirmationChange } from "../-components/ConfirmationChange";
 import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { RecordStatusBadge } from "../-components/RecordStatusBadge";
+import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
 import { adminResourcesQuery } from "./-client/queries";
 import {
   AdminResourceRow,
@@ -241,34 +239,17 @@ function ResourceLifecycleModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  const deleting = confirmation?.input.action === "delete";
-  const summary = deleting
-    ? "This hides the resource from the public resources page. The record is kept and you can restore it anytime."
-    : "This restores the resource to the public page in its saved order.";
-
   return (
-    <ConfirmActionModal
-      open={confirmation !== null}
-      destructive={deleting}
-      title={deleting ? "Confirm delete" : "Confirm restore"}
-      description={
-        <>
-          <strong className="text-text-strong-950">{confirmation?.label}</strong>. {summary}
-        </>
-      }
-      confirmLabel={deleting ? "Delete resource" : "Restore resource"}
-      error={isError ? "Update failed. Refresh and try again." : undefined}
-      pending={isPending}
+    <RecordLifecycleModal
+      record="resource"
+      confirmation={confirmation}
+      deleteSummary="This hides the resource from the public resources page. The record is kept and you can restore it anytime."
+      restoreSummary="This restores the resource to the public page in its saved order."
+      isError={isError}
+      isPending={isPending}
       onClose={onClose}
       onConfirm={onConfirm}
-    >
-      {confirmation && (
-        <ConfirmationChange
-          from={<RecordStatusBadge deleted={confirmation.input.action === "restore"} />}
-          to={<RecordStatusBadge deleted={deleting} />}
-        />
-      )}
-    </ConfirmActionModal>
+    />
   );
 }
 

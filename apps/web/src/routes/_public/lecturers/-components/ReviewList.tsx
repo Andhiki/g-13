@@ -116,6 +116,7 @@ export function ReviewList({
   if (!pendingReviews.length && !reviews.length) {
     return emptyState;
   }
+  const likedIds = new Set(likedReviews);
   return (
     <div className="divide-y divide-stroke-soft-200 border-y border-stroke-soft-200">
       {pendingReviews.map((review) => (
@@ -132,7 +133,7 @@ export function ReviewList({
         />
       ))}
       {reviews.map((review) => {
-        const savedLike = likedReviews.includes(review.id);
+        const savedLike = likedIds.has(review.id);
         const liked = pendingLike?.reviewId === review.id ? pendingLike.liked : savedLike;
         const count = review.likeCount + Number(liked) - Number(savedLike);
         return (

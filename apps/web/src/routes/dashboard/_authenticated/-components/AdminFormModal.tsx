@@ -54,6 +54,8 @@ export function AdminForm({
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
+    // Forms submit through TanStack Start server functions, which need JavaScript.
+    // react-doctor-disable-next-line react-doctor/no-prevent-default
     <form
       ref={formRef}
       noValidate

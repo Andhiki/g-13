@@ -1,49 +1,15 @@
-import { createColorScheme, createLocalStorage, createPreference } from "@ui-sdk/core";
 import { Preferences, usePreference } from "@ui-sdk/react/preferences";
 import { useEffect, type ReactNode } from "react";
 import { cursorPreference } from "./cursor-preference";
+import {
+  blurPreference,
+  darkThemePreference,
+  lightThemePreference,
+  themeMode,
+} from "./theme-preferences";
 
 export type ThemeScheme = "omahti" | "himakom";
 export type ThemeMode = "light" | "dark";
-
-const schemes = ["omahti", "himakom"] as const;
-
-// The mode is "system" unless an explicit choice is saved under the key
-// next-themes used, so existing visitors keep theirs.
-export const themeMode = createColorScheme({
-  storage: createLocalStorage("curriculum-theme"),
-  global: true,
-});
-
-export const lightThemePreference = createPreference({
-  values: schemes,
-  defaultValue: "omahti",
-  attribute: "data-light-theme",
-  global: true,
-  storage: createLocalStorage("g13-theme-light"),
-});
-
-export const darkThemePreference = createPreference({
-  values: schemes,
-  defaultValue: "omahti",
-  attribute: "data-dark-theme",
-  global: true,
-  storage: createLocalStorage("g13-theme-dark"),
-});
-
-export const blurPreference = createPreference({
-  values: ["on", "off"],
-  defaultValue: "on",
-  attribute: "data-blur",
-  global: true,
-  storage: createLocalStorage("g13-blur"),
-});
-
-// The dark styles select on the `.dark` class (design-tokens.css), which the
-// preference layer cannot write: preferencesScript only sets data-*
-// attributes. This applies the saved mode before the first paint, the way
-// next-themes' script used to.
-export const darkModeScript = `try{var theme=localStorage.getItem("curriculum-theme");document.documentElement.classList.toggle("dark",theme==="dark"||(theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))}catch(e){}`;
 
 export function AppPreferences({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -68,15 +34,18 @@ export function AppPreferences({ children }: { children: ReactNode }) {
       document.documentElement.classList.toggle("dark", themeMode.get().resolved === "dark");
       syncThemeColor();
     };
-    const stops = [
-      themeMode.subscribe(syncMode),
-      darkThemePreference.subscribe(syncThemeColor),
-      blurPreference.subscribe(applyBlur),
-      cursorPreference.subscribe(applyCursor),
-    ];
+    const stopMode = themeMode.subscribe(syncMode);
+    const stopThemeColor = darkThemePreference.subscribe(syncThemeColor);
+    const stopBlur = blurPreference.subscribe(applyBlur);
+    const stopCursor = cursorPreference.subscribe(applyCursor);
     applyCursor(cursorPreference.get());
     syncMode();
-    return () => stops.forEach((stop) => stop());
+    return () => {
+      stopMode();
+      stopThemeColor();
+      stopBlur();
+      stopCursor();
+    };
   }, []);
 
   return (

@@ -294,6 +294,52 @@ function ReviewsContent({
   );
 }
 
+function useReviewSelection(
+  linkedReviewId: string | undefined,
+  visibleRows: ModerationReview[],
+  listSettled: boolean,
+) {
+  const [selectedId, setSelectedId] = useState<string | null>(linkedReviewId ?? null);
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(!!linkedReviewId);
+  const [syncedLinkId, setSyncedLinkId] = useState(linkedReviewId);
+  if (syncedLinkId !== linkedReviewId) {
+    setSyncedLinkId(linkedReviewId);
+    setMobileDetailsOpen(!!linkedReviewId);
+    setSelectedId(linkedReviewId ?? null);
+  }
+  // A notification can link to a review outside the loaded page; load it directly rather
+  // than falling back to an unrelated row the moderator might act on by mistake.
+  const linkedOffPage =
+    selectedId !== null &&
+    selectedId === linkedReviewId &&
+    listSettled &&
+    !visibleRows.some((review) => review.id === selectedId);
+  const linkedReview = useQuery({
+    ...moderationReviewQuery(selectedId ?? ""),
+    enabled: linkedOffPage,
+  });
+  const selectedReview = linkedOffPage
+    ? (linkedReview.data ?? undefined)
+    : (visibleRows.find((review) => review.id === selectedId) ?? visibleRows[0]);
+  return { selectedId, setSelectedId, mobileDetailsOpen, setMobileDetailsOpen, selectedReview };
+}
+
+function useModerateReview(onModerated: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ModerateReviewInput) => changeReviewVisibility({ data: input }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin"] }),
+        queryClient.invalidateQueries({ queryKey: ["lecturer-reviews"] }),
+      ]);
+      onModerated();
+    },
+    // A rejected move usually means another moderator changed the review first.
+    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
+  });
+}
+
 function LecturerReviewsPage() {
   const initialData = Route.useLoaderData();
   const { review: linkedReviewId } = Route.useSearch();
@@ -313,47 +359,14 @@ function LecturerReviewsPage() {
     total,
     page,
   } = useAdminList("all", moderationReviewsQuery, initialData.counts);
-  const [selectedId, setSelectedId] = useState<string | null>(linkedReviewId ?? null);
-  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(!!linkedReviewId);
-  const [syncedLinkId, setSyncedLinkId] = useState(linkedReviewId);
-  if (syncedLinkId !== linkedReviewId) {
-    setSyncedLinkId(linkedReviewId);
-    setMobileDetailsOpen(!!linkedReviewId);
-    setSelectedId(linkedReviewId ?? null);
-  }
+  const { setSelectedId, mobileDetailsOpen, setMobileDetailsOpen, selectedReview } =
+    useReviewSelection(linkedReviewId, visibleRows, !searchPending && reviews.isSuccess);
   const [confirmation, setConfirmation] = useState<ReviewConfirmation | null>(null);
-  const queryClient = useQueryClient();
+  const mutation = useModerateReview(() => setConfirmation(null));
 
   const count = visibleRows.length;
-  // A notification can link to a review outside the loaded page; load it directly rather
-  // than falling back to an unrelated row the moderator might act on by mistake.
-  const linkedOffPage =
-    selectedId !== null &&
-    selectedId === linkedReviewId &&
-    !searchPending &&
-    reviews.isSuccess &&
-    !visibleRows.some((review) => review.id === selectedId);
-  const linkedReview = useQuery({
-    ...moderationReviewQuery(selectedId ?? ""),
-    enabled: linkedOffPage,
-  });
-  const selectedReview = linkedOffPage
-    ? (linkedReview.data ?? undefined)
-    : (visibleRows.find((review) => review.id === selectedId) ?? visibleRows[0]);
   const detailsVisible =
     detailsOpen && !listState.isError && (listState.isPending || !!selectedReview);
-  const mutation = useMutation({
-    mutationFn: (input: ModerateReviewInput) => changeReviewVisibility({ data: input }),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin"] }),
-        queryClient.invalidateQueries({ queryKey: ["lecturer-reviews"] }),
-      ]);
-      setConfirmation(null);
-    },
-    // A rejected move usually means another moderator changed the review first.
-    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
-  });
 
   function confirmReview(input: ModerateReviewInput, label: string) {
     const review =

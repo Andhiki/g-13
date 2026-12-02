@@ -19,11 +19,10 @@ const PopoverAnchorContext = React.createContext<{
 
 function PopoverRoot({ children, ...props }: React.ComponentProps<typeof PopoverPrimitive>) {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+  const context = React.useMemo(() => ({ anchor, setAnchor }), [anchor]);
   return (
     <PopoverPrimitive {...props}>
-      <PopoverAnchorContext.Provider value={{ anchor, setAnchor }}>
-        {children}
-      </PopoverAnchorContext.Provider>
+      <PopoverAnchorContext.Provider value={context}>{children}</PopoverAnchorContext.Provider>
     </PopoverPrimitive>
   );
 }

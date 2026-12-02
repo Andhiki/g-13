@@ -39,6 +39,8 @@ export function AdminInspectorLayout({
   const content = pending ? <AdminInspectorSkeleton title={title} /> : details;
   // Mount the drawer closed so one that starts open, from a linked record, still slides in.
   const [entered, setEntered] = useState(false);
+  // The drawer must first render closed so it can slide in.
+  // react-doctor-disable-next-line react-doctor/no-initialize-state
   useEffect(() => setEntered(true), []);
 
   return (

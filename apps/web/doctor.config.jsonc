@@ -1,0 +1,17 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "ignore": {
+    // Motion components are used without LazyMotion on purpose: its context value changes on
+    // every root render, which re-rendered every animated component on each navigation.
+    "rules": ["react-doctor/use-lazy-motion"],
+    "overrides": [
+      {
+        // The UI kit exports each component as a namespace (`Button.Root`), and `toast` keeps
+        // the toast API beside its Toaster. In development an edit there reloads the page
+        // instead of hot-swapping, which is acceptable for shared primitives.
+        "files": ["src/ui/**"],
+        "rules": ["react-doctor/only-export-components"],
+      },
+    ],
+  },
+}
