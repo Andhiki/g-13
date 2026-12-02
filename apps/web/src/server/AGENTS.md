@@ -1,6 +1,6 @@
 # Server code
 
-Server logic runs on Effect 4 (`effect@4.1.7`) behind TanStack Start server functions. `users/` is the reference feature: match its shape. The reasons behind this layout are in [ADR 0005](../../../../docs/adr/0005-server-feature-folders.md) and [ADR 0006](../../../../docs/adr/0006-effect-server-logic.md).
+Server logic runs on Effect 4 (`effect@4.2.0`) behind TanStack Start server functions. `users/` is the reference feature: match its shape. The reasons behind this layout are in [ADR 0005](../../../../docs/adr/0005-server-feature-folders.md) and [ADR 0006](../../../../docs/adr/0006-effect-server-logic.md).
 
 ## Adding an operation
 

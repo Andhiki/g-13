@@ -15,7 +15,7 @@
       "@types/react": "^19.3.0",
       "better-auth": "1.7.25",
       "drizzle-orm": "^0.45.1",
-      "effect": "4.1.7",
+      "effect": "4.2.0",
       "i18next": "^26.5.11",
       "oxlint": "^1.90.0",
       "react": "19.3.1",
