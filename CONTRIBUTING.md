@@ -14,7 +14,10 @@ agar mudah dibaca semua maintainer dan agent. Teks sumber berbahasa Indonesia
 1. Cari issue atau PR serupa. Untuk perubahan besar, diskusikan pendekatannya di
    GitHub Issues terlebih dahulu. Koreksi kecil boleh langsung melalui PR.
 2. Fork repo, clone fork, dan buat branch dari `main` terbaru.
-3. Jalankan `bun install --frozen-lockfile`, `bun run build:packages`, lalu `bun run dev`.
+3. Jalankan `bun install --frozen-lockfile`, `cp apps/web/.env.example apps/web/.env`,
+   lalu `bun run dev`. Nilai contoh berisi secret dummy khusus lokal, jadi situs
+   langsung jalan tanpa akun apa pun. `bun run dev` membangun package bersama dan
+   menerapkan migrasi database lokal terlebih dahulu.
    `bun install` sekaligus memasang pre-commit hook (`.githooks/pre-commit`); bila
    belum terpasang, jalankan `bun run hooks:install`.
    Gunakan versi Bun dan Node.js di `package.json` (`packageManager` dan

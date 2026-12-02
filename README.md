@@ -31,14 +31,15 @@ the Cloudflare CLI, and the local browser E2E runner.
    bun install --frozen-lockfile
    ```
 
-3. Build the curriculum package:
+3. Create your local settings file:
 
    ```sh
-   bun run build:packages
+   cp apps/web/.env.example apps/web/.env
    ```
 
-   The website uses this package. Build it once before starting the site, and
-   again whenever you change its source files.
+   The example holds local-only placeholder secrets, so the site runs without
+   any accounts. Replace a value only when you need that integration, such as
+   GitHub sign-in or the alumni directory.
 
 4. Start the website:
 
@@ -46,8 +47,9 @@ the Cloudflare CLI, and the local browser E2E runner.
    bun run dev
    ```
 
-   Open the local address printed in your terminal. It is usually
-   `http://localhost:5173`.
+   This builds the shared packages, applies database migrations to a local
+   database, and starts the site. Open the local address printed in your
+   terminal. It is usually `http://localhost:5173`.
 
 Press `Ctrl+C` in the terminal to stop the website.
 
@@ -68,9 +70,8 @@ package produces JavaScript and TypeScript declarations in `dist/`. The website
 in `apps/web/` imports the built package as `@g13/curriculum` to show the map,
 course details, and roadmap.
 
-When you run `bun run build`, Turborepo builds the packages the website needs
-first. Before `bun run dev`, build the curriculum package once with
-`bun run build:packages`.
+When you run `bun run dev` or `bun run build`, Turborepo builds the packages the
+website needs first.
 
 ## Where to find things
 
