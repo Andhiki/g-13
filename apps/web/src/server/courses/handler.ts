@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
 import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
-import { runHandler } from "../runtime";
+import { runHandler, validateRequest } from "../runtime";
 import {
   CourseLifecycleInput,
   CoursePageInput,
@@ -13,28 +13,33 @@ import { changeCourseLifecycle, createCourse, inspectCourses, updateCourse } fro
 
 export const loadAdminCourses = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
-  .validator(CoursePageInput)
+  .validator(validateRequest(CoursePageInput))
   .handler(({ data, context: { session } }) =>
     runHandler(
       inspectCourses(session.user, data.offset, data.status, data.query).pipe(
         Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
       ),
+      session.user,
     ),
   );
 
 export const createAdminCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(CreateCourseInput)
-  .handler(({ data, context: { session } }) => runHandler(createCourse(session.user, data)));
+  .validator(validateRequest(CreateCourseInput))
+  .handler(({ data, context: { session } }) =>
+    runHandler(createCourse(session.user, data), session.user),
+  );
 
 export const updateAdminCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(UpdateCourseInput)
-  .handler(({ data, context: { session } }) => runHandler(updateCourse(session.user, data)));
+  .validator(validateRequest(UpdateCourseInput))
+  .handler(({ data, context: { session } }) =>
+    runHandler(updateCourse(session.user, data), session.user),
+  );
 
 export const changeAdminCourseLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(CourseLifecycleInput)
+  .validator(validateRequest(CourseLifecycleInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(changeCourseLifecycle(session.user, data)),
+    runHandler(changeCourseLifecycle(session.user, data), session.user),
   );

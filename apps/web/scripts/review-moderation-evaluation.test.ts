@@ -1,8 +1,11 @@
-import { expect, it } from "bun:test";
+import { expect, it, mock } from "bun:test";
+import { Schema } from "effect";
+import { runWithFetch, stubFetch, type FetchStub } from "@/test/http";
 import { runEvaluationCli } from "./evaluate-review-moderation";
 import { syntheticModerationCases } from "./review-moderation-evaluation-fixtures";
 import {
   classifyWithGroq,
+  EVALUATION_TIMEOUT_MS,
   evaluateSyntheticCases,
   GROQ_ENDPOINT,
   GROQ_MODEL,
@@ -12,6 +15,22 @@ import {
   type ModelClassification,
 } from "./review-moderation-evaluation";
 
+function classify(
+  input: Parameters<typeof classifyWithGroq>[0],
+  apiKey: string,
+  stub: FetchStub,
+  timeoutMs = EVALUATION_TIMEOUT_MS,
+) {
+  return runWithFetch(classifyWithGroq(input, apiKey, { timeoutMs }), stub);
+}
+
+const GroqRequestMessages = Schema.Struct({
+  messages: Schema.Array(Schema.Struct({ content: Schema.String })),
+});
+const GroqUserContent = Schema.fromJsonString(
+  Schema.Struct({ chosen_display_name: Schema.NullOr(Schema.String) }),
+);
+
 function providerResponse(envelope: unknown) {
   return new Response(JSON.stringify(envelope), { status: 200 });
 }
@@ -19,25 +38,6 @@ function providerResponse(envelope: unknown) {
 function groqResponse(content: unknown) {
   return providerResponse({ choices: [{ message: { content: JSON.stringify(content) } }] });
 }
-
-it("keeps synthetic held-out cases across languages and moderation edge cases", () => {
-  expect(new Set(syntheticModerationCases.map((testCase) => testCase.language))).toEqual(
-    new Set(["id", "en", "mixed"]),
-  );
-  const focus = syntheticModerationCases.flatMap((testCase) => testCase.focus);
-  for (const expectedFocus of [
-    "wordless-personal-attack",
-    "typo",
-    "abbreviation",
-    "academic-literal-use",
-    "reported-speech",
-    "ordinary-criticism",
-  ]) {
-    expect(focus).toContain(expectedFocus);
-  }
-  expect(syntheticModerationCases.some((testCase) => testCase.chosenName === null)).toBe(true);
-  expect(syntheticModerationCases.every((testCase) => testCase.id.length > 0)).toBe(true);
-});
 
 it("keeps typo and abbreviation matching narrow and reports each local matcher separately", () => {
   expect(localChecks("Dosen ini goblokk banget.")).toMatchObject({ typo: true, combined: true });
@@ -53,32 +53,32 @@ it("keeps typo and abbreviation matching narrow and reports each local matcher s
 
 it("sends both fields separately in one strict JSON-schema Groq request", async () => {
   let calls = 0;
-  const result = await classifyWithGroq(
+  const result = await classify(
     { body: "Kamu pengajar yang payah.", displayName: "DosenBobrok" },
     "fake-test-key",
-    async (url, init) => {
+    async (sent) => {
       calls += 1;
-      expect(url).toBe(GROQ_ENDPOINT);
-      expect(init?.method).toBe("POST");
-      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer fake-test-key");
-      const request = JSON.parse(String(init?.body)) as {
-        model: string;
+      expect(sent.url).toBe(GROQ_ENDPOINT);
+      expect(sent.method).toBe("POST");
+      expect(sent.headers.get("authorization")).toBe("Bearer fake-test-key");
+      expect(await sent.json()).toMatchObject({
+        model: GROQ_MODEL,
         response_format: {
           json_schema: {
-            strict: boolean;
-            schema: { required: string[]; additionalProperties: boolean };
-          };
-        };
-        messages: { role: string; content: string }[];
-      };
-      expect(request.model).toBe(GROQ_MODEL);
-      expect(request.response_format.json_schema).toMatchObject({
-        strict: true,
-        schema: { required: ["review", "chosen_name"], additionalProperties: false },
-      });
-      expect(JSON.parse(request.messages[1]!.content)).toEqual({
-        review: "Kamu pengajar yang payah.",
-        chosen_display_name: "DosenBobrok",
+            strict: true,
+            schema: { required: ["review", "chosen_name"], additionalProperties: false },
+          },
+        },
+        messages: [
+          { role: "system" },
+          {
+            role: "user",
+            content: JSON.stringify({
+              review: "Kamu pengajar yang payah.",
+              chosen_display_name: "DosenBobrok",
+            }),
+          },
+        ],
       });
       return groqResponse({ review: "flag", chosen_name: "flag" });
     },
@@ -93,7 +93,7 @@ it("sends both fields separately in one strict JSON-schema Groq request", async 
 });
 
 it("accepts uncertainty as a model decision and null for an absent chosen name", async () => {
-  const result = await classifyWithGroq(
+  const result = await classify(
     { body: "Review with an ambiguous quotation." },
     "fake-test-key",
     async () => groqResponse({ review: "uncertain", chosen_name: null }),
@@ -106,7 +106,7 @@ it("accepts uncertainty as a model decision and null for an absent chosen name",
 });
 
 it("distinguishes request errors from invalid model output without exposing provider content", async () => {
-  const failedHttp = await classifyWithGroq(
+  const failedHttp = await classify(
     { body: "A synthetic review" },
     "fake-test-key",
     async () => new Response("private provider detail", { status: 429 }),
@@ -118,7 +118,7 @@ it("distinguishes request errors from invalid model output without exposing prov
     errorCode: "http_429",
   });
 
-  const invalidJson = await classifyWithGroq(
+  const invalidJson = await classify(
     { body: "A synthetic review" },
     "fake-test-key",
     async () =>
@@ -133,18 +133,31 @@ it("distinguishes request errors from invalid model output without exposing prov
     errorCode: "invalid_model_json",
   });
 
-  let calls = 0;
-  const missingKey = await classifyWithGroq({ body: "A synthetic review" }, "", async () => {
-    calls += 1;
-    return groqResponse({ review: "clear", chosen_name: null });
-  });
+  const stub = mock(async () => groqResponse({ review: "clear", chosen_name: null }));
+  const missingKey = await classify({ body: "A synthetic review" }, "", stub);
   expect(missingKey.status).toBe("request_error");
   expect(missingKey.errorCode).toBe("missing_api_key");
-  expect(calls).toBe(0);
+  expect(stub).not.toHaveBeenCalled();
+
+  const failedRequest = await classify(
+    { body: "A synthetic review" },
+    "fake-test-key",
+    async () => {
+      throw new Error("network unavailable");
+    },
+  );
+  expect(failedRequest.errorCode).toBe("fetch_failed");
+
+  const invalidEnvelope = await classify(
+    { body: "A synthetic review" },
+    "fake-test-key",
+    async () => new Response("not json", { status: 200 }),
+  );
+  expect(invalidEnvelope.errorCode).toBe("invalid_provider_json");
 });
 
 it("rejects non-decisions and inconsistent absent-name output", async () => {
-  const invalidDecision = await classifyWithGroq(
+  const invalidDecision = await classify(
     { body: "A synthetic review" },
     "fake-test-key",
     async () => groqResponse({ review: "maybe", chosen_name: null }),
@@ -152,10 +165,8 @@ it("rejects non-decisions and inconsistent absent-name output", async () => {
   expect(invalidDecision.status).toBe("validation_error");
   expect(invalidDecision.errorCode).toBe("invalid_decision");
 
-  const unexpectedName = await classifyWithGroq(
-    { body: "A synthetic review" },
-    "fake-test-key",
-    async () => groqResponse({ review: "clear", chosen_name: "flag" }),
+  const unexpectedName = await classify({ body: "A synthetic review" }, "fake-test-key", async () =>
+    groqResponse({ review: "clear", chosen_name: "flag" }),
   );
   expect(unexpectedName.status).toBe("validation_error");
   expect(unexpectedName.errorCode).toBe("name_presence_mismatch");
@@ -165,10 +176,10 @@ it("runs local synthetic evaluation without a provider request", async () => {
   let calls = 0;
   const records = await evaluateSyntheticCases(syntheticModerationCases, {
     apiKey: "fake-test-key",
-    fetcher: async () => {
+    fetch: stubFetch(async () => {
       calls += 1;
       return groqResponse({ review: "clear", chosen_name: null });
-    },
+    }),
   });
   expect(calls).toBe(0);
   expect(records).toHaveLength(syntheticModerationCases.length);
@@ -226,10 +237,8 @@ it("validates malformed provider envelopes and continues with later fixtures", a
   ];
 
   for (const [envelope, errorCode] of malformedEnvelopes) {
-    const result = await classifyWithGroq(
-      { body: "A synthetic review" },
-      "fake-test-key",
-      async () => providerResponse(envelope),
+    const result = await classify({ body: "A synthetic review" }, "fake-test-key", async () =>
+      providerResponse(envelope),
     );
     expect(result.status).toBe("validation_error");
     expect(result.errorCode).toBe(errorCode);
@@ -239,25 +248,27 @@ it("validates malformed provider envelopes and continues with later fixtures", a
   const records = await evaluateSyntheticCases(syntheticModerationCases.slice(0, 2), {
     runLiveGroq: true,
     apiKey: "fake-test-key",
-    fetcher: async () => {
+    fetch: stubFetch(async () => {
       calls += 1;
       if (calls === 1) {
         return providerResponse({ choices: [{ message: "unexpected" }] });
       }
       return groqResponse({ review: "clear", chosen_name: "clear" });
-    },
+    }),
   });
   expect(calls).toBe(2);
   expect(records[0]?.modelStatus).toBe("validation_error");
   expect(records[0]?.errorCode).toBe("invalid_provider_message");
   expect(records[1]?.modelStatus).toBe("ok");
 
-  const timedOut = await classifyWithGroq(
+  const timedOut = await classify(
     { body: "A synthetic review" },
     "fake-test-key",
-    async () => {
-      throw new DOMException("The operation timed out.", "TimeoutError");
-    },
+    (request) =>
+      new Promise<Response>((_resolve, reject) => {
+        request.signal.addEventListener("abort", () => reject(new Error("aborted")));
+      }),
+    10,
   );
   expect(timedOut).toEqual({
     status: "request_error",
@@ -315,10 +326,10 @@ it("keeps CLI offline unless --live is passed even when GROQ_API_KEY is set", as
 
   const offlineCode = await runEvaluationCli([], {
     apiKey: "should-be-ignored-without-live",
-    fetcher: async () => {
+    fetch: stubFetch(async () => {
       calls += 1;
       return groqResponse({ review: "clear", chosen_name: null });
-    },
+    }),
     stdout: (text) => {
       stdoutText += text;
     },
@@ -350,15 +361,16 @@ it("keeps CLI offline unless --live is passed even when GROQ_API_KEY is set", as
   let liveStdout = "";
   const liveCode = await runEvaluationCli(["--live"], {
     apiKey: "fake-live-key",
-    fetcher: async (_url, init) => {
-      const payload = JSON.parse(JSON.parse(String(init?.body)).messages[1].content) as {
-        chosen_display_name: string | null;
-      };
+    fetch: stubFetch(async (request) => {
+      const { messages } = Schema.decodeUnknownSync(GroqRequestMessages)(await request.json());
+      const { chosen_display_name } = Schema.decodeUnknownSync(GroqUserContent)(
+        messages[1]?.content,
+      );
       return groqResponse({
         review: "clear",
-        chosen_name: payload.chosen_display_name === null ? null : "clear",
+        chosen_name: chosen_display_name === null ? null : "clear",
       });
-    },
+    }),
     stdout: (text) => {
       liveStdout += text;
     },

@@ -1,5 +1,5 @@
 import type { Actor } from "@g13/domain/users";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { learningResources } from "@g13/db/schema/learning-resources";
 import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
@@ -59,8 +59,10 @@ export const updateResource = Effect.fn("updateResource")(function* (
   actor: Actor,
   input: UpdateResourceInput,
 ) {
+  yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* updateResourceRecord(input))) return yield* new ResourceActionUnavailable();
+  if (!(yield* updateResourceRecord(input, yield* Clock.currentTimeMillis)))
+    return yield* new ResourceActionUnavailable();
   return { resourceId: input.resourceId };
 });
 
@@ -68,8 +70,10 @@ export const changeResourceLifecycle = Effect.fn("changeResourceLifecycle")(func
   actor: Actor,
   input: ResourceLifecycleInput,
 ) {
+  yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setResourceDeletedState(input))) return yield* new ResourceActionUnavailable();
+  if (!(yield* setResourceDeletedState(input, yield* Clock.currentTimeMillis)))
+    return yield* new ResourceActionUnavailable();
   return input;
 });
 
@@ -115,6 +119,6 @@ export const reorderResources = Effect.fn("reorderResources")(function* (
     }
   }
 
-  yield* applyResourceSortOrders(updates);
+  yield* applyResourceSortOrders(updates, yield* Clock.currentTimeMillis);
   return input;
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { animate, m, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { animate, motion as m, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
   RiArchiveLine,
@@ -27,6 +27,7 @@ import {
   type NotificationFilter,
 } from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
+import { failureCode } from "@/server/http-failure";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({
   loader: async ({ context }) => {
@@ -34,8 +35,7 @@ export const Route = createFileRoute("/dashboard/_authenticated/notifications/")
       const result = await context.queryClient.fetchInfiniteQuery(notificationsQuery());
       return result.pages[0];
     } catch (error) {
-      if (error instanceof Response && error.status === 401)
-        throw redirect({ to: "/dashboard/login" });
+      if (failureCode(error) === "UNAUTHENTICATED") throw redirect({ to: "/dashboard/login" });
       throw error;
     }
   },

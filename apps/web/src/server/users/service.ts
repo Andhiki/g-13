@@ -1,5 +1,5 @@
 import type { Actor } from "@g13/domain/users";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
 import { Forbidden } from "../http-failure";
 import { dispatchNotification } from "../notifications/dispatch";
@@ -23,8 +23,10 @@ export const approveUserRole = Effect.fn("approveUserRole")(function* (
   actor: Actor,
   input: AssignRoleInput,
 ) {
+  yield* Effect.annotateCurrentSpan("target.user.id", input.userId);
   if (!canManageUsers(actor.role) || input.userId === actor.id) return yield* new Forbidden();
-  if (!(yield* assignUserRole(input))) return yield* new UserNotFound();
+  if (!(yield* assignUserRole(input, yield* Clock.currentTimeMillis)))
+    return yield* new UserNotFound();
   // Notification delivery never blocks a role change.
   yield* Effect.exit(
     dispatchNotification({

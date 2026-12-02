@@ -6,6 +6,7 @@ import { getVisibleReviewId, writeReviewLike } from "./repository";
 import type { ReviewLikeInput } from "./schemas";
 
 export const setReviewLike = Effect.fn("setReviewLike")(function* (input: ReviewLikeInput) {
+  yield* Effect.annotateCurrentSpan("review.id", input.reviewId);
   const ip = yield* ClientIp;
   if (!ip) return yield* new RequesterUnknown();
   if (!(yield* getVisibleReviewId(input.reviewId))) {

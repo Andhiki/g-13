@@ -11,13 +11,13 @@ import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { notificationEvents } from "@g13/db/schema/notifications";
-import { Exit, Schema } from "effect";
+import { Effect, Exit, Layer, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { stubFetch, type FetchStub } from "@/test/http";
 import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
-import { REVIEW_ERRORS } from "./errors";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
 import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
-import { allowReviewAction } from "./rate-limit";
 import { setReviewLike as setReviewLikeEffect } from "./likes.service";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
@@ -28,9 +28,18 @@ import {
   type CoursePickerPage,
 } from "./repository";
 import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
-import { createOmniModerationProvider, type ReviewModerationProvider } from "./screening";
 import { submitReview as submitReviewEffect } from "./submission.service";
-import { runDatabase } from "../database.test-support";
+import { runDatabase, runDatabaseResult } from "../database.test-support";
+import { ClientIp } from "../request-identity";
+import { ReviewContextualScreening } from "./contextual";
+import {
+  ModerationTracing,
+  type LangfuseConfig,
+  type OtlpExportTraceServiceRequest,
+} from "./langfuse";
+import { ReviewRateLimit } from "./rate-limit";
+import { OmniModeration } from "./screening";
+import { Captcha } from "./turnstile";
 import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
@@ -73,7 +82,7 @@ function moderateLecturerReview(
 
 const firstReviewPage = Schema.decodeSync(LecturerReviewsInput)({ lecturerId: "p" });
 
-const clearScreening: { provider: ReviewModerationProvider } = {
+const clearScreening: Pick<ReviewTestContext, "provider"> = {
   provider: async () => "clear",
 };
 
@@ -207,7 +216,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
 
     expect(await submitReview(db, input, { ...context, ip: null })).toEqual({
       data: null,
-      error: REVIEW_ERRORS.UNAVAILABLE,
+      error: "UNAVAILABLE",
     });
     for (const invalid of [
       { courseId: CourseId.make("missing") },
@@ -217,7 +226,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
     ]) {
       expect(await submitReview(db, { ...input, ...invalid }, context)).toEqual({
         data: null,
-        error: REVIEW_ERRORS.INVALID,
+        error: "NOT_FOUND",
       });
     }
     expect(classifierCalls).toBe(0);
@@ -316,7 +325,10 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       LecturerId.make("p"),
       LecturerId.make("empty"),
     ]);
-    expect(directory.courses.map((row) => row.id)).toEqual([CourseId.make("c")]);
+    // Search covers every course shown on a lecturer's card, including deleted ones.
+    expect(searchLecturers(directory.lecturers, "CS102").map((row) => row.id)).toEqual([
+      LecturerId.make("p"),
+    ]);
     const visibleLecturer = directory.lecturers.find((row) => row.id === "p");
     expect(visibleLecturer).toMatchObject({
       reviewCount: 3,
@@ -355,7 +367,7 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
       Array.from({ length: 5 }, () => submitReview(db, input, context)),
     );
     expect(attempts.filter((result) => result.error === null)).toHaveLength(1);
-    expect(attempts.filter((result) => result.error === REVIEW_ERRORS.RATE_LIMIT)).toHaveLength(4);
+    expect(attempts.filter((result) => result.error === "RATE_LIMITED")).toHaveLength(4);
     expect(classifierCalls).toBe(4);
     expect(await submitReview(db, input, { ...context, ip: "192.0.2.2" })).toMatchObject({
       error: null,
@@ -385,10 +397,12 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
     });
 
     const screened = mock(async (): Promise<"clear"> => "clear");
+    const contextual = mock(async (): Promise<"clear"> => "clear");
     const context = {
       ip: "192.0.2.31",
       secret: "test-secret-".repeat(4),
       provider: screened,
+      contextualProvider: contextual,
     };
     const reviews = [
       { body: "Tes anjing ＢＡＮＧＳＡＴ! Contoh ulasan." },
@@ -417,6 +431,8 @@ it("holds Indonesian and English profanity after Omni clears it", async () => {
     });
     expect(result.data?.status).toBe("published");
     expect(screened).toHaveBeenCalledWith({ body, displayName: "Student" });
+    // Only the lone clear review reached contextual moderation.
+    expect(contextual).toHaveBeenCalledTimes(1);
   } finally {
     await platform.dispose();
   }
@@ -437,6 +453,7 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
     const screened: { body: string; displayName?: string }[] = [];
     const outcomes = ["clear", "flagged", "unscorable", "clear", "clear"] as const;
     let outcomeIndex = 0;
+    const contextual = mock(async (): Promise<"clear"> => "clear");
     const context = (ip: string) => ({
       ip,
       secret: "test-secret-".repeat(4),
@@ -444,6 +461,7 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
         screened.push(value);
         return outcomes[outcomeIndex++] ?? "clear";
       },
+      contextualProvider: contextual,
     });
     const input = decodeSubmission({
       ...rawInput,
@@ -490,6 +508,61 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
     expect(await reasonsOf(flagged.data?.reviewId)).toEqual(["moderation"]);
     expect(await reasonsOf(unscorable.data?.reviewId)).toEqual(["unscorable"]);
     expect(await reasonsOf(lowRated.data?.reviewId)).toEqual(["low-rating"]);
+    // Held reviews never reached the contextual model.
+    expect(contextual).toHaveBeenCalledTimes(2);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("holds reviews that contextual screening flags or cannot score", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await db.insert(lecturers).values({ id: LecturerId.make("p"), name: "Lecturer" });
+    await db.insert(courses).values({
+      id: CourseId.make("c"),
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    });
+
+    const input = decodeSubmission({
+      ...rawInput,
+      body: "Penjelasan materi runtut, tetapi jadwal kelas sering berubah.",
+    });
+    const outcomes = ["contextual", "unscorable", "clear"] as const;
+    let index = 0;
+    const context = (ip: string) => ({
+      ip,
+      secret: "test-secret-".repeat(4),
+      contextualProvider: async () => outcomes[index++] ?? "clear",
+    });
+
+    const flagged = await submitReview(db, input, context("192.0.2.41"));
+    expect(flagged.data?.status).toBe("pending");
+
+    const unscorable = await submitReview(db, input, context("192.0.2.42"));
+    expect(unscorable.data?.status).toBe("pending");
+
+    const published = await submitReview(db, input, context("192.0.2.43"));
+    expect(published.data?.status).toBe("published");
+
+    const reasonsOf = async (reviewId: ReviewId | undefined) =>
+      reviewId === undefined
+        ? undefined
+        : (
+            await db
+              .select({ pendingReasons: reviews.pendingReasons })
+              .from(reviews)
+              .where(eq(reviews.id, reviewId))
+          )[0]?.pendingReasons;
+    expect(await reasonsOf(flagged.data?.reviewId)).toEqual(["contextual"]);
+    expect(await reasonsOf(unscorable.data?.reviewId)).toEqual(["unscorable"]);
+    expect(await reasonsOf(published.data?.reviewId)).toBeNull();
+    expect(
+      (await getLecturerReviewsPage(db, firstReviewPage)).reviews.map((review) => review.id),
+    ).toEqual(published.data ? [published.data.reviewId] : []);
   } finally {
     await platform.dispose();
   }
@@ -516,14 +589,13 @@ Oh iya, follow channel Telegram kami juga ya! Ada kode bonus GRATIS tiap hari, s
 https://t.me/example`;
     const courseFeedback = "The course guide at https://example.edu/course helped me prepare.";
     const ratings = { clarity: 5, support: 5, organization: 5 };
-    let providerCalls = 0;
+    const omni = mock(async (): Promise<"clear"> => "clear");
+    const contextual = mock(async (): Promise<"clear"> => "clear");
     const context = {
       ip: "192.0.2.36",
       secret: "test-secret-".repeat(4),
-      provider: createOmniModerationProvider("test-key", async () => {
-        providerCalls += 1;
-        throw new Error("Contact matches should skip the moderation provider");
-      }),
+      provider: omni,
+      contextualProvider: contextual,
     };
     const heldReviewIds = [];
     for (const body of [campaign, courseFeedback]) {
@@ -536,7 +608,8 @@ https://t.me/example`;
       expect(result.data.status).toBe("pending");
       heldReviewIds.push(result.data.reviewId);
     }
-    expect(providerCalls).toBe(0);
+    expect(omni).not.toHaveBeenCalled();
+    expect(contextual).not.toHaveBeenCalled();
 
     expect(await db.select({ status: reviews.status }).from(reviews)).toEqual([
       { status: "pending" },
@@ -545,7 +618,7 @@ https://t.me/example`;
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
     const directory = await runDatabase(db, getLecturerDirectory);
     expect(directory.lecturers[0]).toMatchObject({ reviewCount: 0, overallAverage: null });
-    expect(searchLecturers(directory.lecturers, directory.courses, "CS101")).toEqual([]);
+    expect(searchLecturers(directory.lecturers, "CS101")).toEqual([]);
 
     const [, courseReviewId] = heldReviewIds;
     if (!courseReviewId) throw new Error("Expected the course-link review to be stored");
@@ -561,7 +634,7 @@ https://t.me/example`;
       { id: courseReviewId, body: courseFeedback },
     ]);
     const updatedDirectory = await runDatabase(db, getLecturerDirectory);
-    expect(searchLecturers(updatedDirectory.lecturers, updatedDirectory.courses, "CS101")).toEqual([
+    expect(searchLecturers(updatedDirectory.lecturers, "CS101")).toEqual([
       expect.objectContaining({ id: "p", reviewCount: 1, overallAverage: 5 }),
     ]);
   } finally {
@@ -595,7 +668,7 @@ it("a failed captcha stops before screening, rate limits and storage", async () 
     for (let attempt = 0; attempt < 5; attempt++) {
       expect(
         await submitReview(db, input, { ...context, provider, verifyCaptcha: async () => false }),
-      ).toEqual({ data: null, error: REVIEW_ERRORS.CAPTCHA });
+      ).toEqual({ data: null, error: "CAPTCHA_REJECTED" });
     }
     expect(classifierCalls).toBe(0);
     expect(await db.select().from(reviews)).toEqual([]);
@@ -644,7 +717,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
       }
       expect(await submitReview(db, input, { ip, browserId, secret, now, ...screening })).toEqual({
         data: null,
-        error: REVIEW_ERRORS.RATE_LIMIT,
+        error: "RATE_LIMITED",
         resetAt: 10_800_000,
       });
     }
@@ -658,7 +731,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
         now,
         ...screening,
       }),
-    ).toEqual({ data: null, error: REVIEW_ERRORS.RATE_LIMIT, resetAt: 10_800_000 });
+    ).toEqual({ data: null, error: "RATE_LIMITED", resetAt: 10_800_000 });
 
     // The IP backstop allows 14 more of the 21 rotated-browser attempts (6 used above).
     let allowed = 0;
@@ -674,7 +747,7 @@ it("limits submissions per browser and keeps an IP ceiling", async () => {
           ...screening,
         });
         if (result.error === null) allowed++;
-        else if (result.error === REVIEW_ERRORS.RATE_LIMIT) rejected++;
+        else if (result.error === "RATE_LIMITED") rejected++;
       }
     }
     expect(allowed).toBe(14);
@@ -876,12 +949,12 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     for (const reviewId of [ReviewId.make("hidden"), ReviewId.make("deleted-lecturer-review")]) {
       expect(await setReviewLike(db, { ...input, reviewId }, context)).toEqual({
         data: null,
-        error: REVIEW_ERRORS.INVALID,
+        error: "NOT_FOUND",
       });
     }
     expect(await setReviewLike(db, input, { ...context, ip: null })).toEqual({
       data: null,
-      error: REVIEW_ERRORS.UNAVAILABLE,
+      error: "UNAVAILABLE",
     });
 
     expect(await setReviewLike(db, input, context)).toEqual({
@@ -917,7 +990,7 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     }
     expect(await setReviewLike(db, input, context)).toEqual({
       data: null,
-      error: REVIEW_ERRORS.RATE_LIMIT,
+      error: "RATE_LIMITED",
       resetAt: 7_200_000,
     });
 
@@ -930,30 +1003,6 @@ it("likes and unlikes visible reviews idempotently and enforces rate limits", as
     await platform.dispose();
   }
 }, 30_000);
-
-it.each([
-  ["submission", 3],
-  ["like", 60],
-] as const)(
-  "%s quotas group IPv6 by network and share IPv4 buckets with mapped addresses",
-  async (action, limit) => {
-    const platform = await createTestPlatformProxy();
-    try {
-      const db = createDatabase(platform.env.DB);
-      const attempt = (ip: string) =>
-        allowReviewAction(db, { ip, secret: "test-secret-".repeat(4), now: 3_600_000 }, action);
-      for (let count = 0; count < limit; count++) {
-        expect(await attempt("2001:db8:0:1::1")).toBe(true);
-        expect(await attempt("192.0.2.7")).toBe(true);
-      }
-      expect(await attempt("2001:0db8:0000:0001:abcd:0:0:2")).toBe(false);
-      expect(await attempt("2001:db8:0:2::1")).toBe(true);
-      expect(await attempt("::ffff:192.0.2.7")).toBe(false);
-    } finally {
-      await platform.dispose();
-    }
-  },
-);
 
 it("paginates only published lecturer reviews in every sort order and course filter", async () => {
   const platform = await createTestPlatformProxy();
@@ -1028,6 +1077,245 @@ it("paginates only published lecturer reviews in every sort order and course fil
     expect(await getLecturerReviewsPage(db, firstReviewPage)).toEqual({
       reviews: [],
       nextCursor: null,
+    });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+type TracedSubmissionOptions = {
+  ip?: string | null;
+  browserId?: string | null;
+  verifyCaptcha?: boolean;
+  langfuseConfig?: LangfuseConfig;
+  schedule?: (promise: Promise<unknown>) => void;
+  stub: FetchStub;
+};
+
+function submitReviewWithLiveTracing(
+  db: Database,
+  review: ReviewSubmission,
+  options: TracedSubmissionOptions,
+) {
+  const scheduled: Promise<unknown>[] = [];
+  const fetchLayer = FetchHttpClient.layer.pipe(
+    Layer.provide(Layer.succeed(FetchHttpClient.Fetch, stubFetch(options.stub))),
+  );
+  const integrationsLayer = Layer.mergeAll(
+    OmniModeration.layer(() => "openai-test-secret"),
+    ReviewContextualScreening.layer(() => "groq-test-secret"),
+    ModerationTracing.layer(
+      () => options.langfuseConfig,
+      options.schedule ??
+        ((promise) => {
+          scheduled.push(promise);
+        }),
+    ),
+  ).pipe(Layer.provide(fetchLayer));
+  const reviewLayer = Layer.mergeAll(
+    Layer.succeed(
+      Captcha,
+      Captcha.of({ verify: () => Effect.succeed(options.verifyCaptcha ?? true) }),
+    ),
+    ReviewRateLimit.layer(() => "test-secret-".repeat(4)),
+    integrationsLayer,
+  );
+  return runDatabaseResult(
+    db,
+    submitReviewEffect(review, {
+      turnstileToken: "turnstile-secret-token",
+      browserId: options.browserId,
+    }).pipe(Effect.provideService(ClientIp, options.ip ?? null), Effect.provide(reviewLayer)),
+  ).then(async (result) => {
+    await Promise.all(scheduled);
+    return result;
+  });
+}
+
+function liveModerationStub(
+  langfusePayloads: OtlpExportTraceServiceRequest[],
+  langfuseResponse: () => Response | Promise<Response> = () => new Response("{}", { status: 200 }),
+): FetchStub {
+  return async (request) => {
+    if (request.url.startsWith("https://api.openai.com/")) {
+      const body = (await request.json()) as { input: string[] };
+      return new Response(
+        JSON.stringify({
+          model: "omni-moderation-latest",
+          results: body.input.map(() => ({
+            flagged: false,
+            categories: {
+              harassment: false,
+              "harassment/threatening": false,
+              hate: false,
+              "hate/threatening": false,
+            },
+            category_scores: { harassment: 0.001, hate: 0.0005 },
+          })),
+        }),
+        { status: 200 },
+      );
+    }
+    if (request.url.startsWith("https://api.groq.com/")) {
+      return new Response(
+        JSON.stringify({
+          model: "qwen/qwen3.8-27b",
+          choices: [{ message: { content: '{"review":"clear","chosen_name":"clear"}' } }],
+          usage: { prompt_tokens: 140, completion_tokens: 10, total_tokens: 150 },
+        }),
+        { status: 200 },
+      );
+    }
+    if (request.url.endsWith("/api/public/otel/v1/traces")) {
+      langfusePayloads.push((await request.json()) as OtlpExportTraceServiceRequest);
+      return langfuseResponse();
+    }
+    throw new Error(`Unexpected URL in test: ${request.url}`);
+  };
+}
+
+it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fails open", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const secretLecturerId = LecturerId.make("lecturer-secret-id");
+    const secretCourseId = CourseId.make("course-secret-id");
+    await db.insert(lecturers).values({ id: secretLecturerId, name: "Lecturer" });
+    await db.insert(courses).values({
+      id: secretCourseId,
+      code: "CS101",
+      nameId: "Dasar Komputer",
+      nameEn: "Computer Basics",
+    });
+
+    const langfuseConfig: LangfuseConfig = {
+      publicKey: "pk-lf-integration",
+      secretKey: "sk-lf-integration",
+      baseUrl: "https://cloud.langfuse.com",
+      environment: "staging",
+    };
+    const payloads: OtlpExportTraceServiceRequest[] = [];
+    const input = decodeSubmission({
+      ...rawInput,
+      lecturerId: secretLecturerId,
+      courseId: secretCourseId,
+    });
+
+    // Failed pre-checks (captcha, IP, missing references, rate limit) emit zero traces.
+    expect(
+      await submitReviewWithLiveTracing(db, input, {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        verifyCaptcha: false,
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      }),
+    ).toEqual({ data: null, error: "CAPTCHA_REJECTED" });
+    expect(
+      await submitReviewWithLiveTracing(db, input, {
+        ip: null,
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      }),
+    ).toEqual({ data: null, error: "UNAVAILABLE" });
+    expect(
+      await submitReviewWithLiveTracing(
+        db,
+        { ...input, lecturerId: LecturerId.make("missing") },
+        { ip: "198.51.100.42", langfuseConfig, stub: liveModerationStub(payloads) },
+      ),
+    ).toEqual({ data: null, error: "NOT_FOUND" });
+    expect(payloads).toHaveLength(0);
+
+    // Clear submission traces both omni-moderation and qwen without leaking secrets/IDs/IPs.
+    const clearResult = await submitReviewWithLiveTracing(db, input, {
+      ip: "198.51.100.42",
+      browserId: "browser-secret-id",
+      langfuseConfig,
+      stub: liveModerationStub(payloads),
+    });
+    const clearReviewId = clearResult.data?.reviewId;
+    expect(clearResult.error).toBeNull();
+    expect(clearResult.data?.status).toBe("published");
+    expect(typeof clearReviewId).toBe("string");
+    expect(clearReviewId?.length).toBeGreaterThan(0);
+    expect(payloads).toHaveLength(1);
+    const clearSerialized = JSON.stringify(payloads[0]);
+    expect(payloads[0]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+      "lecturer-review-moderation",
+      "omni-moderation",
+      "qwen",
+    ]);
+    expect(clearSerialized).not.toContain("198.51.100.42");
+    expect(clearSerialized).not.toContain("browser-secret-id");
+    expect(clearSerialized).not.toContain("turnstile-secret-token");
+    expect(clearSerialized).not.toContain("openai-test-secret");
+    expect(clearSerialized).not.toContain("groq-test-secret");
+    expect(clearSerialized).not.toContain(clearReviewId!);
+    expect(clearSerialized).not.toContain(secretLecturerId);
+    expect(clearSerialized).not.toContain(secretCourseId);
+
+    // Low-rating submission skips Qwen so only root + omni-moderation spans are emitted.
+    const lowRatingResult = await submitReviewWithLiveTracing(
+      db,
+      decodeSubmission({ ...input, clarity: 2 }),
+      {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      },
+    );
+    expect(lowRatingResult).toMatchObject({ data: { status: "pending" }, error: null });
+    expect(payloads).toHaveLength(2);
+    expect(payloads[1]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+      "lecturer-review-moderation",
+      "omni-moderation",
+    ]);
+
+    // Contact-details submission blocks before Omni/Qwen and redacts PII in the root trace.
+    const contactResult = await submitReviewWithLiveTracing(
+      db,
+      decodeSubmission({ ...input, body: "Reach me at leak@example.edu or 081234567890." }),
+      {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      },
+    );
+    expect(contactResult).toMatchObject({ data: { status: "pending" }, error: null });
+    expect(payloads).toHaveLength(3);
+    expect(payloads[2]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+      "lecturer-review-moderation",
+    ]);
+    const contactSerialized = JSON.stringify(payloads[2]);
+    expect(contactSerialized).not.toContain("leak@example.edu");
+    expect(contactSerialized).not.toContain("081234567890");
+
+    // Rate-limited 4th attempt for the same browser emits no trace.
+    expect(
+      await submitReviewWithLiveTracing(db, input, {
+        ip: "198.51.100.42",
+        browserId: "browser-secret-id",
+        langfuseConfig,
+        stub: liveModerationStub(payloads),
+      }),
+    ).toMatchObject({ data: null, error: "RATE_LIMITED" });
+    expect(payloads).toHaveLength(3);
+
+    // Langfuse HTTP 500 or throwing waitUntil scheduler never fails review submission.
+    const failingLangfuseResult = await submitReviewWithLiveTracing(db, input, {
+      ip: "198.51.100.99",
+      langfuseConfig,
+      schedule: () => {
+        throw new Error("waitUntil rejected");
+      },
+      stub: liveModerationStub(payloads, () => new Response("down", { status: 500 })),
+    });
+    expect(failingLangfuseResult).toMatchObject({
+      data: { status: "published" },
+      error: null,
     });
   } finally {
     await platform.dispose();

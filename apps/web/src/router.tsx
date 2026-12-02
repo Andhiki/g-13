@@ -8,7 +8,12 @@ export function getRouter() {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    defaultPreloadStaleTime: 0,
+    // Start loading a page's code and data when a link is hovered or touched,
+    // so most of the work is done by the time it is clicked.
+    defaultPreload: "intent",
+    // Reuse a hover preload when the link is clicked instead of loading the route again.
+    // Data freshness stays with React Query's own staleTime in each loader's query.
+    defaultPreloadStaleTime: 30_000,
     scrollRestoration: true,
   });
   setupRouterSsrQueryIntegration({ router, queryClient });

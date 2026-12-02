@@ -55,6 +55,10 @@ it("requires a server rate-limit secret of at least 32 characters", () => {
     TURNSTILE_SITE_KEY: "",
     TURNSTILE_SECRET_KEY: "",
     OPENAI_API_KEY: "",
+    GROQ_API_KEY: "",
+    LANGFUSE_PUBLIC_KEY: "",
+    LANGFUSE_SECRET_KEY: "",
+    LANGFUSE_BASE_URL: "",
   });
   expect(
     parseSubmissionEnvironment({
@@ -66,6 +70,10 @@ it("requires a server rate-limit secret of at least 32 characters", () => {
     TURNSTILE_SITE_KEY: "site-key",
     TURNSTILE_SECRET_KEY: "secret-key",
     OPENAI_API_KEY: "",
+    GROQ_API_KEY: "",
+    LANGFUSE_PUBLIC_KEY: "",
+    LANGFUSE_SECRET_KEY: "",
+    LANGFUSE_BASE_URL: "",
   });
   expect(
     parseSubmissionEnvironment({
@@ -73,6 +81,86 @@ it("requires a server rate-limit secret of at least 32 characters", () => {
       OPENAI_API_KEY: "  openai-key  ",
     }).OPENAI_API_KEY,
   ).toBe("openai-key");
+  expect(
+    parseSubmissionEnvironment({
+      REVIEW_RATE_LIMIT_SECRET: "s".repeat(32),
+      GROQ_API_KEY: "  groq-key  ",
+    }).GROQ_API_KEY,
+  ).toBe("groq-key");
+});
+
+it("parses optional Langfuse tracing configuration and disables incomplete or invalid pairs", () => {
+  const secret = "s".repeat(32);
+
+  // Half-configured key pairs disable tracing without throwing.
+  for (const partial of [
+    { LANGFUSE_PUBLIC_KEY: "pk-lf-test" },
+    { LANGFUSE_SECRET_KEY: "sk-lf-test" },
+    { LANGFUSE_PUBLIC_KEY: "pk-lf-test", LANGFUSE_SECRET_KEY: "   " },
+    { LANGFUSE_PUBLIC_KEY: "   ", LANGFUSE_SECRET_KEY: "sk-lf-test" },
+  ]) {
+    expect(
+      parseSubmissionEnvironment({ REVIEW_RATE_LIMIT_SECRET: secret, ...partial }),
+    ).toMatchObject({
+      LANGFUSE_PUBLIC_KEY: "",
+      LANGFUSE_SECRET_KEY: "",
+      LANGFUSE_BASE_URL: "",
+    });
+  }
+
+  // Defaults base URL to EU Langfuse Cloud when omitted or blank.
+  expect(
+    parseSubmissionEnvironment({
+      REVIEW_RATE_LIMIT_SECRET: secret,
+      LANGFUSE_PUBLIC_KEY: "  pk-lf-test  ",
+      LANGFUSE_SECRET_KEY: "  sk-lf-test  ",
+      LANGFUSE_BASE_URL: "   ",
+    }),
+  ).toMatchObject({
+    LANGFUSE_PUBLIC_KEY: "pk-lf-test",
+    LANGFUSE_SECRET_KEY: "sk-lf-test",
+    LANGFUSE_BASE_URL: "https://cloud.langfuse.com",
+  });
+
+  // Normalizes trailing slashes on custom HTTPS URLs and allows localhost HTTP.
+  expect(
+    parseSubmissionEnvironment({
+      REVIEW_RATE_LIMIT_SECRET: secret,
+      LANGFUSE_PUBLIC_KEY: "pk-lf-test",
+      LANGFUSE_SECRET_KEY: "sk-lf-test",
+      LANGFUSE_BASE_URL: "  https://us.cloud.langfuse.com///  ",
+    }),
+  ).toMatchObject({
+    LANGFUSE_PUBLIC_KEY: "pk-lf-test",
+    LANGFUSE_SECRET_KEY: "sk-lf-test",
+    LANGFUSE_BASE_URL: "https://us.cloud.langfuse.com",
+  });
+  expect(
+    parseSubmissionEnvironment({
+      REVIEW_RATE_LIMIT_SECRET: secret,
+      LANGFUSE_PUBLIC_KEY: "pk-lf-test",
+      LANGFUSE_SECRET_KEY: "sk-lf-test",
+      LANGFUSE_BASE_URL: "http://localhost:3000/",
+    }),
+  ).toMatchObject({
+    LANGFUSE_BASE_URL: "http://localhost:3000",
+  });
+
+  // Malformed or remote non-HTTPS URLs fail open with tracing disabled.
+  for (const badUrl of ["not-a-url", "http://langfuse.example.com"]) {
+    expect(
+      parseSubmissionEnvironment({
+        REVIEW_RATE_LIMIT_SECRET: secret,
+        LANGFUSE_PUBLIC_KEY: "pk-lf-test",
+        LANGFUSE_SECRET_KEY: "sk-lf-test",
+        LANGFUSE_BASE_URL: badUrl,
+      }),
+    ).toMatchObject({
+      LANGFUSE_PUBLIC_KEY: "",
+      LANGFUSE_SECRET_KEY: "",
+      LANGFUSE_BASE_URL: "",
+    });
+  }
 });
 
 it("parses the bootstrap admin allowlist", () => {

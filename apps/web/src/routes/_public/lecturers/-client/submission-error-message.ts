@@ -1,23 +1,19 @@
-import { REVIEW_ERRORS } from "@/server/reviews/errors";
+import { failureCode, type FailureCode } from "@/server/http-failure";
 
-const SUBMISSION_ERROR_MESSAGES: Record<string, string> = {
-  [REVIEW_ERRORS.CAPTCHA]: "Security verification failed. Please try again.",
-  [REVIEW_ERRORS.INVALID]:
-    "The lecturer or course may no longer be available. Refresh the page and try again.",
-  [REVIEW_ERRORS.UNAVAILABLE]: "Reviews are temporarily unavailable. Please try again later.",
+const SUBMISSION_ERROR_MESSAGES: Partial<Record<FailureCode, string>> = {
+  CAPTCHA_REJECTED: "Security verification failed. Please try again.",
+  NOT_FOUND: "The lecturer or course may no longer be available. Refresh the page and try again.",
+  UNAVAILABLE: "Reviews are temporarily unavailable. Please try again later.",
 };
 
 type Text = (key: string, values?: Record<string, unknown>) => string;
 
-/** Reads the `{ code, resetAt? }` review failure; anything else is unknown. */
-function readReviewFailure(error: unknown): { code: string; resetAt: number | null } | null {
-  if (typeof error !== "object" || error === null || !("code" in error)) return null;
-  if (typeof error.code !== "string") return null;
-  const resetAt = "resetAt" in error ? error.resetAt : undefined;
-  return {
-    code: error.code,
-    resetAt: typeof resetAt === "number" && Number.isFinite(resetAt) ? resetAt : null,
-  };
+/** When a `RATE_LIMITED` failure's allowance renews, or null for anything else. */
+function rateLimitResetAt(error: unknown): number | null {
+  if (failureCode(error) !== "RATE_LIMITED") return null;
+  if (typeof error !== "object" || error === null || !("resetAt" in error)) return null;
+  const { resetAt } = error;
+  return typeof resetAt === "number" && Number.isFinite(resetAt) ? resetAt : null;
 }
 
 function formatResetTime(timestamp: number): string {
@@ -26,15 +22,14 @@ function formatResetTime(timestamp: number): string {
 }
 
 function rateLimitMessage(error: unknown, text: Text, messageKey: string): string | null {
-  const failure = readReviewFailure(error);
-  if (failure?.code !== REVIEW_ERRORS.RATE_LIMIT || failure.resetAt === null) return null;
-  return text(messageKey, { time: formatResetTime(failure.resetAt) });
+  const resetAt = rateLimitResetAt(error);
+  return resetAt === null ? null : text(messageKey, { time: formatResetTime(resetAt) });
 }
 
 export function submissionErrorMessage(error: unknown, text: Text) {
   const limit = rateLimitMessage(error, text, "Submission limit reached. Resets at {{time}}.");
   if (limit) return limit;
-  const code = readReviewFailure(error)?.code;
+  const code = failureCode(error);
   const key = code ? SUBMISSION_ERROR_MESSAGES[code] : undefined;
   return key
     ? text(key)

@@ -1,7 +1,7 @@
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { m, useReducedMotion } from "motion/react";
+import { motion as m, useReducedMotion } from "motion/react";
 import { RiCloseLine, RiStackLine } from "@remixicon/react";
 import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
@@ -153,6 +153,10 @@ function MapControlPanelBody({
   children: ReactNode;
 }) {
   const { text } = useLocale();
+  // Mount the controls on first open: while closed they are invisible but still
+  // measured on every map render (segmented-control indicators force layout).
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
   return (
     <m.div
       id={controlsId}
@@ -171,7 +175,7 @@ function MapControlPanelBody({
       >
         {text(title)}
       </Typography>
-      {children}
+      {mounted && children}
     </m.div>
   );
 }

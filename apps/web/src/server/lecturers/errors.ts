@@ -5,6 +5,5 @@ export class LecturerActionUnavailable extends Schema.TaggedError<LecturerAction
   "LecturerActionUnavailable",
   {},
 ) {
-  readonly status = 409;
-  readonly code = "LECTURER_ACTION_UNAVAILABLE";
+  readonly code = "CONFLICT";
 }

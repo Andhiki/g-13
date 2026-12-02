@@ -3,14 +3,13 @@ import { Toaster } from "../ui/toast";
 import { PublicFrame } from "./_public/-PublicFrame";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { useMemo, type ReactNode } from "react";
-import { LazyMotion, domMax } from "motion/react";
 import { AppPreferences, darkModeScript } from "../ui/theme-preference";
 import { I18nextProvider } from "react-i18next";
 import flowStyles from "@xyflow/react/dist/style.css?url";
 import interFont from "../fonts/inter-subset.woff2?url";
 import geistFont from "../fonts/geist-subset.woff2?url";
 import appStyles from "../styles.css?url";
-import { createI18n, messageNamespace } from "../i18n";
+import { createI18n, ensureNamespace, messageNamespace } from "../i18n";
 import { readLanguage } from "../language";
 import { loadMessages } from "@g13/i18n/messages";
 import type { Language } from "@g13/i18n";
@@ -94,17 +93,23 @@ function ErrorPage({ reset }: { reset: () => void }) {
   return <StatusPage kind="error" reset={reset} />;
 }
 
+const fallbackLocale = {
+  language: "id" as const,
+  namespace: "common" as const,
+  messages: {},
+  common: {},
+};
+
+/**
+ * The document shell. It reads only the language from the root loader data; the rest is read
+ * by `AppI18n`, so a navigation re-renders as little as possible here.
+ *
+ * Motion components are `motion.*` (imported as `m`) with no `LazyMotion` provider:
+ * `LazyMotion` hands out a new context value whenever it re-renders, and this shell
+ * re-renders on every router commit, which re-rendered every animated component each time.
+ */
 function RootDocument({ children }: { children: ReactNode }) {
-  const { language, namespace, messages, common } = Route.useLoaderData() ?? {
-    language: "id" as const,
-    namespace: "common" as const,
-    messages: {},
-    common: {},
-  };
-  const i18n = useMemo(
-    () => createI18n({ language, namespace, messages, common }),
-    [language, namespace, messages, common],
-  );
+  const language = Route.useLoaderData({ select: (data) => data?.language ?? "id" });
   return (
     <html
       lang={language}
@@ -129,18 +134,32 @@ function RootDocument({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="m-0 h-full w-full min-w-80 bg-bg-white-0">
-        <I18nextProvider i18n={i18n}>
+        <AppI18n>
           <AppPreferences>
-            <LazyMotion features={domMax}>
-              <div id="root" className="m-0 h-full w-full min-w-80">
-                {children}
-                <Toaster />
-              </div>
-            </LazyMotion>
+            <div id="root" className="m-0 h-full w-full min-w-80">
+              {children}
+              <Toaster />
+            </div>
           </AppPreferences>
-        </I18nextProvider>
+        </AppI18n>
         <Scripts />
       </body>
     </html>
   );
+}
+
+/**
+ * One i18n instance per language; each page's message namespace is added to it. Reads the
+ * whole root loader data, so it re-renders on navigation, but its children come from the
+ * shell unchanged and are skipped.
+ */
+function AppI18n({ children }: { children: ReactNode }) {
+  const { language, namespace, messages, common } = Route.useLoaderData() ?? fallbackLocale;
+  const i18n = useMemo(
+    () => createI18n({ language, namespace, messages, common }),
+    // Only a language change needs a new instance; namespaces are added below.
+    [language],
+  );
+  ensureNamespace(i18n, language, namespace, messages);
+  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 }

@@ -55,7 +55,7 @@ function LecturerDetailHeader({
   const overall = lecturer.overallAverage;
   return (
     <header className="mt-3 sm:mt-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="relative flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 basis-48 items-center gap-2">
           <Typography as="h1" variant="subtitle1" className="m-0 min-w-0">
             {lecturer.name}

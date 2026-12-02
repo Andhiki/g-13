@@ -15,6 +15,7 @@ export const reviewPendingReasons = [
   "low-rating",
   "contact-details",
   "moderation",
+  "contextual",
   "profanity",
   "unscorable",
 ] as const;

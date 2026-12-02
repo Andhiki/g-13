@@ -18,7 +18,8 @@ export function LecturerReviewCard({ lecturer }: { lecturer: Lecturer }) {
   const { text, language } = useLocale("lecturers");
   const [showAllCourses, setShowAllCourses] = useState(false);
   return (
-    <article className="isolate relative rounded-10 border border-stroke-soft-200 bg-bg-white-0 p-3 transition-colors hover:border-stroke-strong-950 focus-within:border-stroke-strong-950 sm:p-4">
+    // Off-screen cards skip layout and paint; `auto` keeps each card's measured height.
+    <article className="isolate relative [content-visibility:auto] [contain-intrinsic-size:auto_104px] rounded-10 border border-stroke-soft-200 bg-bg-white-0 p-3 transition-colors hover:border-stroke-strong-950 focus-within:border-stroke-strong-950 sm:p-4">
       <Link
         to="/lecturers/$lecturerId"
         params={{ lecturerId: lecturer.id }}

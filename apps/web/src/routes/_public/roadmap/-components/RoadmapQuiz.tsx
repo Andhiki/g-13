@@ -3,7 +3,7 @@ import { RiArrowLeftLine, RiCornerDownLeftLine } from "@remixicon/react";
 import { Typography } from "@/ui/typography";
 import { useEffect, useRef, type RefObject } from "react";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
-import { m, useReducedMotion } from "motion/react";
+import { motion as m, useReducedMotion } from "motion/react";
 import { Kbd } from "@/ui/kbd";
 import { Button } from "@/ui/button";
 import { answerQuestion, questionIndex, quizQuestions } from "../-shared/quiz";

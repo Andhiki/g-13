@@ -5,12 +5,10 @@ export class CourseActionUnavailable extends Schema.TaggedError<CourseActionUnav
   "CourseActionUnavailable",
   {},
 ) {
-  readonly status = 409;
-  readonly code = "COURSE_ACTION_UNAVAILABLE";
+  readonly code = "CONFLICT";
 }
 
 /** Another course already uses this code. */
 export class CourseCodeTaken extends Schema.TaggedError<CourseCodeTaken>()("CourseCodeTaken", {}) {
-  readonly status = 409;
-  readonly code = "COURSE_CODE_TAKEN";
+  readonly code = "CONFLICT";
 }

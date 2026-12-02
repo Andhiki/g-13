@@ -11,7 +11,6 @@ import type { CreateLecturerInput, LecturerLifecycleInput, UpdateLecturerInput }
 
 import { visibleReview } from "../reviews/repository";
 
-const activeCourse = isNull(courses.deletedAt);
 const activeLecturer = isNull(lecturers.deletedAt);
 
 export const adminLecturerSearchColumns = adminSearchColumns(lecturerSearchFields, {
@@ -84,11 +83,11 @@ export function updateLecturerRecord(input: UpdateLecturerInput) {
   });
 }
 
-export function setLecturerDeletedState(input: LecturerLifecycleInput) {
+export function setLecturerDeletedState(input: LecturerLifecycleInput, now: number) {
   return Database.query(async (db) => {
     const [updated] = await db
       .update(lecturers)
-      .set({ deletedAt: input.action === "delete" ? new Date() : null })
+      .set({ deletedAt: input.action === "delete" ? new Date(now) : null })
       .where(
         and(
           eq(lecturers.id, input.lecturerId),
@@ -100,17 +99,8 @@ export function setLecturerDeletedState(input: LecturerLifecycleInput) {
   });
 }
 
-async function getCourseCatalog(db: DrizzleDatabase) {
-  return db
-    .select({ id: courses.id, code: courses.code, nameId: courses.nameId, nameEn: courses.nameEn })
-    .from(courses)
-    .where(activeCourse)
-    .orderBy(asc(courses.code));
-}
-
 export const getLecturerDirectoryData = Database.query(async (db) => {
-  const [courseRows, lecturerRows, courseReviewRows] = await Promise.all([
-    getCourseCatalog(db),
+  const [lecturerRows, courseReviewRows] = await Promise.all([
     db
       .select({
         id: lecturers.id,
@@ -145,7 +135,6 @@ export const getLecturerDirectoryData = Database.query(async (db) => {
   ]);
 
   return {
-    courses: courseRows,
     lecturers: lecturerRows,
     courseAggregates: courseReviewRows,
   };

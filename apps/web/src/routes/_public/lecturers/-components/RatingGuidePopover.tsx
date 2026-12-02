@@ -88,12 +88,10 @@ export function RatingGuidePopover() {
         </Button.Root>
       </Popover.Trigger>
       <Popover.Content
-        align="start"
-        side="bottom"
-        sideOffset={8}
+        inline
         showArrow={false}
         aria-labelledby="rating-guide-title"
-        className="w-[min(24rem,calc(100vw-2.5rem))] max-h-[var(--available-height)] overflow-y-auto rounded-10 p-4 text-left focus:outline-none"
+        className="absolute start-0 top-full mt-2 w-full max-w-sm rounded-10 p-4 text-left focus:outline-none"
       >
         <RatingGuideBody />
       </Popover.Content>

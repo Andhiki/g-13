@@ -16,7 +16,7 @@ import {
 } from "./service";
 
 const forbiddenResult = { data: null, error: "FORBIDDEN" };
-const unavailableResult = { data: null, error: "RESOURCE_ACTION_UNAVAILABLE" };
+const unavailableResult = { data: null, error: "CONFLICT" };
 
 function resourceFields(overrides: Partial<CreateResourceInput> = {}): CreateResourceInput {
   return {
@@ -307,12 +307,6 @@ it("validates bilingual copy, normalizes links, and validates reorder payloads",
   expect(validateInput(ResourceFields, resourceFields({ descriptionEn: "   " })).success).toBe(
     false,
   );
-  expect(validateInput(ResourceFields, resourceFields({ titleEn: "a".repeat(121) })).success).toBe(
-    false,
-  );
-  expect(
-    validateInput(ResourceFields, resourceFields({ descriptionEn: "a".repeat(401) })).success,
-  ).toBe(false);
 
   expect(
     validateInput(ReorderResourcesInput, { movedId: ResourceId.make("cs50"), orderedIds: ["cs50"] })

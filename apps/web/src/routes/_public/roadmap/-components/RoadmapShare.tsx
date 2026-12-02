@@ -2,7 +2,7 @@ import { useSharedLink } from "@/ui/use-shared-link";
 import { useLocale } from "@/useLocale";
 import { Tooltip } from "@/ui/tooltip";
 import { toast, SuccessToast } from "@/ui/toast";
-import { m, useReducedMotion } from "motion/react";
+import { motion as m, useReducedMotion } from "motion/react";
 import { Typography } from "@/ui/typography";
 import { RiShareLine, RiCheckLine } from "@remixicon/react";
 import { Modal } from "@/ui/modal";

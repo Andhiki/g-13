@@ -8,10 +8,10 @@ Each step names the file it touches; the work is done when `bun run check` exits
 
 1. **Model** (`packages/domain/src/<entity>.ts`): a `Schema.Struct` model and a branded ID (`IdString.pipe(Schema.brand("XId"))`). Brand the table's ID and foreign-key columns in `packages/db/src/schema/` with `.$type<XId>()`. A new domain file also needs an `exports` entry in `packages/domain/package.json` and an entry in its `tsdown.config.ts`.
 2. **Input** (`<feature>/schemas.ts`): `Schema.toStandardSchemaV1(Schema.Struct({ ... }))`, with ID fields typed by the domain ID schema. This file is client-safe; forms validate with it through `validateInput` (`server/validation.ts`).
-3. **Failures** (`<feature>/errors.ts`): one `Schema.TaggedError` per expected failure, declaring `readonly status` and `readonly code`. Shared failures such as `Forbidden` are in `http-failure.ts`.
-4. **Data access** (`<feature>/repository.ts`): a function returning `Database.query(async (db) => ...)`. Annotate the callback with the domain type (`async (db): Promise<User[]> =>`) when the select is a model or a `Pick` of one.
+3. **Failures** (`<feature>/errors.ts`): one `Schema.TaggedError` per expected failure, declaring `readonly code` from the `failureStatus` catalog in `http-failure.ts`, which also sets its HTTP status. Reuse a catalog code (`NOT_FOUND`, `CONFLICT`, `INVALID_INPUT`, ...); add one only when a screen must react to it differently. Clients own the message for each code, so a failure sends structured details (`resetAt`), never display copy. Shared failures such as `Forbidden` are in `http-failure.ts`. Code that fails before an Effect program runs (middleware, validators) answers with `rejectRequest(failure)` from `runtime.ts`, never a thrown `Response`, so the client sees one `{ code, ...details }` shape and branches on `failureCode(error)`.
+4. **Data access** (`<feature>/repository.ts`): a function returning `Database.query(async (db) => ...)`. Annotate the callback with the domain type (`async (db): Promise<User[]> =>`) when the select is a model or a `Pick` of one. A write that stamps a time takes `now: number` from the service, which reads `Clock.currentTimeMillis`; never call `new Date()` here, or tests cannot fix the clock.
 5. **Policy** (`<feature>/service.ts`): `Effect.fn("name")(function* (actor: Actor, input) { ... })`. Check the permission first with `@g13/auth`, fail with `return yield* new SomeFailure()`, and call repositories with `yield*`.
-6. **Transport** (`<feature>/handler.ts`): `createServerFn(...).middleware([authorize(permission)]).validator(Input).handler(({ data, context: { session } }) => runHandler(service(session.user, data)))`.
+6. **Transport** (`<feature>/handler.ts`): `createServerFn(...).middleware([authorize(permission)]).validator(validateRequest(Input)).handler(({ data, context: { session } }) => runHandler(service(session.user, data)))`. `validateRequest` answers a rejected payload with a 400 `{ code: "INVALID_INPUT", message }`; a bare `.validator(Input)` would return TanStack's raw issue list instead.
 7. **Test** (`<feature>/service.test.ts`): run the service against real D1 from `createTestPlatformProxy()`; see Tests below.
 
 ## Effect 4 API
@@ -45,10 +45,12 @@ The installed declarations are the source of truth: `apps/web/node_modules/effec
 - A package whose built types mention `effect` must list `"effect": "catalog:"`; without it every brand in those types silently becomes `any`.
 - Work outside a request (the notification cron, Better Auth hooks) runs through `runBackground`, on the same runtime as `runHandler`.
 - A feature that needs services beyond `Database` wires them in its own `layer.ts`, merged into `AppLayer` in `runtime.ts` (today only `reviews/`). Its tests provide doubles for them.
+- An external service is a `Context.Service` whose live `layer` needs `HttpClient` (`effect/http`) and decodes responses with `Schema`, failing closed to its own result instead of failing the program. Add its stand-in to `e2eIntegrationsLayer` in `src/test/adapters/`; `runtime.ts` is the only place that chooses between the two.
 
 ## Tests
 
 - `databaseRunners(db)` from `database.test-support.ts` returns `run` (resolves the value; failures reject) and `result` (`{ data, error }` exactly as the client would receive it). Pass `{ now }` to fix the clock.
 - `testActor(id, role)` from `actor.test-support.ts` builds the signed-in `Actor`.
-- Review programs use `runReviewProgram` (`reviews/review.test-support.ts`), which adds captcha, screening and rate-limit doubles.
+- Review programs use `runReviewProgram` (`reviews/review.test-support.ts`), which adds captcha, moderation and rate-limit doubles.
+- Test an HTTP integration with `runWithFetch(program, stub)` from `@/test/http`: the stub receives each outgoing `Request`. Never replace `globalThis.fetch`.
 - Build fixture IDs with `XId.make("fixture-id")`.

@@ -1,7 +1,7 @@
 import { Typography } from "../ui/typography";
 import { useLocale } from "../useLocale";
 import { useState } from "react";
-import { m, useReducedMotion } from "motion/react";
+import { motion as m, useReducedMotion } from "motion/react";
 import { Button } from "../ui/button";
 
 function SemesterPill({

@@ -91,11 +91,11 @@ export function updateCourseRecord(input: UpdateCourseInput) {
   });
 }
 
-export function setCourseDeletedState(input: CourseLifecycleInput) {
+export function setCourseDeletedState(input: CourseLifecycleInput, now: number) {
   return Database.query(async (db) => {
     const [updated] = await db
       .update(courses)
-      .set({ deletedAt: input.action === "delete" ? new Date() : null })
+      .set({ deletedAt: input.action === "delete" ? new Date(now) : null })
       .where(
         and(
           eq(courses.id, input.courseId),

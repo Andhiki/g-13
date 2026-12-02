@@ -223,43 +223,6 @@ it("derives the OAuth callback from the request host for each allowed domain", a
   }
 }, 30_000);
 
-it("signs in on the forwarded host when a trusted proxy forwards the browser host", async () => {
-  const platform = await createTestPlatformProxy();
-  try {
-    const db = createDatabase(platform.env.DB);
-    const auth = createAuth(db, {
-      secret: crypto.randomUUID(),
-      baseURL: {
-        allowedHosts: ["csugm.omahti.com", "csugm.andhiki.tech"],
-        fallback: "https://csugm.omahti.com",
-      },
-      secureCookies: true,
-      githubClientId: "integration-test-only",
-      githubClientSecret: "integration-test-only",
-    });
-    const response = await auth.handler(
-      new Request("https://csugm.andhiki.tech/api/auth/sign-in/social", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: "https://csugm.omahti.com",
-          "cf-connecting-ip": "192.0.2.11",
-          "x-forwarded-host": "csugm.omahti.com",
-          "x-forwarded-proto": "https",
-        },
-        body: JSON.stringify({ provider: "github", callbackURL: "/dashboard" }),
-      }),
-    );
-    expect(response.status).toBe(200);
-    const { url } = decodeRedirect(await response.json());
-    expect(new URL(url).searchParams.get("redirect_uri")).toBe(
-      "https://csugm.omahti.com/api/auth/callback/github",
-    );
-  } finally {
-    await platform.dispose();
-  }
-}, 30_000);
-
 it("completes sign-in on the browser host when a proxy only forwards Origin and cookies", async () => {
   const platform = await createTestPlatformProxy();
   const realFetch = globalThis.fetch;

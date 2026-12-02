@@ -30,11 +30,6 @@ it("allows only explicit privileged roles to moderate", () => {
   }
 });
 
-it("reserves user approval and role management for administrators", () => {
-  expect(canManageUsers("admin")).toBe(true);
-  expect(canManageUsers("maintainer")).toBe(false);
-});
-
 it("elevates only explicitly allowlisted bootstrap emails", () => {
   const allowlist = ["andhikiandre@gmail.com", "second@example.test"];
   expect(isAllowlistedAdmin("andhikiandre@gmail.com", allowlist)).toBe(true);

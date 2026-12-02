@@ -75,7 +75,7 @@ it("enforces admin-only account approval and role updates", async () => {
       ),
     ).toEqual({
       data: null,
-      error: "USER_NOT_FOUND",
+      error: "NOT_FOUND",
     });
 
     const initial = await runDatabase(db, inspectUsers(admin));
@@ -84,15 +84,22 @@ it("enforces admin-only account approval and role updates", async () => {
       (await runDatabase(db, inspectUsers(admin, 0, "pending"))).rows.map((row) => row.id),
     ).toEqual([UserId.make("user")]);
 
+    const approvedAt = Date.UTC(2026, 0, 1);
     expect(
       await runDatabaseResult(
         db,
         approveUserRole(admin, { userId: UserId.make("user"), role: "maintainer" }),
+        { now: approvedAt },
       ),
     ).toEqual({
       data: { userId: UserId.make("user"), role: "maintainer" },
       error: null,
     });
+    const [approved] = await db
+      .select({ updatedAt: authUser.updatedAt })
+      .from(authUser)
+      .where(eq(authUser.id, UserId.make("user")));
+    expect(approved?.updatedAt).toEqual(new Date(approvedAt));
     expect((await runDatabase(db, inspectUsers(admin))).counts).toEqual({
       all: 3,
       pending: 0,

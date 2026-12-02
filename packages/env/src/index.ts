@@ -4,6 +4,8 @@ const hostPattern =
   /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{2,5})?$/i;
 const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
+const DEFAULT_LANGFUSE_BASE_URL = "https://cloud.langfuse.com";
+
 /** HTTPS, or plain HTTP on localhost for local development. */
 function isAuthUrl(value: string): boolean {
   try {
@@ -15,6 +17,12 @@ function isAuthUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+function parseLangfuseBaseUrl(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) return DEFAULT_LANGFUSE_BASE_URL;
+  return isAuthUrl(trimmed) ? trimmed.replace(/\/+$/, "") : null;
 }
 
 const required = Schema.String.check(Schema.isMinLength(1));
@@ -38,6 +46,10 @@ const RawSubmissionEnvironment = Schema.Struct({
   TURNSTILE_SITE_KEY: Schema.optional(Schema.String),
   TURNSTILE_SECRET_KEY: Schema.optional(Schema.String),
   OPENAI_API_KEY: Schema.optional(Schema.String),
+  GROQ_API_KEY: Schema.optional(Schema.String),
+  LANGFUSE_PUBLIC_KEY: Schema.optional(Schema.String),
+  LANGFUSE_SECRET_KEY: Schema.optional(Schema.String),
+  LANGFUSE_BASE_URL: Schema.optional(Schema.String),
 });
 
 function commaList(value: string | undefined, normalize: (entry: string) => string): string[] {
@@ -87,12 +99,26 @@ export function parseSubmissionEnvironment(input: unknown): {
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   OPENAI_API_KEY: string;
+  GROQ_API_KEY: string;
+  LANGFUSE_PUBLIC_KEY: string;
+  LANGFUSE_SECRET_KEY: string;
+  LANGFUSE_BASE_URL: string;
 } {
   const parsed = Schema.decodeUnknownSync(RawSubmissionEnvironment)(input);
+  const langfusePublicKey = parsed.LANGFUSE_PUBLIC_KEY?.trim() ?? "";
+  const langfuseSecretKey = parsed.LANGFUSE_SECRET_KEY?.trim() ?? "";
+  const langfuseBaseUrl = parseLangfuseBaseUrl(parsed.LANGFUSE_BASE_URL);
+  const langfuseEnabled =
+    langfusePublicKey.length > 0 && langfuseSecretKey.length > 0 && langfuseBaseUrl !== null;
+
   return {
     REVIEW_RATE_LIMIT_SECRET: parsed.REVIEW_RATE_LIMIT_SECRET,
     TURNSTILE_SITE_KEY: parsed.TURNSTILE_SITE_KEY?.trim() ?? "",
     TURNSTILE_SECRET_KEY: parsed.TURNSTILE_SECRET_KEY?.trim() ?? "",
     OPENAI_API_KEY: parsed.OPENAI_API_KEY?.trim() ?? "",
+    GROQ_API_KEY: parsed.GROQ_API_KEY?.trim() ?? "",
+    LANGFUSE_PUBLIC_KEY: langfuseEnabled ? langfusePublicKey : "",
+    LANGFUSE_SECRET_KEY: langfuseEnabled ? langfuseSecretKey : "",
+    LANGFUSE_BASE_URL: langfuseEnabled ? langfuseBaseUrl : "",
   };
 }

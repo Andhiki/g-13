@@ -4,32 +4,58 @@ import type { Database } from "../database";
 import { runDatabaseResult, type TestContext, type TestResult } from "../database.test-support";
 import type { HttpFailure } from "../http-failure";
 import { ClientIp } from "../request-identity";
+import { ReviewContextualScreening, type ReviewContextualResult } from "./contextual";
+import { ModerationTracing } from "./langfuse";
 import { ReviewRateLimit } from "./rate-limit";
-import { ReviewScreening, type ReviewModerationProvider } from "./screening";
+import { OmniModeration, type ReviewScreeningInput, type ReviewScreeningResult } from "./screening";
 import { Captcha } from "./turnstile";
 
-type ReviewServices = Database | ClientIp | Captcha | ReviewScreening | ReviewRateLimit;
+type ReviewServices =
+  | Database
+  | ClientIp
+  | Captcha
+  | OmniModeration
+  | ReviewContextualScreening
+  | ReviewRateLimit
+  | ModerationTracing;
 
 export type ReviewTestContext = TestContext & {
   ip?: string | null;
   secret?: string;
   verifyCaptcha?: () => Promise<boolean>;
-  provider?: ReviewModerationProvider;
+  provider?: (input: ReviewScreeningInput) => Promise<ReviewScreeningResult>;
+  contextualProvider?: (input: ReviewScreeningInput) => Promise<ReviewContextualResult>;
+  tracing?: Layer.Layer<ModerationTracing>;
 };
 
 /**
  * Runs a review program against a real database with test doubles for the
- * captcha and moderation provider. Defects throw, so tests fail loudly.
+ * captcha and moderation providers. Defects throw, so tests fail loudly.
  */
 export function runReviewProgram<A, E extends HttpFailure>(
   db: ReturnType<typeof createDatabase>,
   program: Effect.Effect<A, E, ReviewServices>,
   context: ReviewTestContext = {},
 ): Promise<TestResult<A>> {
-  const { verifyCaptcha = async () => true, provider = async () => "clear" } = context;
+  const {
+    verifyCaptcha = async () => true,
+    provider = async () => "clear",
+    contextualProvider = async () => "clear",
+    tracing = ModerationTracing.noopLayer,
+  } = context;
   const reviewLayer = Layer.mergeAll(
-    Captcha.layer(() => verifyCaptcha()),
-    ReviewScreening.layer(() => provider),
+    Layer.succeed(Captcha, Captcha.of({ verify: () => Effect.promise(verifyCaptcha) })),
+    Layer.succeed(
+      OmniModeration,
+      OmniModeration.of({ classify: (input) => Effect.promise(() => provider(input)) }),
+    ),
+    Layer.succeed(
+      ReviewContextualScreening,
+      ReviewContextualScreening.of({
+        screen: (input) => Effect.promise(() => contextualProvider(input)),
+      }),
+    ),
+    tracing,
     ReviewRateLimit.layer(() => context.secret ?? "test-secret-".repeat(4)),
   );
   return runDatabaseResult(

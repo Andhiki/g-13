@@ -1,11 +1,11 @@
-type Course = { id: string; code: string; nameId: string; nameEn: string };
-type Lecturer = { name: string; courses: { courseId: string }[] };
+type LecturerCourse = { courseId: string; code: string; nameId: string; nameEn: string };
+type Lecturer = { name: string; courses: LecturerCourse[] };
 
-export function searchLecturers<T extends Lecturer>(
-  lecturers: T[],
-  courses: Course[],
-  query: string,
-): T[] {
+/**
+ * Filters lecturers by name and by the courses they have published reviews for. Course terms
+ * match a course's code or either name; a lecturer then keeps only the matching courses.
+ */
+export function searchLecturers<T extends Lecturer>(lecturers: T[], query: string): T[] {
   const words = query
     .toLocaleLowerCase()
     .replace(/\bmata\s+kuliah\b/gu, " ")
@@ -16,15 +16,10 @@ export function searchLecturers<T extends Lecturer>(
     const name = lecturer.name.toLocaleLowerCase();
     const courseWords = words.filter((word) => !name.includes(word));
     if (!courseWords.length) return [lecturer];
-    const matchingIds = new Set(
-      courses
-        .filter((course) => {
-          const searchable = `${course.code} ${course.nameId} ${course.nameEn}`.toLocaleLowerCase();
-          return courseWords.every((word) => searchable.includes(word));
-        })
-        .map((course) => course.id),
-    );
-    const matchingCourses = lecturer.courses.filter((course) => matchingIds.has(course.courseId));
+    const matchingCourses = lecturer.courses.filter((course) => {
+      const searchable = `${course.code} ${course.nameId} ${course.nameEn}`.toLocaleLowerCase();
+      return courseWords.every((word) => searchable.includes(word));
+    });
     return matchingCourses.length ? [{ ...lecturer, courses: matchingCourses }] : [];
   });
 }

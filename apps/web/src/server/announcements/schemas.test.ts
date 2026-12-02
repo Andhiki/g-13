@@ -5,7 +5,6 @@ import {
   ANNOUNCEMENT_CTA_LINK_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
   CreateAnnouncementInput,
-  UpdateAnnouncementInput,
 } from "./schemas";
 import { validateInput } from "../validation";
 
@@ -24,11 +23,6 @@ const atLimitInput: CreateAnnouncementInput = {
   variant: "primary",
   enabled: true,
 };
-
-const writeSchemas = [
-  { name: "create", schema: CreateAnnouncementInput },
-  { name: "update", schema: UpdateAnnouncementInput },
-] as const;
 
 const cappedFields = [
   {
@@ -69,42 +63,36 @@ const cappedFields = [
   },
 ] as const;
 
-for (const { name, schema } of writeSchemas) {
-  it(`${name} accepts announcement copy exactly at each character cap`, () => {
-    expect(
-      validateInput(schema, { ...atLimitInput, announcementId: "existing-announcement" }).success,
-    ).toBe(true);
+it("accepts announcement copy exactly at each character cap", () => {
+  expect(validateInput(CreateAnnouncementInput, atLimitInput).success).toBe(true);
+});
+
+it(`keeps the CTA link cap at ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters`, () => {
+  const result = validateInput(CreateAnnouncementInput, {
+    ...atLimitInput,
+    ctaHref: `/${"a".repeat(ANNOUNCEMENT_CTA_LINK_MAX_LENGTH)}`,
   });
 
-  it(`${name} keeps the CTA link cap at ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters`, () => {
-    const result = validateInput(schema, {
+  expect(result.success).toBe(false);
+  if (result.success) return;
+  expect(result.issues).toContainEqual({
+    field: "ctaHref",
+    message: `The CTA link must be ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters or fewer.`,
+  });
+});
+
+for (const { field, locale, limit, messageLabel } of cappedFields) {
+  it(`rejects an over-limit ${locale} ${field} with its limit`, () => {
+    const result = validateInput(CreateAnnouncementInput, {
       ...atLimitInput,
-      ctaHref: `/${"a".repeat(ANNOUNCEMENT_CTA_LINK_MAX_LENGTH)}`,
-      announcementId: "existing-announcement",
+      [field]: "a".repeat(limit + 1),
     });
 
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(result.issues).toContainEqual({
-      field: "ctaHref",
-      message: `The CTA link must be ${ANNOUNCEMENT_CTA_LINK_MAX_LENGTH} characters or fewer.`,
+      field,
+      message: `The ${messageLabel} must be ${limit} characters or fewer.`,
     });
   });
-
-  for (const { field, locale, limit, messageLabel } of cappedFields) {
-    it(`${name} rejects an over-limit ${locale} ${field} with its limit`, () => {
-      const result = validateInput(schema, {
-        ...atLimitInput,
-        [field]: "a".repeat(limit + 1),
-        announcementId: "existing-announcement",
-      });
-
-      expect(result.success).toBe(false);
-      if (result.success) return;
-      expect(result.issues).toContainEqual({
-        field,
-        message: `The ${messageLabel} must be ${limit} characters or fewer.`,
-      });
-    });
-  }
 }

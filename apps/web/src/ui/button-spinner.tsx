@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RiLoader4Line } from "@remixicon/react";
-import { AnimatePresence, m } from "motion/react";
+import { AnimatePresence, motion as m } from "motion/react";
 
 function ButtonSpinner({
   isLoading = false,

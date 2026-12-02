@@ -5,6 +5,5 @@ export class NotificationNotFound extends Schema.TaggedError<NotificationNotFoun
   "NotificationNotFound",
   {},
 ) {
-  readonly status = 404;
   readonly code = "NOT_FOUND";
 }

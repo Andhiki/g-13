@@ -11,7 +11,7 @@ import {
 import { RiArrowLeftLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 import { Tabs as TabsPrimitive, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { animate, m, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, motion as m, useMotionValue, useReducedMotion } from "motion/react";
 import { useLocale } from "@/useLocale";
 import { Button } from "@/ui/button";
 import { Loading } from "@/ui/loading";

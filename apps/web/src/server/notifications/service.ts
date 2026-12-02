@@ -20,6 +20,7 @@ export const readNotification = Effect.fn("readNotification")(function* (
   viewer: Actor,
   notificationId: NotificationId,
 ) {
+  yield* Effect.annotateCurrentSpan("notification.id", notificationId);
   const now = yield* Clock.currentTimeMillis;
   if (!(yield* markNotificationRead(viewer, notificationId, now))) {
     return yield* new NotificationNotFound();
@@ -36,6 +37,7 @@ export const archiveUserNotification = Effect.fn("archiveUserNotification")(func
   viewer: Actor,
   notificationId: NotificationId,
 ) {
+  yield* Effect.annotateCurrentSpan("notification.id", notificationId);
   const now = yield* Clock.currentTimeMillis;
   if (!(yield* archiveNotification(viewer, notificationId, now))) {
     return yield* new NotificationNotFound();

@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import {
-  alumniAvatarTone,
   alumniInitials,
   collectAlumni,
   filterAlumni,
@@ -90,6 +89,19 @@ test("pages are deduplicated and sorted by name across batches", () => {
   expect(data.total).toBe(3);
 });
 
+test("a record with a malformed relation is skipped and the rest of the page kept", () => {
+  const data = collectAlumni([
+    {
+      data: [
+        { id: 1, name: "Budi", batch: 2021, pekerjaan: "Engineer at A" },
+        { id: 2, name: "Ani", batch: 2022, kontak: null },
+        "not a record",
+      ],
+    },
+  ]);
+  expect(data.items.map((item) => item.name)).toEqual(["Ani"]);
+});
+
 test("upstream failures degrade to an empty directory instead of throwing", () => {
   expect(collectAlumni([{ data: null }, {}])).toEqual({ items: [], batches: [], total: 0 });
 });
@@ -130,10 +142,4 @@ test("initials skip academic titles and stay at two letters", () => {
   expect(alumniInitials("Anindito Baskoro Satrianto")).toBe("AS");
   expect(alumniInitials("Rtbrl")).toBe("R");
   expect(alumniInitials("  ")).toBe("?");
-});
-
-test("avatar tone is stable for the same record", () => {
-  const tone = alumniAvatarTone(31);
-  expect(tone).toEqual(alumniAvatarTone(31));
-  expect(tone.solid).toMatch(/^bg-\S+ text-\S+$/);
 });

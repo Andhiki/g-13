@@ -37,6 +37,7 @@ import {
 } from "@/server/announcements/schemas";
 import type { AnnouncementConflict } from "@/server/announcements/errors";
 import { announcementStatusLabel } from "./-shared/status";
+import { failureCode } from "@/server/http-failure";
 
 const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: string }> = {
   live: {
@@ -65,10 +66,8 @@ export const Route = createFileRoute("/dashboard/_authenticated/announcements/")
     try {
       return await context.queryClient.fetchQuery(adminAnnouncementsQuery());
     } catch (error) {
-      if (error instanceof Response && error.status === 401)
-        throw redirect({ to: "/dashboard/login" });
-      if (error instanceof Response && error.status === 403)
-        throw redirect({ to: "/dashboard/lecturer-reviews" });
+      if (failureCode(error) === "UNAUTHENTICATED") throw redirect({ to: "/dashboard/login" });
+      if (failureCode(error) === "FORBIDDEN") throw redirect({ to: "/dashboard/lecturer-reviews" });
       throw error;
     }
   },

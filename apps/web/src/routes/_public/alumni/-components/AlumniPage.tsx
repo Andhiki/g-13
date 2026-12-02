@@ -23,7 +23,7 @@ const alumniProfiles: AlumniProfile[] = [
     achievement:
       "Selected for the CIMB Niaga Scholarship (2025–27), DiscoverNUS 2026, and TF-LEaRN NTU 2025. As GDGoC UGM Lead, he helped five community teams reach the 2025 Google Solution Challenge APAC Top 50.",
     linkedinUrl: "https://www.linkedin.com/in/danielwinstonmandela/",
-    photo: "/alumni/daniel-winston-mandela-tulung.png",
+    photo: "/alumni/daniel-winston-mandela-tulung.webp",
     experience: [
       {
         company: "Shopee",
@@ -44,7 +44,7 @@ const alumniProfiles: AlumniProfile[] = [
     achievement:
       "At OPPO Indonesia, he built tools that improved manufacturing process consistency from 63% to 80% and layout standardization from 64% to 80%.",
     linkedinUrl: "https://www.linkedin.com/in/albert-cristianto-halim/",
-    photo: "/alumni/albert-cristianto-halim.png",
+    photo: "/alumni/albert-cristianto-halim.webp",
     experience: [
       {
         company: "Masterhooks",
@@ -71,7 +71,7 @@ const alumniProfiles: AlumniProfile[] = [
     achievement:
       "As OmahTI’s CEO in 2024, she led an organization of more than 80 members across eight divisions.",
     linkedinUrl: "https://www.linkedin.com/in/wenkawendira/",
-    photo: "/alumni/wenka-wendira-putri-bun.png",
+    photo: "/alumni/wenka-wendira-putri-bun.webp",
     experience: [
       {
         company: "tiket.com",

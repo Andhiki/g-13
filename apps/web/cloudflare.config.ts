@@ -103,6 +103,10 @@ export default defineConfig(({ mode }) => {
 				TURNSTILE_SITE_KEY: isE2E ? bindings.text("isolated-e2e-site") : bindings.secret(),
 				TURNSTILE_SECRET_KEY: isE2E ? bindings.text("isolated-e2e-verifier") : bindings.secret(),
 				OPENAI_API_KEY: isE2E ? bindings.text("") : bindings.secret(),
+				GROQ_API_KEY: isE2E ? bindings.text("") : bindings.secret(),
+				LANGFUSE_PUBLIC_KEY: isE2E ? bindings.text("") : bindings.secret(),
+				LANGFUSE_SECRET_KEY: isE2E ? bindings.text("") : bindings.secret(),
+				LANGFUSE_BASE_URL: bindings.text(""),
 			},
 		},
 	};

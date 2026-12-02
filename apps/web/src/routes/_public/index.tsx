@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CurriculumPage } from "./-curriculum/components/CurriculumPage";
 import { validateCurriculumSearch } from "@/search";
 
 export const Route = createFileRoute("/_public/")({
   validateSearch: validateCurriculumSearch,
-  component: CurriculumPage,
+  // The `_public` layout renders the curriculum page so it can stay mounted between visits.
+  component: () => null,
 });

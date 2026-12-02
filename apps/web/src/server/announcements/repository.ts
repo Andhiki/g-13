@@ -81,6 +81,7 @@ async function writeClearOfConflicts(
   db: DrizzleDatabase,
   window: {
     id: AnnouncementId;
+    updatedAt: Date;
     startsAt: number | SQL;
     endsAt: number | null | SQL;
     confirmedIds?: readonly AnnouncementId[];
@@ -112,7 +113,7 @@ async function writeClearOfConflicts(
     .where(and(condition, notInArray(announcements.id, confirmed)));
   const disable = db
     .update(announcements)
-    .set({ enabled: false, updatedAt: new Date() })
+    .set({ enabled: false, updatedAt: window.updatedAt })
     .where(
       and(targetExists, condition, inArray(announcements.id, confirmed), notExists(unconfirmed)),
     );
@@ -125,7 +126,11 @@ async function writeClearOfConflicts(
   return written[0] ?? (remaining.length ? { conflicts: remaining } : undefined);
 }
 
-export function createAnnouncementRecord(input: CreateAnnouncementInput, createdById: UserId) {
+export function createAnnouncementRecord(
+  input: CreateAnnouncementInput,
+  createdById: UserId,
+  now: number,
+) {
   return Database.query(async (db) => {
     const id = AnnouncementId.make(crypto.randomUUID());
     const values = { ...announcementValues(input), id, createdById };
@@ -134,8 +139,8 @@ export function createAnnouncementRecord(input: CreateAnnouncementInput, created
       return { id };
     }
 
-    const now = new Date();
-    const row: typeof announcements.$inferSelect = { ...values, createdAt: now, updatedAt: now };
+    const updatedAt = new Date(now);
+    const row: typeof announcements.$inferSelect = { ...values, createdAt: updatedAt, updatedAt };
     const columns = getTableColumns(announcements);
     const parameters = (Object.keys(columns) as (keyof typeof columns)[]).map((key) =>
       sql.param(row[key], columns[key]),
@@ -144,6 +149,7 @@ export function createAnnouncementRecord(input: CreateAnnouncementInput, created
       db,
       {
         id,
+        updatedAt,
         startsAt: input.startsAt,
         endsAt: input.endsAt,
         confirmedIds: input.confirmedConflictIds,
@@ -157,13 +163,12 @@ export function createAnnouncementRecord(input: CreateAnnouncementInput, created
   });
 }
 
-export function updateAnnouncementRecord(input: UpdateAnnouncementInput) {
+export function updateAnnouncementRecord(input: UpdateAnnouncementInput, now: number) {
   return Database.query(async (db) => {
     const { announcementId: id } = input;
     const target = eq(announcements.id, id);
-    const update = db
-      .update(announcements)
-      .set({ ...announcementValues(input), updatedAt: new Date() });
+    const updatedAt = new Date(now);
+    const update = db.update(announcements).set({ ...announcementValues(input), updatedAt });
     const returning = { id: announcements.id };
     if (!input.enabled) {
       const [updated] = await update.where(target).returning(returning);
@@ -173,6 +178,7 @@ export function updateAnnouncementRecord(input: UpdateAnnouncementInput) {
       db,
       {
         id,
+        updatedAt,
         startsAt: input.startsAt,
         endsAt: input.endsAt,
         confirmedIds: input.confirmedConflictIds,
@@ -186,11 +192,13 @@ export function updateAnnouncementRecord(input: UpdateAnnouncementInput) {
 export function setAnnouncementEnabled(
   id: AnnouncementId,
   enabled: boolean,
+  now: number,
   confirmedIds?: readonly AnnouncementId[],
 ) {
   return Database.query(async (db) => {
     const target = eq(announcements.id, id);
-    const update = db.update(announcements).set({ enabled, updatedAt: new Date() });
+    const updatedAt = new Date(now);
+    const update = db.update(announcements).set({ enabled, updatedAt });
     const returning = { id: announcements.id };
     if (!enabled) {
       const [updated] = await update.where(target).returning(returning);
@@ -202,6 +210,7 @@ export function setAnnouncementEnabled(
       db,
       {
         id,
+        updatedAt,
         startsAt: column(announcements.startsAt),
         endsAt: column(announcements.endsAt),
         confirmedIds,
