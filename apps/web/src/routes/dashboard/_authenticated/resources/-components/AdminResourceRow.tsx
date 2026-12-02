@@ -13,7 +13,8 @@ import { Typography } from "@/ui/typography";
 import type { loadAdminResources } from "@/server/resources/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
 import { resourceSearchFields, type ResourceLifecycleInput } from "@/server/resources/schemas";
-import { ResourceFavicon, resourceHost } from "./ResourceFavicon";
+import { ResourceFavicon } from "./ResourceFavicon";
+import { resourceHost } from "./resource-host";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const Highlight = createSearchHighlight(resourceSearchFields);

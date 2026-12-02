@@ -1,7 +1,7 @@
 import { PaperPreview } from "./PaperPreview";
 import { formatAge } from "@/date-format";
 import { useLocale } from "@/useLocale";
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { RiFilePdf2Line, RiFileTextLine, RiFolder3Line, RiArrowRightSLine } from "@remixicon/react";
 import { Breadcrumb } from "@/ui/breadcrumb";
@@ -265,6 +265,7 @@ function ExamArchiveList({
   return (
     <div
       ref={list}
+      role="group"
       tabIndex={-1}
       aria-label={text("Folder contents")}
       onKeyDown={(event) =>
@@ -415,6 +416,8 @@ export function ExamArchivePage() {
     if (searchInput.current) searchInput.current.focus();
     else {
       focusSearch.current = true;
+      // Runs from a keyboard shortcut, not during render.
+      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
       void navigate({ search: folderSearch([]), resetScroll: false });
     }
   };
@@ -440,7 +443,8 @@ export function ExamArchivePage() {
     },
   });
   const searchHint = useShortcutHint("/");
-  useLayoutEffect(() => {
+  // Runs after each folder change; it reads the current location without re-running for it.
+  const restoreFocus = useEffectEvent(() => {
     const previous = previousLocation.current;
     previousLocation.current = location;
     if (focusSearch.current) {
@@ -459,7 +463,8 @@ export function ExamArchivePage() {
       focusNextFolder.current = false;
       (list.current?.querySelector<HTMLAnchorElement>("a") ?? list.current)?.focus();
     }
-  }, [locationKey]);
+  });
+  useLayoutEffect(() => restoreFocus(), [locationKey]);
   const searchIndex = useMemo(
     () => prepareCourseSearch(examCourses, (course) => text(course.name), language),
     [text, language],

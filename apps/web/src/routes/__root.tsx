@@ -3,7 +3,8 @@ import { Toaster } from "../ui/toast";
 import { PublicFrame } from "./_public/-PublicFrame";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { useMemo, type ReactNode } from "react";
-import { AppPreferences, darkModeScript } from "../ui/theme-preference";
+import { AppPreferences } from "../ui/theme-preference";
+import { darkModeScript } from "../ui/theme-preferences";
 import { I18nextProvider } from "react-i18next";
 import flowStyles from "@xyflow/react/dist/style.css?url";
 import interFont from "../fonts/inter-subset.woff2?url";
@@ -127,6 +128,8 @@ function RootDocument({ children }: { children: ReactNode }) {
         )}
         <script dangerouslySetInnerHTML={{ __html: darkModeScript }} />
         <script
+          // A constant script, not user input.
+          // react-doctor-disable-next-line react-doctor/dangerous-html-sink
           dangerouslySetInnerHTML={{
             __html:
               'try{if(localStorage.getItem("g13-blur")==="off")document.documentElement.setAttribute("data-no-blur","")}catch{}',
@@ -158,6 +161,7 @@ function AppI18n({ children }: { children: ReactNode }) {
   const i18n = useMemo(
     () => createI18n({ language, namespace, messages, common }),
     // Only a language change needs a new instance; namespaces are added below.
+    // react-doctor-disable-next-line react-doctor/exhaustive-deps
     [language],
   );
   ensureNamespace(i18n, language, namespace, messages);

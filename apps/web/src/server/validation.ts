@@ -11,8 +11,9 @@ export function fieldMessages<K extends string>(
   fields: readonly K[],
 ): Partial<Record<K, string>> {
   const messages: Partial<Record<K, string>> = {};
+  const fieldsByName = new Map<PropertyKey, K>(fields.map((name) => [name, name]));
   for (const { field, message } of issues) {
-    const key = fields.find((name) => name === field);
+    const key = field === undefined ? undefined : fieldsByName.get(field);
     if (key !== undefined && messages[key] === undefined) messages[key] = message;
   }
   return messages;

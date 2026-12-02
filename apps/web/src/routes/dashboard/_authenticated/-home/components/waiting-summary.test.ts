@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { waitingSummary } from "./WelcomeBanner";
+import { waitingSummary } from "./waiting-summary";
 
 it("summarizes what is waiting with matching plurals", () => {
   expect(waitingSummary(0, 0)).toBe("Nothing is waiting for you.");

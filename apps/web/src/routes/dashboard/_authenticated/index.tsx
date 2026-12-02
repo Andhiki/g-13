@@ -15,5 +15,9 @@ export const Route = createFileRoute("/dashboard/_authenticated/")({
     }
   },
   pendingComponent: DashboardRoutePending,
-  component: () => <DashboardHome initialData={Route.useLoaderData()} />,
+  component: DashboardHomeRoute,
 });
+
+function DashboardHomeRoute() {
+  return <DashboardHome initialData={Route.useLoaderData()} />;
+}

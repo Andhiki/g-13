@@ -44,9 +44,11 @@ function HoldConfirmButton({
     }, HOLD_DURATION_MS);
   }, [clearTimer, onConfirm, open, pending]);
 
+  // A hold ends when the modal closes or the action starts.
+  if (holding && (!open || pending)) setHolding(false);
   useEffect(() => {
-    if (!open || pending) cancelHold();
-  }, [cancelHold, open, pending]);
+    if (!open || pending) clearTimer();
+  }, [clearTimer, open, pending]);
 
   useEffect(() => () => clearTimer(), [clearTimer]);
 

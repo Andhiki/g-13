@@ -28,7 +28,7 @@ import {
 } from "@/server/announcements/schemas";
 import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminAnnouncement } from "./AdminAnnouncementRow";
-import { announcementSurfaces } from "@/ui/announcement-banner";
+import { announcementSurfaces } from "@/ui/announcement-copy";
 import { AnnouncementPreview } from "./AnnouncementPreview";
 
 const variantLabels = { primary: "Primary", error: "Error", neutral: "Neutral" } satisfies Record<
@@ -319,7 +319,7 @@ function AnnouncementScheduleAndCtaFields({
 }) {
   return (
     <>
-      <section aria-label="Button">
+      <section aria-label="Call-to-action button">
         <AdminFormRow label="Button" optional>
           <div className="space-y-3">
             <AdminFormField

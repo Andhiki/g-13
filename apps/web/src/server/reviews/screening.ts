@@ -180,7 +180,7 @@ function parseOmniJsonResult(
   }
 
   const verdict: ReviewScreeningResult = decoded.value.results.some(({ categories }) =>
-    Object.values(categories).includes(true),
+    Object.values(categories).some((flagged) => flagged === true),
   )
     ? "flagged"
     : "clear";

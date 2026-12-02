@@ -40,8 +40,9 @@ export type Roadmap = {
 export function buildRoadmap(answers: PlanningInput): Roadmap {
   const data = getCurriculum(answers.kurikulum);
   const rules = getAcademicRules(data.id);
+  const excludedCoreIds = new Set(rules.excludedCoreIds);
   const courses: PlannedCourse[] = data.core
-    .filter((course) => !rules.excludedCoreIds.includes(course.id))
+    .filter((course) => !excludedCoreIds.has(course.id))
     .map((course) => ({
       course,
       semester: assignedCoreSemester(course) ?? 1,

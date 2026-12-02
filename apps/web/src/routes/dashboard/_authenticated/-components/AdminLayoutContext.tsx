@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useMemo,
   useState,
   type Dispatch,
   type ReactNode,
@@ -17,13 +18,11 @@ const AdminLayoutContext = createContext<{
 export function AdminLayoutProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [detailsOpen, setDetailsOpen] = useState(true);
-  return (
-    <AdminLayoutContext.Provider
-      value={{ sidebarOpen, setSidebarOpen, detailsOpen, setDetailsOpen }}
-    >
-      {children}
-    </AdminLayoutContext.Provider>
+  const value = useMemo(
+    () => ({ sidebarOpen, setSidebarOpen, detailsOpen, setDetailsOpen }),
+    [sidebarOpen, detailsOpen],
   );
+  return <AdminLayoutContext.Provider value={value}>{children}</AdminLayoutContext.Provider>;
 }
 
 export function useAdminLayout() {

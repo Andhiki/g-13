@@ -42,20 +42,23 @@ export function scheduleCourses(
 ): PlannedCourse[] {
   const scheduled = courses.map((item) => ({ ...item }));
   const rules = getAcademicRules(answers.kurikulum).scheduling;
-  const endIds = rules.graduationIds;
+  const endIds = new Set<string>(rules.graduationIds);
+  const earlySemesters = new Map(
+    rules.beforeDoubleDegree.map((rule) => [rule.courseId, rule.semester] as const),
+  );
   const proposalId = rules.proposalId;
   const internshipSemester = answers.exposure.kind === "internship" ? answers.semesterPaparan : 6;
   for (const item of scheduled) {
-    const early = rules.beforeDoubleDegree.find((rule) => rule.courseId === item.course.id);
-    if (early && answers.exposure.kind !== "double") item.semester = early.semester;
-    if (endIds.includes(item.course.id)) item.semester = answers.lulus;
+    const early = earlySemesters.get(item.course.id);
+    if (early !== undefined && answers.exposure.kind !== "double") item.semester = early;
+    if (endIds.has(item.course.id)) item.semester = answers.lulus;
     if (item.course.id === proposalId && rules.proposalAfterRequirements)
       item.semester = answers.lulus - 1;
     if (item.kind === "internship" || item.course.id === rules.practicalWorkId)
       item.semester = answers.internship.kind !== "none" ? internshipSemester : 6;
     if (
       item.kind === "required" &&
-      !endIds.includes(item.course.id) &&
+      !endIds.has(item.course.id) &&
       !(item.course.id === rules.practicalWorkId && answers.internship.kind !== "none")
     ) {
       while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
@@ -63,8 +66,8 @@ export function scheduleCourses(
   }
   const fixedCourses = scheduled.filter((x) => x.kind === "required" || x.kind === "internship");
   if (semesterCredits(6, fixedCourses) > planningLimit) {
-    const kknIds = rules.overflowCourseIds;
-    for (const item of scheduled.filter((x) => kknIds.includes(x.course.id) && x.semester === 6)) {
+    const kknIds = new Set<string>(rules.overflowCourseIds);
+    for (const item of scheduled.filter((x) => kknIds.has(x.course.id) && x.semester === 6)) {
       item.semester = 7;
       while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
     }
@@ -97,7 +100,7 @@ export function scheduleCourses(
     const requirements = scheduled.filter(
       (x) =>
         (x.kind === "required" || x.kind === "interest") &&
-        !endIds.includes(x.course.id) &&
+        !endIds.has(x.course.id) &&
         x !== proposal,
     );
     proposal.semester = Math.min(
@@ -106,13 +109,13 @@ export function scheduleCourses(
     );
     while (proposal.semester < lastPlanningSemester - 1 && blocked.has(proposal.semester))
       proposal.semester++;
-    for (const item of scheduled.filter((x) => endIds.includes(x.course.id)))
+    for (const item of scheduled.filter((x) => endIds.has(x.course.id)))
       item.semester = Math.min(
         lastPlanningSemester,
         Math.max(item.semester, proposal.semester + 1),
       );
   }
-  for (const item of scheduled.filter((x) => endIds.includes(x.course.id))) {
+  for (const item of scheduled.filter((x) => endIds.has(x.course.id))) {
     while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
   }
   return scheduled;

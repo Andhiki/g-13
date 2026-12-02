@@ -16,8 +16,9 @@ function routingWorker() {
     type: "module",
   });
   worker.onmessage = ({ data }: MessageEvent<{ id: number; routes: RoutingResult }>) => {
-    pending.get(data.id)!.resolve(data.routes);
+    const request = pending.get(data.id);
     pending.delete(data.id);
+    request?.resolve(data.routes);
   };
   worker.onerror = (event) => {
     worker!.terminate();

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resolveAnnouncementCopy, type AnnouncementCopySource } from "./announcement-banner";
+import { resolveAnnouncementCopy, type AnnouncementCopySource } from "./announcement-copy";
 
 const baseAnnouncement: AnnouncementCopySource = {
   titleId: "Jadwal UTS",

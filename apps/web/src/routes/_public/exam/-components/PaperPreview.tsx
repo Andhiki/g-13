@@ -228,6 +228,10 @@ export function PaperPreview({
             src={links.preview}
             className="min-h-0 w-full flex-1 border-0"
             allow="fullscreen"
+            // Google Drive's viewer runs scripts on its own origin and opens files in new tabs.
+            // Google Drive's cross-origin viewer needs scripts and its own origin to render.
+            // react-doctor-disable-next-line react-doctor/iframe-missing-sandbox
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
           />
         )}
       </Modal.Content>

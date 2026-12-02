@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { buttonVariants } from "./button";
-import { typographyVariants } from "./typography";
+import { typographyVariants } from "./typography-variants";
 
 const sizes = (classes: string | undefined) =>
   (classes ?? "").split(" ").filter((name) => /^text-(title|label|paragraph)-/.test(name));

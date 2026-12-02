@@ -196,7 +196,9 @@ export async function evaluateSyntheticCases(
   const records: EvaluationRecord[] = [];
   for (const testCase of cases) {
     const model = options.runLiveGroq
-      ? await Effect.runPromise(
+      ? // Live Groq calls run one at a time to stay inside the provider's rate limit.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
+        await Effect.runPromise(
           classifyWithGroq(
             {
               body: testCase.review.text,

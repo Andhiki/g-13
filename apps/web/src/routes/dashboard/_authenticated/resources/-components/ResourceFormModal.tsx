@@ -15,7 +15,8 @@ import {
 } from "@/server/resources/schemas";
 import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminResource } from "./AdminResourceRow";
-import { ResourceFavicon, resourceHost } from "./ResourceFavicon";
+import { ResourceFavicon } from "./ResourceFavicon";
+import { resourceHost } from "./resource-host";
 
 type FieldErrors = Partial<Record<keyof ResourceFields, string>>;
 

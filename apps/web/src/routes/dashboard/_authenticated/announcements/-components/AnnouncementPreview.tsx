@@ -7,7 +7,8 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { AnnouncementBannerRow, resolveAnnouncementCopy } from "@/ui/announcement-banner";
+import { AnnouncementBannerRow } from "@/ui/announcement-banner";
+import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
 import { dateTimePartsToTimestamp, type DateTimeParts } from "@/ui/date-time-value";
 import { toast } from "@/ui/toast";

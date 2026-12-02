@@ -237,8 +237,8 @@ function SyllabusReferences({ references }: { references: string[] }) {
         {text("References")}
       </Typography>
       <ul className="mt-3 list-disc space-y-1 pl-5">
-        {references.map((reference, index) => (
-          <li key={index} className="pl-1">
+        {[...new Set(references)].map((reference) => (
+          <li key={reference} className="pl-1">
             <a
               href={`https://www.google.com/search?q=${encodeURIComponent(reference)}`}
               target="_blank"
@@ -281,8 +281,8 @@ function SyllabusContent({ syllabus, sourceTitle }: { syllabus: Syllabus; source
       )}
       {topics.length > 1 ? (
         <ul aria-label={text("Topics")} lang="id" className="list-disc space-y-1 pl-5">
-          {topics.map((topic, index) => (
-            <li key={index}>
+          {[...new Set(topics)].map((topic) => (
+            <li key={topic}>
               <Typography as="span" variant="paragraph">
                 {topic}
               </Typography>
