@@ -7,6 +7,8 @@ import type { Actor } from "@g13/domain/users";
 import { e2eIntegrationsLayer } from "@/test/adapters";
 import { AlumniUpstream } from "./alumni/upstream";
 import { Database } from "./database";
+import { recordUnexpectedFailure } from "./incidents/capture";
+import { ErrorWebhook } from "./incidents/webhook";
 import {
   failureResponse,
   InvalidInput,
@@ -23,6 +25,7 @@ const liveIntegrationsLayer = Layer.mergeAll(
   reviewIntegrationsLayer,
   AlumniUpstream.layer,
   RequestIdentity.layer,
+  ErrorWebhook.layer,
 ).pipe(Layer.provide(FetchHttpClient.layer));
 
 // The only place a build mode picks a stand-in. Production builds fold the
@@ -59,7 +62,7 @@ export async function runHandler<A, E extends HttpFailure>(
       : program,
   );
   if (Exit.isSuccess(exit)) return exit.value;
-  return respondWithFailure(failureResponse(exit.cause));
+  return respondWithFailure(failureResponse(exit.cause, recordUnexpectedFailure));
 }
 
 /**

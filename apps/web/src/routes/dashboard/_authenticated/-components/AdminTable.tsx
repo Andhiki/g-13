@@ -30,6 +30,8 @@ export function AdminTableRow({
   children: ReactNode;
 }) {
   return (
+    // A pointer shortcut; each row's inspect button is the keyboard path.
+    // react-doctor-disable-next-line react-doctor/click-events-have-key-events,react-doctor/no-noninteractive-element-interactions
     <article
       data-selected={selected}
       onClick={(event) => {

@@ -1,4 +1,7 @@
+import { waitUntil } from "cloudflare:workers";
 import startHandler from "@tanstack/react-start/server-entry";
+import { captureIncidents } from "./server/incidents/capture";
+import { reportIncident } from "./server/incidents/service";
 import { pruneOldNotifications } from "./server/notifications/dispatch";
 import { runBackground } from "./server/runtime";
 
@@ -80,7 +83,16 @@ export default {
     if (import.meta.env.MODE === "local-e2e" && isLocalHost && url.pathname === E2E_DATABASE_PATH) {
       return handleE2EDatabase(request, env);
     }
-    return startHandler.fetch(request);
+    return captureIncidents(
+      request,
+      (captured) => startHandler.fetch(captured),
+      (incident) =>
+        waitUntil(
+          runBackground(reportIncident(incident)).catch((error: unknown) =>
+            console.error("Reporting an incident failed", error),
+          ),
+        ),
+    );
   },
   scheduled: handleScheduled,
 };

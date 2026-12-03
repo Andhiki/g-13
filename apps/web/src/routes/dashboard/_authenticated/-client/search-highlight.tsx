@@ -18,6 +18,8 @@ export function AdminSearchHighlightScope({
  * Builds a highlighter that only accepts the page's searched fields.
  * `children` must be that field's value (or a substring of it, e.g. a URL's host).
  */
+// A component factory: each page builds its own highlighter.
+// react-doctor-disable-next-line react-doctor/only-export-components
 export function createSearchHighlight<const F extends string>(fields: readonly F[]) {
   return function SearchHighlight({ field, children }: { field: F; children: string }) {
     const needle = useContext(AdminSearchNeedle);

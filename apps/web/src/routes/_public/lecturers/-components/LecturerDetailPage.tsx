@@ -1,5 +1,4 @@
 import type { CourseId } from "@g13/domain/courses";
-import type { ReviewId } from "@g13/domain/reviews";
 import {
   useInfiniteQuery,
   useMutation,
@@ -8,7 +7,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useId, useState, type ComponentProps } from "react";
+import { useId, useState, type ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
 import { CourseChip } from "@/ui/course-chip";
 import { useLocale } from "@/useLocale";
@@ -30,11 +29,10 @@ import { defaultReviewOrder, type ReviewOrder } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,
-  lecturerReviewsKey,
   lecturerReviewsQueryOptions,
-  ownPendingReviewsQueryOptions,
 } from "../-client/queries";
-import { readPendingReviewIds, writePendingReviewIds } from "../-client/pending-review-storage";
+import { useBrowserId } from "../-client/useBrowserId";
+import { usePendingReviews } from "../-client/usePendingReviews";
 import { updateReviewLikeMutationOptions } from "../-client/mutations";
 import { likeErrorMessage } from "../-client/submission-error-message";
 
@@ -292,13 +290,42 @@ function EmptyReviewsState({
   );
 }
 
+function useReviewLikes(lecturerId: string) {
+  const { text } = useLocale("lecturers");
+  const queryClient = useQueryClient();
+  const storedBrowserId = useBrowserId();
+  const browserId = storedBrowserId || null;
+  const likesQuery = useQuery({
+    ...lecturerBrowserLikesQueryOptions(browserId ?? ""),
+    enabled: browserId !== null,
+  });
+  const likeMutation = useMutation(updateReviewLikeMutationOptions(queryClient));
+  let error = "";
+  if (storedBrowserId === false) error = text("Enable browser storage to like reviews.");
+  else if (likeMutation.isError) error = likeErrorMessage(likeMutation.error, text);
+  else if (likesQuery.isError) error = text("Could not update like. Please try again.");
+
+  return {
+    browserId,
+    error,
+    likedReviews: likesQuery.data ?? [],
+    pendingLike: likeMutation.isPending ? likeMutation.variables : undefined,
+    pending: likeMutation.isPending,
+    canLike: browserId !== null && !likesQuery.isPending && !likesQuery.isError,
+    async toggle(reviewId: string, liked: boolean) {
+      if (!browserId) return;
+      await likeMutation
+        .mutateAsync({ reviewId, browserId, lecturerId, liked })
+        .catch(() => undefined);
+    },
+  };
+}
+
 export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const { data } = useSuspenseQuery(lecturerDetailQueryOptions(lecturerId));
   const { text, language } = useLocale("lecturers");
-  const queryClient = useQueryClient();
   const courseFilterId = useId();
-  const [browserId, setBrowserId] = useState<string | null>(null);
-  const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const likes = useReviewLikes(lecturerId);
   const [reviewOrder, setReviewOrder] = useState<ReviewOrder>(defaultReviewOrder);
   const [courseId, setCourseId] = useState<CourseId | null>(null);
   const reviewQuery = useInfiniteQuery(
@@ -311,81 +338,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const [pendingConfirmation, setPendingConfirmation] = useState<"tracked" | "untracked" | null>(
     null,
   );
-  const [pendingIds, setPendingIds] = useState<ReviewId[]>([]);
-  const pendingStorageKey = `lecturer-pending-reviews:${lecturerId}`;
-  const pendingQuery = useQuery(ownPendingReviewsQueryOptions(lecturerId, pendingIds));
-  const pendingReviews = (pendingQuery.data ?? []).filter((review) => !publishedIds.has(review.id));
-  useEffect(() => {
-    const syncPendingIds = () => {
-      try {
-        setPendingIds(readPendingReviewIds(pendingStorageKey));
-      } catch {
-        setPendingIds([]);
-      }
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === pendingStorageKey || event.key === null) syncPendingIds();
-    };
-    syncPendingIds();
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [pendingStorageKey]);
-  useEffect(() => {
-    if (!pendingQuery.isFetchedAfterMount || pendingQuery.isFetching || !pendingQuery.isSuccess)
-      return;
-    const activeIds = new Set(pendingQuery.data.map(({ id }) => id));
-    const resolvedIds = pendingIds.filter((id) => !activeIds.has(id));
-    if (!resolvedIds.length) return;
-    void queryClient.invalidateQueries({
-      queryKey: lecturerDetailQueryOptions(lecturerId).queryKey,
-    });
-    void queryClient.invalidateQueries({ queryKey: lecturerReviewsKey(lecturerId) });
-    try {
-      const ids = readPendingReviewIds(pendingStorageKey).filter((id) => !resolvedIds.includes(id));
-      writePendingReviewIds(pendingStorageKey, ids);
-      setPendingIds(ids);
-    } catch {
-      setPendingIds([]);
-    }
-  }, [
-    lecturerId,
-    pendingIds,
-    pendingQuery.data,
-    pendingQuery.isFetchedAfterMount,
-    pendingQuery.isFetching,
-    pendingQuery.isSuccess,
-    pendingStorageKey,
-    queryClient,
-  ]);
-  const likesQuery = useQuery({
-    ...lecturerBrowserLikesQueryOptions(browserId ?? ""),
-    enabled: browserId !== null,
-  });
-  const likeMutation = useMutation(updateReviewLikeMutationOptions(queryClient));
-  useEffect(() => {
-    try {
-      const key = "lecturer-review-browser-id";
-      const id = localStorage.getItem(key) || crypto.randomUUID();
-      localStorage.setItem(key, id);
-      setBrowserId(id);
-    } catch {
-      setStorageUnavailable(true);
-    }
-  }, []);
-  const likeError = storageUnavailable
-    ? text("Enable browser storage to like reviews.")
-    : likeMutation.isError
-      ? likeErrorMessage(likeMutation.error, text)
-      : likesQuery.isError
-        ? text("Could not update like. Please try again.")
-        : "";
-
-  const handleToggleLike = async (reviewId: string, liked: boolean) => {
-    if (!browserId) return;
-    await likeMutation
-      .mutateAsync({ reviewId, browserId, lecturerId, liked })
-      .catch(() => undefined);
-  };
+  const { pendingReviews, trackPendingReview } = usePendingReviews(lecturerId, publishedIds);
 
   const handleReviewSubmitted: ComponentProps<typeof ReviewSubmissionDialog>["onSubmitted"] = ({
     reviewId,
@@ -396,17 +349,9 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
       toast.custom(() => <SuccessToast message={text("Your review is published.")} />);
       return;
     }
-    try {
-      const ids = [...readPendingReviewIds(pendingStorageKey), reviewId];
-      writePendingReviewIds(pendingStorageKey, ids);
-      setPendingIds(ids);
-      setPendingConfirmation("tracked");
-    } catch {
-      setPendingConfirmation("untracked");
-    }
+    setPendingConfirmation(trackPendingReview(reviewId) ? "tracked" : "untracked");
   };
 
-  const canLike = browserId !== null && !likesQuery.isPending && !likesQuery.isError;
   const emptyReviews = (
     <EmptyReviewsState
       hasCourseFilter={courseId !== null}
@@ -421,11 +366,11 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
       pendingReviews={pendingReviews}
       language={language}
       emptyState={reviewQuery.isPending || reviewQuery.isError ? null : emptyReviews}
-      likedReviews={likesQuery.data ?? []}
-      pendingLike={likeMutation.isPending ? likeMutation.variables : undefined}
-      canLike={canLike}
-      likePending={likeMutation.isPending}
-      onLike={handleToggleLike}
+      likedReviews={likes.likedReviews}
+      pendingLike={likes.pendingLike}
+      canLike={likes.canLike}
+      likePending={likes.pending}
+      onLike={likes.toggle}
     />
   );
 
@@ -449,9 +394,9 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
             onCourseChange={setCourseId}
             onOrderChange={setReviewOrder}
           />
-          {likeError && (
+          {likes.error && (
             <Typography as="p" variant="paragraph" color="danger" role="alert" className="mb-3">
-              {likeError}
+              {likes.error}
             </Typography>
           )}
           {reviewList}
@@ -463,7 +408,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
         lecturerId={data.lecturer.id}
         lecturerName={data.lecturer.name}
         courseId={courseId ?? ""}
-        browserId={browserId}
+        browserId={likes.browserId}
         open={reviewDialogOpen}
         onClose={() => setReviewDialogOpen(false)}
         onSubmitted={handleReviewSubmitted}

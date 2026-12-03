@@ -57,6 +57,8 @@ export function LecturerReviewsPage() {
   const navigate = Route.useNavigate();
 
   function changeLecturerOrder(sort: LecturerOrder) {
+    // Runs from the sort menu's change handler, not during render.
+    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
     void navigate({ search: sort === defaultLecturerOrder ? {} : { sort }, resetScroll: false });
   }
   const visibleLecturers = orderLecturers(searchLecturers(data.lecturers, query), lecturerOrder);

@@ -66,6 +66,8 @@ function AlumniSearchBar({
       <m.div
         className="relative mx-auto"
         initial={false}
+        // Scaling would distort the search field's text and border.
+        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
         animate={{ width: isSticky ? "90%" : "100%" }}
         transition={reducedMotion ? { duration: 0 } : { duration: 0.12, ease: "easeOut" }}
       >
@@ -201,12 +203,12 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
   // Keystrokes stay responsive on mobile; the heavy list re-renders behind them.
   const deferredQuery = useDeferredValue(query);
 
-  const items = directory.status === "ready" ? directory.data.items : [];
+  const items = directory.status === "ready" ? directory.data.items : undefined;
   const batches = directory.status === "ready" ? directory.data.batches : [];
 
   const filtered = useMemo(
     () =>
-      filterAlumni(items, {
+      filterAlumni(items ?? [], {
         batch: batch === allBatches ? undefined : Number(batch),
         query: deferredQuery,
       }),

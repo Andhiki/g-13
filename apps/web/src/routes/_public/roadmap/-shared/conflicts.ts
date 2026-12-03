@@ -31,6 +31,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     ...plan.courses.map((x) => x.semester),
     ...plan.activities.map((x) => x.semester),
   ]);
+  const companionIds = new Set<string>(rules.communityService?.companionIds);
   for (const term of semesters) {
     const list = plan.courses.filter((x) => x.semester === term);
     const credits = semesterCredits(term, plan.courses, plan.activities);
@@ -55,7 +56,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
     if (
       rules.communityService &&
       list.some((x) => x.course.id === rules.communityService?.courseId) &&
-      list.filter((x) => !rules.communityService?.companionIds.includes(x.course.id)).length > 1
+      list.filter((x) => !companionIds.has(x.course.id)).length > 1
     )
       conflicts.push(
         message(
@@ -64,9 +65,12 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
         ),
       );
   }
+  const coursesById = new Map<string, (typeof plan.courses)[number]>();
+  for (const item of plan.courses)
+    if (!coursesById.has(item.course.id)) coursesById.set(item.course.id, item);
   for (const relation of plan.relations) {
-    const source = plan.courses.find((x) => x.course.id === relation.source);
-    const target = plan.courses.find((x) => x.course.id === relation.target);
+    const source = coursesById.get(relation.source);
+    const target = coursesById.get(relation.target);
     if (!target) continue;
     if (!source) {
       conflicts.push(

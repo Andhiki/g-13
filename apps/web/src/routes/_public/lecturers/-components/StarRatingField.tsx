@@ -38,6 +38,8 @@ function StarRatingInput({
   const suppressClickRef = useRef(false);
 
   return (
+    // Only swallows the click that ends a drag; the rating radios handle the keyboard.
+    // react-doctor-disable-next-line react-doctor/click-events-have-key-events
     <div
       className="touch-pan-y select-none"
       onPointerDown={(event) => {

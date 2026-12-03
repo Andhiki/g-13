@@ -74,8 +74,10 @@ async function nextResourceSortOrder(db: DrizzleDatabase): Promise<number> {
 
 export function createResourceRecord(input: CreateResourceInput) {
   return Database.query(async (db) => {
-    const id = await allocateResourceId(db, input.titleEn);
-    const sortOrder = await nextResourceSortOrder(db);
+    const [id, sortOrder] = await Promise.all([
+      allocateResourceId(db, input.titleEn),
+      nextResourceSortOrder(db),
+    ]);
     const [created] = await db
       .insert(learningResources)
       .values({

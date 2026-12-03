@@ -9,7 +9,7 @@ import { Modal } from "./modal";
 import { ThemeSwitch } from "./theme-switch";
 import * as Switch from "./switch";
 import { useCursorPreference } from "./cursor-preference";
-import { blurPreference } from "./theme-preference";
+import { blurPreference } from "./theme-preferences";
 import { Typography } from "./typography";
 
 function SettingsSwitchRow({

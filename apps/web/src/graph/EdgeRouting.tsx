@@ -1,14 +1,13 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { BaseEdge, ReactFlowProvider, type Edge, type EdgeProps } from "@xyflow/react";
 import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
-import type { RoutingResult } from "./connection-routing.worker";
+import { ConnectionPaths } from "./graph-context";
 
-export const ConnectionPaths = createContext<RoutingResult>(new Map());
 export function EdgeRouting({ children }: { children: ReactNode }) {
   return <ReactFlowProvider>{children}</ReactFlowProvider>;
 }
 
-function RoutedEdge(
+export function RoutedEdge(
   props: EdgeProps<Edge<{ visible: boolean; charging: boolean; moving: boolean; active: boolean }>>,
 ) {
   const paths = useContext(ConnectionPaths);
@@ -54,5 +53,3 @@ function RoutedEdge(
     </AnimatePresence>
   );
 }
-
-export const routedEdgeTypes = { routed: RoutedEdge };

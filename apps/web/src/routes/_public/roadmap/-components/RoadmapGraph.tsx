@@ -24,7 +24,8 @@ import {
 import { ZoomControls } from "@/graph/ZoomControls";
 import { MotionGraph } from "@/graph/MotionGraph";
 import { GraphFocus } from "@/graph/GraphFocus";
-import { EdgeRouting, routedEdgeTypes } from "@/graph/EdgeRouting";
+import { EdgeRouting } from "@/graph/EdgeRouting";
+import { routedEdgeTypes } from "@/graph/edge-types";
 import { CourseNode, LaneNode } from "@/graph/MapNodes";
 import { mapConnections } from "@/graph/map-connections";
 import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
@@ -343,13 +344,17 @@ export function RoadmapGraph({
     () => mapConnections(edges, selectedId, hoveredId),
     [edges, selectedId, hoveredId],
   );
+  const titleContext = useMemo(
+    () => ({ heading, restart, shareLink }),
+    [heading, restart, shareLink],
+  );
   return (
     <section
       ref={stage}
       className="absolute inset-0 overflow-hidden bg-bg-weak-25"
       aria-label={text("Personal roadmap graph")}
     >
-      <RoadmapTitleContext.Provider value={{ heading, restart, shareLink }}>
+      <RoadmapTitleContext.Provider value={titleContext}>
         <EdgeRouting>
           <RoadmapFlowCanvas
             plan={plan}
@@ -410,6 +415,8 @@ function RoadmapSemesterViewport({
   useEffect(() => {
     if (!enabled) return;
     lastVisible.current = null;
+    // Reports which semester lanes are on screen, measured from the DOM after render.
+    // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent
     update();
   }, [enabled, update]);
 

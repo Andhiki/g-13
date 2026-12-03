@@ -1,13 +1,6 @@
 import { useEffect, useState } from "react";
 import { RiLinkM } from "@remixicon/react";
-
-export function resourceHost(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
-}
+import { resourceHost } from "./resource-host";
 
 function faviconUrl(url: string): string {
   return `https://${resourceHost(url)}/favicon.ico`;

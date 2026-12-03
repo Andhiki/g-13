@@ -34,5 +34,9 @@ export const Route = createFileRoute("/_public/alumni_/all")({
       },
     ],
   }),
-  component: () => <AlumniDirectory initialData={Route.useLoaderData()} />,
+  component: AlumniDirectoryRoute,
 });
+
+function AlumniDirectoryRoute() {
+  return <AlumniDirectory initialData={Route.useLoaderData()} />;
+}

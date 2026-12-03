@@ -85,7 +85,6 @@ at least 3. A review with any rating of 2 or lower goes to Pending. Pending revi
 stay out of public listings, ratings, and search aggregates until a moderator approves
 them. Only Pending submissions notify admins and maintainers.
 
-
 The confirmation dialog tells the submitter when a review enters moderation.
 The browser saves the random review ID in lecturer-specific local storage so
 the submitter can see the pending card after a reload. The lookup requires at
@@ -102,15 +101,15 @@ submitted, and the token is generated on demand. See
 
 ## Configuration
 
-| Variable                   | Required | Meaning                                                                                                              |
-| -------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `REVIEW_RATE_LIMIT_SECRET` | yes      | 32+ random characters. Server-only; HMACs the per-IP rate-limit key.                                                 |
-| `TURNSTILE_SITE_KEY`       | no       | Public widget site key. Delivered to the browser through the `loadTurnstileSiteKey` server function, not the bundle. |
-| `TURNSTILE_SECRET_KEY`     | no       | Server-only Turnstile secret used by Siteverify. Never reaches the browser.                                          |
-| `OPENAI_API_KEY`           | yes for staging/production | Server-only Moderations API key. If missing or invalid, reviews are held in Pending. |
-| `GROQ_API_KEY`             | yes for staging/production | Server-only Groq key for Qwen contextual moderation. If missing or invalid, otherwise-publishable reviews are held in Pending. |
-| `LANGFUSE_PUBLIC_KEY`      | no                         | Server-only Langfuse public key (`pk-lf-...`). Must be paired with `LANGFUSE_SECRET_KEY`; tracing is disabled otherwise. |
-| `LANGFUSE_SECRET_KEY`      | no                         | Server-only Langfuse secret key (`sk-lf-...`). Must be paired with `LANGFUSE_PUBLIC_KEY`; tracing is disabled otherwise. |
+| Variable                   | Required                   | Meaning                                                                                                                                                                                                             |
+| -------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REVIEW_RATE_LIMIT_SECRET` | yes                        | 32+ random characters. Server-only; HMACs the per-IP rate-limit key.                                                                                                                                                |
+| `TURNSTILE_SITE_KEY`       | no                         | Public widget site key. Delivered to the browser through the `loadTurnstileSiteKey` server function, not the bundle.                                                                                                |
+| `TURNSTILE_SECRET_KEY`     | no                         | Server-only Turnstile secret used by Siteverify. Never reaches the browser.                                                                                                                                         |
+| `OPENAI_API_KEY`           | yes for staging/production | Server-only Moderations API key. If missing or invalid, reviews are held in Pending.                                                                                                                                |
+| `GROQ_API_KEY`             | yes for staging/production | Server-only Groq key for Qwen contextual moderation. If missing or invalid, otherwise-publishable reviews are held in Pending.                                                                                      |
+| `LANGFUSE_PUBLIC_KEY`      | no                         | Server-only Langfuse public key (`pk-lf-...`). Must be paired with `LANGFUSE_SECRET_KEY`; tracing is disabled otherwise.                                                                                            |
+| `LANGFUSE_SECRET_KEY`      | no                         | Server-only Langfuse secret key (`sk-lf-...`). Must be paired with `LANGFUSE_PUBLIC_KEY`; tracing is disabled otherwise.                                                                                            |
 | `LANGFUSE_BASE_URL`        | no                         | Optional Langfuse base URL (HTTPS, or localhost HTTP). Not a secret: a plain-text binding in `cloudflare.config.ts`, so the region is visible in config. Empty defaults to `https://cloud.langfuse.com` (EU Cloud). |
 
 `packages/env` validates these values in `parseSubmissionEnvironment`. `REVIEW_RATE_LIMIT_SECRET`
@@ -120,8 +119,11 @@ submission is rejected with `400 "captcha"`. There is no "skip when unset" mode 
 accept reviews, both Turnstile keys must be configured together (a site key and secret
 from the **same** widget).
 
-Local development: copy [`apps/web/.env.example`](../apps/web/.env.example) and fill
-in the keys. Production: set each value as a Worker secret from `apps/web`:
+Local development: copy [`apps/web/.env.example`](../apps/web/.env.example) to
+`apps/web/.env`. It ships local-only placeholder secrets and Cloudflare's public
+"always passes" Turnstile test keys; add moderation keys only to test moderation.
+
+Production: set each value as a Worker secret from `apps/web`:
 
 ```sh
 bunx cf workers secrets update REVIEW_RATE_LIMIT_SECRET

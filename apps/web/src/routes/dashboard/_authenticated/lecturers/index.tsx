@@ -14,11 +14,9 @@ import { useAdminLayout } from "../-components/AdminLayoutContext";
 import { AdminPageHeader, DetailsToggleButton } from "../-components/AdminPageHeader";
 import { AdminPagination } from "../-components/AdminPagination";
 import { AdminTableHeader } from "../-components/AdminTable";
-import { ConfirmActionModal } from "../-components/ConfirmActionModal";
-import { ConfirmationChange } from "../-components/ConfirmationChange";
 import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { RecordStatusBadge } from "../-components/RecordStatusBadge";
+import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
 import { adminLecturersQuery } from "./-client/queries";
 import {
   AdminLecturerRow,
@@ -193,34 +191,17 @@ function LecturerLifecycleModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  const deleting = confirmation?.input.action === "delete";
-  const summary = deleting
-    ? "This hides the lecturer from public listings and new review submissions. Existing reviews stay preserved and you can restore them anytime."
-    : "This restores the lecturer to the public directory and makes them available for new review submissions again.";
-
   return (
-    <ConfirmActionModal
-      open={confirmation !== null}
-      destructive={deleting}
-      title={deleting ? "Confirm delete" : "Confirm restore"}
-      description={
-        <>
-          <strong className="text-text-strong-950">{confirmation?.label}</strong>. {summary}
-        </>
-      }
-      confirmLabel={deleting ? "Delete lecturer" : "Restore lecturer"}
-      error={isError ? "Update failed. Refresh and try again." : undefined}
-      pending={isPending}
+    <RecordLifecycleModal
+      record="lecturer"
+      confirmation={confirmation}
+      deleteSummary="This hides the lecturer from public listings and new review submissions. Existing reviews stay preserved and you can restore them anytime."
+      restoreSummary="This restores the lecturer to the public directory and makes them available for new review submissions again."
+      isError={isError}
+      isPending={isPending}
       onClose={onClose}
       onConfirm={onConfirm}
-    >
-      {confirmation && (
-        <ConfirmationChange
-          from={<RecordStatusBadge deleted={confirmation.input.action === "restore"} />}
-          to={<RecordStatusBadge deleted={deleting} />}
-        />
-      )}
-    </ConfirmActionModal>
+    />
   );
 }
 

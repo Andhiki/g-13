@@ -31,8 +31,10 @@ export const Route = createFileRoute("/_public/lecturers/$lecturerId")({
       ],
     };
   },
-  component: () => {
-    const { lecturerId } = Route.useParams();
-    return <LecturerDetailPage key={lecturerId} lecturerId={lecturerId} />;
-  },
+  component: LecturerDetailRoute,
 });
+
+function LecturerDetailRoute() {
+  const { lecturerId } = Route.useParams();
+  return <LecturerDetailPage key={lecturerId} lecturerId={lecturerId} />;
+}

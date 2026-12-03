@@ -50,6 +50,27 @@ describe("failureResponse", () => {
       log.mockRestore();
     }
   });
+
+  it("hands an undeclared failure to the reporter instead of logging it", () => {
+    const log = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const reported: string[] = [];
+      const response = failureResponse(Cause.die(new Error("no such table: secret")), (cause) =>
+        reported.push(Cause.pretty(cause)),
+      );
+      expect(response).toEqual({ status: 500, body: { code: "INTERNAL_ERROR" }, headers: {} });
+      expect(reported).toHaveLength(1);
+      expect(reported[0]).toContain("no such table: secret");
+      expect(log).not.toHaveBeenCalled();
+
+      const unreachable = () => {
+        throw new Error("a declared failure must not reach the reporter");
+      };
+      expect(failureResponse(Cause.fail(new Forbidden()), unreachable).status).toBe(403);
+    } finally {
+      log.mockRestore();
+    }
+  });
 });
 
 describe("invalid input", () => {

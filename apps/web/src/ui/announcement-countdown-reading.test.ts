@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resolveAnnouncementCountdown } from "./announcement-countdown";
+import { resolveAnnouncementCountdown } from "./announcement-countdown-reading";
 
 const second = 1_000;
 const minute = 60 * second;

@@ -1,6 +1,7 @@
 import { Cause, Clock, Context, Effect, Exit, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
+import * as indonesianBadwords from "indonesian-badwords";
 import {
   truncateTraceText,
   type OmniModerationObservation,
@@ -56,7 +57,11 @@ const englishWords = englishEntries
   .filter((entry) => entry.tags?.includes("general") && entry.severity >= 2)
   .flatMap((entry) => entry.match.replaceAll("*", "").split("|"));
 
-const indonesian: typeof import("indonesian-badwords") = require("indonesian-badwords");
+// Bun's CommonJS interop leaves this package's ESM facade empty, so Bun falls back to
+// require. Vite's dev runner has no require, so everything else uses the import.
+const indonesian: typeof import("indonesian-badwords") = indonesianBadwords.Badwords
+  ? indonesianBadwords
+  : require("indonesian-badwords");
 const profanity = new indonesian.Badwords({
   dictionary: [...indonesian.dictionary, ...englishWords],
   mode: "word",
@@ -180,7 +185,7 @@ function parseOmniJsonResult(
   }
 
   const verdict: ReviewScreeningResult = decoded.value.results.some(({ categories }) =>
-    Object.values(categories).includes(true),
+    Object.values(categories).some((flagged) => flagged === true),
   )
     ? "flagged"
     : "clear";

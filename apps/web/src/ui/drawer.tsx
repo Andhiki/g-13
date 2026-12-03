@@ -70,6 +70,7 @@ function Root({
   onSnapPointChange,
   ...props
 }: RootProps) {
+  const context = React.useMemo(() => ({ side, modal }), [side, modal]);
   return (
     <UixDrawer
       {...props}
@@ -80,7 +81,7 @@ function Root({
       onSnapPointChange={onSnapPointChange ? (point) => onSnapPointChange(point) : undefined}
       onOpenChange={(open) => onOpenChange?.(open)}
     >
-      <DrawerContext.Provider value={{ side, modal }}>{children}</DrawerContext.Provider>
+      <DrawerContext.Provider value={context}>{children}</DrawerContext.Provider>
     </UixDrawer>
   );
 }

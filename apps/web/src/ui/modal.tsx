@@ -182,9 +182,10 @@ function ModalPanel({
 
   // The SDK keeps the panel visible on exit even if the caller clears its content on close.
   if (open && children !== lastOpenChildren) setLastOpenChildren(children);
+  const context = React.useMemo(() => ({ open, showClose }), [open, showClose]);
 
   return (
-    <ModalContext.Provider value={{ open, showClose }}>
+    <ModalContext.Provider value={context}>
       <div inert={!open} className="relative flex min-h-0 flex-auto flex-col overflow-hidden">
         {open ? children : lastOpenChildren}
         {showClose && (

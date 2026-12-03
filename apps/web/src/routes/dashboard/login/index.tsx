@@ -8,9 +8,6 @@ import { clearDashboardIdentity } from "../_authenticated/-client/identity";
 import { LoginPage } from "./-components/LoginPage";
 
 export const Route = createFileRoute("/dashboard/login/")({
-  head: () => ({
-    meta: [{ title: "Sign in" }, { name: "robots", content: "noindex, nofollow" }],
-  }),
   loader: async ({ context }) => {
     if (hasDashboardSessionCookie() === false) {
       clearDashboardIdentity(context.queryClient);
@@ -21,6 +18,9 @@ export const Route = createFileRoute("/dashboard/login/")({
     clearDashboardIdentity(context.queryClient);
     return { identity };
   },
+  head: () => ({
+    meta: [{ title: "Sign in" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
   pendingComponent: () => (
     <main className="flex min-h-dvh w-full items-center justify-center bg-bg-white-0 px-4 py-12">
       <Loading tone="neutral" />
@@ -31,5 +31,9 @@ export const Route = createFileRoute("/dashboard/login/")({
       <Typography role="alert">Sign-in is unavailable. Contact an admin.</Typography>
     </main>
   ),
-  component: () => <LoginPage identity={Route.useLoaderData().identity} />,
+  component: LoginRoute,
 });
+
+function LoginRoute() {
+  return <LoginPage identity={Route.useLoaderData().identity} />;
+}

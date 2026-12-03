@@ -47,16 +47,25 @@ export type FailureResponse = {
 
 /**
  * What the client receives when a server function fails. Declared failures
- * answer with their code's status; anything else is logged and masked as a 500.
+ * answer with their code's status; anything else is reported through
+ * `reportDefect` and masked as a 500.
  */
-export function failureResponse(cause: Cause.Cause<HttpFailure>): FailureResponse {
+export function failureResponse(
+  cause: Cause.Cause<HttpFailure>,
+  reportDefect: (cause: Cause.Cause<HttpFailure>) => void = logUnexpectedFailure,
+): FailureResponse {
   const failure = Cause.findErrorOption(cause);
   if (Option.isSome(failure)) {
     const { code, details, headers = {} } = failure.value;
     return { status: failureStatus[code], body: { ...details, code }, headers };
   }
-  console.error("Unexpected server operation failure", Cause.pretty(cause));
+  reportDefect(cause);
   return { status: failureStatus.INTERNAL_ERROR, body: { code: "INTERNAL_ERROR" }, headers: {} };
+}
+
+/** Logs a failure nobody declared, for when no reporter is listening. */
+export function logUnexpectedFailure(cause: Cause.Cause<unknown>): void {
+  console.error("Unexpected server operation failure", Cause.pretty(cause));
 }
 
 /** The request has no signed-in session. */

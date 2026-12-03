@@ -46,6 +46,8 @@ export function RoadmapPage() {
   }, [answers, navigate]);
   const input = answers.hasil ? planningInput(answers) : null;
   const update = (next: RoadmapSearch) => {
+    // Runs from the quiz's answer handler, not during render.
+    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
     void navigate({ search: next, replace: !next.hasil && !answers.hasil, resetScroll: false });
   };
   const restart = () => update(validateRoadmapSearch({}));
