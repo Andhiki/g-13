@@ -1,33 +1,31 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import { Cause, Option, Result } from "effect";
 import { IncidentFingerprint } from "@g13/domain/incidents";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import { logUnexpectedFailure } from "../http-failure";
 
-/** Keeps one report bounded. Discord caps an embed description at 4,096 characters. */
 const MAX_MESSAGE_LENGTH = 2_048;
 const MAX_STACK_LENGTH = 8_192;
 
-/** The failure behind a 5xx: what the server function or the throw carried. */
 export type IncidentError = { name: string; message: string; stack: string };
 
 /**
- * A 5xx the Worker answered. Carries no header, cookie, body, query string, or
- * raw URL; a message or stack may still quote what the failing code put in it.
+ * A 5xx the Worker answered. It never holds a header, cookie, body, query
+ * string, or raw URL, but the error message or stack may quote request data.
  */
 export type Incident = {
   method: string;
   /** Route template such as `/lecturers/$lecturerId`. */
   path: string;
   status: number;
-  /** Cloudflare's request ID (`cf-ray`), searchable in Workers Logs. */
+  /** Cloudflare's `cf-ray` request ID, searchable in Workers Logs. */
   rayId: string | null;
-  /** Null when the 5xx came without a recorded failure, such as a framework error page. */
+  /** Null when nothing recorded a failure, such as a framework error page. */
   error: IncidentError | null;
 };
 
-// Every route the router serves. Typed against the generated route tree, so a
-// new route that is missing here fails typecheck instead of going unreported.
+// Typed against the generated route tree: a route missing here fails typecheck.
 const routes = {
   "/": null,
   "/alumni": null,
@@ -51,31 +49,20 @@ const routes = {
   "/roadmap": null,
 } satisfies Record<FileRouteTypes["to"], null>;
 
-// A server function's ID changes with every build, so it is never part of the
-// template: a failure that survives a deploy keeps its fingerprint.
-const templates = [...Object.keys(routes), "/_serverFn/$serverFn"]
-  .map((template) => template.split("/").filter(Boolean))
-  .sort(
-    (a, b) =>
-      a.filter((segment) => segment.startsWith("$")).length -
-      b.filter((segment) => segment.startsWith("$")).length,
-  );
+// `$name` matches one segment and a trailing `$` matches the rest. A server
+// function's ID changes every build, so it is left out of its template.
+const dynamicRoutes = [...Object.keys(routes), "/_serverFn/$serverFn"]
+  .filter((template) => template.includes("$"))
+  .map((template) => ({
+    template,
+    pattern: new RegExp(`^${template.replaceAll(/\$\w+/g, "[^/]+").replace(/\/\$$/, "/.+")}$`),
+  }));
 
-function matches(template: string[], segments: string[]): boolean {
-  const splat = template.at(-1) === "$";
-  const fixed = splat ? template.slice(0, -1) : template;
-  if (splat ? segments.length <= fixed.length : segments.length !== fixed.length) return false;
-  return fixed.every((part, index) => part.startsWith("$") || part === segments[index]);
-}
-
-/**
- * The route template a path belongs to. Anything the router does not serve is
- * `/$unmatched`, so an unexpected path never carries its raw segments.
- */
+/** The route template a path belongs to, or `/$unmatched` for a path no route serves. */
 export function routeTemplate(pathname: string): string {
-  const segments = pathname.split("/").filter(Boolean);
-  const template = templates.find((candidate) => matches(candidate, segments));
-  return template ? `/${template.join("/")}` : "/$unmatched";
+  const path = `/${pathname.split("/").filter(Boolean).join("/")}`;
+  if (Object.hasOwn(routes, path)) return path;
+  return dynamicRoutes.find(({ pattern }) => pattern.test(path))?.template ?? "/$unmatched";
 }
 
 function truncate(value: string, limit: number): string {
@@ -84,30 +71,24 @@ function truncate(value: string, limit: number): string {
   return value.slice(0, limit - marker.length) + marker;
 }
 
-function describeThrownValue(value: unknown): string {
-  try {
-    return String(value);
-  } catch {
-    return "Unprintable thrown value";
-  }
-}
-
-/** What a report shows of a thrown value, capped. */
 export function describeError(error: unknown): IncidentError {
-  return {
-    name: error instanceof Error ? error.name || "Error" : "UnknownError",
-    message: truncate(
-      error instanceof Error ? error.message : describeThrownValue(error),
-      MAX_MESSAGE_LENGTH,
-    ),
-    stack: truncate(error instanceof Error ? (error.stack ?? "") : "", MAX_STACK_LENGTH),
-  };
+  if (error instanceof Error) {
+    return {
+      name: error.name || "Error",
+      message: truncate(error.message, MAX_MESSAGE_LENGTH),
+      stack: truncate(error.stack ?? "", MAX_STACK_LENGTH),
+    };
+  }
+  let message: string;
+  try {
+    message = String(error);
+  } catch {
+    message = "Unprintable thrown value";
+  }
+  return { name: "UnknownError", message: truncate(message, MAX_MESSAGE_LENGTH), stack: "" };
 }
 
-/**
- * The error an undeclared failure carries. A defect keeps its own stack; an
- * interrupted or empty program has none, so its cause description stands in.
- */
+/** The defect behind a failed program, its undeclared failure, or a description of the cause. */
 export function unexpectedError(cause: Cause.Cause<unknown>): unknown {
   const defect = Cause.findDefect(cause);
   if (Result.isSuccess(defect)) return defect.success;
@@ -116,12 +97,11 @@ export function unexpectedError(cause: Cause.Cause<unknown>): unknown {
   return new Error(Cause.pretty(cause));
 }
 
-/** The request being captured; the first failure recorded in it wins. */
 const scope = new AsyncLocalStorage<{ error: IncidentError | null }>();
 
 /**
- * Records a failure no server function declared, for the 500 the Worker is
- * about to answer. Outside a captured request, such as in a test, it only logs.
+ * Records an undeclared failure for the 500 `captureIncidents` is about to see.
+ * Outside a captured request, such as in a test, it only logs.
  */
 export function recordUnexpectedFailure(cause: Cause.Cause<unknown>): void {
   const store = scope.getStore();
@@ -130,9 +110,8 @@ export function recordUnexpectedFailure(cause: Cause.Cause<unknown>): void {
 }
 
 /**
- * Runs `handle` and turns a 5xx it answers into an incident: logged as one
- * `server_error` event for Workers Logs, then handed to `report`. An uncaught
- * throw answers a plain 500 instead of a stack trace. A 4xx is not an incident.
+ * Runs `handle`, logs any 5xx it answers as a `server_error` event, and passes
+ * the incident to `report`. An uncaught throw answers a plain 500.
  */
 export async function captureIncidents(
   request: Request,
@@ -165,26 +144,15 @@ export async function captureIncidents(
 }
 
 /**
- * Identifies a root cause: method, route, and the error name with the first
- * three stack frames, line and column dropped so an edit elsewhere in the file
- * keeps it. A 5xx without an error uses its status instead.
+ * Hashes method, route, error name, and the top three stack frames. Line and
+ * column numbers are dropped so an unrelated edit keeps the fingerprint.
  */
-export async function fingerprint({
-  method,
-  path,
-  status,
-  error,
-}: Incident): Promise<IncidentFingerprint> {
+export function fingerprint({ method, path, status, error }: Incident): IncidentFingerprint {
   const frames = error?.stack
     .split("\n")
     .filter((line) => /^\s*at\s/.test(line))
     .slice(0, 3)
     .map((line) => line.trim().replace(/:\d+:\d+(?=\)?$)/, ""));
   const key = JSON.stringify([method, path, error ? [error.name, frames] : status]);
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-  return IncidentFingerprint.make(
-    Array.from(new Uint8Array(digest).slice(0, 8), (byte) =>
-      byte.toString(16).padStart(2, "0"),
-    ).join(""),
-  );
+  return IncidentFingerprint.make(createHash("sha256").update(key).digest("hex").slice(0, 16));
 }

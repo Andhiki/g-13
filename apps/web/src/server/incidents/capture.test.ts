@@ -14,7 +14,7 @@ const request = (path: string, init?: RequestInit) =>
   new Request(`https://example.test${path}`, init);
 
 /** Runs `captureIncidents` with console output silenced, collecting what it reports. */
-async function capture(req: Request, handle: () => Response | Promise<Response>) {
+async function capture(req: Request, handle: (request: Request) => Response | Promise<Response>) {
   const incidents: Incident[] = [];
   const logged = spyOn(console, "error").mockImplementation(() => {});
   try {
@@ -81,6 +81,16 @@ test("a handled failure becomes one incident carrying its error", async () => {
   expect(JSON.stringify(logged)).not.toContain("CS101");
 });
 
+test("the handler receives the request itself, not a copy", async () => {
+  const req = request("/exam");
+  let received: Request | undefined;
+  await capture(req, (handled) => {
+    received = handled;
+    return new Response("");
+  });
+  expect(received).toBe(req);
+});
+
 test("a 5xx without a recorded failure is still an incident", async () => {
   const { incidents } = await capture(request("/"), () => new Response("", { status: 503 }));
   expect(incidents).toEqual([{ method: "GET", path: "/", status: 503, rayId: null, error: null }]);
@@ -116,7 +126,7 @@ test("outside a captured request, an unexpected failure is only logged", () => {
   }
 });
 
-test("a fingerprint survives moved lines but not a different cause", async () => {
+test("a fingerprint survives moved lines but not a different cause", () => {
   const incident = (stack: string, path = "/exam"): Incident => ({
     method: "GET",
     path,
@@ -127,10 +137,11 @@ test("a fingerprint survives moved lines but not a different cause", async () =>
   const at = (line: number) =>
     `TypeError: x\n    at loadExam (src/server/exam/service.ts:${line}:7)\n    at run (src/server/runtime.ts:40:3)`;
 
-  const original = await fingerprint(incident(at(12)));
+  const original = fingerprint(incident(at(12)));
   expect(original).toMatch(/^[a-f0-9]{16}$/);
-  expect(await fingerprint(incident(at(30)))).toBe(original);
-  expect(await fingerprint(incident(at(12), "/faq"))).not.toBe(original);
-  expect(await fingerprint(incident(at(12).replace("loadExam", "loadCourses")))).not.toBe(original);
-  expect(await fingerprint({ ...incident(at(12)), error: null })).not.toBe(original);
+  expect(fingerprint(incident(at(30)))).toBe(original);
+  expect(fingerprint(incident(at(12), "/faq"))).not.toBe(original);
+  expect(fingerprint({ ...incident(at(12)), method: "POST" })).not.toBe(original);
+  expect(fingerprint(incident(at(12).replace("loadExam", "loadCourses")))).not.toBe(original);
+  expect(fingerprint({ ...incident(at(12)), error: null })).not.toBe(original);
 });

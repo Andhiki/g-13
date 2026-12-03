@@ -4,10 +4,7 @@ import type { Incident } from "./capture";
 /** Why an occurrence posts a new message instead of editing the current one. */
 export type Notice = "new" | "regressed" | "growing";
 
-/**
- * Whether this occurrence posts. The first failure of an episode posts as new
- * or regressed; 10, 100, 1,000, … post again so growth is not hidden in an edit.
- */
+/** The first failure of an episode posts, and so do the 10th, 100th, 1,000th, … */
 export function noticeFor({ occurrences, openedAt, firstSeenAt }: ServerIncident): Notice | null {
   if (occurrences === 1) return openedAt === firstSeenAt ? "new" : "regressed";
   let threshold = 10;
@@ -15,13 +12,13 @@ export function noticeFor({ occurrences, openedAt, firstSeenAt }: ServerIncident
   return threshold === occurrences ? "growing" : null;
 }
 
-/** A Discord webhook message: https://discord.com/developers/docs/resources/webhook#execute-webhook */
+/** https://discord.com/developers/docs/resources/webhook#execute-webhook */
 export type WebhookMessage = {
   content?: string;
   embeds: Array<{
     title: string;
     url: string;
-    description: string;
+    description?: string;
     color: number;
     fields: Array<{ name: string; value: string; inline: boolean }>;
     footer: { text: string };
@@ -38,24 +35,20 @@ function headline(notice: Notice, occurrences: number): string {
   return `5xx reached ${occurrences} occurrences`;
 }
 
-/** A Discord timestamp, rendered in each reader's own time zone. */
+/** Discord renders this in each reader's time zone. */
 function when(epochMs: number): string {
   return `<t:${Math.floor(epochMs / 1000)}:R>`;
 }
 
-/**
- * Keeps the diagnostic inside its code block: a stack line with ``` would close
- * it early, so a zero-width space (U+200B) goes after its first backtick.
- */
+/** A zero-width space after the first backtick keeps a ``` in the stack from closing the block. */
 function codeBlock(text: string): string {
   const body = text.replaceAll("```", "`\u200b``").slice(0, 3_900);
   return `\`\`\`\n${body}\n\`\`\``;
 }
 
 /**
- * The embed for one incident. Mentions are disabled, so an error message that
- * says `@everyone` pings no one. Pass `notice` to post; omit it to edit, which
- * keeps the original headline.
+ * Pass `notice` to post a new message. Without it the message is an edit: only
+ * the embed changes, so the posted headline stays. Mentions are disabled.
  */
 export function incidentMessage(
   row: ServerIncident,
@@ -63,26 +56,17 @@ export function incidentMessage(
   notice?: Notice,
 ): WebhookMessage {
   const { error } = incident;
+  const summary = error ? `${error.name}: ${error.message}` : "No error was recorded";
   return {
     ...(notice ? { content: headline(notice, row.occurrences) } : {}),
     embeds: [
       {
         title: `${incident.status} ${incident.method} ${incident.path}`,
         url: logsUrl,
-        description: error
-          ? codeBlock(error.stack || `${error.name}: ${error.message}`)
-          : "No error was recorded for this response.",
+        ...(error?.stack ? { description: codeBlock(error.stack) } : {}),
         color: 0xe5484d,
         fields: [
-          ...(error
-            ? [
-                {
-                  name: "Error",
-                  value: `${error.name}: ${error.message}`.slice(0, 1_024),
-                  inline: false,
-                },
-              ]
-            : []),
+          { name: "Error", value: summary.slice(0, 1_024), inline: false },
           { name: "Occurrences", value: String(row.occurrences), inline: true },
           { name: "Since", value: when(row.openedAt), inline: true },
           { name: "Last seen", value: when(row.lastSeenAt), inline: true },

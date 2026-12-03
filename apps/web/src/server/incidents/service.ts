@@ -4,16 +4,12 @@ import { incidentMessage, noticeFor } from "./message";
 import { claimEdit, recordOccurrence, saveMessage } from "./repository";
 import { ErrorWebhook } from "./webhook";
 
-/**
- * Counts a 5xx and tells the maintainer channel. The first failure of an
- * episode and every power of ten post a new message; anything else edits the
- * current one, at most once a minute.
- */
+/** Counts a 5xx, then posts a new Discord message or edits the current one. */
 export const reportIncident = Effect.fn("reportIncident")(function* (incident: Incident) {
   const webhook = yield* ErrorWebhook;
   if (!webhook.enabled()) return;
   const now = yield* Clock.currentTimeMillis;
-  const key = yield* Effect.promise(() => fingerprint(incident));
+  const key = fingerprint(incident);
   const row = yield* recordOccurrence(key, incident, now);
 
   const notice = noticeFor(row);

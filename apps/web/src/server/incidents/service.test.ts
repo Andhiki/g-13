@@ -22,8 +22,8 @@ const incident: Incident = {
   },
 };
 
-/** Records what the service sends to Discord; every post gets the next message ID. */
-function fakeWebhook() {
+/** Records what the service sends to Discord; every post gets the next message ID unless `failPosts`. */
+function fakeWebhook(state = { failPosts: false }) {
   const calls: Array<
     | { kind: "post"; message: WebhookMessage }
     | { kind: "edit"; id: string; message: WebhookMessage }
@@ -33,7 +33,9 @@ function fakeWebhook() {
     post: (message) =>
       Effect.sync(() => {
         calls.push({ kind: "post", message });
-        return `message-${calls.filter((call) => call.kind === "post").length}`;
+        return state.failPosts
+          ? null
+          : `message-${calls.filter((call) => call.kind === "post").length}`;
       }),
     edit: (id, message) => Effect.sync(() => void calls.push({ kind: "edit", id, message })),
   });
@@ -102,6 +104,29 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
       occurrences: 1,
       discordMessageId: "message-3",
     });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+test("after a reopen whose post failed, edits never reach the previous episode's message", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const { run } = databaseRunners(db);
+    const state = { failPosts: false };
+    const { calls, service } = fakeWebhook(state);
+    const report = (now: number) =>
+      run(reportIncident(incident).pipe(Effect.provideService(ErrorWebhook, service)), { now });
+
+    const start = Date.parse("2026-12-01T00:00:00Z");
+    await report(start);
+    state.failPosts = true;
+    const reopened = start + quietPeriodMs;
+    await report(reopened);
+    await report(reopened + 61_000);
+
+    expect(calls.map((call) => call.kind)).toEqual(["post", "post"]);
   } finally {
     await platform.dispose();
   }
