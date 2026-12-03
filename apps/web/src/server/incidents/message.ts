@@ -26,6 +26,11 @@ export type WebhookMessage = {
   allowed_mentions: { parse: [] };
 };
 
+// Discord caps an embed field value at 1,024 characters and a description at
+// 4,096; the code block takes the rest of the description budget.
+const MAX_FIELD_LENGTH = 1_024;
+const MAX_CODE_BLOCK_LENGTH = 3_900;
+
 const worker = import.meta.env.MODE === "staging" ? "g-13-staging" : "g-13";
 const logsUrl = `https://dash.cloudflare.com/?to=/:account/workers/services/view/${worker}/production/observability/logs`;
 
@@ -42,7 +47,7 @@ function when(epochMs: number): string {
 
 /** A zero-width space after the first backtick keeps a ``` in the stack from closing the block. */
 function codeBlock(text: string): string {
-  const body = text.replaceAll("```", "`\u200b``").slice(0, 3_900);
+  const body = text.replaceAll("```", "`\u200b``").slice(0, MAX_CODE_BLOCK_LENGTH);
   return `\`\`\`\n${body}\n\`\`\``;
 }
 
@@ -66,7 +71,7 @@ export function incidentMessage(
         ...(error?.stack ? { description: codeBlock(error.stack) } : {}),
         color: 0xe5484d,
         fields: [
-          { name: "Error", value: summary.slice(0, 1_024), inline: false },
+          { name: "Error", value: summary.slice(0, MAX_FIELD_LENGTH), inline: false },
           { name: "Occurrences", value: String(row.occurrences), inline: true },
           { name: "Since", value: when(row.openedAt), inline: true },
           { name: "Last seen", value: when(row.lastSeenAt), inline: true },

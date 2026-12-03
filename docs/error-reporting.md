@@ -21,7 +21,7 @@ Workers Logs, traces, and Issues stay on as well.
 | Occurrence                                      | Discord                                         |
 | ----------------------------------------------- | ----------------------------------------------- |
 | First of a fingerprint                          | New message: **New 5xx**                        |
-| First after 7 days without one                  | New message: **5xx is back after a quiet week** |
+| First after more than 7 days without one        | New message: **5xx is back after a quiet week** |
 | 10th, 100th, 1,000th, … since the episode began | New message: **5xx reached N occurrences**      |
 | Any other                                       | Edits the latest message, at most once a minute |
 
