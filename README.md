@@ -95,6 +95,10 @@ backstop and an invisible Cloudflare Turnstile check. Set
 server-only `OPENAI_API_KEY` used to screen review text; see the
 [lecturer reviews guide](docs/lecturer-reviews.md) before running or deploying it.
 
+Production 5xx responses are reported to a private Discord channel when the
+`DISCORD_ERROR_WEBHOOK_URL` secret is set; see the
+[error reporting guide](docs/error-reporting.md).
+
 For website changes, start in `apps/web/`. For curriculum changes, start in
 `packages/curriculum/` and include an official source. Read the
 [curriculum import guide](docs/curriculum-import.md) before changing

@@ -1,5 +1,6 @@
 import { Effect, Layer } from "effect";
 import { AlumniUpstream } from "@/server/alumni/upstream";
+import { ErrorWebhook } from "@/server/incidents/webhook";
 import { RequestIdentity } from "@/server/request-identity";
 import { ReviewContextualScreening } from "@/server/reviews/contextual";
 import { ModerationTracing } from "@/server/reviews/langfuse";
@@ -37,6 +38,7 @@ export const e2eIntegrationsLayer = () =>
       ReviewContextualScreening.of({ screen: () => Effect.succeed("clear") }),
     ),
     ModerationTracing.noopLayer,
+    ErrorWebhook.disabledLayer,
     Layer.succeed(RequestIdentity, RequestIdentity.of({ clientIp: () => e2eClientIp })),
     Layer.succeed(
       AlumniUpstream,

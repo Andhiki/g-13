@@ -71,6 +71,13 @@
       "when": 1795859097215,
       "tag": "0009_small_cammi",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796297113887,
+      "tag": "0010_smiling_blindfold",
+      "breakpoints": true
     }
   ]
 }
