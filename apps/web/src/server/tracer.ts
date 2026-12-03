@@ -1,4 +1,4 @@
-import { Cause, Context, Exit, Layer, Option, Tracer } from "effect";
+import { Cause, Context, Exit, Layer, Option, Result, Tracer } from "effect";
 
 /** The part of a Workers span the bridge writes to. */
 type WorkersSpanHandle = {
@@ -42,18 +42,24 @@ class WorkersSpan extends Tracer.NativeSpan {
   }
 
   /**
-   * Called once when the traced Effect finishes. A failure, including an
-   * expected tagged error such as `ReviewNotFound`, records the exception and
-   * marks the Cloudflare span as an error before ending it.
+   * Called once when the traced Effect finishes. Only a defect — a failure
+   * nobody declared — records an exception and marks the Cloudflare span as an
+   * error. A declared failure such as `ReviewNotFound` or `ReviewRateLimited`
+   * is an expected outcome: the client is answered with its catalog status.
    */
   override end(endTime: bigint, exit: Exit.Exit<unknown, unknown>) {
     super.end(endTime, exit);
-    if (Exit.isFailure(exit)) {
-      const error = Cause.squash(exit.cause);
-      this.workers.recordException(error instanceof Error ? error : String(error));
-      this.workers.setStatus({ code: "error" });
-    }
+    if (Exit.isFailure(exit)) this.recordUnexpected(exit.cause);
     this.workers.end();
+  }
+
+  /** Forwards a defect to Workers tracing; a declared or interrupted failure is not an error. */
+  private recordUnexpected(cause: Cause.Cause<unknown>) {
+    const defect = Cause.findDefect(cause);
+    if (!Result.isSuccess(defect)) return;
+    const error = defect.success;
+    this.workers.recordException(error instanceof Error ? error : String(error));
+    this.workers.setStatus({ code: "error" });
   }
 }
 
