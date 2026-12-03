@@ -63,7 +63,8 @@ export function failureResponse(
   return { status: failureStatus.INTERNAL_ERROR, body: { code: "INTERNAL_ERROR" }, headers: {} };
 }
 
-function logUnexpectedFailure(cause: Cause.Cause<HttpFailure>): void {
+/** Logs a failure nobody declared, for when no reporter is listening. */
+export function logUnexpectedFailure(cause: Cause.Cause<unknown>): void {
   console.error("Unexpected server operation failure", Cause.pretty(cause));
 }
 

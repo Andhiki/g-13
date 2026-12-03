@@ -1,7 +1,5 @@
-import type { serverIncidents } from "@g13/db/schema/server-incidents";
+import type { ServerIncident } from "@g13/domain/incidents";
 import type { Incident } from "./capture";
-
-export type IncidentRow = typeof serverIncidents.$inferSelect;
 
 /** Why an occurrence posts a new message instead of editing the current one. */
 export type Notice = "new" | "regressed" | "growing";
@@ -10,7 +8,7 @@ export type Notice = "new" | "regressed" | "growing";
  * Whether this occurrence posts. The first failure of an episode posts as new
  * or regressed; 10, 100, 1,000, … post again so growth is not hidden in an edit.
  */
-export function noticeFor({ occurrences, openedAt, firstSeenAt }: IncidentRow): Notice | null {
+export function noticeFor({ occurrences, openedAt, firstSeenAt }: ServerIncident): Notice | null {
   if (occurrences === 1) return openedAt === firstSeenAt ? "new" : "regressed";
   let threshold = 10;
   while (threshold < occurrences) threshold *= 10;
@@ -45,9 +43,12 @@ function when(epochMs: number): string {
   return `<t:${Math.floor(epochMs / 1000)}:R>`;
 }
 
-/** Keeps the diagnostic inside its code block: a stack line with ``` would close it early. */
+/**
+ * Keeps the diagnostic inside its code block: a stack line with ``` would close
+ * it early, so a zero-width space (U+200B) goes after its first backtick.
+ */
 function codeBlock(text: string): string {
-  const body = text.replaceAll("```", "`​``").slice(0, 3_900);
+  const body = text.replaceAll("```", "`\u200b``").slice(0, 3_900);
   return `\`\`\`\n${body}\n\`\`\``;
 }
 
@@ -57,7 +58,7 @@ function codeBlock(text: string): string {
  * keeps the original headline.
  */
 export function incidentMessage(
-  row: IncidentRow,
+  row: ServerIncident,
   incident: Incident,
   notice?: Notice,
 ): WebhookMessage {
@@ -73,9 +74,19 @@ export function incidentMessage(
           : "No error was recorded for this response.",
         color: 0xe5484d,
         fields: [
+          ...(error
+            ? [
+                {
+                  name: "Error",
+                  value: `${error.name}: ${error.message}`.slice(0, 1_024),
+                  inline: false,
+                },
+              ]
+            : []),
           { name: "Occurrences", value: String(row.occurrences), inline: true },
           { name: "Since", value: when(row.openedAt), inline: true },
           { name: "Last seen", value: when(row.lastSeenAt), inline: true },
+          { name: "First seen", value: when(row.firstSeenAt), inline: true },
           { name: "Ray ID", value: incident.rayId ?? "none", inline: true },
         ],
         footer: { text: `${import.meta.env.MODE} · ${row.fingerprint}` },

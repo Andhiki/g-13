@@ -1,6 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Cause, Option, Result } from "effect";
+import { IncidentFingerprint } from "@g13/domain/incidents";
 import type { FileRouteTypes } from "@/routeTree.gen";
+import { logUnexpectedFailure } from "../http-failure";
 
 /** Keeps one report bounded. Discord caps an embed description at 4,096 characters. */
 const MAX_MESSAGE_LENGTH = 2_048;
@@ -123,10 +125,7 @@ const scope = new AsyncLocalStorage<{ error: IncidentError | null }>();
  */
 export function recordUnexpectedFailure(cause: Cause.Cause<unknown>): void {
   const store = scope.getStore();
-  if (!store) {
-    console.error("Unexpected server operation failure", Cause.pretty(cause));
-    return;
-  }
+  if (!store) return logUnexpectedFailure(cause);
   store.error ??= describeError(unexpectedError(cause));
 }
 
@@ -170,7 +169,12 @@ export async function captureIncidents(
  * three stack frames, line and column dropped so an edit elsewhere in the file
  * keeps it. A 5xx without an error uses its status instead.
  */
-export async function fingerprint({ method, path, status, error }: Incident): Promise<string> {
+export async function fingerprint({
+  method,
+  path,
+  status,
+  error,
+}: Incident): Promise<IncidentFingerprint> {
   const frames = error?.stack
     .split("\n")
     .filter((line) => /^\s*at\s/.test(line))
@@ -178,7 +182,9 @@ export async function fingerprint({ method, path, status, error }: Incident): Pr
     .map((line) => line.trim().replace(/:\d+:\d+(?=\)?$)/, ""));
   const key = JSON.stringify([method, path, error ? [error.name, frames] : status]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-  return Array.from(new Uint8Array(digest).slice(0, 8), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return IncidentFingerprint.make(
+    Array.from(new Uint8Array(digest).slice(0, 8), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join(""),
+  );
 }

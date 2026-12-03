@@ -1,12 +1,9 @@
+import type { IncidentFingerprint } from "@g13/domain/incidents";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-/**
- * One row per root cause of a production 5xx. Times are epoch milliseconds.
- * An incident quiet for a week reopens on its next failure.
- */
+/** One `ServerIncident` per root cause of a production 5xx. Times are epoch milliseconds. */
 export const serverIncidents = sqliteTable("server_incidents", {
-  /** SHA-256 of method, route, error name, and top stack frames; 16 hex characters. */
-  fingerprint: text("fingerprint").primaryKey(),
+  fingerprint: text("fingerprint").$type<IncidentFingerprint>().primaryKey(),
   method: text("method").notNull(),
   /** Route template such as `/lecturers/$lecturerId`, never a raw URL. */
   path: text("path").notNull(),

@@ -66,6 +66,11 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
     expect(calls[1]).toMatchObject({ kind: "edit", id: "message-1" });
     expect(calls[1]?.message.content).toBeUndefined();
     expect(calls[1]?.message.embeds[0]?.fields[0]).toEqual({
+      name: "Error",
+      value: "TypeError: no such table: lecturer_reviews @everyone",
+      inline: false,
+    });
+    expect(calls[1]?.message.embeds[0]?.fields[1]).toEqual({
       name: "Occurrences",
       value: "3",
       inline: true,
