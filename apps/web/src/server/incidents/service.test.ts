@@ -86,7 +86,7 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
       message: { content: "5xx reached 10 occurrences" },
     });
 
-    const reopened = start + 68_000 + quietPeriodMs;
+    const reopened = start + 68_000 + quietPeriodMs + 1;
     await report(reopened);
     expect(calls.at(-1)).toMatchObject({
       kind: "post",
@@ -109,7 +109,7 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
   }
 }, 30_000);
 
-test("after a reopen whose post failed, edits never reach the previous episode's message", async () => {
+test("exactly 7 quiet days do not reopen, and edits never reach a previous episode's message", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
@@ -121,12 +121,15 @@ test("after a reopen whose post failed, edits never reach the previous episode's
 
     const start = Date.parse("2026-12-01T00:00:00Z");
     await report(start);
+    // Exactly 7 days is not "more than": counted and edited, not reopened.
+    await report(start + quietPeriodMs);
+    // The reopening post fails, so the row has no message to edit.
     state.failPosts = true;
-    const reopened = start + quietPeriodMs;
+    const reopened = start + 2 * quietPeriodMs + 1;
     await report(reopened);
     await report(reopened + 61_000);
 
-    expect(calls.map((call) => call.kind)).toEqual(["post", "post"]);
+    expect(calls.map((call) => call.kind)).toEqual(["post", "edit", "post"]);
   } finally {
     await platform.dispose();
   }

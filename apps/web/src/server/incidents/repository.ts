@@ -6,7 +6,7 @@ import type { Incident } from "./capture";
 
 /** A failure after this much quiet reopens the incident. */
 export const quietPeriodMs = 7 * 24 * 60 * 60 * 1000;
-export const editIntervalMs = 60 * 1000;
+const editIntervalMs = 60 * 1000;
 
 /**
  * Counts one failure and returns the updated row. It is one statement, so two
@@ -15,7 +15,7 @@ export const editIntervalMs = 60 * 1000;
  */
 export const recordOccurrence = (key: IncidentFingerprint, incident: Incident, now: number) =>
   Database.query(async (db): Promise<ServerIncident> => {
-    const reopens = sql`${serverIncidents.lastSeenAt} <= ${now - quietPeriodMs}`;
+    const reopens = sql`${serverIncidents.lastSeenAt} < ${now - quietPeriodMs}`;
     const [row] = await db
       .insert(serverIncidents)
       .values({

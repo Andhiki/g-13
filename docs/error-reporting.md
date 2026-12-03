@@ -31,7 +31,7 @@ response is never delayed or changed.
 
 Route templates come from the router's routes. The map in `capture.ts` is typed
 against the generated route tree, so adding a route without listing it fails
-typecheck. A path no route serves is reported as `/$unmatched`.
+typecheck. A server function call is reported as `/_serverFn/$serverFn`, because its ID changes with every build. A path no route serves is reported as `/$unmatched`.
 
 ## Set up
 
