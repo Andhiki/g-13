@@ -24,9 +24,7 @@ agar mudah dibaca semua maintainer dan agent. Teks sumber berbahasa Indonesia
    `engines`): Bun 1.4.4 dan Node.js 26.13+. Node.js hanya diperlukan untuk CLI
    Cloudflare dan runner E2E lokal.
 4. Buat perubahan dengan scope jelas; jangan sertakan hasil tes, kredensial,
-   atau perubahan format yang tidak berkaitan. Dependensi yang dipakai lebih dari
-   satu workspace dicatat versinya di `workspaces.catalog` pada `package.json`
-   root, dan workspace merujuknya dengan `"catalog:"`.
+   atau perubahan format yang tidak berkaitan.
 5. Jalankan `bun run check` dan `bun run build`. Jelaskan pemeriksaan yang
    belum dijalankan.
 6. Buka PR ke `staging` dengan alasan perubahan, cara verifikasi, dan screenshot
@@ -125,13 +123,14 @@ yang ambigu. Pertahankan provenance di data sumber dan tambahkan tes yang releva
 - `apps/web/src/routes/`: routing dan implementasi fitur di folder berawalan `-`
   yang diabaikan generator rute; `apps/web/src/ui/`: primitif UI.
 - `apps/web/src/graph/` dan `apps/web/src/courses/`: perilaku graf dan komponen mata
-  kuliah yang dipakai bersama oleh peta kurikulum dan roadmap. Modul bersama tidak
-  mengimpor implementasi fitur.
+  kuliah yang dipakai bersama oleh peta kurikulum dan roadmap.
 - `packages/curriculum/src/curricula/<id>/`: JSON runtime, normalizer, dan aturan
   per kurikulum. `packages/curriculum/data/` menyimpan bukti audit; `packages/curriculum/sources/` menyimpan
   dokumen sumber. Ikuti [panduan impor](docs/curriculum-import.md); jangan simpan
   skrip ekstraksi PDF sekali pakai. Perubahan sumber harus menyertakan provenance.
-- `*.test.ts`: tes Bun untuk perilaku data dan logika aplikasi.
+- `*.test.ts`: tes Bun untuk perilaku data dan logika aplikasi. Aturan repositori
+  yang bisa dibaca mesin ada di `scripts/repo-policy.test.ts`; pesan kegagalannya
+  menyebutkan konvensinya.
 - Verifikasi tampilan UI secara manual. Pakai E2E untuk perilaku pengguna dan
   hasil yang dapat diamati, seperti navigasi, persistensi, dan pemulihan dari error.
 - Ikuti gaya kode di sekitar perubahan. Pre-commit hook memformat berkas yang
@@ -143,8 +142,7 @@ yang ambigu. Pertahankan provenance di data sumber dan tambahkan tes yang releva
   plugin `@shadcn/lint`. Tambahkan aturan baru di berkas itu, bukan sebagai
   argumen CLI tiap paket, lalu pastikan `bun run lint` tetap lolos. Berkas yang
   sama juga dibaca `bun lint` setelah linter bawaan Bun tersedia di rilis stabil.
-- Commit `bun.lock` bersama perubahan dependensi. Tidak perlu dependensi baru
-  untuk sesuatu yang sudah tersedia di proyek.
+- Tidak perlu dependensi baru untuk sesuatu yang sudah tersedia di proyek.
 
 GitHub Issues adalah pintu masuk kontributor publik sekaligus satu-satunya pelacak
 isu proyek, sesuai [panduan agent](docs/issue-tracker.md).

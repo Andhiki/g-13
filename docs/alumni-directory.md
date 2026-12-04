@@ -22,12 +22,12 @@ The browser only ever sees `/api/alumni`.
 
 ## Configuration
 
-| Variable | Required | Meaning |
-|---|---|---|
-| `STRAPI_API_TOKEN` | yes | Read-only token for the `Alumni` collection |
-| `STRAPI_ORIGIN` | no | Strapi base URL; defaults to `https://strapi.kagamailkomp.id` |
+| Variable           | Required | Meaning                                                       |
+| ------------------ | -------- | ------------------------------------------------------------- |
+| `STRAPI_API_TOKEN` | yes      | Read-only token for the `Alumni` collection                   |
+| `STRAPI_ORIGIN`    | no       | Strapi base URL; defaults to `https://strapi.kagamailkomp.id` |
 
-Local development: copy [`apps/web/.env.example`](../../apps/web/.env.example)
+Local development: copy [`apps/web/.env.example`](../apps/web/.env.example)
 to `apps/web/.env` and fill in the token. `.env` is ignored by git.
 Use only `.env`; an existing `.dev.vars` prevents Cloudflare from loading it.
 
@@ -44,14 +44,14 @@ its retry state.
 
 Only these fields are requested from Strapi and forwarded:
 
-| Field | Source | Notes |
-|---|---|---|
-| `id` | `id` | Stable per record |
-| `name` | `name` | Whitespace collapsed |
-| `batch` | `batch` | Integer year, 1945–2100, otherwise the record is dropped |
-| `employer` | `pekerjaan.currentEmployer` | May be empty |
-| `position` | `pekerjaan.position` | May be empty |
-| `linkedin` | `kontak.linkedin` | Normalised, `null` when absent or invalid |
+| Field      | Source                      | Notes                                                    |
+| ---------- | --------------------------- | -------------------------------------------------------- |
+| `id`       | `id`                        | Stable per record                                        |
+| `name`     | `name`                      | Whitespace collapsed                                     |
+| `batch`    | `batch`                     | Integer year, 1945–2100, otherwise the record is dropped |
+| `employer` | `pekerjaan.currentEmployer` | May be empty                                             |
+| `position` | `pekerjaan.position`        | May be empty                                             |
+| `linkedin` | `kontak.linkedin`           | Normalised, `null` when absent or invalid                |
 
 `phone`, `email`, `otherContacts`, `helpTopics`, `suggestions`, `statusVerification`,
 `documentId`, and timestamps are **never** sent to the browser. `sanitizeAlumni()`

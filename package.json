@@ -46,14 +46,15 @@
     "lint:fix": "turbo run lint:fix",
     "format": "turbo run format",
     "format:check": "turbo run format:check",
-    "check": "turbo run lint format:check typecheck test && bun run typecheck:e2e",
+    "check": "turbo run lint format:check typecheck test && bun run test:repo && bun run typecheck:e2e",
     "hooks:install": "git config core.hooksPath .githooks",
-    "test": "turbo run test",
+    "test": "turbo run test && bun run test:repo",
     "test:e2e": "E2E_TELEMETRY_DISABLED=1 node node_modules/e2e/dist/cli/bin.js run --config e2e.config.ts",
     "test:e2e:smoke": "E2E_TELEMETRY_DISABLED=1 node node_modules/e2e/dist/cli/bin.js run --config e2e.smoke.config.ts",
     "test:e2e:agent": "E2E_TELEMETRY_DISABLED=1 node node_modules/e2e/dist/cli/bin.js run --config e2e.agent.config.ts",
     "db:migrate": "test -n \"$D1_DATABASE_ID\" || { echo \"D1_DATABASE_ID is required; refusing to run migrations\"; exit 1; }; cf d1 migrations apply \"$D1_DATABASE_ID\" --dir packages/db/migrations",
-    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && bun run hooks:install || true"
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && bun run hooks:install || true",
+    "test:repo": "bun test scripts/repo-policy.test.ts"
   },
   "devDependencies": {
     "@ai-sdk/openai": "4.0.125",

@@ -48,8 +48,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # scripts/repo-policy.test.ts diffs against BASE_REF.
+          fetch-depth: 0
       - uses: ./.github/actions/setup
       - name: Test
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bun run test
 
   build:
