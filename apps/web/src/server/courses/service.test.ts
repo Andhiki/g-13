@@ -60,9 +60,9 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
       ),
     ).toEqual({ data: null, error: "CONFLICT" });
 
-    expect((await runDatabase(db, inspectCourses(maintainer, 0, "active"))).counts).toEqual({
-      active: 2,
-      deleted: 0,
+    expect((await runDatabase(db, inspectCourses(maintainer, 0, "active"))).hasRows).toEqual({
+      active: true,
+      deleted: false,
     });
     expect(
       await runDatabaseResult(
@@ -89,7 +89,7 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
     expect(await pickerIds()).toEqual([second.id]);
     const deletedList = await runDatabase(db, inspectCourses(admin, 0, "deleted"));
     expect(deletedList.rows.map((r) => r.id)).toEqual([first.id]);
-    expect(deletedList.counts).toEqual({ active: 1, deleted: 1 });
+    expect(deletedList.hasRows).toEqual({ active: true, deleted: true });
 
     // Editing or deleting an already-deleted course is rejected.
     expect(
@@ -146,27 +146,31 @@ it("filters the entire course catalog before paging and keeps status totals", as
     await db.batch([inserts[0]!, ...inserts.slice(1)]);
     const firstPage = await runDatabase(db, inspectCourses(admin));
     expect(firstPage.rows.slice(0, 50).some((row) => row.id === "CS151")).toBe(false);
+    // 53 active courses: a full page still has more behind it.
+    expect(firstPage.hasNext).toBe(true);
     const search = await runDatabase(db, inspectCourses(admin, 0, "active", "BASIS DATA 100%"));
     expect(search.rows.map(({ id }) => id)).toEqual([
       CourseId.make("CS151"),
       CourseId.make("CS152"),
     ]);
-    expect(search.total).toBe(2);
-    expect(search.counts).toEqual({ active: 53, deleted: 1 });
+    expect(search.hasNext).toBe(false);
+    expect(search.hasRows).toEqual({ active: true, deleted: true });
     const pageTwo = await runDatabase(db, inspectCourses(admin, 50, "active", "CS"));
     expect(pageTwo.rows.map(({ id }) => id)).toEqual([
       CourseId.make("CS150"),
       CourseId.make("CS151"),
       CourseId.make("CS152"),
     ]);
-    expect(pageTwo.total).toBe(53);
+    expect(pageTwo.hasNext).toBe(false);
     const deleted = await runDatabase(
       db,
       inspectCourses(admin, 0, "deleted", "database systems Édition"),
     );
     expect(deleted.rows.map(({ id }) => id)).toEqual([CourseId.make("CS153")]);
-    expect(deleted.total).toBe(1);
-    expect((await runDatabase(db, inspectCourses(admin, 0, "active", "_"))).total).toBe(0);
+    expect(deleted.hasNext).toBe(false);
+    const none = await runDatabase(db, inspectCourses(admin, 0, "active", "_"));
+    expect(none.rows).toHaveLength(0);
+    expect(none.hasNext).toBe(false);
   } finally {
     await platform.dispose();
   }

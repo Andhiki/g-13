@@ -100,7 +100,6 @@ function UsersContent({
   visibleRows,
   count,
   offset,
-  total,
   hasNext,
   userStatus,
   allCount,
@@ -119,7 +118,6 @@ function UsersContent({
   visibleRows: Awaited<ReturnType<typeof loadAdminUsers>>["rows"];
   count: number;
   offset: number;
-  total: number;
   hasNext: boolean;
   userStatus: UserStatus;
   allCount: number;
@@ -158,7 +156,6 @@ function UsersContent({
         <AdminPagination
           count={count}
           offset={offset}
-          total={total}
           label="accounts"
           hasNext={hasNext}
           onPrevious={onPreviousPage}
@@ -242,7 +239,8 @@ function AdminUsersPage() {
   const userRows = users.data?.rows ?? [];
   const visibleRows = userRows.slice(0, 50);
   const count = visibleRows.length;
-  const total = counts[userStatus];
+  // The server returns one row past the page, which is what proves a next page.
+  const hasNext = userRows.length > 50;
   const selectedUser =
     visibleRows.find((user) => user.id === selectedUserId) ??
     visibleRows.find((user) => !canModerate(user.role)) ??
@@ -282,7 +280,7 @@ function AdminUsersPage() {
               : value === "pending"
                 ? "Pending approval"
                 : "Approved",
-          count: counts[value],
+          has: counts[value] > 0,
         }))}
         activeTab={userStatus}
         onTabChange={(value) => {
@@ -302,8 +300,7 @@ function AdminUsersPage() {
         visibleRows={visibleRows}
         count={count}
         offset={offset}
-        total={total}
-        hasNext={userRows.length > 50}
+        hasNext={hasNext}
         userStatus={userStatus}
         allCount={counts.all}
         identityId={identity.id}

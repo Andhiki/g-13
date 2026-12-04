@@ -31,28 +31,21 @@ export const adminAnnouncementSearchColumns = adminSearchColumns(announcementSea
 });
 
 export function selectAdminAnnouncements(
+  db: DrizzleDatabase,
   where: SQL | undefined,
   page: { limit: number; offset: number },
 ) {
-  return Database.query(async (db) => {
-    return db
-      .select()
-      .from(announcements)
-      .where(where)
-      .orderBy(desc(announcements.startsAt), desc(announcements.id))
-      .limit(page.limit)
-      .offset(page.offset);
-  });
+  return db
+    .select()
+    .from(announcements)
+    .where(where)
+    .orderBy(desc(announcements.startsAt), desc(announcements.id))
+    .limit(page.limit)
+    .offset(page.offset);
 }
 
-export function countAdminAnnouncements(
-  counts: Record<string, SQL<number>>,
-  where: SQL | undefined,
-) {
-  return Database.query(async (db) => {
-    const [result] = await db.select(counts).from(announcements).where(where);
-    return result;
-  });
+export function hasAdminAnnouncementRows(db: DrizzleDatabase, where: SQL | undefined) {
+  return db.select({ present: announcements.id }).from(announcements).where(where).limit(1);
 }
 
 function announcementValues(input: CreateAnnouncementInput) {

@@ -13,7 +13,7 @@ import type {
 } from "./schemas";
 import type { ReviewCourseOption } from "./course-search";
 import { adminSearchColumns } from "../admin/search";
-import { Database } from "../database";
+import { Database, type DrizzleDatabase } from "../database";
 import { reviewSearchFields } from "./schemas";
 import { reviewTransitions, type ModerateReviewInput } from "./moderation";
 
@@ -265,20 +265,19 @@ const moderationReviewColumns = {
 };
 
 export function selectModerationReviews(
+  db: DrizzleDatabase,
   where: SQL | undefined,
   page: { limit: number; offset: number },
 ) {
-  return Database.query(async (db) => {
-    return db
-      .select(moderationReviewColumns)
-      .from(reviews)
-      .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
-      .innerJoin(courses, eq(courses.id, reviews.courseId))
-      .where(where)
-      .orderBy(desc(reviews.createdAt), desc(reviews.id))
-      .limit(page.limit)
-      .offset(page.offset);
-  });
+  return db
+    .select(moderationReviewColumns)
+    .from(reviews)
+    .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
+    .innerJoin(courses, eq(courses.id, reviews.courseId))
+    .where(where)
+    .orderBy(desc(reviews.createdAt), desc(reviews.id))
+    .limit(page.limit)
+    .offset(page.offset);
 }
 
 export function getModerationReview(reviewId: ReviewId) {
@@ -293,19 +292,29 @@ export function getModerationReview(reviewId: ReviewId) {
   });
 }
 
+/** A moderation tab is non-empty; the same joins as the rows, capped at one row. */
+export function hasModerationReviewRows(db: DrizzleDatabase, where: SQL | undefined) {
+  return db
+    .select({ present: reviews.id })
+    .from(reviews)
+    .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
+    .innerJoin(courses, eq(courses.id, reviews.courseId))
+    .where(where)
+    .limit(1);
+}
+
+/** The pending queue size for the dashboard card; the only remaining count. */
 export function countModerationReviews(
+  db: DrizzleDatabase,
   counts: Record<string, SQL<number>>,
   where: SQL | undefined,
 ) {
-  return Database.query(async (db) => {
-    const [result] = await db
-      .select(counts)
-      .from(reviews)
-      .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
-      .innerJoin(courses, eq(courses.id, reviews.courseId))
-      .where(where);
-    return result;
-  });
+  return db
+    .select(counts)
+    .from(reviews)
+    .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
+    .innerJoin(courses, eq(courses.id, reviews.courseId))
+    .where(where);
 }
 
 /**

@@ -1,12 +1,26 @@
 import { Effect } from "effect";
-import { and, isNotNull, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, isNotNull, isNull, type SQL, type SQLWrapper } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { ADMIN_PAGE_SIZE } from "./pagination";
 import { adminSearchCondition } from "./search";
+import { Database, type DrizzleDatabase } from "../database";
 
 type Role = string | null | undefined;
 
+/** A list query kept as a statement, so a page's reads share one D1 round trip. */
+type AdminQuery = BatchItem<"sqlite">;
+
+/** The row a query builder returns, read from the builder's own result type. */
+type QueryRows<Query> = Query extends { readonly _: { readonly result: readonly (infer Row)[] } }
+  ? Row
+  : never;
+
 /** What a dashboard feature tells the list module about its table. */
-export type AdminListSpec<Status extends string, Row, R> = {
+export type AdminListSpec<
+  Status extends string,
+  RowsQuery extends AdminQuery,
+  HasRowsQuery extends AdminQuery,
+> = {
   /** Who may read this list. Checked here even behind the route middleware. */
   canView: (role: Role) => boolean;
   statuses: readonly Status[];
@@ -14,16 +28,21 @@ export type AdminListSpec<Status extends string, Row, R> = {
   statusCondition: (status: Status) => SQL | undefined;
   /** Text columns a dashboard search matches. */
   searchColumns: SQLWrapper[];
-  /** The feature's row query (joins, columns, order), filtered by `where`. */
+  /**
+   * The feature's row query (joins, columns, order), filtered by `where`.
+   * Returns the statement unexecuted so the page can batch its reads.
+   */
   rows: (
+    db: DrizzleDatabase,
     where: SQL | undefined,
     page: { limit: number; offset: number },
-  ) => Effect.Effect<Row[], never, R>;
-  /** Selects `counts` over the same joins as `rows`, filtered by `where`. */
-  count: (
-    counts: Record<string, SQL<number>>,
-    where: SQL | undefined,
-  ) => Effect.Effect<Record<string, number> | undefined, never, R>;
+  ) => RowsQuery;
+  /**
+   * Whether a tab holds anything, as `limit 1` over the same joins. Never
+   * aggregates: counting a tab scans it, and a dot only needs to know it is
+   * non-empty.
+   */
+  hasRows: (db: DrizzleDatabase, where: SQL | undefined) => HasRowsQuery;
 };
 
 export type AdminListPage<Status extends string> = {
@@ -34,10 +53,10 @@ export type AdminListPage<Status extends string> = {
 
 export type AdminListData<Status extends string, Row> = {
   rows: Row[];
-  /** Per-tab counts over the whole table, so tab badges ignore the search. */
-  counts: Record<Status, number>;
-  /** Rows in the current tab that match the search, for paging. */
-  total: number;
+  /** Whether each tab holds anything, for a dot on the tab. */
+  hasRows: Record<Status, boolean>;
+  /** One row past the page was fetched, so another page exists. */
+  hasNext: boolean;
 };
 
 export const softDeleteStatuses = ["active", "deleted"] as const;
@@ -48,48 +67,48 @@ export function softDeleteCondition(deletedAt: SQLWrapper) {
     status === "active" ? isNull(deletedAt) : isNotNull(deletedAt);
 }
 
-function countOf(condition: SQL | undefined): SQL<number> {
-  return condition
-    ? sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)`
-    : sql<number>`count(*)`;
-}
-
 /**
  * One page of a dashboard list: the rows of a status tab matching a search,
- * the per-tab counts, and the total to page through. Returns null when the
- * actor may not view the list.
+ * which tabs are non-empty, and whether another page follows. Returns null when
+ * the actor may not view the list.
+ *
+ * Nothing here counts. Tabs are `limit 1` probes and paging reads one extra
+ * row, so neither statement aggregates a table.
  */
-export const loadAdminList = Effect.fnUntraced(function* <Status extends string, Row, R>(
-  spec: AdminListSpec<Status, Row, R>,
+export function loadAdminList<
+  Status extends string,
+  RowsQuery extends AdminQuery,
+  HasRowsQuery extends AdminQuery,
+>(
+  spec: AdminListSpec<Status, RowsQuery, HasRowsQuery>,
   actor: { role?: Role },
   page: AdminListPage<Status>,
-): Effect.fn.Return<AdminListData<Status, Row> | null, never, R> {
-  if (!spec.canView(actor.role)) return null;
+): Effect.Effect<AdminListData<Status, QueryRows<RowsQuery>> | null, never, Database> {
+  if (!spec.canView(actor.role)) return Effect.succeed(null);
   const search = adminSearchCondition(page.query ?? "", spec.searchColumns);
-  const counts = Object.fromEntries(
-    spec.statuses.map((status) => [status, countOf(spec.statusCondition(status))]),
-  ) as Record<Status, SQL<number>>;
-  const empty = Object.fromEntries(spec.statuses.map((status) => [status, 0])) as Record<
-    Status,
-    number
-  >;
-  const [rows, allCounts, matchingCounts] = yield* Effect.all(
-    [
-      spec.rows(and(spec.statusCondition(page.status), search), {
-        limit: ADMIN_PAGE_SIZE,
-        offset: page.offset,
-      }),
-      spec.count(counts, undefined),
-      search ? spec.count(counts, search) : Effect.undefined,
-    ],
-    { concurrency: "unbounded" },
-  );
-  const tabCounts = (allCounts as Record<Status, number> | undefined) ?? empty;
-  return {
-    rows,
-    counts: tabCounts,
-    total: (search ? ((matchingCounts as Record<Status, number> | undefined) ?? empty) : tabCounts)[
-      page.status
-    ],
-  };
-});
+
+  return Database.query(async (db) => {
+    const pageQuery = spec.rows(db, and(spec.statusCondition(page.status), search), {
+      // The extra row is what proves a next page exists, without counting.
+      limit: ADMIN_PAGE_SIZE + 1,
+      offset: page.offset,
+    });
+    const probeQueries = spec.statuses.map((status) =>
+      spec.hasRows(db, spec.statusCondition(status)),
+    );
+    const [pageResults, probeResults] = await Promise.all([
+      db.batch([pageQuery]),
+      // `statuses` is never empty, so this batch is never empty.
+      db.batch(probeQueries as unknown as [AdminQuery, ...AdminQuery[]]),
+    ]);
+
+    const fetched = pageResults[0];
+    return {
+      rows: fetched.slice(0, ADMIN_PAGE_SIZE) as QueryRows<RowsQuery>[],
+      hasNext: fetched.length > ADMIN_PAGE_SIZE,
+      hasRows: Object.fromEntries(
+        spec.statuses.map((status, index) => [status, (probeResults[index]?.length ?? 0) > 0]),
+      ) as Record<Status, boolean>,
+    };
+  });
+}

@@ -2,16 +2,12 @@ import { useEffect, useState } from "react";
 import { useQuery, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { adminSearchMaxLength } from "@/server/admin/schemas";
-import {
-  getNextAdminPageOffset,
-  getPreviousAdminPageOffset,
-  hasNextAdminPage,
-} from "@/server/admin/pagination";
+import { getNextAdminPageOffset, getPreviousAdminPageOffset } from "@/server/admin/pagination";
 
 type AdminListResult<Status extends string> = {
   rows: unknown[];
-  counts: Record<Status, number>;
-  total: number;
+  hasRows: Record<Status, boolean>;
+  hasNext: boolean;
 };
 
 /**
@@ -32,7 +28,7 @@ export function useAdminList<
     status: Status,
     needle: string,
   ) => UseQueryOptions<Data, Error, Data, Key>,
-  initialCounts: Record<Status, number>,
+  initialHasRows: Record<Status, boolean>,
 ) {
   const needle = useSearch({ strict: false, select: (search) => search.q ?? "" });
   const navigate = useNavigate();
@@ -63,7 +59,7 @@ export function useAdminList<
   }, [navigate, nextNeedle, needle]);
 
   const result = useQuery(listQuery(offset, status, needle));
-  const total = result.data?.total ?? 0;
+  const hasNext = result.data?.hasNext ?? false;
 
   return {
     query,
@@ -78,15 +74,14 @@ export function useAdminList<
     },
     offset,
     result,
-    counts: result.data?.counts ?? initialCounts,
+    hasRows: result.data?.hasRows ?? initialHasRows,
     listState: {
       isPending: searchPending || result.isPending,
       isError: !searchPending && result.isError,
     },
     rows: (searchPending ? [] : (result.data?.rows ?? [])) as Data["rows"],
-    total,
     page: {
-      hasNext: hasNextAdminPage(offset, total),
+      hasNext,
       previous: () => setOffset(getPreviousAdminPageOffset(offset)),
       next: () => setOffset(getNextAdminPageOffset(offset)),
     },

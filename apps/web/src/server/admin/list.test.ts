@@ -1,36 +1,39 @@
 import { CourseId } from "@g13/domain/courses";
 import { asc, type SQL } from "drizzle-orm";
 import { expect, it } from "bun:test";
-import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
 import { createTestPlatformProxy } from "@/test/database";
+import { runDatabase } from "../database.test-support";
 import { ADMIN_PAGE_SIZE } from "./pagination";
 import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "./list";
 
-function courseList(db: ReturnType<typeof createDatabase>) {
+type Database = ReturnType<typeof createDatabase>;
+type Page = { offset: number; status: "active" | "deleted"; query?: string };
+type Actor = { role?: string | null };
+
+/** A spec whose queries stay unexecuted, the way a feature hands them over. */
+function courseList() {
   return {
     canView: canModerate,
     statuses: softDeleteStatuses,
     statusCondition: softDeleteCondition(courses.deletedAt),
     searchColumns: [courses.code, courses.nameEn],
-    rows: (where: SQL | undefined, page: { limit: number; offset: number }) =>
-      Effect.promise(() =>
-        db
-          .select({ id: courses.id })
-          .from(courses)
-          .where(where)
-          .orderBy(asc(courses.id))
-          .limit(page.limit)
-          .offset(page.offset),
-      ),
-    count: (counts: Record<string, SQL<number>>, where: SQL | undefined) =>
-      Effect.promise(async () => (await db.select(counts).from(courses).where(where))[0]),
+    rows: (db: Database, where: SQL | undefined, page: { limit: number; offset: number }) =>
+      db
+        .select({ id: courses.id })
+        .from(courses)
+        .where(where)
+        .orderBy(asc(courses.id))
+        .limit(page.limit)
+        .offset(page.offset),
+    hasRows: (db: Database, where: SQL | undefined) =>
+      db.select({ present: courses.id }).from(courses).where(where).limit(1),
   };
 }
 
-it("pages a status tab, counts every tab, and totals only what the search matches", async () => {
+it("pages by one extra row, dots the non-empty tabs, and never counts", async () => {
   const platform = await createTestPlatformProxy();
   try {
     const db = createDatabase(platform.env.DB);
@@ -51,49 +54,63 @@ it("pages a status tab, counts every tab, and totals only what the search matche
       nameEn: "Algebra",
       deletedAt: new Date(),
     });
-    const admin = { role: "admin" };
-    const list = courseList(db);
-    const load = (
-      ...args: Parameters<typeof loadAdminList<"active" | "deleted", { id: string }, never>>
-    ) => Effect.runPromise(loadAdminList(...args));
+    const admin: Actor = { role: "admin" };
+    const list = courseList();
+    const load = (page: Page, actor: Actor = admin) =>
+      runDatabase(db, loadAdminList(list, actor, page));
 
-    const first = await load(list, admin, { offset: 0, status: "active" });
+    const first = await load({ offset: 0, status: "active" });
     expect(first?.rows).toHaveLength(ADMIN_PAGE_SIZE);
-    expect(first?.counts).toEqual({ active: ADMIN_PAGE_SIZE + 2, deleted: 1 });
-    expect(first?.total).toBe(ADMIN_PAGE_SIZE + 2);
+    // Both tabs hold rows; the dot does not say how many.
+    expect(first?.hasRows).toEqual({ active: true, deleted: true });
+    // A full page means there is another one behind it.
+    expect(first?.hasNext).toBe(true);
 
-    const second = await load(list, admin, {
-      offset: ADMIN_PAGE_SIZE,
-      status: "active",
-    });
+    const second = await load({ offset: ADMIN_PAGE_SIZE, status: "active" });
     expect(second?.rows.map(({ id }) => id)).toEqual(
       active.slice(ADMIN_PAGE_SIZE).map(({ id }) => id),
     );
+    expect(second?.hasNext).toBe(false);
 
-    // Tab counts ignore the search; the total follows it within the current tab.
-    const searched = await load(list, admin, {
-      offset: 0,
-      status: "active",
-      query: " algebra ",
-    });
-    expect(searched?.counts).toEqual({ active: ADMIN_PAGE_SIZE + 2, deleted: 1 });
-    expect(searched?.total).toBe((ADMIN_PAGE_SIZE + 2) / 2);
+    // Tab dots ignore the search; the rows and paging follow it.
+    const searched = await load({ offset: 0, status: "active", query: " algebra " });
+    expect(searched?.hasRows).toEqual({ active: true, deleted: true });
     expect(searched?.rows.every(({ id }) => Number(id.slice(1)) % 2 === 1)).toBe(true);
+    expect(searched?.hasNext).toBe(false);
 
-    const deleted = await load(list, admin, {
-      offset: 0,
-      status: "deleted",
-      query: "algebra",
-    });
-    expect(deleted?.rows.map(({ id }) => id)).toEqual(["D1"]);
-    expect(deleted?.total).toBe(1);
+    const deleted = await load({ offset: 0, status: "deleted", query: "algebra" });
+    expect(deleted?.rows.map(({ id }) => id)).toEqual([CourseId.make("D1")]);
+    expect(deleted?.hasNext).toBe(false);
 
-    const none = await load(list, admin, { offset: 0, status: "active", query: "zz" });
-    expect(none).toMatchObject({ rows: [], total: 0 });
+    const none = await load({ offset: 0, status: "active", query: "zz" });
+    expect(none).toMatchObject({ rows: [], hasNext: false });
 
     for (const role of [undefined, null, "user"]) {
-      expect(await load(list, { role }, { offset: 0, status: "active" })).toBeNull();
+      expect(await load({ offset: 0, status: "active" }, { role })).toBeNull();
     }
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("a tab with nothing in it gets no dot", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await db.insert(courses).values({
+      id: CourseId.make("A1"),
+      code: "A1",
+      nameId: "Aljabar",
+      nameEn: "Algebra",
+    });
+    const list = courseList();
+
+    const page = await runDatabase(
+      db,
+      loadAdminList(list, { role: "admin" }, { offset: 0, status: "active" }),
+    );
+    // Active holds the course; deleted holds nothing at all.
+    expect(page?.hasRows).toEqual({ active: true, deleted: false });
   } finally {
     await platform.dispose();
   }

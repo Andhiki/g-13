@@ -153,8 +153,8 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
 
     const match = await run(inspectAnnouncements(admin, 0, "disabled", "UTS diperbarui"));
     expect(match.rows.map(({ id }) => id)).toEqual([created.id]);
-    expect(match.total).toBe(1);
-    expect((await run(inspectAnnouncements(admin, 0, "live", "UTS diperbarui"))).total).toBe(0);
+    expect(match.hasNext).toBe(false);
+    expect((await run(inspectAnnouncements(admin, 0, "live", "UTS diperbarui"))).rows).toEqual([]);
 
     // Re-enabling brings it back live.
     expect(
@@ -244,8 +244,8 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
       ),
     ).toEqual({ data: { announcementId: created.id, action: "delete" }, error: null });
     expect(await run(getActiveAnnouncements, { now: now })).toEqual([]);
-    const counts = (await run(inspectAnnouncements(admin))).counts;
-    expect(counts).toEqual({ live: 0, scheduled: 0, expired: 0, disabled: 0 });
+    const { hasRows } = await run(inspectAnnouncements(admin));
+    expect(hasRows).toEqual({ live: false, scheduled: false, expired: false, disabled: false });
   } finally {
     await platform.dispose();
   }
@@ -315,12 +315,12 @@ it("uses the same inclusive-start and exclusive-end instant for public and dashb
     const publicRows = await run(getActiveAnnouncements, { now: now });
     const liveRows = (await run(inspectAnnouncements(admin, 0, "live", ""), { now })).rows;
     const expiredRows = (await run(inspectAnnouncements(admin, 0, "expired", ""), { now })).rows;
-    const { counts } = await run(inspectAnnouncements(admin, 0, "live", ""), { now });
+    const { hasRows } = await run(inspectAnnouncements(admin, 0, "live", ""), { now });
 
     expect(publicRows.map(({ id }) => id)).toEqual([startsNow.id]);
     expect(liveRows.map(({ id }) => id)).toEqual([startsNow.id]);
     expect(expiredRows.map(({ id }) => id)).toEqual([endsNow.id]);
-    expect(counts).toMatchObject({ live: 1, scheduled: 0, expired: 1, disabled: 0 });
+    expect(hasRows).toEqual({ live: true, scheduled: false, expired: true, disabled: false });
     expect(liveRows.map((row) => resolveAnnouncementStatus(row, now))).toEqual(["live"]);
     expect(expiredRows.map((row) => resolveAnnouncementStatus(row, now))).toEqual(["expired"]);
   } finally {

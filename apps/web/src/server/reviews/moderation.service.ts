@@ -7,7 +7,7 @@ import { Forbidden } from "../http-failure";
 import { ReviewActionUnavailable } from "./errors";
 import type { ModerateReviewInput } from "./moderation";
 import {
-  countModerationReviews,
+  hasModerationReviewRows,
   getModerationReview,
   moderateReview,
   moderationSearchColumns,
@@ -29,7 +29,7 @@ export const inspectReviews = Effect.fn("inspectReviews")(function* (
       statusCondition: moderationStatusCondition,
       searchColumns: moderationSearchColumns,
       rows: selectModerationReviews,
-      count: countModerationReviews,
+      hasRows: hasModerationReviewRows,
     },
     actor,
     { offset, status, query },

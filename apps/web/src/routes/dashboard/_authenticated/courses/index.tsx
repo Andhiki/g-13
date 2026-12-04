@@ -52,14 +52,14 @@ export const Route = createFileRoute("/dashboard/_authenticated/courses/")({
 function courseEmptyAction({
   needle,
   status,
-  activeCount,
+  activeHasRows,
   onClearSearch,
   onViewActive,
   onCreate,
 }: {
   needle: string;
   status: CourseStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   onClearSearch: () => void;
   onViewActive: () => void;
   onCreate: () => void;
@@ -71,7 +71,7 @@ function courseEmptyAction({
       </Button.Root>
     );
   }
-  if (status === "deleted" && activeCount > 0) {
+  if (status === "deleted" && activeHasRows) {
     return (
       <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
         View active courses
@@ -93,7 +93,7 @@ function CoursesListBody({
   visibleRows,
   needle,
   status,
-  activeCount,
+  activeHasRows,
   selectedId,
   onClearSearch,
   onViewActive,
@@ -106,7 +106,7 @@ function CoursesListBody({
   visibleRows: AdminCourse[];
   needle: string;
   status: CourseStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   selectedId?: string;
   onClearSearch: () => void;
   onViewActive: () => void;
@@ -152,7 +152,7 @@ function CoursesListBody({
           action={courseEmptyAction({
             needle,
             status,
-            activeCount,
+            activeHasRows,
             onClearSearch,
             onViewActive,
             onCreate,
@@ -207,11 +207,10 @@ function CoursesContent({
   visibleRows,
   count,
   offset,
-  total,
   hasNext,
   needle,
   status,
-  activeCount,
+  activeHasRows,
   selectedCourse,
   detailsVisible,
   mobileDetailsOpen,
@@ -229,11 +228,10 @@ function CoursesContent({
   visibleRows: AdminCourse[];
   count: number;
   offset: number;
-  total: number;
   hasNext: boolean;
   needle: string;
   status: CourseStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   selectedCourse: AdminCourse | undefined;
   detailsVisible: boolean;
   mobileDetailsOpen: boolean;
@@ -271,7 +269,6 @@ function CoursesContent({
         <AdminPagination
           count={count}
           offset={offset}
-          total={total}
           label="courses"
           hasNext={hasNext}
           onPrevious={onPreviousPage}
@@ -286,7 +283,7 @@ function CoursesContent({
           visibleRows={visibleRows}
           needle={needle}
           status={status}
-          activeCount={activeCount}
+          activeHasRows={activeHasRows}
           selectedId={selectedCourse?.id}
           onClearSearch={onClearSearch}
           onViewActive={onViewActive}
@@ -310,12 +307,11 @@ function AdminCoursesPage() {
     offset,
     status,
     setStatus,
-    counts,
+    hasRows,
     listState,
     rows: visibleRows,
-    total,
     page,
-  } = useAdminList("active", adminCoursesQuery, initialData.counts);
+  } = useAdminList("active", adminCoursesQuery, initialData.hasRows);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [formModal, setFormModal] = useState<{ open: boolean; course: AdminCourse | null }>({
@@ -416,7 +412,7 @@ function AdminCoursesPage() {
         tabs={courseStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
-          count: counts[value],
+          has: hasRows[value],
         }))}
         activeTab={status}
         onTabChange={(value) => {
@@ -431,10 +427,9 @@ function AdminCoursesPage() {
         visibleRows={visibleRows}
         count={count}
         offset={offset}
-        total={total}
         needle={needle}
         status={status}
-        activeCount={counts.active}
+        activeHasRows={hasRows.active}
         selectedCourse={selectedCourse}
         detailsVisible={detailsVisible}
         mobileDetailsOpen={mobileDetailsOpen}

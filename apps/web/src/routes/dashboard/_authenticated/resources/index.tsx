@@ -75,14 +75,14 @@ export const Route = createFileRoute("/dashboard/_authenticated/resources/")({
 function resourceEmptyAction({
   needle,
   status,
-  activeCount,
+  activeHasRows,
   onClearSearch,
   onViewActive,
   onCreate,
 }: {
   needle: string;
   status: ResourceStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   onClearSearch: () => void;
   onViewActive: () => void;
   onCreate: () => void;
@@ -94,7 +94,7 @@ function resourceEmptyAction({
       </Button.Root>
     );
   }
-  if (status === "deleted" && activeCount > 0) {
+  if (status === "deleted" && activeHasRows) {
     return (
       <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
         View active resources
@@ -116,7 +116,7 @@ function ResourcesListBody({
   visibleRows,
   needle,
   status,
-  activeCount,
+  activeHasRows,
   selectedId,
   sortable,
   onClearSearch,
@@ -131,7 +131,7 @@ function ResourcesListBody({
   visibleRows: AdminResource[];
   needle: string;
   status: ResourceStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   selectedId?: string;
   sortable: boolean;
   onClearSearch: () => void;
@@ -195,7 +195,7 @@ function ResourcesListBody({
           action={resourceEmptyAction({
             needle,
             status,
-            activeCount,
+            activeHasRows,
             onClearSearch,
             onViewActive,
             onCreate,
@@ -258,11 +258,10 @@ function ResourcesContent({
   visibleRows,
   count,
   offset,
-  total,
   hasNext,
   needle,
   status,
-  activeCount,
+  activeHasRows,
   selectedResource,
   detailsVisible,
   mobileDetailsOpen,
@@ -283,11 +282,10 @@ function ResourcesContent({
   visibleRows: AdminResource[];
   count: number;
   offset: number;
-  total: number;
   hasNext: boolean;
   needle: string;
   status: ResourceStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   selectedResource: AdminResource | undefined;
   detailsVisible: boolean;
   mobileDetailsOpen: boolean;
@@ -310,7 +308,7 @@ function ResourcesContent({
       visibleRows={visibleRows}
       needle={needle}
       status={status}
-      activeCount={activeCount}
+      activeHasRows={activeHasRows}
       selectedId={selectedResource?.id}
       sortable={sortable}
       onClearSearch={onClearSearch}
@@ -347,7 +345,6 @@ function ResourcesContent({
         <AdminPagination
           count={count}
           offset={offset}
-          total={total}
           label="resources"
           hasNext={hasNext}
           onPrevious={onPreviousPage}
@@ -370,10 +367,10 @@ function ResourcesContent({
   );
 }
 
-type ResourceCounts = Awaited<ReturnType<typeof loadAdminResources>>["counts"];
+type ResourceHasRows = Awaited<ReturnType<typeof loadAdminResources>>["hasRows"];
 
 function ResourcesToolbar({
-  counts,
+  hasRows,
   status,
   query,
   selectedAvailable,
@@ -383,7 +380,7 @@ function ResourcesToolbar({
   onToggleDetails,
   onCreate,
 }: {
-  counts: ResourceCounts;
+  hasRows: ResourceHasRows;
   status: ResourceStatus;
   query: string;
   selectedAvailable: boolean;
@@ -408,7 +405,7 @@ function ResourcesToolbar({
         tabs={resourceStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
-          count: counts[value],
+          has: hasRows[value],
         }))}
         activeTab={status}
         onTabChange={onStatusChange}
@@ -485,12 +482,11 @@ function AdminResourcesPage() {
     offset,
     status,
     setStatus,
-    counts,
+    hasRows,
     listState,
     rows: basePageRows,
-    total,
     page,
-  } = useAdminList("active", adminResourcesQuery, initialData.counts);
+  } = useAdminList("active", adminResourcesQuery, initialData.hasRows);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [orderedIds, setOrderedIds] = useState<ResourceId[] | null>(null);
@@ -593,7 +589,7 @@ function AdminResourcesPage() {
   return (
     <>
       <ResourcesToolbar
-        counts={counts}
+        hasRows={hasRows}
         status={status}
         query={query}
         selectedAvailable={listState.isPending || !!selectedResource}
@@ -615,10 +611,9 @@ function AdminResourcesPage() {
         visibleRows={visibleRows}
         count={count}
         offset={offset}
-        total={total}
         needle={needle}
         status={status}
-        activeCount={counts.active}
+        activeHasRows={hasRows.active}
         selectedResource={selectedResource}
         detailsVisible={detailsVisible}
         mobileDetailsOpen={mobileDetailsOpen}
