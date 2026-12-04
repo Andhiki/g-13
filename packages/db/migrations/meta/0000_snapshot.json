@@ -1,9 +1,162 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "30474443-88ed-4697-8951-d3667ae56853",
+  "id": "b054ed0b-d888-4532-8abd-1fa29df8de28",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
+    "announcements": {
+      "name": "announcements",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "variant": {
+          "name": "variant",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'primary'"
+        },
+        "title_id": {
+          "name": "title_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_en": {
+          "name": "title_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body_id": {
+          "name": "body_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body_en": {
+          "name": "body_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cta_open_in_new_tab": {
+          "name": "cta_open_in_new_tab",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "cta_href": {
+          "name": "cta_href",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cta_label_id": {
+          "name": "cta_label_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cta_label_en": {
+          "name": "cta_label_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "countdown_at": {
+          "name": "countdown_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "announcements_created_by_id_auth_user_id_fk": {
+          "name": "announcements_created_by_id_auth_user_id_fk",
+          "tableFrom": "announcements",
+          "tableTo": "auth_user",
+          "columnsFrom": ["created_by_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "announcements_variant": {
+          "name": "announcements_variant",
+          "value": "\"announcements\".\"variant\" in ('primary', 'error', 'neutral')"
+        },
+        "announcements_window": {
+          "name": "announcements_window",
+          "value": "\"announcements\".\"ends_at\" is null or \"announcements\".\"ends_at\" > \"announcements\".\"starts_at\""
+        }
+      }
+    },
     "auth_account": {
       "name": "auth_account",
       "columns": {
@@ -102,9 +255,7 @@
       "indexes": {
         "auth_account_user_idx": {
           "name": "auth_account_user_idx",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -113,12 +264,8 @@
           "name": "auth_account_user_id_auth_user_id_fk",
           "tableFrom": "auth_account",
           "tableTo": "auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -221,16 +368,12 @@
       "indexes": {
         "auth_session_token_unique": {
           "name": "auth_session_token_unique",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "isUnique": true
         },
         "auth_session_user_idx": {
           "name": "auth_session_user_idx",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -239,12 +382,8 @@
           "name": "auth_session_user_id_auth_user_id_fk",
           "tableFrom": "auth_session",
           "tableTo": "auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -318,9 +457,7 @@
       "indexes": {
         "auth_user_email_unique": {
           "name": "auth_user_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "isUnique": true
         }
       },
@@ -378,9 +515,7 @@
       "indexes": {
         "auth_verification_identifier_idx": {
           "name": "auth_verification_identifier_idx",
-          "columns": [
-            "identifier"
-          ],
+          "columns": ["identifier"],
           "isUnique": false
         }
       },
@@ -419,13 +554,120 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "courses_deleted_idx": {
+          "name": "courses_deleted_idx",
+          "columns": ["deleted_at"],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
+    },
+    "learning_resources": {
+      "name": "learning_resources",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_id": {
+          "name": "title_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_en": {
+          "name": "title_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description_id": {
+          "name": "description_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description_en": {
+          "name": "description_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "learning_resources_visible_idx": {
+          "name": "learning_resources_visible_idx",
+          "columns": ["deleted_at", "sort_order"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "learning_resources_url_scheme": {
+          "name": "learning_resources_url_scheme",
+          "value": "\"learning_resources\".\"url\" like 'https://%'"
+        }
+      }
     },
     "review_likes": {
       "name": "review_likes",
@@ -453,28 +695,27 @@
           "default": "(unixepoch() * 1000)"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "review_likes_browser_id_idx": {
+          "name": "review_likes_browser_id_idx",
+          "columns": ["browser_id"],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "review_likes_review_id_reviews_id_fk": {
           "name": "review_likes_review_id_reviews_id_fk",
           "tableFrom": "review_likes",
           "tableTo": "reviews",
-          "columnsFrom": [
-            "review_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["review_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "review_likes_review_id_browser_id_pk": {
-          "columns": [
-            "review_id",
-            "browser_id"
-          ],
+          "columns": ["review_id", "browser_id"],
           "name": "review_likes_review_id_browser_id_pk"
         }
       },
@@ -506,7 +747,13 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "review_submission_limits_expires_at_idx": {
+          "name": "review_submission_limits_expires_at_idx",
+          "columns": ["expires_at"],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -586,6 +833,13 @@
           "autoincrement": false,
           "default": "'published'"
         },
+        "pending_reasons": {
+          "name": "pending_reasons",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -605,18 +859,12 @@
       "indexes": {
         "reviews_lecturer_course_idx": {
           "name": "reviews_lecturer_course_idx",
-          "columns": [
-            "lecturer_id",
-            "course_id"
-          ],
+          "columns": ["lecturer_id", "course_id"],
           "isUnique": false
         },
         "reviews_status_deleted_idx": {
           "name": "reviews_status_deleted_idx",
-          "columns": [
-            "status",
-            "deleted_at"
-          ],
+          "columns": ["status", "deleted_at"],
           "isUnique": false
         }
       },
@@ -625,12 +873,8 @@
           "name": "reviews_lecturer_id_lecturers_id_fk",
           "tableFrom": "reviews",
           "tableTo": "lecturers",
-          "columnsFrom": [
-            "lecturer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lecturer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -638,12 +882,8 @@
           "name": "reviews_course_id_courses_id_fk",
           "tableFrom": "reviews",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -657,7 +897,7 @@
         },
         "reviews_status_valid": {
           "name": "reviews_status_valid",
-          "value": "\"reviews\".\"status\" in ('published', 'hidden')"
+          "value": "\"reviews\".\"status\" in ('pending', 'published', 'hidden')"
         }
       }
     },
@@ -677,9 +917,22 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "lecturers_deleted_idx": {
+          "name": "lecturers_deleted_idx",
+          "columns": ["deleted_at"],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -750,17 +1003,12 @@
       "indexes": {
         "notification_events_resource_idx": {
           "name": "notification_events_resource_idx",
-          "columns": [
-            "resource_type",
-            "resource_id"
-          ],
+          "columns": ["resource_type", "resource_id"],
           "isUnique": false
         },
         "notification_events_dedupe_key_unique": {
           "name": "notification_events_dedupe_key_unique",
-          "columns": [
-            "dedupe_key"
-          ],
+          "columns": ["dedupe_key"],
           "isUnique": true
         }
       },
@@ -769,12 +1017,8 @@
           "name": "notification_events_actor_id_auth_user_id_fk",
           "tableFrom": "notification_events",
           "tableTo": "auth_user",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -833,20 +1077,12 @@
       "indexes": {
         "notifications_inbox_idx": {
           "name": "notifications_inbox_idx",
-          "columns": [
-            "recipient_id",
-            "archived_at",
-            "read_at",
-            "created_at"
-          ],
+          "columns": ["recipient_id", "archived_at", "read_at", "created_at"],
           "isUnique": false
         },
         "notifications_event_recipient_unique": {
           "name": "notifications_event_recipient_unique",
-          "columns": [
-            "event_id",
-            "recipient_id"
-          ],
+          "columns": ["event_id", "recipient_id"],
           "isUnique": true
         }
       },
@@ -855,12 +1091,8 @@
           "name": "notifications_event_id_notification_events_id_fk",
           "tableFrom": "notifications",
           "tableTo": "notification_events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -868,12 +1100,8 @@
           "name": "notifications_recipient_id_auth_user_id_fk",
           "tableFrom": "notifications",
           "tableTo": "auth_user",
-          "columnsFrom": [
-            "recipient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recipient_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -881,6 +1109,562 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
+    },
+    "server_incidents": {
+      "name": "server_incidents",
+      "columns": {
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "method": {
+          "name": "method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "path": {
+          "name": "path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "error_name": {
+          "name": "error_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_seen_at": {
+          "name": "first_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "opened_at": {
+          "name": "opened_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "occurrences": {
+          "name": "occurrences",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "discord_message_id": {
+          "name": "discord_message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "message_updated_at": {
+          "name": "message_updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "theses": {
+      "name": "theses",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "abstract": {
+          "name": "abstract",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "abstract_en": {
+          "name": "abstract_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "author_name": {
+          "name": "author_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "author_batch": {
+          "name": "author_batch",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'skripsi'"
+        },
+        "language": {
+          "name": "language",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'id'"
+        },
+        "repository_url": {
+          "name": "repository_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "contact_channel": {
+          "name": "contact_channel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "contact_value": {
+          "name": "contact_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "abstract_public": {
+          "name": "abstract_public",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "contact_public": {
+          "name": "contact_public",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "consent_at": {
+          "name": "consent_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "consent_source": {
+          "name": "consent_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "theses_status_deleted_year_idx": {
+          "name": "theses_status_deleted_year_idx",
+          "columns": ["status", "deleted_at", "year"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "theses_title_not_empty": {
+          "name": "theses_title_not_empty",
+          "value": "length(trim(\"theses\".\"title\")) > 0"
+        },
+        "theses_author_name_not_empty": {
+          "name": "theses_author_name_not_empty",
+          "value": "length(trim(\"theses\".\"author_name\")) > 0"
+        },
+        "theses_year_range": {
+          "name": "theses_year_range",
+          "value": "\"theses\".\"year\" between 1945 and 2100"
+        },
+        "theses_author_batch_range": {
+          "name": "theses_author_batch_range",
+          "value": "\"theses\".\"author_batch\" is null or \"theses\".\"author_batch\" between 1945 and 2100"
+        },
+        "theses_type_valid": {
+          "name": "theses_type_valid",
+          "value": "\"theses\".\"type\" in ('skripsi', 'product-innovation', 'collaborative-project', 'industry-project', 'scientific-publication')"
+        },
+        "theses_language_valid": {
+          "name": "theses_language_valid",
+          "value": "\"theses\".\"language\" in ('id', 'en')"
+        },
+        "theses_status_valid": {
+          "name": "theses_status_valid",
+          "value": "\"theses\".\"status\" in ('draft', 'published', 'hidden')"
+        },
+        "theses_contact_channel_valid": {
+          "name": "theses_contact_channel_valid",
+          "value": "\"theses\".\"contact_channel\" is null or \"theses\".\"contact_channel\" in ('email', 'url')"
+        },
+        "theses_abstract_public_content": {
+          "name": "theses_abstract_public_content",
+          "value": "\"theses\".\"abstract_public\" = 0 or (length(trim(coalesce(\"theses\".\"abstract\", ''))) > 0 or length(trim(coalesce(\"theses\".\"abstract_en\", ''))) > 0)"
+        },
+        "theses_contact_public_content": {
+          "name": "theses_contact_public_content",
+          "value": "\"theses\".\"contact_public\" = 0 or (\"theses\".\"contact_channel\" is not null and \"theses\".\"contact_value\" is not null and length(trim(\"theses\".\"contact_value\")) > 0)"
+        },
+        "theses_consent_required": {
+          "name": "theses_consent_required",
+          "value": "(\"theses\".\"abstract_public\" = 0 and \"theses\".\"contact_public\" = 0) or \"theses\".\"consent_at\" is not null"
+        },
+        "theses_published_consent": {
+          "name": "theses_published_consent",
+          "value": "\"theses\".\"status\" != 'published' or (\"theses\".\"consent_at\" is not null and \"theses\".\"consent_source\" is not null)"
+        }
+      }
+    },
+    "thesis_keywords": {
+      "name": "thesis_keywords",
+      "columns": {
+        "thesis_id": {
+          "name": "thesis_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "keyword": {
+          "name": "keyword",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "thesis_keywords_keyword_idx": {
+          "name": "thesis_keywords_keyword_idx",
+          "columns": ["keyword"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "thesis_keywords_thesis_id_theses_id_fk": {
+          "name": "thesis_keywords_thesis_id_theses_id_fk",
+          "tableFrom": "thesis_keywords",
+          "tableTo": "theses",
+          "columnsFrom": ["thesis_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "thesis_keywords_thesis_id_keyword_pk": {
+          "columns": ["thesis_id", "keyword"],
+          "name": "thesis_keywords_thesis_id_keyword_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "thesis_keywords_not_empty": {
+          "name": "thesis_keywords_not_empty",
+          "value": "length(trim(\"thesis_keywords\".\"keyword\")) > 0"
+        }
+      }
+    },
+    "thesis_supervisors": {
+      "name": "thesis_supervisors",
+      "columns": {
+        "thesis_id": {
+          "name": "thesis_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lecturer_id": {
+          "name": "lecturer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "thesis_supervisors_lecturer_idx": {
+          "name": "thesis_supervisors_lecturer_idx",
+          "columns": ["lecturer_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "thesis_supervisors_thesis_id_theses_id_fk": {
+          "name": "thesis_supervisors_thesis_id_theses_id_fk",
+          "tableFrom": "thesis_supervisors",
+          "tableTo": "theses",
+          "columnsFrom": ["thesis_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "thesis_supervisors_lecturer_id_lecturers_id_fk": {
+          "name": "thesis_supervisors_lecturer_id_lecturers_id_fk",
+          "tableFrom": "thesis_supervisors",
+          "tableTo": "lecturers",
+          "columnsFrom": ["lecturer_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "thesis_supervisors_thesis_id_position_pk": {
+          "columns": ["thesis_id", "position"],
+          "name": "thesis_supervisors_thesis_id_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "thesis_supervisors_position_valid": {
+          "name": "thesis_supervisors_position_valid",
+          "value": "\"thesis_supervisors\".\"position\" >= 0"
+        },
+        "thesis_supervisors_name_not_empty": {
+          "name": "thesis_supervisors_name_not_empty",
+          "value": "length(trim(\"thesis_supervisors\".\"name\")) > 0"
+        },
+        "thesis_supervisors_role_valid": {
+          "name": "thesis_supervisors_role_valid",
+          "value": "\"thesis_supervisors\".\"role\" is null or \"thesis_supervisors\".\"role\" in ('main', 'co')"
+        }
+      }
+    },
+    "thesis_field_links": {
+      "name": "thesis_field_links",
+      "columns": {
+        "thesis_id": {
+          "name": "thesis_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "field_id": {
+          "name": "field_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "thesis_field_links_field_idx": {
+          "name": "thesis_field_links_field_idx",
+          "columns": ["field_id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "thesis_field_links_thesis_id_theses_id_fk": {
+          "name": "thesis_field_links_thesis_id_theses_id_fk",
+          "tableFrom": "thesis_field_links",
+          "tableTo": "theses",
+          "columnsFrom": ["thesis_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "thesis_field_links_field_id_thesis_fields_id_fk": {
+          "name": "thesis_field_links_field_id_thesis_fields_id_fk",
+          "tableFrom": "thesis_field_links",
+          "tableTo": "thesis_fields",
+          "columnsFrom": ["field_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "thesis_field_links_thesis_id_field_id_pk": {
+          "columns": ["thesis_id", "field_id"],
+          "name": "thesis_field_links_thesis_id_field_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "thesis_fields": {
+      "name": "thesis_fields",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lab": {
+          "name": "lab",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        }
+      },
+      "indexes": {
+        "thesis_fields_lab_position_idx": {
+          "name": "thesis_fields_lab_position_idx",
+          "columns": ["lab", "position"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "thesis_fields_name_not_empty": {
+          "name": "thesis_fields_name_not_empty",
+          "value": "length(trim(\"thesis_fields\".\"name\")) > 0"
+        },
+        "thesis_fields_lab_not_empty": {
+          "name": "thesis_fields_lab_not_empty",
+          "value": "length(trim(\"thesis_fields\".\"lab\")) > 0"
+        },
+        "thesis_fields_position_valid": {
+          "name": "thesis_fields_position_valid",
+          "value": "\"thesis_fields\".\"position\" >= 0"
+        }
+      }
     }
   },
   "views": {},

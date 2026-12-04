@@ -14,6 +14,33 @@ The initial migration creates the schema and seeds the reference lecturer and
 course catalog, so every fresh database gets both on first migration.
 `packages/db/seed.sql` is reserved for local-only fixtures.
 
+## Squashing migration history
+
+`drizzle-kit generate` writes a full schema snapshot beside every migration, so
+each one adds roughly the whole schema to `migrations/meta/`. Only the newest
+snapshot is read when diffing, so the history can be collapsed into a baseline
+without losing anything. `migrations/0000_baseline.sql` is that collapse.
+
+To squash again when the folder gets heavy:
+
+1. `rm -rf packages/db/migrations` so `generate` has nothing to diff against.
+2. `bun run db:generate --name baseline` from the workspace root; with an empty
+   folder it emits the whole schema as one migration.
+3. Rewrite its `CREATE TABLE` and `CREATE INDEX` statements to
+   `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`.
+4. Run `bun x drizzle-kit check` in this package and confirm
+   `bun x drizzle-kit generate` reports no schema changes.
+
+Step 3 is what keeps a deploy safe. `bun run db:migrate` runs on every deploy, so
+a squashed baseline reaches databases that already applied the old migrations; a
+plain `CREATE TABLE` would fail there with `table ... already exists`, while
+`IF NOT EXISTS` records the baseline and changes nothing. A brand-new database
+still gets the full schema.
+
+This is the only lever Drizzle offers. As of `drizzle-kit` 0.31.11 there is no
+snapshot-free mode: `generate --custom` writes a snapshot too, and
+`drizzle-team/drizzle-orm#5528` requests one and is still open.
+
 The lecturer list is scraped from DIKE UGM's public faculty directory
 (https://dcse.fmipa.ugm.ac.id/dosen/, reviewed 2026-11-20). Review courses form
 a separate bilingual catalog, with `name_id` and `name_en` retained on each

@@ -30,12 +30,12 @@ jobs:
             const { execFileSync } = require("node:child_process");
 
             const managedLabels = [
-              { name: "size:XS", color: "0e8a16", description: "0-9 effective changed lines (test files excluded in mixed PRs)." },
-              { name: "size:S", color: "5ebd3e", description: "10-29 effective changed lines (test files excluded in mixed PRs)." },
-              { name: "size:M", color: "fbca04", description: "30-99 effective changed lines (test files excluded in mixed PRs)." },
-              { name: "size:L", color: "fe7d37", description: "100-499 effective changed lines (test files excluded in mixed PRs)." },
-              { name: "size:XL", color: "d93f0b", description: "500-999 effective changed lines (test files excluded in mixed PRs)." },
-              { name: "size:XXL", color: "b60205", description: "1,000+ effective changed lines (test files excluded in mixed PRs)." },
+              { name: "size:XS", color: "0e8a16", description: "0-9 effective changed lines (test and generated files excluded in mixed PRs)." },
+              { name: "size:S", color: "5ebd3e", description: "10-29 effective changed lines (test and generated files excluded in mixed PRs)." },
+              { name: "size:M", color: "fbca04", description: "30-99 effective changed lines (test and generated files excluded in mixed PRs)." },
+              { name: "size:L", color: "fe7d37", description: "100-499 effective changed lines (test and generated files excluded in mixed PRs)." },
+              { name: "size:XL", color: "d93f0b", description: "500-999 effective changed lines (test and generated files excluded in mixed PRs)." },
+              { name: "size:XXL", color: "b60205", description: "1,000+ effective changed lines (test and generated files excluded in mixed PRs)." },
             ];
             const managedLabelNames = new Set(managedLabels.map((l) => l.name));
 
@@ -85,6 +85,9 @@ jobs:
               ":(glob,exclude)**/*.test.*",
               ":(glob,exclude)**/*.spec.*",
             ];
+            // `drizzle-kit generate` rewrites a full schema snapshot on every migration, which
+            // makes a one-line schema change look like a 1,700-line PR.
+            const generatedExcludePathspecs = [":(glob,exclude)**/migrations/meta/**"];
 
             const sumNumstat = (text) =>
               text
@@ -100,11 +103,22 @@ jobs:
                 }, 0);
 
             const totalChangedLines = sumNumstat(execFileSync("git", diffArgs, { encoding: "utf8" }));
-            const nonTestChangedLines = sumNumstat(
-              execFileSync("git", [...diffArgs, "--", ".", ...testExcludePathspecs], { encoding: "utf8" }),
+            const consideredChangedLines = sumNumstat(
+              execFileSync(
+                "git",
+                [
+                  ...diffArgs,
+                  "--",
+                  ".",
+                  ...testExcludePathspecs,
+                  ...generatedExcludePathspecs,
+                ],
+                { encoding: "utf8" },
+              ),
             );
-            const testChangedLines = Math.max(0, totalChangedLines - nonTestChangedLines);
-            const changedLines = nonTestChangedLines === 0 ? testChangedLines : nonTestChangedLines;
+            const excludedChangedLines = Math.max(0, totalChangedLines - consideredChangedLines);
+            const changedLines =
+              consideredChangedLines === 0 ? excludedChangedLines : consideredChangedLines;
 
             const resolveSizeLabel = (lines) =>
               lines < 10 ? "size:XS"
@@ -146,5 +160,5 @@ jobs:
             }
 
             core.info(
-              `PR #${issueNumber}: ${nonTestChangedLines} non-test lines, ${testChangedLines} test lines, ${changedLines} effective -> ${nextLabelName}`,
+              `PR #${issueNumber}: ${consideredChangedLines} considered lines, ${excludedChangedLines} test or generated lines, ${changedLines} effective -> ${nextLabelName}`,
             );
