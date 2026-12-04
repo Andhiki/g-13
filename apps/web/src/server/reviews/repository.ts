@@ -160,7 +160,8 @@ export function getLecturerReviewRows(input: LecturerReviewsInput) {
 
 export function getReviewReferences(references: Pick<Review, "lecturerId" | "courseId">) {
   return Database.query(async (db) => {
-    const [[lecturer], [course]] = await Promise.all([
+    // One D1 round trip: both lookups are independent.
+    const [[lecturer], [course]] = await db.batch([
       db
         .select({ id: lecturers.id, name: lecturers.name })
         .from(lecturers)
