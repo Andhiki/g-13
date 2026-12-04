@@ -8,16 +8,20 @@ import {
   moderationStatusCondition,
   selectModerationReviews,
 } from "../reviews/repository";
-import { getUserCounts, listNewestPendingUsers } from "../users/repository";
+import { countPendingUsers, listNewestPendingUsers } from "../users/repository";
 
 type Actor = { role?: string | null };
 
 const queuePreviewSize = 5;
 
-const inspectAccessRequests = Effect.all(
-  [listNewestPendingUsers(queuePreviewSize), getUserCounts],
-  { concurrency: "unbounded" },
-).pipe(Effect.map(([rows, counts]) => ({ rows, total: counts?.pending ?? 0 })));
+/** The preview and its size, in one round trip. */
+const inspectAccessRequests = Database.query(async (db) => {
+  const [rows, countRows] = await db.batch([
+    listNewestPendingUsers(db, queuePreviewSize),
+    countPendingUsers(db),
+  ]);
+  return { rows, total: countRows[0]?.total ?? 0 };
+});
 
 /** The queue preview and its size, in one round trip. */
 const inspectPendingQueue = Database.query(async (db) => {

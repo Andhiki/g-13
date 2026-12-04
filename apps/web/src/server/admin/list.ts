@@ -96,13 +96,13 @@ export function loadAdminList<
     const probeQueries = spec.statuses.map((status) =>
       spec.hasRows(db, spec.statusCondition(status)),
     );
-    const [pageResults, probeResults] = await Promise.all([
-      db.batch([pageQuery]),
-      // `statuses` is never empty, so this batch is never empty.
-      db.batch(probeQueries as unknown as [AdminQuery, ...AdminQuery[]]),
-    ]);
+    // One round trip: the page and every tab probe share a batch. `statuses` is
+    // never empty, so the spread never leaves the batch empty.
+    const [fetched, ...probeResults] = (await db.batch([pageQuery, ...probeQueries] as unknown as [
+      AdminQuery,
+      ...AdminQuery[],
+    ])) as unknown as [unknown[], ...unknown[][]];
 
-    const fetched = pageResults[0];
     return {
       rows: fetched.slice(0, ADMIN_PAGE_SIZE) as QueryRows<RowsQuery>[],
       hasNext: fetched.length > ADMIN_PAGE_SIZE,

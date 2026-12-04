@@ -1,10 +1,19 @@
 import { CourseId } from "@g13/domain/courses";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
 import { asc, type SQL } from "drizzle-orm";
 import { expect, it } from "bun:test";
 import { canModerate } from "@g13/auth";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
+import { lecturers } from "@g13/db/schema/lecturers";
+import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { createTestPlatformProxy } from "@/test/database";
+import {
+  adminCourseSearchColumns,
+  hasAdminCourseRows,
+  selectAdminCourseRows,
+} from "../courses/repository";
 import { runDatabase } from "../database.test-support";
 import { ADMIN_PAGE_SIZE } from "./pagination";
 import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "./list";
@@ -111,6 +120,60 @@ it("a tab with nothing in it gets no dot", async () => {
     );
     // Active holds the course; deleted holds nothing at all.
     expect(page?.hasRows).toEqual({ active: true, deleted: false });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("keeps a row's review count correct when the page shares a batch with probes", async () => {
+  // The real courses spec selects `count(reviews.id)` beside plain columns.
+  // That aggregate column had no coverage, and it now travels in the same batch
+  // as the tab probes, so this pins its value.
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await db.insert(courses).values({
+      id: CourseId.make("C1"),
+      code: "IF1",
+      nameId: "Satu",
+      nameEn: "One",
+    });
+    await db.insert(lecturers).values({ id: LecturerId.make("L1"), name: "Lec" });
+    await db.insert(reviews).values([
+      {
+        id: ReviewId.make("R1"),
+        lecturerId: LecturerId.make("L1"),
+        courseId: CourseId.make("C1"),
+        termLabel: "2024/2025 Ganjil",
+        authorName: "Anon",
+        clarity: 4,
+        support: 4,
+        organization: 4,
+        body: "A sufficiently long review body for the fixture.",
+        status: "published",
+      },
+    ]);
+
+    const page = await runDatabase(
+      db,
+      loadAdminList(
+        {
+          canView: canModerate,
+          statuses: softDeleteStatuses,
+          statusCondition: softDeleteCondition(courses.deletedAt),
+          searchColumns: adminCourseSearchColumns,
+          rows: selectAdminCourseRows,
+          hasRows: hasAdminCourseRows,
+        },
+        { role: "admin" },
+        { offset: 0, status: "active" },
+      ),
+    );
+
+    expect(page?.rows).toHaveLength(1);
+    expect(page?.rows[0]).toMatchObject({ id: CourseId.make("C1"), reviewCount: 1 });
+    expect(page?.hasRows).toEqual({ active: true, deleted: false });
+    expect(page?.hasNext).toBe(false);
   } finally {
     await platform.dispose();
   }

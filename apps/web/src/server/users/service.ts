@@ -2,9 +2,10 @@ import type { Actor } from "@g13/domain/users";
 import { Clock, Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
 import { Forbidden } from "../http-failure";
+import { Database } from "../database";
 import { dispatchNotification } from "../notifications/dispatch";
 import { UserNotFound } from "./errors";
-import { assignUserRole, getUserCounts, listAdminUsers } from "./repository";
+import { assignUserRole, listAdminUsers, selectUserHasRows } from "./repository";
 import type { AssignRoleInput, UserStatus } from "./schemas";
 
 export const inspectUsers = Effect.fn("inspectUsers")(function* (
@@ -13,10 +14,23 @@ export const inspectUsers = Effect.fn("inspectUsers")(function* (
   status: UserStatus = "all",
 ) {
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
-  const [rows, counts] = yield* Effect.all([listAdminUsers(offset, status), getUserCounts], {
-    concurrency: "unbounded",
-  });
-  return { rows, counts };
+  // One D1 round trip: the page plus a `limit 1` probe per tab.
+  const [rows, allTab, pendingTab, approvedTab] = yield* Database.query((db) =>
+    db.batch([
+      listAdminUsers(db, offset, status),
+      selectUserHasRows(db, "all"),
+      selectUserHasRows(db, "pending"),
+      selectUserHasRows(db, "approved"),
+    ]),
+  );
+  return {
+    rows,
+    hasRows: {
+      all: allTab.length > 0,
+      pending: pendingTab.length > 0,
+      approved: approvedTab.length > 0,
+    },
+  };
 });
 
 export const approveUserRole = Effect.fn("approveUserRole")(function* (

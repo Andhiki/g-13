@@ -11,6 +11,10 @@ import { createTestPlatformProxy } from "../test/database";
 import { runDatabase } from "./database.test-support";
 import { getLecturerDetailData, getLecturerDirectoryData } from "./lecturers/repository";
 import { getReviewReferences } from "./reviews/repository";
+import { testActor } from "./actor.test-support";
+import { inspectCourses } from "./courses/service";
+import { inspectUsers } from "./users/service";
+import { inspectDashboardHome } from "./dashboard/service";
 
 /**
  * D1 bills one round trip per statement, so a page that reads twice pays twice.
@@ -102,6 +106,36 @@ describe("public read paths cost one D1 round trip", () => {
       );
       expect(stats.roundTrips).toBe(1);
       expect(references?.courseCode).toBe("IF0");
+    });
+  });
+});
+
+describe("dashboard read paths cost no more than one round trip each", () => {
+  test("an admin list reads its page and every tab probe together", async () => {
+    await withDatabase(async (database, stats) => {
+      const page = await runDatabase(
+        database,
+        inspectCourses(testActor("admin-1", "admin"), 0, "active", ""),
+      );
+      // One page plus one probe per tab, in a single batch. The fixture seeds
+      // active courses and no deleted ones.
+      expect(page?.hasRows).toEqual({ active: true, deleted: false });
+      expect(stats.roundTrips).toBe(1);
+    });
+  });
+
+  test("the users page reads its page and each tab probe together", async () => {
+    await withDatabase(async (database, stats) => {
+      await runDatabase(database, inspectUsers(testActor("admin-1", "admin")));
+      expect(stats.roundTrips).toBe(1);
+    });
+  });
+
+  test("the dashboard home batches each card's pair of reads", async () => {
+    await withDatabase(async (database, stats) => {
+      await runDatabase(database, inspectDashboardHome(testActor("admin-1", "admin")));
+      // The review queue and the access requests are separate cards, so two.
+      expect(stats.roundTrips).toBe(2);
     });
   });
 });
