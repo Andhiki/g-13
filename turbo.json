@@ -3,7 +3,11 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".wrangler/deploy/**"]
+      "outputs": ["dist/**"]
+    },
+    "@g13/web#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".cloudflare/output/**"]
     },
     "dev": {
       "dependsOn": ["^build"],
