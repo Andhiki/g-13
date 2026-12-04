@@ -37,6 +37,15 @@ export const reviews = sqliteTable(
   (table) => [
     index("reviews_lecturer_course_idx").on(table.lecturerId, table.courseId),
     index("reviews_status_deleted_idx").on(table.status, table.deletedAt),
+    // Serves lecturer-scoped reads (profile page, its review list) as an index seek on
+    // (lecturer_id, status, deleted_at) instead of a scan of every published review.
+    index("reviews_lecturer_status_deleted_idx").on(
+      table.lecturerId,
+      table.status,
+      table.deletedAt,
+    ),
+    // The admin course list left-joins reviews on course_id, which no other index leads with.
+    index("reviews_course_idx").on(table.courseId),
     check(
       "reviews_ratings_range",
       sql`${table.clarity} between 1 and 5 and ${table.support} between 1 and 5 and ${table.organization} between 1 and 5`,
