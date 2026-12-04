@@ -56,14 +56,14 @@ export const Route = createFileRoute("/dashboard/_authenticated/lecturers/")({
 function lecturerEmptyAction({
   needle,
   status,
-  activeCount,
+  activeHasRows,
   onClearSearch,
   onViewActive,
   onCreate,
 }: {
   needle: string;
   status: LecturerStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   onClearSearch: () => void;
   onViewActive: () => void;
   onCreate: () => void;
@@ -75,7 +75,7 @@ function lecturerEmptyAction({
       </Button.Root>
     );
   }
-  if (status === "deleted" && activeCount > 0) {
+  if (status === "deleted" && activeHasRows) {
     return (
       <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
         View active lecturers
@@ -97,7 +97,7 @@ function LecturersListBody({
   visibleRows,
   needle,
   status,
-  activeCount,
+  activeHasRows,
   selectedId,
   onClearSearch,
   onViewActive,
@@ -110,7 +110,7 @@ function LecturersListBody({
   visibleRows: AdminLecturer[];
   needle: string;
   status: LecturerStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   selectedId?: string;
   onClearSearch: () => void;
   onViewActive: () => void;
@@ -155,7 +155,7 @@ function LecturersListBody({
           action={lecturerEmptyAction({
             needle,
             status,
-            activeCount,
+            activeHasRows,
             onClearSearch,
             onViewActive,
             onCreate,
@@ -210,11 +210,10 @@ function LecturersContent({
   visibleRows,
   count,
   offset,
-  total,
   hasNext,
   needle,
   status,
-  activeCount,
+  activeHasRows,
   selectedLecturer,
   detailsVisible,
   mobileDetailsOpen,
@@ -232,11 +231,10 @@ function LecturersContent({
   visibleRows: AdminLecturer[];
   count: number;
   offset: number;
-  total: number;
   hasNext: boolean;
   needle: string;
   status: LecturerStatus;
-  activeCount: number;
+  activeHasRows: boolean;
   selectedLecturer: AdminLecturer | undefined;
   detailsVisible: boolean;
   mobileDetailsOpen: boolean;
@@ -274,7 +272,6 @@ function LecturersContent({
         <AdminPagination
           count={count}
           offset={offset}
-          total={total}
           label="lecturers"
           hasNext={hasNext}
           onPrevious={onPreviousPage}
@@ -289,7 +286,7 @@ function LecturersContent({
           visibleRows={visibleRows}
           needle={needle}
           status={status}
-          activeCount={activeCount}
+          activeHasRows={activeHasRows}
           selectedId={selectedLecturer?.id}
           onClearSearch={onClearSearch}
           onViewActive={onViewActive}
@@ -313,12 +310,11 @@ function AdminLecturersPage() {
     offset,
     status,
     setStatus,
-    counts,
+    hasRows,
     listState,
     rows: visibleRows,
-    total,
     page,
-  } = useAdminList("active", adminLecturersQuery, initialData.counts);
+  } = useAdminList("active", adminLecturersQuery, initialData.hasRows);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [formModal, setFormModal] = useState<{ open: boolean; lecturer: AdminLecturer | null }>({
@@ -420,7 +416,7 @@ function AdminLecturersPage() {
         tabs={lecturerStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
-          count: counts[value],
+          has: hasRows[value],
         }))}
         activeTab={status}
         onTabChange={(value) => {
@@ -435,10 +431,9 @@ function AdminLecturersPage() {
         visibleRows={visibleRows}
         count={count}
         offset={offset}
-        total={total}
         needle={needle}
         status={status}
-        activeCount={counts.active}
+        activeHasRows={hasRows.active}
         selectedLecturer={selectedLecturer}
         detailsVisible={detailsVisible}
         mobileDetailsOpen={mobileDetailsOpen}

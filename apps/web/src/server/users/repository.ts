@@ -1,60 +1,63 @@
-import { asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray, notInArray, sql, type SQL } from "drizzle-orm";
 import { authUser } from "@g13/db/schema/auth";
 import type { AssignRoleInput, UserStatus } from "./schemas";
-import { Database } from "../database";
+import { Database, type DrizzleDatabase } from "../database";
 
-export function listAdminUsers(offset: number, status: UserStatus) {
-  return Database.query(async (db) => {
-    return db
-      .select({
-        id: authUser.id,
-        name: authUser.name,
-        email: authUser.email,
-        image: authUser.image,
-        role: authUser.role,
-        createdAt: authUser.createdAt,
-      })
-      .from(authUser)
-      .where(
-        status === "all"
-          ? undefined
-          : status === "approved"
-            ? inArray(authUser.role, ["admin", "maintainer"])
-            : notInArray(authUser.role, ["admin", "maintainer"]),
-      )
-      .orderBy(asc(authUser.name), asc(authUser.id))
-      .limit(51)
-      .offset(offset);
-  });
-}
+/** What each status tab holds, shared by the page query and its probes. */
+const userStatusConditions: Record<UserStatus, SQL | undefined> = {
+  all: undefined,
+  approved: inArray(authUser.role, ["admin", "maintainer"]),
+  pending: notInArray(authUser.role, ["admin", "maintainer"]),
+};
 
-export function listNewestPendingUsers(limit: number) {
-  return Database.query(async (db) => {
-    return db
-      .select({
-        id: authUser.id,
-        name: authUser.name,
-        email: authUser.email,
-        image: authUser.image,
-        createdAt: authUser.createdAt,
-      })
-      .from(authUser)
-      .where(notInArray(authUser.role, ["admin", "maintainer"]))
-      .orderBy(desc(authUser.createdAt), desc(authUser.id))
-      .limit(limit);
-  });
-}
-
-export const getUserCounts = Database.query(async (db) => {
-  const [counts] = await db
+export function listAdminUsers(db: DrizzleDatabase, offset: number, status: UserStatus) {
+  return db
     .select({
-      all: sql<number>`count(*)`,
-      approved: sql<number>`coalesce(sum(case when ${authUser.role} in ('admin', 'maintainer') then 1 else 0 end), 0)`,
-      pending: sql<number>`coalesce(sum(case when ${authUser.role} not in ('admin', 'maintainer') then 1 else 0 end), 0)`,
+      id: authUser.id,
+      name: authUser.name,
+      email: authUser.email,
+      image: authUser.image,
+      role: authUser.role,
+      createdAt: authUser.createdAt,
     })
-    .from(authUser);
-  return counts;
-});
+    .from(authUser)
+    .where(userStatusConditions[status])
+    .orderBy(asc(authUser.name), asc(authUser.id))
+    .limit(51)
+    .offset(offset);
+}
+
+export function listNewestPendingUsers(db: DrizzleDatabase, limit: number) {
+  return db
+    .select({
+      id: authUser.id,
+      name: authUser.name,
+      email: authUser.email,
+      image: authUser.image,
+      createdAt: authUser.createdAt,
+    })
+    .from(authUser)
+    .where(userStatusConditions.pending)
+    .orderBy(desc(authUser.createdAt), desc(authUser.id))
+    .limit(limit);
+}
+
+/** One row when the tab holds anything; tab badges never count. */
+export function selectUserHasRows(db: DrizzleDatabase, status: UserStatus) {
+  return db
+    .select({ present: authUser.id })
+    .from(authUser)
+    .where(userStatusConditions[status])
+    .limit(1);
+}
+
+/** The dashboard card shows a real number of waiting accounts. */
+export function countPendingUsers(db: DrizzleDatabase) {
+  return db
+    .select({ total: sql<number>`count(*)` })
+    .from(authUser)
+    .where(userStatusConditions.pending);
+}
 
 export function assignUserRole(input: AssignRoleInput, now: number) {
   return Database.query(async (db) => {

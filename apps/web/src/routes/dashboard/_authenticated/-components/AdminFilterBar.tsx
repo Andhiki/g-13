@@ -8,7 +8,8 @@ import { CompactButton } from "@/ui/compact-button";
 export type AdminFilterTab<T extends string> = {
   value: T;
   label: string;
-  count?: number;
+  /** The tab holds at least one row. A dot, because counting a tab scans it. */
+  has?: boolean;
 };
 
 export function AdminFilterBar<T extends string>({
@@ -44,8 +45,12 @@ export function AdminFilterBar<T extends string>({
               onClick={() => onTabChange(tab.value)}
             >
               <span className={tabLabelClassName}>{tab.label}</span>
-              {tab.count !== undefined && (
-                <span className="ms-2 text-text-sub-600 tabular-nums">{tab.count}</span>
+              {tab.has && (
+                <span
+                  className="ms-2 size-1.5 shrink-0 rounded-full bg-error-base"
+                  role="img"
+                  aria-label="Has items"
+                />
               )}
             </Button.Root>
           );

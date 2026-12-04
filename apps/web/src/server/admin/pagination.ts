@@ -7,7 +7,3 @@ export function getPreviousAdminPageOffset(offset: number): number {
 export function getNextAdminPageOffset(offset: number): number {
   return offset + ADMIN_PAGE_SIZE;
 }
-
-export function hasNextAdminPage(offset: number, total: number): boolean {
-  return offset + ADMIN_PAGE_SIZE < total;
-}

@@ -7,7 +7,7 @@ import { Forbidden } from "../http-failure";
 import { AnnouncementUnavailable, InvalidSchedule } from "./errors";
 import {
   adminAnnouncementSearchColumns,
-  countAdminAnnouncements,
+  hasAdminAnnouncementRows,
   createAnnouncementRecord,
   deleteAnnouncement,
   listActiveAnnouncements,
@@ -55,7 +55,7 @@ export const inspectAnnouncements = Effect.fn("inspectAnnouncements")(function* 
       statusCondition: (tab) => announcementStatusCondition(tab, now),
       searchColumns: adminAnnouncementSearchColumns,
       rows: selectAdminAnnouncements,
-      count: countAdminAnnouncements,
+      hasRows: hasAdminAnnouncementRows,
     },
     actor,
     { offset, status, query },

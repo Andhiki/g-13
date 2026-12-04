@@ -29,39 +29,35 @@ async function allocateResourceId(db: DrizzleDatabase, title: string): Promise<R
 }
 
 export function selectAdminResourceRows(
+  db: DrizzleDatabase,
   where: SQL | undefined,
   page: { limit: number; offset: number },
 ) {
-  return Database.query(async (db) => {
-    return db
-      .select({
-        id: learningResources.id,
-        titleId: learningResources.titleId,
-        titleEn: learningResources.titleEn,
-        descriptionId: learningResources.descriptionId,
-        descriptionEn: learningResources.descriptionEn,
-        url: learningResources.url,
-        sortOrder: learningResources.sortOrder,
-        updatedAt: learningResources.updatedAt,
-        deletedAt: learningResources.deletedAt,
-      })
-      .from(learningResources)
-      .where(where)
-      .orderBy(
-        asc(learningResources.sortOrder),
-        asc(learningResources.titleId),
-        asc(learningResources.id),
-      )
-      .limit(page.limit)
-      .offset(page.offset);
-  });
+  return db
+    .select({
+      id: learningResources.id,
+      titleId: learningResources.titleId,
+      titleEn: learningResources.titleEn,
+      descriptionId: learningResources.descriptionId,
+      descriptionEn: learningResources.descriptionEn,
+      url: learningResources.url,
+      sortOrder: learningResources.sortOrder,
+      updatedAt: learningResources.updatedAt,
+      deletedAt: learningResources.deletedAt,
+    })
+    .from(learningResources)
+    .where(where)
+    .orderBy(
+      asc(learningResources.sortOrder),
+      asc(learningResources.titleId),
+      asc(learningResources.id),
+    )
+    .limit(page.limit)
+    .offset(page.offset);
 }
 
-export function countAdminResources(counts: Record<string, SQL<number>>, where: SQL | undefined) {
-  return Database.query(async (db) => {
-    const [result] = await db.select(counts).from(learningResources).where(where);
-    return result;
-  });
+export function hasAdminResourceRows(db: DrizzleDatabase, where: SQL | undefined) {
+  return db.select({ present: learningResources.id }).from(learningResources).where(where).limit(1);
 }
 
 /** New resources append after every existing row, including soft-deleted ones. */

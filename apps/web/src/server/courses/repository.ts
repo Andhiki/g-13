@@ -4,7 +4,7 @@ import { and, asc, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import type { CourseLifecycleInput, CreateCourseInput, UpdateCourseInput } from "./schemas";
-import { Database } from "../database";
+import { Database, type DrizzleDatabase } from "../database";
 import { CourseId } from "@g13/domain/courses";
 
 export const adminCourseSearchColumns = adminSearchColumns(courseSearchFields, {
@@ -15,34 +15,30 @@ export const adminCourseSearchColumns = adminSearchColumns(courseSearchFields, {
 });
 
 export function selectAdminCourseRows(
+  db: DrizzleDatabase,
   where: SQL | undefined,
   page: { limit: number; offset: number },
 ) {
-  return Database.query(async (db) => {
-    return db
-      .select({
-        id: courses.id,
-        code: courses.code,
-        nameId: courses.nameId,
-        nameEn: courses.nameEn,
-        deletedAt: courses.deletedAt,
-        reviewCount: sql<number>`count(${reviews.id})`,
-      })
-      .from(courses)
-      .leftJoin(reviews, eq(reviews.courseId, courses.id))
-      .where(where)
-      .groupBy(courses.id)
-      .orderBy(asc(courses.code), asc(courses.id))
-      .limit(page.limit)
-      .offset(page.offset);
-  });
+  return db
+    .select({
+      id: courses.id,
+      code: courses.code,
+      nameId: courses.nameId,
+      nameEn: courses.nameEn,
+      deletedAt: courses.deletedAt,
+      reviewCount: sql<number>`count(${reviews.id})`,
+    })
+    .from(courses)
+    .leftJoin(reviews, eq(reviews.courseId, courses.id))
+    .where(where)
+    .groupBy(courses.id)
+    .orderBy(asc(courses.code), asc(courses.id))
+    .limit(page.limit)
+    .offset(page.offset);
 }
 
-export function countAdminCourses(counts: Record<string, SQL<number>>, where: SQL | undefined) {
-  return Database.query(async (db) => {
-    const [result] = await db.select(counts).from(courses).where(where);
-    return result;
-  });
+export function hasAdminCourseRows(db: DrizzleDatabase, where: SQL | undefined) {
+  return db.select({ present: courses.id }).from(courses).where(where).limit(1);
 }
 
 export function courseCodeExists(code: string) {

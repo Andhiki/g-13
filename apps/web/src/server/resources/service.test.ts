@@ -76,10 +76,10 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
     const activeList = await run(inspectResources(maintainer, 0, "active"));
     expect(activeList.rows.map((row) => row.id)).toEqual([first.id, second.id, third.id]);
     expect(activeList.rows.map((row) => row.sortOrder)).toEqual([0, 1, 2]);
-    expect(activeList.counts).toEqual({ active: 3, deleted: 0 });
+    expect(activeList.hasRows).toEqual({ active: true, deleted: false });
     const match = await run(inspectResources(admin, 0, "active", "KARIER TEKNOLOGI"));
     expect(match.rows.map(({ id }) => id)).toEqual([second.id]);
-    expect(match.total).toBe(1);
+    expect(match.hasNext).toBe(false);
     const timestampsBefore = new Map(
       activeList.rows.map((row) => [row.id, row.updatedAt.getTime()]),
     );
@@ -146,7 +146,7 @@ it("enforces RBAC, CRUD, drag ordering, soft delete, restore, and public visibil
     expect((await run(listPublicResources)).map((row) => row.id)).toEqual([third.id, second.id]);
     const deletedList = await run(inspectResources(admin, 0, "deleted"));
     expect(deletedList.rows.map((row) => row.id)).toEqual([first.id]);
-    expect(deletedList.counts).toEqual({ active: 2, deleted: 1 });
+    expect(deletedList.hasRows).toEqual({ active: true, deleted: true });
 
     // Deleted rows cannot be edited or deleted twice.
     expect(
