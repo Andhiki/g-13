@@ -34,16 +34,16 @@ removed by instancing are restored for FontTools' subsetter.
 Original/generated glyph counts, axes, feature tags and hinting are recorded
 in [`audit.json`](../apps/web/src/fonts/audit.json).
 
-| Font | Original bytes | Optimized bytes | Saved |
-| --- | ---: | ---: | ---: |
-| Inter | 48,256 | 31,240 | 17,016 |
-| Geist | 29,400 | 19,220 | 10,180 |
-| Total | 77,656 | 50,460 | 27,196 (35.0%) |
+| Font  | Original bytes | Optimized bytes |          Saved |
+| ----- | -------------: | --------------: | -------------: |
+| Inter |         48,256 |          31,240 |         17,016 |
+| Geist |         29,400 |          19,220 |         10,180 |
+| Total |         77,656 |          50,460 | 27,196 (35.0%) |
 
 Each of `/`, `/roadmap`, `/exam`, `/resources`, and `/alumni` originally fetched
 both fonts (77,656 bytes) and preloaded neither. The optimized root preloads
 both generated fonts (50,460 bytes). Byte totals are WOFF2 payload sizes,
-excluding HTTP headers. The trailer's independent Geist font is unchanged.
+excluding HTTP headers.
 
 ## Rejected candidates
 

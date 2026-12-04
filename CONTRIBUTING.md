@@ -21,8 +21,8 @@ agar mudah dibaca semua maintainer dan agent. Teks sumber berbahasa Indonesia
    `bun install` sekaligus memasang pre-commit hook (`.githooks/pre-commit`); bila
    belum terpasang, jalankan `bun run hooks:install`.
    Gunakan versi Bun dan Node.js di `package.json` (`packageManager` dan
-   `engines`): Bun 1.4.4 dan Node.js 26.13+. Node.js hanya diperlukan untuk build
-   trailer, CLI Cloudflare, dan runner E2E lokal.
+   `engines`): Bun 1.4.4 dan Node.js 26.13+. Node.js hanya diperlukan untuk CLI
+   Cloudflare dan runner E2E lokal.
 4. Buat perubahan dengan scope jelas; jangan sertakan hasil tes, kredensial,
    atau perubahan format yang tidak berkaitan. Dependensi yang dipakai lebih dari
    satu workspace dicatat versinya di `workspaces.catalog` pada `package.json`
