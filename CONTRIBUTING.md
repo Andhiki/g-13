@@ -33,9 +33,6 @@ agar mudah dibaca semua maintainer dan agent. Teks sumber berbahasa Indonesia
    `main` untuk rilis produksi. Tidak ada jaminan waktu respons.
    Jangan membuka PR fitur langsung ke `main`.
 
-Agent dapat memakai [skill PR body](.agents/skills/pr-body/SKILL.md) yang tersedia
-di repo. Skill mengikuti template PR dan meminta hasil verifikasi aktual.
-
 ## Regresi browser
 
 Suite browser menggunakan [e2e](https://e2e.com/docs) dengan Chromium pada viewport
