@@ -15,8 +15,8 @@ the roadmap does not replace department rules.
 You’ll need [Git](https://git-scm.com/downloads),
 [Bun 1.4.4](https://bun.sh/docs/installation), and Node.js 26.13 or newer, the
 versions pinned in `package.json`. Bun runs the website, the shared packages,
-and the unit tests. Node.js is still required for the Remotion trailer build,
-the Cloudflare CLI, and the local browser E2E runner.
+and the unit tests. Node.js is still required for the Cloudflare CLI and the
+local browser E2E runner.
 
 1. Download the project and enter its folder:
 
@@ -56,13 +56,12 @@ Press `Ctrl+C` in the terminal to stop the website.
 ## How the project is put together
 
 Bun installs dependencies and runs commands. Turborepo coordinates commands
-across the website, trailer, and shared packages in this repository.
+across the website and shared packages in this repository.
 
 ```mermaid
 flowchart LR
     curriculum["packages/curriculum<br/>Course data and rules"] --> web["apps/web<br/>Website"]
     translations["packages/i18n<br/>Translations"] --> web
-    curriculum --> trailer["apps/trailer<br/>Trailer"]
 ```
 
 Each curriculum’s data and rules live in `packages/curriculum/`. Building that
@@ -81,7 +80,6 @@ website needs first.
 - `packages/curriculum/src/curricula/` — data and rules for each curriculum.
 - `packages/curriculum/src/contracts/` — shared descriptions of the data’s shape.
 - `packages/i18n/` — shared translations.
-- `apps/trailer/` — Remotion video project.
 - `docs/adr/` — important technical decisions.
 - `docs/` — contributor and agent workflows.
 

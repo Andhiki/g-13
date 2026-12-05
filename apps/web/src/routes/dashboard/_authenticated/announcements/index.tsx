@@ -184,7 +184,6 @@ function AnnouncementsContent({
   visibleRows,
   count,
   offset,
-  total,
   hasNext,
   needle,
   status,
@@ -204,7 +203,6 @@ function AnnouncementsContent({
   visibleRows: AdminAnnouncement[];
   count: number;
   offset: number;
-  total: number;
   hasNext: boolean;
   needle: string;
   status: AnnouncementStatus;
@@ -244,7 +242,6 @@ function AnnouncementsContent({
         <AdminPagination
           count={count}
           offset={offset}
-          total={total}
           label="announcements"
           hasNext={hasNext}
           onPrevious={onPreviousPage}
@@ -373,12 +370,11 @@ function AdminAnnouncementsPage() {
     status,
     setStatus,
     result: announcementsQuery,
-    counts,
+    hasRows,
     listState,
     rows: visibleRows,
-    total,
     page,
-  } = useAdminList("live", adminAnnouncementsQuery, initialData.counts);
+  } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [formModal, setFormModal] = useState<{
@@ -497,7 +493,7 @@ function AdminAnnouncementsPage() {
         tabs={announcementStatuses.map((value) => ({
           value,
           label: announcementStatusLabel(value),
-          count: counts[value],
+          has: hasRows[value],
         }))}
         activeTab={status}
         onTabChange={(value) => {
@@ -512,7 +508,6 @@ function AdminAnnouncementsPage() {
         visibleRows={visibleRows}
         count={count}
         offset={offset}
-        total={total}
         needle={needle}
         status={status}
         selectedAnnouncement={selectedAnnouncement}

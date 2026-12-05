@@ -7,7 +7,7 @@ import { Forbidden } from "../http-failure";
 import { CourseActionUnavailable, CourseCodeTaken } from "./errors";
 import {
   adminCourseSearchColumns,
-  countAdminCourses,
+  hasAdminCourseRows,
   courseCodeExists,
   createCourseRecord,
   selectAdminCourseRows,
@@ -34,7 +34,7 @@ export const inspectCourses = Effect.fn("inspectCourses")(function* (
       statusCondition: softDeleteCondition(courses.deletedAt),
       searchColumns: adminCourseSearchColumns,
       rows: selectAdminCourseRows,
-      count: countAdminCourses,
+      hasRows: hasAdminCourseRows,
     },
     actor,
     { offset, status, query },

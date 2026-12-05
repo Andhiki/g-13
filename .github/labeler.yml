@@ -2,10 +2,6 @@
   - changed-files:
       - any-glob-to-any-file: apps/web/**
 
-"scope:trailer":
-  - changed-files:
-      - any-glob-to-any-file: apps/trailer/**
-
 "scope:curriculum":
   - changed-files:
       - any-glob-to-any-file: packages/curriculum/**

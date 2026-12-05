@@ -37,9 +37,9 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for lecture
     expect(first.id).toBe(LecturerId.make("ahmad-ashari"));
     expect(duplicate.id).toBe(LecturerId.make("ahmad-ashari-2"));
 
-    expect((await run(inspectLecturers(maintainer, 0, "active"))).counts).toEqual({
-      active: 2,
-      deleted: 0,
+    expect((await run(inspectLecturers(maintainer, 0, "active"))).hasRows).toEqual({
+      active: true,
+      deleted: false,
     });
     expect(
       await result(
@@ -60,12 +60,12 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for lecture
     expect(await run(getLecturerDetail(first.id))).toBeNull();
     const deletedList = await run(inspectLecturers(admin, 0, "deleted"));
     expect(deletedList.rows.map((r) => r.id)).toEqual([first.id]);
-    expect(deletedList.counts).toEqual({ active: 1, deleted: 1 });
+    expect(deletedList.hasRows).toEqual({ active: true, deleted: true });
 
     const match = await run(inspectLecturers(admin, 0, "active", "ashari-2"));
     expect(match.rows.map(({ id }) => id)).toEqual([duplicate.id]);
-    expect(match.total).toBe(1);
-    expect((await run(inspectLecturers(admin, 0, "deleted", "ashari-2"))).total).toBe(0);
+    expect(match.hasNext).toBe(false);
+    expect((await run(inspectLecturers(admin, 0, "deleted", "ashari-2"))).rows).toEqual([]);
 
     // Editing or deleting an already-deleted lecturer is rejected.
     expect(await result(updateLecturer(admin, { lecturerId: first.id, name: "Edited" }))).toEqual({

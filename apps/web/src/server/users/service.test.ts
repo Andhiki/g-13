@@ -79,7 +79,7 @@ it("enforces admin-only account approval and role updates", async () => {
     });
 
     const initial = await runDatabase(db, inspectUsers(admin));
-    expect(initial.counts).toEqual({ all: 3, pending: 1, approved: 2 });
+    expect(initial.hasRows).toEqual({ all: true, pending: true, approved: true });
     expect(
       (await runDatabase(db, inspectUsers(admin, 0, "pending"))).rows.map((row) => row.id),
     ).toEqual([UserId.make("user")]);
@@ -100,20 +100,20 @@ it("enforces admin-only account approval and role updates", async () => {
       .from(authUser)
       .where(eq(authUser.id, UserId.make("user")));
     expect(approved?.updatedAt).toEqual(new Date(approvedAt));
-    expect((await runDatabase(db, inspectUsers(admin))).counts).toEqual({
-      all: 3,
-      pending: 0,
-      approved: 3,
+    expect((await runDatabase(db, inspectUsers(admin))).hasRows).toEqual({
+      all: true,
+      pending: false,
+      approved: true,
     });
 
     await runDatabaseResult(
       db,
       approveUserRole(admin, { userId: UserId.make("user"), role: "user" }),
     );
-    expect((await runDatabase(db, inspectUsers(admin))).counts).toEqual({
-      all: 3,
-      pending: 1,
-      approved: 2,
+    expect((await runDatabase(db, inspectUsers(admin))).hasRows).toEqual({
+      all: true,
+      pending: true,
+      approved: true,
     });
 
     // Unknown persisted roles fail closed as pending.

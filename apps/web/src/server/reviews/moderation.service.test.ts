@@ -86,16 +86,18 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
       lecturerName: "Lecturer",
       courseCode: "CS",
     });
-    expect(resultData(await inspectReviews(db, maintainer)).counts).toEqual({
-      all: 1,
-      pending: 0,
-      published: 1,
-      hidden: 0,
-      deleted: 0,
+    expect(resultData(await inspectReviews(db, maintainer)).hasRows).toEqual({
+      all: true,
+      pending: false,
+      published: true,
+      hidden: false,
+      deleted: false,
     });
 
-    expect(resultData(await inspectReviews(db, admin, 0, "published", "CS Data")).total).toBe(1);
-    expect(resultData(await inspectReviews(db, admin, 0, "pending", "Feedback")).total).toBe(0);
+    expect(resultData(await inspectReviews(db, admin, 0, "published", "CS Data")).hasNext).toBe(
+      false,
+    );
+    expect(resultData(await inspectReviews(db, admin, 0, "pending", "Feedback")).rows).toEqual([]);
 
     // Hide removes review from public detail and directory aggregates.
     expect(
@@ -110,12 +112,12 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
       overallAverage: null,
       courses: [],
     });
-    expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
-      all: 1,
-      pending: 0,
-      published: 0,
-      hidden: 1,
-      deleted: 0,
+    expect(resultData(await inspectReviews(db, admin)).hasRows).toEqual({
+      all: true,
+      pending: false,
+      published: false,
+      hidden: true,
+      deleted: false,
     });
 
     // Restore brings it back.
@@ -146,12 +148,12 @@ it("enforces moderation RBAC, status transitions, and public aggregate updates",
       }),
     ).toEqual({ data: { reviewId: ReviewId.make("review"), action: "delete" }, error: null });
     expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
-    expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
-      all: 1,
-      pending: 0,
-      published: 0,
-      hidden: 0,
-      deleted: 1,
+    expect(resultData(await inspectReviews(db, admin)).hasRows).toEqual({
+      all: true,
+      pending: false,
+      published: false,
+      hidden: false,
+      deleted: true,
     });
     for (const action of ["restore", "hide", "delete"] as const) {
       expect(
@@ -208,12 +210,12 @@ it("holds pending reviews out of public reads until an admin approves or hides t
     ]);
     const admin = testActor("admin", "admin");
 
-    expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
-      all: 2,
-      pending: 2,
-      published: 0,
-      hidden: 0,
-      deleted: 0,
+    expect(resultData(await inspectReviews(db, admin)).hasRows).toEqual({
+      all: true,
+      pending: true,
+      published: false,
+      hidden: false,
+      deleted: false,
     });
     expect(
       resultData(await inspectReviews(db, admin, 0, "pending"))
@@ -238,12 +240,12 @@ it("holds pending reviews out of public reads until an admin approves or hides t
     ).toMatchObject({
       reviewCount: 1,
     });
-    expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
-      all: 2,
-      pending: 1,
-      published: 1,
-      hidden: 0,
-      deleted: 0,
+    expect(resultData(await inspectReviews(db, admin)).hasRows).toEqual({
+      all: true,
+      pending: true,
+      published: true,
+      hidden: false,
+      deleted: false,
     });
 
     expect(
@@ -252,12 +254,12 @@ it("holds pending reviews out of public reads until an admin approves or hides t
         action: "hide",
       }),
     ).toEqual({ data: { reviewId: ReviewId.make("to-hide"), action: "hide" }, error: null });
-    expect(resultData(await inspectReviews(db, admin)).counts).toEqual({
-      all: 2,
-      pending: 0,
-      published: 1,
-      hidden: 1,
-      deleted: 0,
+    expect(resultData(await inspectReviews(db, admin)).hasRows).toEqual({
+      all: true,
+      pending: false,
+      published: true,
+      hidden: true,
+      deleted: false,
     });
     expect(
       (await runDatabase(db, getLecturerDetail(LecturerId.make("lecturer"))))?.lecturer,

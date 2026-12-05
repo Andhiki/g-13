@@ -4,7 +4,6 @@ import { Typography } from "@/ui/typography";
 export function AdminPagination({
   count,
   offset,
-  total,
   label,
   hasNext,
   onPrevious,
@@ -12,7 +11,6 @@ export function AdminPagination({
 }: {
   count: number;
   offset: number;
-  total: number;
   label: string;
   hasNext: boolean;
   onPrevious: () => void;
@@ -21,7 +19,7 @@ export function AdminPagination({
   return (
     <footer className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-stroke-soft-200 bg-bg-white-0 px-4">
       <Typography variant="caption" color="muted" className="tabular-nums">
-        {count ? `${offset + 1}–${offset + count} of ${total} ${label}` : `0 ${label}`}
+        {count ? `${offset + 1}–${offset + count} ${label}` : `0 ${label}`}
       </Typography>
       <div className="flex gap-1.5">
         <Button.Root

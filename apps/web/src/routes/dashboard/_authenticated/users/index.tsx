@@ -37,16 +37,16 @@ export const Route = createFileRoute("/dashboard/_authenticated/users/")({
 });
 
 const USER_EMPTY_DESCRIPTIONS: Record<UserStatus, string> = {
-  all: "Accounts are created on a user's first GitHub sign-in. New accounts appear here until an admin assigns access.",
+  all: "AchasRows are created on a user's first GitHub sign-in. New achasRows appear here until an admin assigns access.",
   pending: "New GitHub sign-ins wait here until an admin assigns an access role.",
-  approved: "Accounts with an assigned dashboard role appear here.",
+  approved: "AchasRows with an assigned dashboard role appear here.",
 };
 
 function UsersTableBody({
   users,
   visibleRows,
   userStatus,
-  allCount,
+  allHasRows,
   identityId,
   selectedUserId,
   onSelectUser,
@@ -55,7 +55,7 @@ function UsersTableBody({
   users: { isError: boolean; isPending: boolean };
   visibleRows: Awaited<ReturnType<typeof loadAdminUsers>>["rows"];
   userStatus: UserStatus;
-  allCount: number;
+  allHasRows: boolean;
   identityId: string;
   selectedUserId?: string;
   onSelectUser: (id: string) => void;
@@ -64,7 +64,7 @@ function UsersTableBody({
   if (users.isError) {
     return (
       <div className="p-4">
-        <Typography role="alert">Could not load accounts. Refresh or sign in again.</Typography>
+        <Typography role="alert">Could not load achasRows. Refresh or sign in again.</Typography>
       </div>
     );
   }
@@ -80,12 +80,12 @@ function UsersTableBody({
       {visibleRows.length === 0 && (
         <DashboardEmptyState
           icon={<RiGroupLine />}
-          title={userStatus === "all" ? "No accounts yet" : `No ${userStatus} accounts`}
+          title={userStatus === "all" ? "No achasRows yet" : `No ${userStatus} achasRows`}
           description={USER_EMPTY_DESCRIPTIONS[userStatus]}
           action={
-            userStatus !== "all" && allCount > 0 ? (
+            userStatus !== "all" && allHasRows ? (
               <Button.Root size="small" variant="neutral" mode="stroke" onClick={onShowAll}>
-                View all accounts
+                View all achasRows
               </Button.Root>
             ) : undefined
           }
@@ -100,10 +100,9 @@ function UsersContent({
   visibleRows,
   count,
   offset,
-  total,
   hasNext,
   userStatus,
-  allCount,
+  allHasRows,
   identityId,
   selectedUser,
   detailsVisible,
@@ -119,10 +118,9 @@ function UsersContent({
   visibleRows: Awaited<ReturnType<typeof loadAdminUsers>>["rows"];
   count: number;
   offset: number;
-  total: number;
   hasNext: boolean;
   userStatus: UserStatus;
-  allCount: number;
+  allHasRows: boolean;
   identityId: string;
   selectedUser: Awaited<ReturnType<typeof loadAdminUsers>>["rows"][number] | undefined;
   detailsVisible: boolean;
@@ -158,8 +156,7 @@ function UsersContent({
         <AdminPagination
           count={count}
           offset={offset}
-          total={total}
-          label="accounts"
+          label="achasRows"
           hasNext={hasNext}
           onPrevious={onPreviousPage}
           onNext={onNextPage}
@@ -172,7 +169,7 @@ function UsersContent({
           users={users}
           visibleRows={visibleRows}
           userStatus={userStatus}
-          allCount={allCount}
+          allHasRows={allHasRows}
           identityId={identityId}
           selectedUserId={selectedUser?.id}
           onSelectUser={onSelectUser}
@@ -238,11 +235,12 @@ function AdminUsersPage() {
   } | null>(null);
   const queryClient = useQueryClient();
   const users = useQuery(adminUsersQuery(offset, userStatus));
-  const counts = users.data?.counts ?? initialData.counts;
+  const hasRows = users.data?.hasRows ?? initialData.hasRows;
   const userRows = users.data?.rows ?? [];
   const visibleRows = userRows.slice(0, 50);
   const count = visibleRows.length;
-  const total = counts[userStatus];
+  // The server returns one row past the page, which is what proves a next page.
+  const hasNext = userRows.length > 50;
   const selectedUser =
     visibleRows.find((user) => user.id === selectedUserId) ??
     visibleRows.find((user) => !canModerate(user.role)) ??
@@ -278,11 +276,11 @@ function AdminUsersPage() {
           value,
           label:
             value === "all"
-              ? "All accounts"
+              ? "All achasRows"
               : value === "pending"
                 ? "Pending approval"
                 : "Approved",
-          count: counts[value],
+          has: hasRows[value],
         }))}
         activeTab={userStatus}
         onTabChange={(value) => {
@@ -302,10 +300,9 @@ function AdminUsersPage() {
         visibleRows={visibleRows}
         count={count}
         offset={offset}
-        total={total}
-        hasNext={userRows.length > 50}
+        hasNext={hasNext}
         userStatus={userStatus}
-        allCount={counts.all}
+        allHasRows={hasRows.all}
         identityId={identity.id}
         selectedUser={selectedUser}
         detailsVisible={detailsVisible}

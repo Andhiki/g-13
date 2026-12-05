@@ -26,32 +26,29 @@ async function allocateLecturerId(db: DrizzleDatabase, name: string): Promise<Le
 }
 
 export function selectAdminLecturerRows(
+  db: DrizzleDatabase,
   where: SQL | undefined,
   page: { limit: number; offset: number },
 ) {
-  return Database.query(async (db) => {
-    return db
-      .select({
-        id: lecturers.id,
-        name: lecturers.name,
-        deletedAt: lecturers.deletedAt,
-        reviewCount: sql<number>`count(${reviews.id})`,
-      })
-      .from(lecturers)
-      .leftJoin(reviews, eq(reviews.lecturerId, lecturers.id))
-      .where(where)
-      .groupBy(lecturers.id)
-      .orderBy(asc(lecturers.name), asc(lecturers.id))
-      .limit(page.limit)
-      .offset(page.offset);
-  });
+  return db
+    .select({
+      id: lecturers.id,
+      name: lecturers.name,
+      deletedAt: lecturers.deletedAt,
+      reviewCount: sql<number>`count(${reviews.id})`,
+    })
+    .from(lecturers)
+    .leftJoin(reviews, eq(reviews.lecturerId, lecturers.id))
+    .where(where)
+    .groupBy(lecturers.id)
+    .orderBy(asc(lecturers.name), asc(lecturers.id))
+    .limit(page.limit)
+    .offset(page.offset);
 }
 
-export function countAdminLecturers(counts: Record<string, SQL<number>>, where: SQL | undefined) {
-  return Database.query(async (db) => {
-    const [result] = await db.select(counts).from(lecturers).where(where);
-    return result;
-  });
+/** A tab is non-empty: one indexed row, never an aggregate over the table. */
+export function hasAdminLecturerRows(db: DrizzleDatabase, where: SQL | undefined) {
+  return db.select({ present: lecturers.id }).from(lecturers).where(where).limit(1);
 }
 
 export function createLecturerRecord(input: CreateLecturerInput) {
@@ -100,7 +97,8 @@ export function setLecturerDeletedState(input: LecturerLifecycleInput, now: numb
 }
 
 export const getLecturerDirectoryData = Database.query(async (db) => {
-  const [lecturerRows, courseReviewRows] = await Promise.all([
+  // One D1 round trip: the batch runs both aggregates together.
+  const [lecturerRows, courseReviewRows] = await db.batch([
     db
       .select({
         id: lecturers.id,
@@ -142,7 +140,7 @@ export const getLecturerDirectoryData = Database.query(async (db) => {
 
 export function getLecturerDetailData(lecturerId: LecturerId) {
   return Database.query(async (db) => {
-    const [summary, courseRows] = await Promise.all([
+    const [summary, courseRows] = await db.batch([
       db
         .select({
           id: lecturers.id,

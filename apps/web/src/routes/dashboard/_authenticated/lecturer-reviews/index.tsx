@@ -78,7 +78,7 @@ function ReviewsListBody({
   visibleRows,
   needle,
   status,
-  allCount,
+  allHasRows,
   selectedReviewId,
   onClearSearch,
   onViewAll,
@@ -89,7 +89,7 @@ function ReviewsListBody({
   visibleRows: ModerationReview[];
   needle: string;
   status: ReviewStatus;
-  allCount: number;
+  allHasRows: boolean;
   selectedReviewId?: string;
   onClearSearch: () => void;
   onViewAll: () => void;
@@ -104,7 +104,7 @@ function ReviewsListBody({
     );
   }
   if (reviewsState.isPending) return <DashboardPending />;
-  const showReset = Boolean(needle) || (status !== "all" && allCount > 0);
+  const showReset = Boolean(needle) || (status !== "all" && allHasRows);
   return (
     <>
       <AdminTableHeader
@@ -212,11 +212,10 @@ function ReviewsContent({
   visibleRows,
   count,
   offset,
-  total,
   hasNext,
   needle,
   status,
-  allCount,
+  allHasRows,
   selectedReview,
   detailsVisible,
   mobileDetailsOpen,
@@ -232,11 +231,10 @@ function ReviewsContent({
   visibleRows: ModerationReview[];
   count: number;
   offset: number;
-  total: number;
   hasNext: boolean;
   needle: string;
   status: ReviewStatus;
-  allCount: number;
+  allHasRows: boolean;
   selectedReview: ModerationReview | undefined;
   detailsVisible: boolean;
   mobileDetailsOpen: boolean;
@@ -267,7 +265,6 @@ function ReviewsContent({
         <AdminPagination
           count={count}
           offset={offset}
-          total={total}
           label="reviews"
           hasNext={hasNext}
           onPrevious={onPreviousPage}
@@ -282,7 +279,7 @@ function ReviewsContent({
           visibleRows={visibleRows}
           needle={needle}
           status={status}
-          allCount={allCount}
+          allHasRows={allHasRows}
           selectedReviewId={selectedReview?.id}
           onClearSearch={onClearSearch}
           onViewAll={onViewAll}
@@ -353,12 +350,11 @@ function LecturerReviewsPage() {
     status,
     setStatus,
     result: reviews,
-    counts,
+    hasRows,
     listState,
     rows: visibleRows,
-    total,
     page,
-  } = useAdminList("all", moderationReviewsQuery, initialData.counts);
+  } = useAdminList("all", moderationReviewsQuery, initialData.hasRows);
   const { setSelectedId, mobileDetailsOpen, setMobileDetailsOpen, selectedReview } =
     useReviewSelection(linkedReviewId, visibleRows, !searchPending && reviews.isSuccess);
   const [confirmation, setConfirmation] = useState<ReviewConfirmation | null>(null);
@@ -402,7 +398,7 @@ function LecturerReviewsPage() {
         tabs={reviewStatuses.map((value) => ({
           value,
           label: value === "all" ? "All reviews" : value,
-          count: counts[value],
+          has: hasRows[value],
         }))}
         activeTab={status}
         tabLabelClassName="capitalize"
@@ -418,10 +414,9 @@ function LecturerReviewsPage() {
         visibleRows={visibleRows}
         count={count}
         offset={offset}
-        total={total}
         needle={needle}
         status={status}
-        allCount={counts.all}
+        allHasRows={hasRows.all}
         selectedReview={selectedReview}
         detailsVisible={detailsVisible}
         mobileDetailsOpen={mobileDetailsOpen}

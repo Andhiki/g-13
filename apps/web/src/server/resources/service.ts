@@ -8,7 +8,7 @@ import { ResourceActionUnavailable } from "./errors";
 import {
   adminResourceSearchColumns,
   applyResourceSortOrders,
-  countAdminResources,
+  hasAdminResourceRows,
   createResourceRecord,
   listResourceSortOrders,
   selectAdminResourceRows,
@@ -37,7 +37,7 @@ export const inspectResources = Effect.fn("inspectResources")(function* (
       statusCondition: softDeleteCondition(learningResources.deletedAt),
       searchColumns: adminResourceSearchColumns,
       rows: selectAdminResourceRows,
-      count: countAdminResources,
+      hasRows: hasAdminResourceRows,
     },
     actor,
     { offset, status, query },
