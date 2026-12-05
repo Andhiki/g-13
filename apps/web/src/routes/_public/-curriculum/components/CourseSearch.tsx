@@ -1,3 +1,4 @@
+import type { Curriculum, CurriculumCourse } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useMemo, useRef, useState } from "react";
@@ -5,15 +6,14 @@ import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
 import { Kbd } from "@/ui/kbd";
-import type { Course, Curriculum } from "@g13/curriculum";
 import { matches, semesterLabel } from "@/courses/course-utils";
 
 function CourseSearchResultItem({
   course,
   onSelect,
 }: {
-  course: Course;
-  onSelect: (course: Course) => void;
+  course: CurriculumCourse;
+  onSelect: (course: CurriculumCourse) => void;
 }) {
   const { text, courseName } = useLocale();
   return (
@@ -91,11 +91,11 @@ function CourseSearchDialog({
 }: {
   open: boolean;
   query: string;
-  results: Course[];
+  results: CurriculumCourse[];
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   onOpenChange: (open: boolean) => void;
   onQueryChange: (query: string) => void;
-  onSelect: (course: Course) => void;
+  onSelect: (course: CurriculumCourse) => void;
 }) {
   const { text } = useLocale();
   return (
@@ -148,7 +148,7 @@ export function CourseSearch({
   onSelect,
 }: {
   data: Curriculum;
-  onSelect: (course: Course) => void;
+  onSelect: (course: CurriculumCourse) => void;
 }) {
   const { text } = useLocale();
   const [query, setQuery] = useState("");

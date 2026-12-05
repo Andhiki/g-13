@@ -1,20 +1,21 @@
-import { getCurriculum, getRelations, type CurriculumId } from "@g13/curriculum";
+import type { CurriculumEdition } from "@g13/domain/curricula";
 import { buildMap, createMapLayout } from "./map-layout";
 
-const layouts = new Map<CurriculumId, ReturnType<typeof createMapLayout>>();
-const views = new Map<CurriculumId, Map<string | null, ReturnType<typeof buildMap>>>();
+// Keyed by edition object, so a refetched catalog lays out afresh and old layouts are collected.
+const layouts = new WeakMap<CurriculumEdition, ReturnType<typeof createMapLayout>>();
+const views = new WeakMap<CurriculumEdition, Map<string | null, ReturnType<typeof buildMap>>>();
 const choose = () => {};
 
-export function getPreparedMap(curriculum: CurriculumId, selectedId: string | null) {
-  let layout = layouts.get(curriculum);
+export function getPreparedMap(edition: CurriculumEdition, selectedId: string | null) {
+  let layout = layouts.get(edition);
   if (!layout) {
-    layout = createMapLayout(getCurriculum(curriculum), getRelations(curriculum));
-    layouts.set(curriculum, layout);
+    layout = createMapLayout(edition.curriculum, edition.relations);
+    layouts.set(edition, layout);
   }
-  let prepared = views.get(curriculum);
+  let prepared = views.get(edition);
   if (!prepared) {
     prepared = new Map();
-    views.set(curriculum, prepared);
+    views.set(edition, prepared);
   }
   let map = prepared.get(selectedId);
   if (!map) {

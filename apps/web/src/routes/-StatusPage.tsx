@@ -1,4 +1,3 @@
-import { defaultCurriculumId } from "@g13/curriculum/ids";
 import { HalftoneIllustration } from "../ui/halftone";
 import { Typography } from "../ui/typography";
 import { Button } from "../ui/button";
@@ -33,7 +32,7 @@ export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?
             variant={kind === "error" ? "neutral" : "primary"}
             mode={kind === "error" ? "stroke" : "filled"}
           >
-            <Link to="/" search={{ kurikulum: defaultCurriculumId }}>
+            <Link to="/" search={{}}>
               <RiArrowLeftLine className="size-5" />
               {t("notFound.home")}
             </Link>

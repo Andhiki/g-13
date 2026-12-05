@@ -1,16 +1,25 @@
+import type { CurriculumEdition } from "@g13/domain/curricula";
 import { buildRoadmap, type Roadmap } from "./planner";
 import type { PlanningInput } from "./planning-input";
 
-const plans = new Map<string, Roadmap>();
+// Keyed by edition object, so a refetched catalog plans afresh and the old plans are collected.
+const plans = new WeakMap<CurriculumEdition, Map<string, Roadmap>>();
 const maxPlans = 32;
 
 export function getRoadmap(input: PlanningInput) {
-  const key = JSON.stringify(input);
-  let plan = plans.get(key);
+  const { edition, ...answers } = input;
+  let editionPlans = plans.get(edition);
+  if (!editionPlans) {
+    editionPlans = new Map();
+    plans.set(edition, editionPlans);
+  }
+  const key = JSON.stringify(answers);
+  let plan = editionPlans.get(key);
   if (!plan) {
     plan = buildRoadmap(input);
-    if (plans.size >= maxPlans) plans.delete(plans.keys().next().value!);
-    plans.set(key, plan);
+    const oldest = editionPlans.keys().next();
+    if (editionPlans.size >= maxPlans && !oldest.done) editionPlans.delete(oldest.value);
+    editionPlans.set(key, plan);
   }
   return plan;
 }

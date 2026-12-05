@@ -98,6 +98,8 @@ export const curriculumPrerequisites = sqliteTable(
     curriculumCourseId: text("curriculum_course_id").$type<CurriculumCourseId>().notNull(),
     prerequisiteId: text("prerequisite_id").$type<CurriculumCourseId>().notNull(),
     timing: text("timing", { enum: prerequisiteTimings }).notNull(),
+    /** Order among the course's prerequisites, as the source prints them or a moderator lists them. */
+    position: integer("position").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.curriculumId, table.curriculumCourseId, table.prerequisiteId] }),

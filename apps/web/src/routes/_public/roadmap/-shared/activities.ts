@@ -1,4 +1,3 @@
-import { getAcademicRules } from "@g13/curriculum";
 import type { Activity } from "./planner";
 import type { PlanningInput } from "./planning-input";
 
@@ -6,8 +5,7 @@ export function planActivities(answers: PlanningInput) {
   const activities: Activity[] = [];
   const blocked = new Set<number>();
   const notes: string[] = [];
-  const curriculum = answers.kurikulum;
-  const rules = getAcademicRules(curriculum);
+  const { rules } = answers.edition;
   if (answers.exposure.kind !== "none") {
     const option = answers.exposure.option;
     const fullSemester = ["exchange", "internship", "double"].includes(answers.exposure.kind);

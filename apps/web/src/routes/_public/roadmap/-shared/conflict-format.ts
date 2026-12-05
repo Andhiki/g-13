@@ -1,11 +1,11 @@
-import type { Course } from "@g13/curriculum";
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import type { Conflict } from "./conflicts";
 
 export function formatConflict(
   conflict: Conflict,
   localize: {
     text: (key: string, values?: Record<string, unknown>) => string;
-    courseName: (course: Course) => string;
+    courseName: (course: CurriculumCourse) => string;
   },
 ) {
   const values = Object.fromEntries(

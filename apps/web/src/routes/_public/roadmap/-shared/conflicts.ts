@@ -1,14 +1,16 @@
-import { getAcademicRules, getCurriculum } from "@g13/curriculum";
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import { planningLimit, semesterCredits } from "./schedule";
-import type { Course } from "@g13/curriculum";
 import type { Roadmap } from "./planner";
 import type { PlanningInput } from "./planning-input";
 
-export type Conflict = { key: string; values: Record<string, string | number | Course | Course[]> };
+export type Conflict = {
+  key: string;
+  values: Record<string, string | number | CurriculumCourse | CurriculumCourse[]>;
+};
 
 export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Set<number>) {
-  const curriculum = getCurriculum(answers.kurikulum);
-  const rules = getAcademicRules(curriculum.id).scheduling;
+  const { curriculum } = answers.edition;
+  const rules = answers.edition.rules.scheduling;
   const conflicts: Conflict[] = [];
   const message = (key: string, values: Conflict["values"] = {}): Conflict => ({ key, values });
   const after = plan.courses.filter((x) => x.semester > answers.lulus);

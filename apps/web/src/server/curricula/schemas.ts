@@ -44,3 +44,7 @@ export function validateCurriculumPageSearch(search: Record<string, unknown>): {
 } {
   return { edition: searchId(search.edition), course: searchId(search.course) };
 }
+
+export const CourseSyllabusInput = Schema.toStandardSchemaV1(
+  Schema.Struct({ curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId }),
+);

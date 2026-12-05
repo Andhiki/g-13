@@ -18,7 +18,8 @@ function selectPrerequisites(db: DrizzleDatabase, curriculumId: CurriculumId | S
       timing: curriculumPrerequisites.timing,
     })
     .from(curriculumPrerequisites)
-    .where(eq(curriculumPrerequisites.curriculumId, curriculumId));
+    .where(eq(curriculumPrerequisites.curriculumId, curriculumId))
+    .orderBy(asc(curriculumPrerequisites.position));
 }
 
 /**
@@ -127,8 +128,9 @@ export function setCatalogCourseLink(
 }
 
 /**
- * Makes `prerequisiteIds` the course's prerequisites of `timing` in one D1 batch. A course
- * that was a prerequisite of the other timing moves to this one, since a pair has one timing.
+ * Makes `prerequisiteIds` the course's prerequisites of `timing`, in that order, in one D1 batch.
+ * A course that was a prerequisite of the other timing moves to this one, since a pair has one
+ * timing.
  */
 export function replacePrerequisites(
   curriculumId: CurriculumId,
@@ -156,11 +158,12 @@ export function replacePrerequisites(
       db
         .insert(curriculumPrerequisites)
         .values(
-          prerequisiteIds.map((prerequisiteId) => ({
+          prerequisiteIds.map((prerequisiteId, position) => ({
             curriculumId,
             curriculumCourseId,
             prerequisiteId,
             timing,
+            position,
           })),
         )
         .onConflictDoUpdate({
@@ -169,7 +172,7 @@ export function replacePrerequisites(
             curriculumPrerequisites.curriculumCourseId,
             curriculumPrerequisites.prerequisiteId,
           ],
-          set: { timing },
+          set: { timing, position: sql`excluded.${sql.identifier("position")}` },
         }),
     ]);
   });
@@ -203,4 +206,84 @@ export function getCourseCurriculaRows(courseId: CourseId) {
         asc(coursePlacements.position),
       ),
   );
+}
+
+/** Every edition with its courses, placements and prerequisite edges, in one D1 round trip. */
+export const getCurriculumCatalogData = Database.query(async (db) => {
+  const [editions, entries, placements, prerequisites] = await db.batch([
+    db
+      .select({
+        id: curricula.id,
+        edition: curricula.edition,
+        summary: curricula.summary,
+        sourceTitle: curricula.sourceTitle,
+        sourceUrl: curricula.sourceUrl,
+        requiredCredits: curricula.requiredCredits,
+        totalCredits: curricula.totalCredits,
+        readingNotes: curricula.readingNotes,
+        academicRules: curricula.academicRules,
+      })
+      .from(curricula)
+      .orderBy(asc(curricula.id)),
+    db
+      .select({
+        curriculumId: curriculumCourses.curriculumId,
+        course: {
+          id: curriculumCourses.id,
+          code: curriculumCourses.code,
+          title: curriculumCourses.title,
+          englishTitle: curriculumCourses.englishTitle,
+        },
+      })
+      .from(curriculumCourses)
+      .orderBy(asc(curriculumCourses.curriculumId), asc(curriculumCourses.position)),
+    db
+      .select({
+        curriculumId: coursePlacements.curriculumId,
+        curriculumCourseId: coursePlacements.curriculumCourseId,
+        placement: {
+          section: coursePlacements.section,
+          label: coursePlacements.label,
+          group: coursePlacements.groupName,
+          groupKind: coursePlacements.groupKind,
+          semester: coursePlacements.semester,
+          semesterLabel: coursePlacements.semesterLabel,
+          credits: coursePlacements.credits,
+          prerequisiteRaw: coursePlacements.prerequisiteRaw,
+          printedPage: coursePlacements.printedPage,
+          pdfPage: coursePlacements.pdfPage,
+        },
+      })
+      .from(coursePlacements)
+      .orderBy(asc(coursePlacements.position)),
+    db
+      .select({
+        curriculumId: curriculumPrerequisites.curriculumId,
+        source: curriculumPrerequisites.prerequisiteId,
+        target: curriculumPrerequisites.curriculumCourseId,
+        timing: curriculumPrerequisites.timing,
+      })
+      .from(curriculumPrerequisites)
+      .orderBy(asc(curriculumPrerequisites.position)),
+  ]);
+  return { editions, entries, placements, prerequisites };
+});
+
+export function getCurriculumCourseSyllabus(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+) {
+  return Database.query(async (db) => {
+    const [row] = await db
+      .select({ syllabus: curriculumCourses.syllabus })
+      .from(curriculumCourses)
+      .where(
+        and(
+          eq(curriculumCourses.curriculumId, curriculumId),
+          eq(curriculumCourses.id, curriculumCourseId),
+        ),
+      )
+      .limit(1);
+    return row?.syllabus ?? null;
+  });
 }

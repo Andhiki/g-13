@@ -9,23 +9,12 @@ describe("curriculum search parameters", () => {
     });
   });
 
-  test("defaults missing and invalid curricula to 2026", () => {
-    for (const kurikulum of [undefined, "invalid", null, 2025]) {
-      expect(validateCurriculumSearch({ kurikulum })).toEqual({
-        kurikulum: "2026",
+  test("drops values that are not text or numbers", () => {
+    for (const value of [undefined, null, "", {}, ["2026"]]) {
+      expect(validateCurriculumSearch({ kurikulum: value, mk: value })).toEqual({
+        kurikulum: undefined,
         mk: undefined,
       });
     }
-  });
-
-  test("accepts a 2026 course", () => {
-    expect(validateCurriculumSearch({ kurikulum: 2026, mk: "PACS262101" })).toEqual({
-      kurikulum: "2026",
-      mk: "PACS262101",
-    });
-  });
-
-  test.each(["missing", "MII21-1203", 123])("ignores an invalid 2026 course %p", (mk) => {
-    expect(validateCurriculumSearch({ kurikulum: "2026", mk }).mk).toBeUndefined();
   });
 });

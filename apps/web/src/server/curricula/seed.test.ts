@@ -1,103 +1,88 @@
 import { expect, it } from "bun:test";
-import { and, asc, eq } from "drizzle-orm";
-import {
-  getAcademicRules,
-  getCurriculum,
-  getRelations,
-  getSyllabus,
-  listCurricula,
-} from "@g13/curriculum";
 import { createDatabase } from "@g13/db/client";
-import {
-  coursePlacements,
-  curricula,
-  curriculumCourses,
-  curriculumPrerequisites,
-  lecturerCourses,
-} from "@g13/db/schema/curricula";
+import { curriculumCourses, lecturerCourses } from "@g13/db/schema/curricula";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { CourseId } from "@g13/domain/courses";
 import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
+import { and, eq } from "drizzle-orm";
 import { applyMigrations, createEmptyTestPlatform, migrationTags } from "@/test/database";
+import { runDatabase } from "../database.test-support";
+import { getCourseSyllabus, getCurriculumCatalog } from "./service";
 
-const seedMigration = "0012_salty_zzzax";
+const seedMigration = "0012_workable_rictor";
 
-it("seeds every edition so it rebuilds exactly what @g13/curriculum ships", async () => {
+// Migration 0012 seeded both editions from the retired @g13/curriculum package, and a test
+// proved the tables rebuilt it exactly. These facts pin that seed so a later migration cannot
+// drift from it unnoticed.
+it("seeds both editions as the curriculum documents list them", async () => {
   const platform = await createEmptyTestPlatform();
   try {
     await applyMigrations(platform.env.DB, await migrationTags());
     const db = createDatabase(platform.env.DB);
+    const catalog = await runDatabase(db, getCurriculumCatalog);
 
-    for (const expected of listCurricula()) {
-      const curriculumId = CurriculumId.make(expected.id);
-      const [row] = await db.select().from(curricula).where(eq(curricula.id, curriculumId));
-      expect(row).toEqual({
-        id: curriculumId,
-        edition: expected.edition,
-        summary: expected.summary,
-        sourceTitle: expected.sourceTitle,
-        sourceUrl: expected.sourceUrl,
-        requiredCredits: expected.requiredCredits,
-        totalCredits: expected.totalCredits,
-        readingNotes: expected.readingNotes,
-        academicRules: getAcademicRules(expected.id),
-      });
+    const facts = await Promise.all(
+      catalog.map(async ({ curriculum, rules, relations }) => {
+        let syllabi = 0;
+        for (const course of curriculum.all)
+          if (await runDatabase(db, getCourseSyllabus(curriculum.id, course.id))) syllabi++;
+        return {
+          id: curriculum.id,
+          all: curriculum.all.length,
+          core: curriculum.core.length,
+          electives: curriculum.electives.length,
+          groups: curriculum.groups.length,
+          placements: curriculum.all.reduce((sum, course) => sum + course.placements.length, 0),
+          relations: relations.length,
+          concurrent: relations.filter((relation) => relation.timing === "concurrent").length,
+          syllabi,
+          requiredCredits: curriculum.requiredCredits,
+          totalCredits: curriculum.totalCredits,
+          interestMode: rules.interestMode,
+        };
+      }),
+    );
+    expect(facts).toEqual([
+      {
+        id: CurriculumId.make("2021"),
+        all: 171,
+        core: 57,
+        electives: 114,
+        groups: 8,
+        placements: 209,
+        relations: 59,
+        concurrent: 14,
+        syllabi: 146,
+        requiredCredits: 104,
+        totalCredits: 144,
+        interestMode: "laboratory",
+      },
+      {
+        id: CurriculumId.make("2026"),
+        all: 108,
+        core: 46,
+        electives: 62,
+        groups: 8,
+        placements: 144,
+        relations: 59,
+        concurrent: 0,
+        syllabi: 97,
+        requiredCredits: 109,
+        totalCredits: 144,
+        interestMode: "specialization",
+      },
+    ]);
 
-      const entries = await db
-        .select()
-        .from(curriculumCourses)
-        .where(eq(curriculumCourses.curriculumId, curriculumId))
-        .orderBy(asc(curriculumCourses.position));
-      const placements = await db
-        .select()
-        .from(coursePlacements)
-        .where(eq(coursePlacements.curriculumId, curriculumId))
-        .orderBy(asc(coursePlacements.position));
-      // `core`, `electives` and `groups` derive from these placements, so equal courses imply them.
-      const rebuilt: unknown = entries.map((entry) => ({
-        id: entry.id,
-        code: entry.code,
-        title: entry.title,
-        englishTitle: entry.englishTitle,
-        placements: placements
-          .filter((placement) => placement.curriculumCourseId === entry.id)
-          .map(({ groupName, ...placement }) => ({
-            section: placement.section,
-            label: placement.label,
-            group: groupName,
-            groupKind: placement.groupKind,
-            semester: placement.semester,
-            semesterLabel: placement.semesterLabel,
-            credits: placement.credits,
-            prerequisiteRaw: placement.prerequisiteRaw,
-            printedPage: placement.printedPage,
-            pdfPage: placement.pdfPage,
-          })),
-      }));
-      expect(rebuilt).toEqual(getCurriculum(expected.id).all);
-
-      for (const entry of entries)
-        expect(entry.syllabus ?? undefined).toEqual(getSyllabus(expected.id, entry.code));
-
-      const edges = await db
-        .select()
-        .from(curriculumPrerequisites)
-        .where(eq(curriculumPrerequisites.curriculumId, curriculumId));
-      const relation = (source: string, target: string, timing: string) =>
-        `${source}>${target}:${timing}`;
-      expect(
-        edges
-          .map((edge) => relation(edge.prerequisiteId, edge.curriculumCourseId, edge.timing))
-          .sort(),
-      ).toEqual(
-        getRelations(expected.id)
-          .map((edge) => relation(edge.source, edge.target, edge.timing))
-          .sort(),
-      );
-    }
+    // Prerequisites keep the order the source prints them in.
+    const newest = catalog.find((edition) => edition.curriculum.id === "2026");
+    expect(
+      newest?.relations
+        .filter((relation) => relation.target === "PACS262303")
+        .map((relation) => relation.source),
+    ).toEqual([CurriculumCourseId.make("PAKF262105"), CurriculumCourseId.make("PACS262101")]);
 
     // Catalog links follow migration 0002's merges; slots and activities stay unlinked.
     const link = async (curriculumId: string, id: string) => {

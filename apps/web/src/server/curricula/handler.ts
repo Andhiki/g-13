@@ -3,16 +3,28 @@ import { authorize } from "../auth/middleware";
 import { runHandler, validateRequest } from "../runtime";
 import {
   CourseCurriculaInput,
+  CourseSyllabusInput,
   CurriculumEditionInput,
   LinkCatalogCourseInput,
   SetPrerequisitesInput,
 } from "./schemas";
 import {
+  getCourseSyllabus,
+  getCurriculumCatalog,
   inspectCourseCurricula,
   inspectCurriculum,
   linkCatalogCourse,
   setPrerequisites,
 } from "./service";
+
+/** Every curriculum edition, for the public map and roadmap. */
+export const loadCurriculumCatalog = createServerFn({ method: "GET" }).handler(() =>
+  runHandler(getCurriculumCatalog),
+);
+
+export const loadCourseSyllabus = createServerFn({ method: "GET" })
+  .validator(validateRequest(CourseSyllabusInput))
+  .handler(({ data }) => runHandler(getCourseSyllabus(data.curriculumId, data.curriculumCourseId)));
 
 export const loadAdminCurriculum = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])

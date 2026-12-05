@@ -1,10 +1,4 @@
-import {
-  getCurriculum,
-  getAcademicRules,
-  getRelations,
-  type Course,
-  type Relation,
-} from "@g13/curriculum";
+import type { CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { assignedCoreSemester, creditsFor } from "@/courses/course-utils";
 import { type PlanningInput } from "./planning-input";
 import { electiveOptions } from "./options";
@@ -13,7 +7,7 @@ import { scheduleCourses, totalRoadmapCredits } from "./schedule";
 import { findConflicts, type Conflict } from "./conflicts";
 
 export type PlannedCourse = {
-  course: Course;
+  course: CurriculumCourse;
   semester: number;
   kind: "required" | "interest" | "elective" | "internship";
   originalId: string;
@@ -30,7 +24,7 @@ export type Activity = {
 export type Roadmap = {
   courses: PlannedCourse[];
   activities: Activity[];
-  relations: Relation[];
+  relations: readonly PrerequisiteRelation[];
   requiredCredits: number;
   totalCredits: number;
   conflicts: Conflict[];
@@ -38,8 +32,7 @@ export type Roadmap = {
 };
 
 export function buildRoadmap(answers: PlanningInput): Roadmap {
-  const data = getCurriculum(answers.kurikulum);
-  const rules = getAcademicRules(data.id);
+  const { curriculum: data, rules, relations } = answers.edition;
   const excludedCoreIds = new Set(rules.excludedCoreIds);
   const courses: PlannedCourse[] = data.core
     .filter((course) => !excludedCoreIds.has(course.id))
@@ -64,8 +57,8 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     courses.push({ course, semester: 6, kind: "internship", originalId: course.id });
   }
   const preferred = new Set(rules.preferredElectives[answers.minat] ?? []);
-  const candidates = electiveOptions(data.id).sort((a, b) => {
-    const rank = (course: Course) =>
+  const candidates = electiveOptions(answers.edition).sort((a, b) => {
+    const rank = (course: CurriculumCourse) =>
       rules.interestMode === "specialization"
         ? Number(!preferred.has(course.id))
         : Number(!course.placements.some((p) => p.group === answers.minat));
@@ -76,7 +69,6 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
       a.id.localeCompare(b.id)
     );
   });
-  const relations = getRelations(data.id);
   const { activities, blocked, notes } = planActivities(answers);
   let total = totalRoadmapCredits(courses, activities);
   for (const course of candidates) {
@@ -96,11 +88,11 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     });
     total += creditsFor(course) ?? 0;
   }
-  const used = new Set(courses.map((x) => x.course.id));
+  const used = new Set<string>(courses.map((x) => x.course.id));
   for (const item of courses) {
     const replacement = answers.ganti[item.originalId];
     if (item.kind !== "elective" || !replacement || used.has(replacement)) continue;
-    const course = electiveOptions(data.id).find((x) => x.id === replacement);
+    const course = electiveOptions(answers.edition).find((x) => x.id === replacement);
     if (
       !course ||
       course.placements.some((p) => p.section === "interest" && p.group === answers.minat)

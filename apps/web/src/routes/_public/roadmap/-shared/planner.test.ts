@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { seededEdition } from "@/test/curricula";
 import { buildRoadmap, conflictMessages } from "./planner.test-support";
 import { validateRoadmapSearch } from "./search";
 
@@ -7,7 +8,7 @@ const baseline = { kurikulum: "2026", minat: "Analisis Data", iup: "tidak", maga
 test("a new 2026 student gets every required course once, selected wajib minat, and enough electives", () => {
   const plan = buildRoadmap(validateRoadmapSearch(baseline));
   expect(plan.requiredCredits).toBe(109);
-  expect(
+  expect<string[]>(
     plan.courses
       .filter((x) => x.kind === "interest")
       .map((x) => x.course.id)
@@ -191,7 +192,7 @@ test("a long 2026 internship moves the KKN group to its alternative semester bef
 test("both graduation targets retain unique required courses for every minat and exposure semester", async () => {
   const { interests } = await import("./options");
   for (const kurikulum of ["2021", "2026"] as const)
-    for (const minat of interests(kurikulum))
+    for (const minat of interests(await seededEdition(kurikulum)))
       for (const lulus of [7, 8])
         for (const semesterPaparan of [6, 7]) {
           const plan = buildRoadmap(

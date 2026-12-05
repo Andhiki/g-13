@@ -1,3 +1,7 @@
+import type { Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
+import { useQuery } from "@tanstack/react-query";
+import { courseSyllabusQuery } from "@/curriculum/queries";
+import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
 import { useMemo } from "react";
@@ -6,13 +10,6 @@ import { Badge } from "../ui/badge";
 import { Drawer } from "../ui/drawer";
 import { syllabusPoints } from "./syllabus-format";
 import * as Accordion from "../ui/accordion";
-import {
-  getSyllabus,
-  type Syllabus,
-  getPrerequisites,
-  type Course,
-  type Curriculum,
-} from "@g13/curriculum";
 import { courseLabels, creditsFor, semesterLabel } from "./course-utils";
 import { SemesterIndicator } from "./SemesterIndicator";
 
@@ -24,7 +21,7 @@ function CoursePanelHeader({
   credit,
   labels,
 }: {
-  course: Course;
+  course: CurriculumCourse;
   credit: number | null;
   labels: string[];
 }) {
@@ -69,7 +66,7 @@ function RelatedCourseList({
   courses,
   select,
 }: {
-  courses: Course[];
+  courses: readonly CurriculumCourse[];
   select: (id: string) => void;
 }) {
   const { text, courseName } = useLocale();
@@ -93,7 +90,7 @@ function RelatedCourseList({
   );
 }
 
-function CourseSyllabusAccordion({ data, course }: { data: Curriculum; course: Course }) {
+function CourseSyllabusAccordion({ data, course }: { data: Curriculum; course: CurriculumCourse }) {
   const { text } = useLocale();
   return (
     <div className="mt-2">
@@ -113,7 +110,7 @@ function CourseSyllabusAccordion({ data, course }: { data: Curriculum; course: C
             </Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Content>
-            <CourseSyllabus key={`${data.id}-${course.code}`} data={data} code={course.code} />
+            <CourseSyllabus key={`${data.id}-${course.id}`} data={data} course={course} />
           </Accordion.Content>
         </Accordion.Item>
       </Accordion.Root>
@@ -127,19 +124,25 @@ export function CourseDetailsPanel({
   relations,
   select,
   footer,
-}: Pick<CourseDetailsProps, "data" | "relations" | "select" | "footer"> & { course: Course }) {
+}: Pick<CourseDetailsProps, "data" | "relations" | "select" | "footer"> & {
+  course: CurriculumCourse;
+}) {
   const { text, courseName } = useLocale();
   const byId = useMemo(() => new Map(data.all.map((item) => [item.id, item])), [data]);
   const prereqs = relations
     .filter((item) => item.target === course.id)
     .map((item) => byId.get(item.source))
-    .filter((item): item is Course => Boolean(item));
+    .filter((item): item is CurriculumCourse => Boolean(item));
   const next = relations
     .filter((item) => item.source === course.id)
     .map((item) => byId.get(item.target))
-    .filter((item): item is Course => Boolean(item));
+    .filter((item): item is CurriculumCourse => Boolean(item));
   const labels = courseLabels(course);
-  const requirements = getPrerequisites(data.id, course).unresolved;
+  const requirements = uncoveredPrerequisiteText(
+    course,
+    data.all,
+    new Set(prereqs.map((item) => item.id)),
+  );
   const credit = creditsFor(course);
   return (
     <>
@@ -194,9 +197,17 @@ export function CourseDetailsPanel({
   );
 }
 
-function CourseSyllabus({ data, code }: { data: Curriculum; code: string }) {
+function CourseSyllabus({ data, course }: { data: Curriculum; course: CurriculumCourse }) {
   const { text } = useLocale();
-  const syllabus = getSyllabus(data.id, code);
+  const query = useQuery(courseSyllabusQuery(data.id, course.id));
+  if (query.isPending) return null;
+  if (query.isError)
+    return (
+      <Typography as="p" variant="paragraph" role="alert">
+        {text("Could not load the syllabus. Close and reopen the course to try again.")}
+      </Typography>
+    );
+  const syllabus = query.data;
   const versions = syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [];
   return (
     <>
@@ -228,7 +239,7 @@ function CourseSyllabus({ data, code }: { data: Curriculum; code: string }) {
   );
 }
 
-function SyllabusReferences({ references }: { references: string[] }) {
+function SyllabusReferences({ references }: { references: readonly string[] }) {
   const { text } = useLocale();
   if (references.length === 0) return null;
   return (

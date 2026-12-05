@@ -1,3 +1,4 @@
+import { seededCurriculumCatalog } from "@/test/curricula";
 import { createI18n } from "@/i18n";
 import { loadMessages } from "@g13/i18n/messages";
 import { courseTitle } from "@g13/i18n";
@@ -6,6 +7,8 @@ import { formatConflict } from "./conflict-format";
 import type { RoadmapSearch } from "./search";
 import { buildRoadmap as planRoadmap } from "./planner";
 
+const catalog = await seededCurriculumCatalog();
+
 const instance = createI18n({
   language: "id",
   namespace: "roadmap",
@@ -13,7 +16,7 @@ const instance = createI18n({
   common: await loadMessages("id", "common"),
 });
 export function buildRoadmap(answers: RoadmapSearch) {
-  const input = planningInput(answers);
+  const input = planningInput(answers, catalog);
   if (!input) throw new Error("Incomplete planning fixture");
   return planRoadmap(input);
 }

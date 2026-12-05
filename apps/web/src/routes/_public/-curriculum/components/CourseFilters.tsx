@@ -1,7 +1,8 @@
+import type { CurriculumId } from "@g13/domain/curricula";
+import { useCurriculumCatalog } from "@/curriculum/queries";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import * as SegmentedControl from "@/ui/segmented-control";
-import { listCurricula, type CurriculumId } from "@g13/curriculum";
 
 export function CurriculumVersionFilter({
   curriculum,
@@ -11,6 +12,7 @@ export function CurriculumVersionFilter({
   onChange: (value: string) => void;
 }) {
   const { text } = useLocale();
+  const catalog = useCurriculumCatalog();
   return (
     <div className="flex min-w-0 flex-col gap-[5px]">
       <Typography
@@ -30,7 +32,7 @@ export function CurriculumVersionFilter({
         aria-labelledby="curriculum-version-label"
       >
         <SegmentedControl.Indicator />
-        {listCurricula().map((item) => (
+        {catalog.map(({ curriculum: item }) => (
           <SegmentedControl.Item key={item.id} value={item.id}>
             {item.id === "2021" ? text("2021 (rev. 2023)") : item.id}
           </SegmentedControl.Item>

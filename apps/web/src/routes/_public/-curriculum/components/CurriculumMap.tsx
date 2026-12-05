@@ -1,3 +1,4 @@
+import type { CurriculumId } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import {
@@ -20,7 +21,6 @@ import {
   type Edge,
   type NodeTypes,
 } from "@xyflow/react";
-import type { CurriculumId } from "@g13/curriculum";
 import { FancyButton } from "@/ui/fancy-button";
 import { EdgeRouting } from "@/graph/EdgeRouting";
 import { routedEdgeTypes } from "@/graph/edge-types";

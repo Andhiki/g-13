@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import { CourseId } from "./courses";
 import { IdString } from "./id";
 
 /** A curriculum edition, such as `2026`. */
@@ -49,7 +48,13 @@ export const Syllabus = Schema.Struct({
 });
 export type Syllabus = typeof Syllabus.Type;
 
-const AcademicOption = { value: Schema.String, label: Schema.String, detail: Schema.String };
+/** A choice the roadmap quiz offers, with its explanation. */
+export const AcademicOption = Schema.Struct({
+  value: Schema.String,
+  label: Schema.String,
+  detail: Schema.String,
+});
+export type AcademicOption = typeof AcademicOption.Type;
 const internshipNotes = { note: Schema.String, noInternshipNote: Schema.NullOr(Schema.String) };
 
 /** The edition's planning rules; course references are `CurriculumCourseId`s of the same edition. */
@@ -63,13 +68,19 @@ export const AcademicRules = Schema.Struct({
     Schema.Struct({
       ...internshipNotes,
       kind: Schema.Literal("activity"),
-      options: Schema.Array(Schema.Struct({ ...AcademicOption, fullSemester: Schema.Boolean })),
+      options: Schema.Array(
+        Schema.Struct({ ...AcademicOption.fields, fullSemester: Schema.Boolean }),
+      ),
     }),
     Schema.Struct({
       ...internshipNotes,
       kind: Schema.Literal("credited"),
       options: Schema.Array(
-        Schema.Struct({ ...AcademicOption, fullSemester: Schema.Boolean, courseId: Schema.String }),
+        Schema.Struct({
+          ...AcademicOption.fields,
+          fullSemester: Schema.Boolean,
+          courseId: Schema.String,
+        }),
       ),
     }),
   ]),
@@ -92,32 +103,6 @@ export const AcademicRules = Schema.Struct({
 });
 export type AcademicRules = typeof AcademicRules.Type;
 
-export const Curriculum = Schema.Struct({
-  id: CurriculumId,
-  edition: Schema.String,
-  summary: Schema.String,
-  sourceTitle: Schema.String,
-  sourceUrl: Schema.NullOr(Schema.String),
-  requiredCredits: Schema.Int,
-  totalCredits: Schema.Int,
-  readingNotes: Schema.Array(Schema.String),
-  academicRules: AcademicRules,
-});
-export type Curriculum = typeof Curriculum.Type;
-
-export const CurriculumCourse = Schema.Struct({
-  curriculumId: CurriculumId,
-  id: CurriculumCourseId,
-  position: Schema.Int,
-  /** The catalog course lecturers and reviews use; null for slots and activities outside it. */
-  courseId: Schema.NullOr(CourseId),
-  code: Schema.String,
-  title: Schema.String,
-  englishTitle: Schema.String,
-  syllabus: Schema.NullOr(Syllabus),
-});
-export type CurriculumCourse = typeof CurriculumCourse.Type;
-
 export const Placement = Schema.Struct({
   section: Schema.Literals(placementSections),
   label: Schema.Literals(courseCategories),
@@ -131,3 +116,48 @@ export const Placement = Schema.Struct({
   pdfPage: Schema.NullOr(Schema.Int),
 });
 export type Placement = typeof Placement.Type;
+
+/** A course as one edition lists it, with the code and titles that edition prints. */
+export const CurriculumCourse = Schema.Struct({
+  id: CurriculumCourseId,
+  code: Schema.String,
+  title: Schema.String,
+  englishTitle: Schema.String,
+  placements: Schema.Array(Placement),
+});
+export type CurriculumCourse = typeof CurriculumCourse.Type;
+
+/** An edition's courses: `all` in listing order; `core` and `electives` are subsets of it. */
+export const Curriculum = Schema.Struct({
+  id: CurriculumId,
+  edition: Schema.String,
+  all: Schema.Array(CurriculumCourse),
+  core: Schema.Array(CurriculumCourse),
+  electives: Schema.Array(CurriculumCourse),
+  groups: Schema.Array(
+    Schema.Struct({ name: Schema.String, count: Schema.Int, kind: Schema.Literals(groupKinds) }),
+  ),
+  requiredCredits: Schema.Int,
+  totalCredits: Schema.Int,
+  summary: Schema.String,
+  sourceTitle: Schema.String,
+  sourceUrl: Schema.NullOr(Schema.String),
+  readingNotes: Schema.Array(Schema.String),
+});
+export type Curriculum = typeof Curriculum.Type;
+
+/** `source` must be taken before `target`, or with it when `concurrent`. */
+export const PrerequisiteRelation = Schema.Struct({
+  source: CurriculumCourseId,
+  target: CurriculumCourseId,
+  timing: Schema.Literals(prerequisiteTimings),
+});
+export type PrerequisiteRelation = typeof PrerequisiteRelation.Type;
+
+/** Everything the map and the roadmap planner need for one edition. */
+export const CurriculumEdition = Schema.Struct({
+  curriculum: Curriculum,
+  rules: AcademicRules,
+  relations: Schema.Array(PrerequisiteRelation),
+});
+export type CurriculumEdition = typeof CurriculumEdition.Type;

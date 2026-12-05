@@ -1,24 +1,31 @@
-import { getAcademicRules, listCurricula, defaultCurriculumId } from "@g13/curriculum";
+import type { CurriculumEdition } from "@g13/domain/curricula";
+import { editionFor } from "@/curriculum/edition";
 import { exposureOptions, interests, type Choice } from "./options";
 import type { RoadmapSearch } from "./search";
 
 type AnswerKey = "kurikulum" | "minat" | "iup" | "paparan" | "magang" | "durasi";
-export type Question = { key: AnswerKey; title: string; description: string; choices: Choice[] };
-export function quizQuestions(answers: RoadmapSearch): Question[] {
-  const curriculum = answers.kurikulum ?? defaultCurriculumId;
-  const rules = getAcademicRules(curriculum);
+export type Question = {
+  key: AnswerKey;
+  title: string;
+  description: string;
+  choices: readonly Choice[];
+};
+export function quizQuestions(
+  answers: RoadmapSearch,
+  catalog: readonly CurriculumEdition[],
+): Question[] {
+  const edition = editionFor(catalog, answers.kurikulum);
+  const { rules } = edition;
   const questions: Question[] = [
     {
       key: "kurikulum",
       title: "Which curriculum do you follow?",
       description: "The plan starts in semester 1. Use the curriculum version that applies to you.",
-      choices: listCurricula()
-        .reverse()
-        .map((item) => ({
-          value: item.id,
-          label: item.id,
-          detail: getAcademicRules(item.id).choiceDetail,
-        })),
+      choices: [...catalog].reverse().map((item) => ({
+        value: item.curriculum.id,
+        label: item.curriculum.id,
+        detail: item.rules.choiceDetail,
+      })),
     },
     {
       key: "iup",
@@ -43,9 +50,9 @@ export function quizQuestions(answers: RoadmapSearch): Question[] {
       key: "paparan",
       title: "What kind of exposure would you like?",
       description: "Choose an initial plan. You can compare activity timing in the results.",
-      choices: exposureOptions(curriculum),
+      choices: exposureOptions(edition),
     });
-  const choices = interests(curriculum);
+  const choices = interests(edition);
   if (rules.doubleDegreeWithoutInterest && answers.paparan === "double")
     choices.push({
       value: "tanpa-minat",
@@ -100,8 +107,8 @@ export function quizQuestions(answers: RoadmapSearch): Question[] {
     });
   return questions;
 }
-export function firstUnanswered(answers: RoadmapSearch) {
-  return quizQuestions(answers).find(
+export function firstUnanswered(answers: RoadmapSearch, catalog: readonly CurriculumEdition[]) {
+  return quizQuestions(answers, catalog).find(
     (question) => !question.choices.some((choice) => choice.value === answers[question.key]),
   );
 }

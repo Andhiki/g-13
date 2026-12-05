@@ -1,5 +1,12 @@
 import type { CourseId } from "@g13/domain/courses";
-import type { CurriculumCourseId, CurriculumId, PrerequisiteTiming } from "@g13/domain/curricula";
+import type {
+  Curriculum,
+  CurriculumCourse,
+  CurriculumCourseId,
+  CurriculumEdition,
+  CurriculumId,
+  PrerequisiteTiming,
+} from "@g13/domain/curricula";
 import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
@@ -9,6 +16,8 @@ import {
   activeCatalogCourseExists,
   curriculumCourseExists,
   getCourseCurriculaRows,
+  getCurriculumCatalogData,
+  getCurriculumCourseSyllabus,
   getCurriculumEditionData,
   getPrerequisiteGraph,
   replacePrerequisites,
@@ -156,4 +165,74 @@ export const inspectCourseCurricula = Effect.fn("inspectCourseCurricula")(functi
     entries.set(key, existing);
   }
   return [...entries.values()];
+});
+
+/** The elective groups of an edition with how many courses each holds, by name. */
+function groupsFor(electives: readonly CurriculumCourse[]): Curriculum["groups"] {
+  const groups = new Map<
+    string,
+    { ids: Set<string>; kind: Curriculum["groups"][number]["kind"] }
+  >();
+  for (const course of electives)
+    for (const placement of course.placements) {
+      if (placement.section === "core") continue;
+      const group = groups.get(placement.group) ?? { ids: new Set(), kind: placement.groupKind };
+      group.ids.add(course.id);
+      groups.set(placement.group, group);
+    }
+  return [...groups]
+    .map(([name, { ids, kind }]) => ({ name, count: ids.size, kind }))
+    .sort((a, b) => a.name.localeCompare(b.name, "id"));
+}
+
+type CatalogData = Effect.Success<typeof getCurriculumCatalogData>;
+
+/** Builds each edition from its rows: courses in listing order, prerequisites in printed order. */
+export function composeCurriculumCatalog({
+  editions,
+  entries,
+  placements,
+  prerequisites,
+}: CatalogData): CurriculumEdition[] {
+  return editions.map(({ academicRules, ...edition }) => {
+    const all: CurriculumCourse[] = entries
+      .filter((entry) => entry.curriculumId === edition.id)
+      .map(({ course }) => ({
+        ...course,
+        placements: placements
+          .filter((row) => row.curriculumId === edition.id && row.curriculumCourseId === course.id)
+          .map((row) => row.placement),
+      }));
+    const order = new Map(all.map((course, index) => [course.id, index]));
+    const electives = all.filter((course) =>
+      course.placements.some((placement) => placement.section !== "core"),
+    );
+    return {
+      curriculum: {
+        ...edition,
+        all,
+        core: all.filter((course) =>
+          course.placements.some((placement) => placement.section === "core"),
+        ),
+        electives,
+        groups: groupsFor(electives),
+      },
+      rules: academicRules,
+      // Stable: within a course, edges keep their stored position.
+      relations: prerequisites
+        .filter((edge) => edge.curriculumId === edition.id)
+        .map(({ source, target, timing }) => ({ source, target, timing }))
+        .sort((a, b) => (order.get(a.target) ?? 0) - (order.get(b.target) ?? 0)),
+    };
+  });
+}
+
+/** Every edition, oldest first, for the public map and roadmap. */
+export const getCurriculumCatalog = Effect.map(getCurriculumCatalogData, composeCurriculumCatalog);
+
+export const getCourseSyllabus = Effect.fn("getCourseSyllabus")(function* (
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+) {
+  return yield* getCurriculumCourseSyllabus(curriculumId, curriculumCourseId);
 });

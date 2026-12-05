@@ -1,7 +1,11 @@
+import { seededCurriculumCatalog } from "@/test/curricula";
 import { expect, test } from "bun:test";
 import { validateRoadmapSearch } from "./search";
 import { answerQuestion, firstUnanswered, questionIndex, quizQuestions } from "./quiz";
 import { buildRoadmap } from "./planner.test-support";
+import { planningInput } from "./planning-input";
+
+const catalog = await seededCurriculumCatalog();
 
 const baseline = {
   kurikulum: "2026",
@@ -12,13 +16,15 @@ const baseline = {
 };
 test("quiz links cannot skip missing answers and can revisit earlier answers", () => {
   const incomplete = validateRoadmapSearch({ kurikulum: "2026", langkah: "magang" });
-  expect(quizQuestions(incomplete)[questionIndex(quizQuestions(incomplete), incomplete)].key).toBe(
-    "iup",
-  );
+  expect(
+    quizQuestions(incomplete, catalog)[
+      questionIndex(quizQuestions(incomplete, catalog), incomplete)
+    ].key,
+  ).toBe("iup");
   const revisiting = validateRoadmapSearch({ ...baseline, langkah: "kurikulum" });
-  expect(questionIndex(quizQuestions(revisiting), revisiting)).toBe(0);
+  expect(questionIndex(quizQuestions(revisiting, catalog), revisiting)).toBe(0);
 });
-test("URL validation rejects incompatible choices and skips conditional questions", () => {
+test("incompatible choices are skipped by the quiz and never reach the planner", () => {
   const answers = validateRoadmapSearch({
     ...baseline,
     paparan: "exchange",
@@ -29,11 +35,17 @@ test("URL validation rejects incompatible choices and skips conditional question
   });
   expect(answers.paparan).toBeUndefined();
   expect(answers.durasi).toBeUndefined();
-  expect(answers.ganti).toBeUndefined();
+  // A required course and an unknown course are not electives, so the planner ignores both.
+  expect(planningInput(answers, catalog)?.ganti).toEqual({});
   expect(answers.lulus).toBe(8);
   expect(answers.semesterPaparan).toBe(6);
-  expect(quizQuestions(answers).map((x) => x.key)).toEqual(["kurikulum", "iup", "minat", "magang"]);
-  expect(firstUnanswered(answers)).toBeUndefined();
+  expect(quizQuestions(answers, catalog).map((x) => x.key)).toEqual([
+    "kurikulum",
+    "iup",
+    "minat",
+    "magang",
+  ]);
+  expect(firstUnanswered(answers, catalog)).toBeUndefined();
 });
 
 test("a curriculum change clears incompatible recommendations and duration but retains IUP intent", () => {
@@ -50,21 +62,26 @@ test("a curriculum change clears incompatible recommendations and duration but r
   expect(next.durasi).toBeUndefined();
   expect(next.ganti).toBeUndefined();
   expect(next.paparan).toBe("exchange");
-  expect(firstUnanswered(next)?.key).toBe("minat");
+  expect(firstUnanswered(next, catalog)?.key).toBe("minat");
 });
 
 test("malformed and partial result links resume the first unanswered question", () => {
   expect(
     firstUnanswered(
       validateRoadmapSearch({ hasil: true, kurikulum: "fake", minat: "Analisis Data" }),
+      catalog,
     )?.key,
   ).toBe("kurikulum");
   expect(
-    firstUnanswered(validateRoadmapSearch({ ...baseline, iup: "ya", paparan: "nonsense" }))?.key,
+    firstUnanswered(validateRoadmapSearch({ ...baseline, iup: "ya", paparan: "nonsense" }), catalog)
+      ?.key,
   ).toBe("paparan");
   expect(validateRoadmapSearch({ ...baseline, ganti: ["bad"] }).ganti).toBeUndefined();
   expect(validateRoadmapSearch({ ...baseline, ganti: null }).ganti).toBeUndefined();
-  expect(validateRoadmapSearch({ ...baseline, minat: "Lab Sistem Cerdas" }).minat).toBeUndefined();
+  // A 2021 laboratory is not a 2026 specialization.
+  const otherEdition = validateRoadmapSearch({ ...baseline, minat: "Lab Sistem Cerdas" });
+  expect(firstUnanswered(otherEdition, catalog)?.key).toBe("minat");
+  expect(planningInput(otherEdition, catalog)).toBeNull();
 });
 
 test("conditional answers survive Back, and leaving IUP removes an invalid no-minat exemption", () => {
@@ -76,7 +93,7 @@ test("conditional answers survive Back, and leaving IUP removes an invalid no-mi
     magang: "ya",
     durasi: "pendek",
   });
-  expect(quizQuestions(initial).map((x) => x.key)).toEqual([
+  expect(quizQuestions(initial, catalog).map((x) => x.key)).toEqual([
     "kurikulum",
     "iup",
     "paparan",
@@ -86,14 +103,18 @@ test("conditional answers survive Back, and leaving IUP removes an invalid no-mi
   ]);
   const next = validateRoadmapSearch(answerQuestion(initial, "iup", "tidak"));
   expect(next.paparan).toBeUndefined();
-  expect(next.minat).toBeUndefined();
+  // Without IUP there is no double degree, so "no specialization" is no longer a choice.
+  expect(firstUnanswered(next, catalog)?.key).toBe("minat");
+  expect(planningInput(next, catalog)).toBeNull();
   expect(next.durasi).toBe("pendek");
 });
 
 test("shared elective replacements update the planned course and restore identically", () => {
   const answers = validateRoadmapSearch({ ...baseline, ganti: { PACS262422: "PACS262501" } });
   const plan = buildRoadmap(answers);
-  expect(plan.courses.find((x) => x.originalId === "PACS262422")?.course.id).toBe("PACS262501");
+  expect<string | undefined>(
+    plan.courses.find((x) => x.originalId === "PACS262422")?.course.id,
+  ).toBe("PACS262501");
   // The JSON round trip is what the test checks: answers survive serialization.
   // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
   const restored = validateRoadmapSearch(JSON.parse(JSON.stringify(answers)));
@@ -106,15 +127,21 @@ test("a shared link cannot replace required courses, wajib minat, or duplicate p
     ganti: { PACS262419: "PACS262501", PACS262605: "PACS262501", PACS262422: "PACS262307" },
   });
   const plan = buildRoadmap(answers);
-  expect(plan.courses.find((x) => x.originalId === "PACS262419")?.course.id).toBe("PACS262419");
-  expect(plan.courses.find((x) => x.originalId === "PACS262605")?.course.id).toBe("PACS262605");
-  expect(plan.courses.find((x) => x.originalId === "PACS262422")?.course.id).toBe("PACS262422");
+  expect<string | undefined>(
+    plan.courses.find((x) => x.originalId === "PACS262419")?.course.id,
+  ).toBe("PACS262419");
+  expect<string | undefined>(
+    plan.courses.find((x) => x.originalId === "PACS262605")?.course.id,
+  ).toBe("PACS262605");
+  expect<string | undefined>(
+    plan.courses.find((x) => x.originalId === "PACS262422")?.course.id,
+  ).toBe("PACS262422");
 });
 
 test("numeric curriculum query values accepted by the router restore a direct result link", () => {
   const answers = validateRoadmapSearch({ ...baseline, kurikulum: 2026 });
   expect(answers.kurikulum).toBe("2026");
-  expect(firstUnanswered(answers)).toBeUndefined();
+  expect(firstUnanswered(answers, catalog)).toBeUndefined();
 });
 
 test("malformed JSON query objects cannot crash curriculum and semester validation", () => {
@@ -136,8 +163,8 @@ test("2021 internship completes the quiz without duration and recommends 20 cred
     minat: "Lab Sistem Cerdas",
     magang: "ya",
   });
-  expect(quizQuestions(answers).some((question) => question.key === "durasi")).toBe(false);
-  expect(firstUnanswered(answers)).toBeUndefined();
+  expect(quizQuestions(answers, catalog).some((question) => question.key === "durasi")).toBe(false);
+  expect(firstUnanswered(answers, catalog)).toBeUndefined();
   expect(
     buildRoadmap(answers).activities.find((activity) => activity.id === "internship")
       ?.recommendedCredits,

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f967cd37-ca1f-4f8b-9af4-c269c3404b8d",
+  "id": "866a5e25-ef04-4e62-87d2-dae5f12cb283",
   "prevId": "6ee80682-a474-49f2-9277-8ea693b7d4be",
   "tables": {
     "announcements": {
@@ -902,6 +902,13 @@
         "timing": {
           "name": "timing",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
