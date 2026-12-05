@@ -42,7 +42,16 @@ function loadSchemaSql(): Promise<string> {
   return exportedSchemaSql;
 }
 
-async function bootPlatform(): Promise<BootedPlatform> {
+function splitStatements(sql: string): string[] {
+  return sql
+    .split(/;\s*(?:\r?\n|$)/)
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.length > 0);
+}
+
+async function bootPlatform(
+  loadSql: () => Promise<string> = loadSchemaSql,
+): Promise<BootedPlatform> {
   const miniflare = new Miniflare({
     cf: false,
     enableDevRegistry: false,
@@ -75,13 +84,10 @@ async function bootPlatform(): Promise<BootedPlatform> {
 
   try {
     const [schemaSql, env] = await Promise.all([
-      loadSchemaSql(),
+      loadSql(),
       miniflare.getBindings<{ DB: D1Database }>("g-13-test"),
     ]);
-    const statements = schemaSql
-      .split(/;\s*(?:\r?\n|$)/)
-      .map((statement) => statement.trim())
-      .filter((statement) => statement.length > 0);
+    const statements = splitStatements(schemaSql);
     if (statements.length > 0) {
       await env.DB.batch(statements.map((statement) => env.DB.prepare(statement)));
     }
@@ -164,4 +170,39 @@ export async function createTestPlatformProxy(): Promise<{
       await booted.miniflare.dispose();
     },
   };
+}
+
+/** The tags of `packages/db/migrations`, in the order the deploy applies them. */
+export async function migrationTags(): Promise<string[]> {
+  const journal: unknown = await Bun.file(`${dbPackageRoot}/migrations/meta/_journal.json`).json();
+  if (
+    typeof journal !== "object" ||
+    journal === null ||
+    !("entries" in journal) ||
+    !Array.isArray(journal.entries)
+  )
+    throw new Error("The migration journal has no entries.");
+  return journal.entries.map((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null || !("tag" in entry))
+      throw new Error("A migration journal entry has no tag.");
+    return String(entry.tag);
+  });
+}
+
+/** Applies the named migration files, statement by statement, like the deploy does. */
+export async function applyMigrations(db: D1Database, tags: readonly string[]): Promise<void> {
+  for (const tag of tags) {
+    const sql = await Bun.file(`${dbPackageRoot}/migrations/${tag}.sql`).text();
+    const statements = sql.split("--> statement-breakpoint").flatMap(splitStatements);
+    await db.batch(statements.map((statement) => db.prepare(statement)));
+  }
+}
+
+/** A D1 database with no tables, for tests that apply the real migrations themselves. */
+export async function createEmptyTestPlatform(): Promise<{
+  env: { DB: D1Database };
+  dispose: () => Promise<void>;
+}> {
+  const booted = await bootPlatform(async () => "");
+  return { env: booted.env, dispose: () => booted.miniflare.dispose() };
 }
