@@ -29,3 +29,10 @@ export class PrerequisiteRejected extends Schema.TaggedError<PrerequisiteRejecte
     return { reason: this.reason };
   }
 }
+
+/** Why a prerequisite change was rejected, for the toast the dashboard shows. */
+export function prerequisiteRejection(error: unknown): PrerequisiteRejected["reason"] | undefined {
+  if (typeof error !== "object" || error === null || !("reason" in error)) return undefined;
+  const { reason } = error;
+  return reason === "unknown" || reason === "self" || reason === "cycle" ? reason : undefined;
+}

@@ -30,3 +30,17 @@ export type SetPrerequisitesInput = typeof SetPrerequisitesInput.Type;
 export const CourseCurriculaInput = Schema.toStandardSchemaV1(
   Schema.Struct({ courseId: CourseId }),
 );
+
+// TanStack parses `?edition=2026` as a number, so numeric IDs arrive as numbers.
+function searchId(value: unknown): string | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/** The curriculum page's URL: the open edition and course. Malformed values are dropped. */
+export function validateCurriculumPageSearch(search: Record<string, unknown>): {
+  edition?: string;
+  course?: string;
+} {
+  return { edition: searchId(search.edition), course: searchId(search.course) };
+}

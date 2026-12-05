@@ -148,9 +148,12 @@ strings and absent course/syllabus lookups return `undefined`.
    the default edition.
 4. Keep all web imports at `@g13/curriculum`. Do not add source aliases, TypeScript
    paths into package source, development source exports, or declaration maps.
-5. Run `bun run check` and `bun run build`. Inspect both curriculum exploration
+5. Add the edition to D1 in a new migration, in the shape migration `0012` seeds;
+   `apps/web/src/server/curricula/seed.test.ts` checks the tables rebuild the
+   package's data. #266 makes D1 the only source.
+6. Run `bun run check` and `bun run build`. Inspect both curriculum exploration
    and roadmap results, including source warnings.
-6. Keep provenance and unresolved ambiguity in source data or structured audit
+7. Keep provenance and unresolved ambiguity in source data or structured audit
    evidence. Summarize new editions or academic corrections with sources in the
    pull request description. Do not ship temporary extraction scripts.
 

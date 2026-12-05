@@ -45,6 +45,7 @@ const cleanup = [
   "DELETE FROM review_likes",
   "DELETE FROM reviews",
   "DELETE FROM review_submission_limits",
+  "DELETE FROM lecturer_courses",
   "DELETE FROM lecturers WHERE id LIKE 'e2e-%'",
   "DELETE FROM courses WHERE id LIKE 'e2e-%' OR code LIKE 'E2ETEST%'",
 ];

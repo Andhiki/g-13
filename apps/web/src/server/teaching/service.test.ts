@@ -81,13 +81,21 @@ it("links lecturers and courses from either side and keeps links to deleted reco
     ).toEqual(["ana/NET", "ana/OLD", "gone/DB"]);
 
     // Deleted or unknown records cannot be linked or edited.
-    for (const program of [
-      setCourseLecturers(moderator, { courseId: database, lecturerIds: [gone] }),
-      setCourseLecturers(moderator, { courseId: retired, lecturerIds: [ana] }),
-      setLecturerCourses(moderator, { lecturerId: ana, courseIds: [CourseId.make("MISSING")] }),
-      setLecturerCourses(moderator, { lecturerId: gone, courseIds: [] }),
-    ])
-      expect(await result(program)).toEqual({ data: null, error: "CONFLICT" });
+    const conflict = { data: null, error: "CONFLICT" };
+    expect(
+      await result(setCourseLecturers(moderator, { courseId: database, lecturerIds: [gone] })),
+    ).toEqual(conflict);
+    expect(
+      await result(setCourseLecturers(moderator, { courseId: retired, lecturerIds: [ana] })),
+    ).toEqual(conflict);
+    expect(
+      await result(
+        setLecturerCourses(moderator, { lecturerId: ana, courseIds: [CourseId.make("MISSING")] }),
+      ),
+    ).toEqual(conflict);
+    expect(
+      await result(setLecturerCourses(moderator, { lecturerId: gone, courseIds: [] })),
+    ).toEqual(conflict);
   } finally {
     await platform.dispose();
   }

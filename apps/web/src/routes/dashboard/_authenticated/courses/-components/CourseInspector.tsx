@@ -8,7 +8,75 @@ import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
 import type { CourseLifecycleInput } from "@/server/courses/schemas";
+import { setAdminCourseLecturers } from "@/server/teaching/handler";
+import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
+import { adminLecturerOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
+import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
+import { adminCourseCurriculaQuery, adminCourseLecturersQuery } from "../-client/queries";
 import type { AdminCourse } from "./AdminCourseRow";
+
+function CourseRelations({ course }: { course: AdminCourse }) {
+  const queryClient = useQueryClient();
+  const lecturers = useQuery(adminCourseLecturersQuery(course.id));
+  const options = useQuery(adminLecturerOptionsQuery());
+  const curricula = useQuery(adminCourseCurriculaQuery(course.id));
+
+  return (
+    <>
+      <RelationField
+        label="Lecturers"
+        options={options.data ?? []}
+        value={lecturers.data?.map((lecturer) => lecturer.id) ?? []}
+        disabled={!lecturers.data || !options.data}
+        placeholder="Add a lecturer…"
+        emptyText="No lecturers match this search."
+        errorMessage={relationSaveError}
+        onChange={async (lecturerIds) => {
+          await setAdminCourseLecturers({ data: { courseId: course.id, lecturerIds } });
+          await queryClient.invalidateQueries({ queryKey: ["admin"] });
+        }}
+      />
+      <section aria-labelledby="course-curricula-heading">
+        <Typography
+          id="course-curricula-heading"
+          variant="labelSmall"
+          color="strong"
+          className="mb-1.5"
+        >
+          Curricula
+        </Typography>
+        {curricula.data?.length === 0 && (
+          <Typography variant="caption" color="muted">
+            No curriculum lists this course.
+          </Typography>
+        )}
+        <ul className="space-y-1">
+          {curricula.data?.map((entry) => (
+            <li key={`${entry.curriculumId}/${entry.id}`}>
+              <Link
+                to="/dashboard/curriculum"
+                search={{ edition: entry.curriculumId, course: entry.id }}
+                className="flex items-baseline gap-2 rounded-md px-1.5 py-1 text-paragraph-xs hover:bg-bg-weak-50"
+              >
+                <span className="shrink-0 text-text-sub-600">{entry.edition}</span>
+                <span className="min-w-0 flex-1 truncate font-mono">
+                  {entry.code || entry.title}
+                </span>
+                {entry.semesters.length > 0 && (
+                  <span className="shrink-0 tabular-nums text-text-sub-600">
+                    Sem {entry.semesters.join(", ")}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
 
 export function CourseInspector({
   course,
@@ -66,6 +134,7 @@ export function CourseInspector({
           </AdminInspectorMetaRow>
         )}
       </AdminInspectorMeta>
+      {!deleted && <CourseRelations course={course} />}
     </AdminInspectorPanel>
   );
 }

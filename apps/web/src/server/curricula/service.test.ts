@@ -187,7 +187,7 @@ it("lets moderators link catalog courses and edit prerequisites, rejecting unsat
           curriculumId: newer,
           curriculumCourseId: entry(curriculumCourseId),
           timing: "before",
-          prerequisiteIds: prerequisiteIds.map(entry),
+          prerequisiteIds: prerequisiteIds.map((id) => entry(id)),
         }),
       );
     expect(await rejected("B", ["X"])).toEqual({

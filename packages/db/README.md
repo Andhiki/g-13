@@ -11,7 +11,12 @@ environment variable and refuses to run without it. Local development uses
 production unless you are intentionally recovering from a failed deploy.
 
 The initial migration creates the schema and seeds the reference lecturer and
-course catalog, so every fresh database gets both on first migration.
+course catalog, so every fresh database gets both on first migration. Migration
+`0012` stores both curriculum editions (`curricula`, `curriculum_courses`,
+`course_placements`, `curriculum_prerequisites`) as `@g13/curriculum` ships them,
+and bootstraps `lecturer_courses` from published reviews. Moderators edit these
+relationships in the dashboard. Until #266 moves the public map onto these tables,
+an edition change must land in both places.
 `packages/db/seed.sql` is reserved for local-only fixtures.
 
 The lecturer list is scraped from DIKE UGM's public faculty directory

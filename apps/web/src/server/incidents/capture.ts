@@ -35,6 +35,7 @@ const routes = {
   "/dashboard": null,
   "/dashboard/announcements": null,
   "/dashboard/courses": null,
+  "/dashboard/curriculum": null,
   "/dashboard/lecturer-reviews": null,
   "/dashboard/lecturers": null,
   "/dashboard/login": null,

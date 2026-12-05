@@ -28,6 +28,7 @@ import { Route as DashboardAuthenticatedIndexRouteImport } from './routes/dashbo
 import { Route as DashboardLoginIndexRouteImport } from './routes/dashboard/login/index'
 import { Route as DashboardAuthenticatedAnnouncementsIndexRouteImport } from './routes/dashboard/_authenticated/announcements/index'
 import { Route as DashboardAuthenticatedCoursesIndexRouteImport } from './routes/dashboard/_authenticated/courses/index'
+import { Route as DashboardAuthenticatedCurriculumIndexRouteImport } from './routes/dashboard/_authenticated/curriculum/index'
 import { Route as DashboardAuthenticatedLecturerReviewsIndexRouteImport } from './routes/dashboard/_authenticated/lecturer-reviews/index'
 import { Route as DashboardAuthenticatedLecturersIndexRouteImport } from './routes/dashboard/_authenticated/lecturers/index'
 import { Route as DashboardAuthenticatedNotificationsIndexRouteImport } from './routes/dashboard/_authenticated/notifications/index'
@@ -132,6 +133,12 @@ const DashboardAuthenticatedCoursesIndexRoute =
     path: '/courses/',
     getParentRoute: () => DashboardAuthenticatedRouteRoute,
   } as any)
+const DashboardAuthenticatedCurriculumIndexRoute =
+  DashboardAuthenticatedCurriculumIndexRouteImport.update({
+    id: '/curriculum/',
+    path: '/curriculum/',
+    getParentRoute: () => DashboardAuthenticatedRouteRoute,
+  } as any)
 const DashboardAuthenticatedLecturerReviewsIndexRoute =
   DashboardAuthenticatedLecturerReviewsIndexRouteImport.update({
     id: '/lecturer-reviews/',
@@ -181,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/login/': typeof DashboardLoginIndexRoute
   '/dashboard/announcements/': typeof DashboardAuthenticatedAnnouncementsIndexRoute
   '/dashboard/courses/': typeof DashboardAuthenticatedCoursesIndexRoute
+  '/dashboard/curriculum/': typeof DashboardAuthenticatedCurriculumIndexRoute
   '/dashboard/lecturer-reviews/': typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   '/dashboard/lecturers/': typeof DashboardAuthenticatedLecturersIndexRoute
   '/dashboard/notifications/': typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -203,6 +211,7 @@ export interface FileRoutesByTo {
   '/dashboard/login': typeof DashboardLoginIndexRoute
   '/dashboard/announcements': typeof DashboardAuthenticatedAnnouncementsIndexRoute
   '/dashboard/courses': typeof DashboardAuthenticatedCoursesIndexRoute
+  '/dashboard/curriculum': typeof DashboardAuthenticatedCurriculumIndexRoute
   '/dashboard/lecturer-reviews': typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   '/dashboard/lecturers': typeof DashboardAuthenticatedLecturersIndexRoute
   '/dashboard/notifications': typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -230,6 +239,7 @@ export interface FileRoutesById {
   '/dashboard/login/': typeof DashboardLoginIndexRoute
   '/dashboard/_authenticated/announcements/': typeof DashboardAuthenticatedAnnouncementsIndexRoute
   '/dashboard/_authenticated/courses/': typeof DashboardAuthenticatedCoursesIndexRoute
+  '/dashboard/_authenticated/curriculum/': typeof DashboardAuthenticatedCurriculumIndexRoute
   '/dashboard/_authenticated/lecturer-reviews/': typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   '/dashboard/_authenticated/lecturers/': typeof DashboardAuthenticatedLecturersIndexRoute
   '/dashboard/_authenticated/notifications/': typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/dashboard/login/'
     | '/dashboard/announcements/'
     | '/dashboard/courses/'
+    | '/dashboard/curriculum/'
     | '/dashboard/lecturer-reviews/'
     | '/dashboard/lecturers/'
     | '/dashboard/notifications/'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/dashboard/login'
     | '/dashboard/announcements'
     | '/dashboard/courses'
+    | '/dashboard/curriculum'
     | '/dashboard/lecturer-reviews'
     | '/dashboard/lecturers'
     | '/dashboard/notifications'
@@ -304,6 +316,7 @@ export interface FileRouteTypes {
     | '/dashboard/login/'
     | '/dashboard/_authenticated/announcements/'
     | '/dashboard/_authenticated/courses/'
+    | '/dashboard/_authenticated/curriculum/'
     | '/dashboard/_authenticated/lecturer-reviews/'
     | '/dashboard/_authenticated/lecturers/'
     | '/dashboard/_authenticated/notifications/'
@@ -453,6 +466,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAuthenticatedCoursesIndexRouteImport
       parentRoute: typeof DashboardAuthenticatedRouteRoute
     }
+    '/dashboard/_authenticated/curriculum/': {
+      id: '/dashboard/_authenticated/curriculum/'
+      path: '/curriculum'
+      fullPath: '/dashboard/curriculum/'
+      preLoaderRoute: typeof DashboardAuthenticatedCurriculumIndexRouteImport
+      parentRoute: typeof DashboardAuthenticatedRouteRoute
+    }
     '/dashboard/_authenticated/lecturer-reviews/': {
       id: '/dashboard/_authenticated/lecturer-reviews/'
       path: '/lecturer-reviews'
@@ -535,6 +555,7 @@ interface DashboardAuthenticatedRouteRouteChildren {
   DashboardAuthenticatedIndexRoute: typeof DashboardAuthenticatedIndexRoute
   DashboardAuthenticatedAnnouncementsIndexRoute: typeof DashboardAuthenticatedAnnouncementsIndexRoute
   DashboardAuthenticatedCoursesIndexRoute: typeof DashboardAuthenticatedCoursesIndexRoute
+  DashboardAuthenticatedCurriculumIndexRoute: typeof DashboardAuthenticatedCurriculumIndexRoute
   DashboardAuthenticatedLecturerReviewsIndexRoute: typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   DashboardAuthenticatedLecturersIndexRoute: typeof DashboardAuthenticatedLecturersIndexRoute
   DashboardAuthenticatedNotificationsIndexRoute: typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -549,6 +570,8 @@ const DashboardAuthenticatedRouteRouteChildren: DashboardAuthenticatedRouteRoute
       DashboardAuthenticatedAnnouncementsIndexRoute,
     DashboardAuthenticatedCoursesIndexRoute:
       DashboardAuthenticatedCoursesIndexRoute,
+    DashboardAuthenticatedCurriculumIndexRoute:
+      DashboardAuthenticatedCurriculumIndexRoute,
     DashboardAuthenticatedLecturerReviewsIndexRoute:
       DashboardAuthenticatedLecturerReviewsIndexRoute,
     DashboardAuthenticatedLecturersIndexRoute:
