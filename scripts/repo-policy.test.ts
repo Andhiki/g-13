@@ -219,7 +219,7 @@ test("a dependency change carries its lockfile", () => {
     .filter((file) => file.endsWith("package.json"))
     .filter((file) => {
       const before = git("show", `${base}:${file}`).trim();
-      if (!before) return true;
+      if (!before || !existsSync(join(root, file))) return true;
       return dependencySections(before) !== dependencySections(read(file));
     });
   if (dependencyManifests.length === 0) return;
