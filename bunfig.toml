@@ -6,5 +6,6 @@ globalStore = true
 printWidth = 100
 ignorePatterns = [
   "apps/web/src/routeTree.gen.ts",
-  "packages/curriculum/src/curricula/*/*.json",
+  "docs/curriculum/*/*.json",
+  "docs/curriculum/data/*.json",
 ]

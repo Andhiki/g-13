@@ -11,7 +11,7 @@ OUT = ROOT / 'apps/web/src/fonts'
 OUT.mkdir(exist_ok=True)
 # Scan source and runtime data, including inline styles, translations and course names.
 characters = set(range(0x20, 0x180)) | {0x2010}
-for directory in ['apps/web/src', 'packages/curriculum/src', 'packages/i18n/src']:
+for directory in ['apps/web/src', 'packages/i18n/src']:
     for path in (ROOT / directory).rglob('*'):
         if path.suffix in {'.tsx', '.ts', '.css', '.json'}:
             characters.update(map(ord, path.read_text()))

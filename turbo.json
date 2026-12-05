@@ -27,12 +27,6 @@
     },
     "lint:fix": {
       "cache": false
-    },
-    "@g13/curriculum#test": {
-      "dependsOn": ["build"]
-    },
-    "@g13/curriculum#typecheck": {
-      "dependsOn": ["build"]
     }
   },
   "globalDependencies": ["bunfig.toml", ".oxlintrc.json"]

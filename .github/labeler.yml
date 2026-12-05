@@ -4,7 +4,7 @@
 
 "scope:curriculum":
   - changed-files:
-      - any-glob-to-any-file: packages/curriculum/**
+      - any-glob-to-any-file: docs/curriculum/**
 
 "scope:db":
   - changed-files:
