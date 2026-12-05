@@ -16,6 +16,7 @@ import {
   getLecturerDetail,
   getLecturerDirectory,
   inspectLecturers,
+  listLecturerOptions,
   updateLecturer,
 } from "./service";
 
@@ -58,4 +59,10 @@ export const changeAdminLecturerLifecycle = createServerFn({ method: "POST" })
   .validator(validateRequest(LecturerLifecycleInput))
   .handler(({ data, context: { session } }) =>
     runHandler(changeLecturerLifecycle(session.user, data), session.user),
+  );
+
+export const loadAdminLecturerOptions = createServerFn({ method: "GET" })
+  .middleware([authorize("moderate")])
+  .handler(({ context: { session } }) =>
+    runHandler(listLecturerOptions(session.user), session.user),
   );

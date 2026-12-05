@@ -57,7 +57,7 @@ it("seeds every edition so it rebuilds exactly what @g13/curriculum ships", asyn
         .where(eq(coursePlacements.curriculumId, curriculumId))
         .orderBy(asc(coursePlacements.position));
       // `core`, `electives` and `groups` derive from these placements, so equal courses imply them.
-      const rebuilt = entries.map((entry) => ({
+      const rebuilt: unknown = entries.map((entry) => ({
         id: entry.id,
         code: entry.code,
         title: entry.title,

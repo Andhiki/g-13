@@ -18,6 +18,7 @@ import {
   adminLecturerSearchColumns,
   hasAdminLecturerRows,
   getLecturerDetailData,
+  getLecturerOptions,
   getLecturerDirectoryData,
   selectAdminLecturerRows,
 } from "./repository";
@@ -132,4 +133,9 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
   if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis)))
     return yield* new LecturerActionUnavailable();
   return input;
+});
+
+export const listLecturerOptions = Effect.fn("listLecturerOptions")(function* (actor: Actor) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  return yield* getLecturerOptions;
 });

@@ -10,6 +10,7 @@ import {
   hasAdminCourseRows,
   courseCodeExists,
   createCourseRecord,
+  getCourseOptions,
   selectAdminCourseRows,
   setCourseDeletedState,
   updateCourseRecord,
@@ -72,4 +73,9 @@ export const changeCourseLifecycle = Effect.fn("changeCourseLifecycle")(function
   if (!(yield* setCourseDeletedState(input, yield* Clock.currentTimeMillis)))
     return yield* new CourseActionUnavailable();
   return input;
+});
+
+export const listCourseOptions = Effect.fn("listCourseOptions")(function* (actor: Actor) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  return yield* getCourseOptions;
 });

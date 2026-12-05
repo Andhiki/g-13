@@ -6,7 +6,7 @@ import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { allocateCatalogId } from "../admin/slug";
 import { Database, type DrizzleDatabase } from "../database";
-import { LecturerId } from "@g13/domain/lecturers";
+import { LecturerId, type Lecturer } from "@g13/domain/lecturers";
 import type { CreateLecturerInput, LecturerLifecycleInput, UpdateLecturerInput } from "./schemas";
 
 import { visibleReview } from "../reviews/repository";
@@ -171,3 +171,13 @@ export function getLecturerDetailData(lecturerId: LecturerId) {
     return lecturer ? { lecturer, courses: courseRows } : null;
   });
 }
+
+/** Every active lecturer, for the dashboard's relation fields. */
+export const getLecturerOptions = Database.query(
+  async (db): Promise<Pick<Lecturer, "id" | "name">[]> =>
+    db
+      .select({ id: lecturers.id, name: lecturers.name })
+      .from(lecturers)
+      .where(activeLecturer)
+      .orderBy(asc(lecturers.name), asc(lecturers.id)),
+);
