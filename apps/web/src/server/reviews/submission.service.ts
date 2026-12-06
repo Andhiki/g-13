@@ -21,11 +21,6 @@ import { ReviewContextualScreening, type ContextualScreeningRun } from "./contex
 import { screenReviewTextDetailed, type ReviewScreeningOutcome } from "./screening";
 import { Captcha } from "./turnstile";
 
-/** Any rating of 2 or lower holds a review for moderation. */
-function hasLowRating(review: ReviewSubmission) {
-  return Math.min(review.clarity, review.support, review.organization) <= 2;
-}
-
 /**
  * Runs the whole submission policy, in order: captcha, requester identity,
  * lecturer/course references, rate limit, text screening, contextual
@@ -56,7 +51,6 @@ export const submitReview = Effect.fn("submitReview")(function* (
     : { body: review.body, displayName: authorName };
   const tracing = yield* ModerationTracing;
   const moderationStartedAtMs = yield* Clock.currentTimeMillis;
-  const lowRating = hasLowRating(review);
   let omniObservation: OmniModerationObservation | undefined;
   let qwenObservation: QwenModerationObservation | undefined;
   let observedScreening: ReviewScreeningOutcome | undefined;
@@ -69,7 +63,7 @@ export const submitReview = Effect.fn("submitReview")(function* (
     // Held reviews skip the contextual model so they never consume Groq quota.
     const contextualService = yield* ReviewContextualScreening;
     const contextualRun: ContextualScreeningRun | null =
-      screening === "clear" && !lowRating
+      screening === "clear"
         ? contextualService.screenDetailed
           ? yield* contextualService.screenDetailed(screeningInput)
           : { result: yield* contextualService.screen(screeningInput) }
@@ -77,7 +71,6 @@ export const submitReview = Effect.fn("submitReview")(function* (
     qwenObservation = contextualRun?.observation;
     const contextual = contextualRun ? contextualRun.result : "clear";
     const pendingReasons: ReviewPendingReason[] = [];
-    if (lowRating) pendingReasons.push("low-rating");
     if (screening !== "clear") pendingReasons.push(screening);
     if (contextual === "contextual") pendingReasons.push("contextual");
     else if (contextual === "unscorable") pendingReasons.push("unscorable");
@@ -95,9 +88,7 @@ export const submitReview = Effect.fn("submitReview")(function* (
               startedAtMs: moderationStartedAtMs,
               endedAtMs,
               screening: exit.value.screening,
-              contextual:
-                exit.value.screening === "clear" && !lowRating ? exit.value.contextual : "skipped",
-              lowRating,
+              contextual: exit.value.screening === "clear" ? exit.value.contextual : "skipped",
               status: exit.value.status,
               ...(omniObservation ? { omni: omniObservation } : {}),
               ...(qwenObservation ? { qwen: qwenObservation } : {}),
@@ -110,7 +101,6 @@ export const submitReview = Effect.fn("submitReview")(function* (
               endedAtMs,
               screening: observedScreening ?? "unscorable",
               contextual: qwenObservation?.verdict ?? "skipped",
-              lowRating,
               status: "pending",
               ...(omniObservation ? { omni: omniObservation } : {}),
               ...(qwenObservation ? { qwen: qwenObservation } : {}),

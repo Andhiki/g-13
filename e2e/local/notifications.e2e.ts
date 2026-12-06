@@ -67,12 +67,10 @@ test("A pending review stays private and its notification opens the moderation i
   screen,
   signIn,
 }) => {
-  const body = "This review should send a unique notification to each moderator.";
+  // Contact details hold a review for moderation.
+  const body = "This review should notify each moderator. Ask me at fixture@example.com.";
   await (
-    await fillReview({ app, browser, screen }, body, {
-      author: "Notification Fixture",
-      pending: true,
-    })
+    await fillReview({ app, browser, screen }, body, { author: "Notification Fixture" })
   ).click();
   const confirmation = screen.getByRole("dialog", {
     name: /ulasanmu menunggu pemeriksaan moderator|your review is pending moderator review/i,

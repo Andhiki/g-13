@@ -21,9 +21,9 @@ publishLecturerReview (server function)
   │    3 / browser / UTC hour,
   │    20 / IP / UTC hour backstop)                   ── fail → 429 "rate-limit"
   │  contact-detail check, OpenAI moderation, then local profanity
-  │  when all clear and every rating ≥ 3: Qwen contextual moderation
+  │  when all clear: Qwen contextual moderation
   ▼
-submitReview → D1 (pending if flagged, contextual, unscorable, or any rating ≤ 2)
+submitReview → D1 (pending if flagged, contextual, or unscorable)
 ```
 
 The submission limit follows the browser, not the network. The browser sends the
@@ -77,11 +77,11 @@ or `uncertain` decision places the review in Pending with the `contextual`
 reason. The request has a 5-second timeout and no retries. Missing or invalid
 `GROQ_API_KEY`, timeouts, non-2xx responses, malformed JSON, and schema failures
 fail closed: the review goes to Pending with the `unscorable` reason. Reviews
-already held by captcha, references, rate limits, contact details, OpenAI,
-profanity, or a low rating never reach Groq.
+already held by captcha, references, rate limits, contact details, OpenAI, or
+profanity never reach Groq.
 
-When screening is clear, a review publishes immediately if all three ratings are
-at least 3. A review with any rating of 2 or lower goes to Pending. Pending reviews
+When screening is clear, a review publishes immediately, whatever its ratings.
+Low ratings are not held: a critical review is not spam. Pending reviews
 stay out of public listings, ratings, and search aggregates until a moderator approves
 them. Only Pending submissions notify admins and maintainers.
 
@@ -152,7 +152,7 @@ post-pre-check moderation runs via Langfuse's v4 OTLP endpoint
   requester IP check, lecturer/course validation, and rate limiting pass.
 - **Span hierarchy:** One parent span (`lecturer-review-moderation`) tagged with
   the environment (`production`, `staging`, or `development`) and outcome
-  (`clear`, `held` for a low-rating hold, `flagged`, `blocked`, or `error`), plus an `omni-moderation`
+  (`clear`, `flagged`, `blocked`, or `error`), plus an `omni-moderation`
   generation span (when Omni runs) and a `qwen` generation span (when Qwen runs,
   including model parameters and token `usageDetails`).
 - **Async fail-open flushing:** Traces are dispatched synchronously to
@@ -235,8 +235,8 @@ storage. Raw IPs are not stored in review records
 OpenAI and Groq receive only the review body and a chosen display name. When
 Langfuse tracing is configured, post-pre-check moderation traces send the
 screened text and model request/response payloads to Langfuse with emails, phone
-numbers, IP addresses, auth headers, and API keys redacted. Traces include a
-`lowRating` boolean but never the raw ratings. Review, lecturer, and course IDs,
+numbers, IP addresses, auth headers, and API keys redacted. Traces never include
+the ratings. Review, lecturer, and course IDs,
 requester IP addresses, browser IDs, and Turnstile tokens are never included in
 moderation requests or traces.
 

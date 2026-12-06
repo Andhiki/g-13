@@ -19,7 +19,7 @@ export type LangfuseConfig = {
   environment: LangfuseEnvironment;
 };
 
-export type ModerationOutcomeTag = "blocked" | "flagged" | "held" | "clear" | "error";
+export type ModerationOutcomeTag = "blocked" | "flagged" | "clear" | "error";
 
 export type OmniResultDetail = {
   flagged?: boolean;
@@ -72,7 +72,6 @@ export type ModerationTraceRecord = {
   endedAtMs: number;
   screening: ReviewScreeningOutcome;
   contextual: ReviewContextualResult | "skipped";
-  lowRating: boolean;
   status: "pending" | "published";
   omni?: OmniModerationObservation;
   qwen?: QwenModerationObservation;
@@ -164,8 +163,7 @@ export function resolveLangfuseConfig(
 
 /** Maps a moderation run to the single outcome tag used on Langfuse traces. */
 export function moderationOutcomeTag(
-  trace: Pick<ModerationTraceRecord, "screening" | "contextual" | "error"> &
-    Partial<Pick<ModerationTraceRecord, "lowRating">>,
+  trace: Pick<ModerationTraceRecord, "screening" | "contextual" | "error">,
 ): ModerationOutcomeTag {
   if (trace.error || trace.screening === "unscorable" || trace.contextual === "unscorable") {
     return "error";
@@ -178,7 +176,7 @@ export function moderationOutcomeTag(
   ) {
     return "flagged";
   }
-  return trace.lowRating ? "held" : "clear";
+  return "clear";
 }
 
 /** Bounds raw response or error payloads so traces stay compact under Worker limits. */
@@ -287,7 +285,6 @@ function buildRootSpan(
         outcome: outcomeTag,
         screening: trace.screening,
         contextual: trace.contextual,
-        lowRating: trace.lowRating,
         status: trace.status,
       }),
     ),
