@@ -2,6 +2,7 @@ import { adminSearchColumns } from "../admin/search";
 import { lecturerSearchFields } from "./schemas";
 import { and, asc, eq, isNotNull, isNull, like, sql, type SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
+import { lecturerCourses } from "@g13/db/schema/curricula";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { allocateCatalogId } from "../admin/slug";
@@ -140,7 +141,7 @@ export const getLecturerDirectoryData = Database.query(async (db) => {
 
 export function getLecturerDetailData(lecturerId: LecturerId) {
   return Database.query(async (db) => {
-    const [summary, courseRows] = await db.batch([
+    const [summary, courseRows, taughtRows] = await db.batch([
       db
         .select({
           id: lecturers.id,
@@ -166,9 +167,20 @@ export function getLecturerDetailData(lecturerId: LecturerId) {
         .where(and(eq(reviews.lecturerId, lecturerId), visibleReview))
         .groupBy(courses.id)
         .orderBy(asc(sql`min(${reviews.createdAt})`), asc(courses.id)),
+      db
+        .select({
+          id: courses.id,
+          code: courses.code,
+          nameId: courses.nameId,
+          nameEn: courses.nameEn,
+        })
+        .from(lecturerCourses)
+        .innerJoin(courses, eq(courses.id, lecturerCourses.courseId))
+        .where(and(eq(lecturerCourses.lecturerId, lecturerId), isNull(courses.deletedAt)))
+        .orderBy(asc(courses.code), asc(courses.id)),
     ]);
     const [lecturer] = summary;
-    return lecturer ? { lecturer, courses: courseRows } : null;
+    return lecturer ? { lecturer, courses: courseRows, taughtCourses: taughtRows } : null;
   });
 }
 

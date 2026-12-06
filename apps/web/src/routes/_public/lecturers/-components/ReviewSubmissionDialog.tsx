@@ -5,6 +5,7 @@ import { ReviewSubmissionForm } from "./ReviewSubmissionForm";
 
 export function ReviewSubmissionDialog({
   initialCourse,
+  taughtCourses,
   lecturerId,
   lecturerName,
   courseId,
@@ -14,6 +15,7 @@ export function ReviewSubmissionDialog({
   onSubmitted,
 }: {
   initialCourse?: ReviewCourseOption;
+  taughtCourses: readonly ReviewCourseOption[];
   lecturerId: string;
   lecturerName: string;
   courseId: string;
@@ -33,6 +35,7 @@ export function ReviewSubmissionDialog({
         {open && (
           <ReviewSubmissionForm
             initialCourse={initialCourse}
+            taughtCourses={taughtCourses}
             lecturerId={lecturerId}
             lecturerName={lecturerName}
             initialCourseId={courseId}

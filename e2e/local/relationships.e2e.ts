@@ -17,6 +17,22 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   await screen.getByRole("option", { name: fixture.lecturer, exact: true }).click();
   await expect(course.getByRole("button", { name: `Remove ${fixture.lecturer}` })).toBeVisible();
 
+  // The public profile lists the course, and the review form offers it first.
+  await app.open(`/lecturers/${fixture.lecturerId}`);
+  const taught = screen.getByRole("region", {
+    name: /^(courses taught|mata kuliah yang diampu)$/i,
+  });
+  await expect(taught.getByText("E2E101")).toBeVisible();
+  await screen
+    .getByRole("button", { name: /^(write a review|tulis ulasan)$/i })
+    .first()
+    .click();
+  await screen.getByRole("combobox", { name: /^(mata kuliah|course)$/i }).click();
+  const taughtGroup = screen.getByRole("group", {
+    name: /^(taught by this lecturer|diampu dosen ini)$/i,
+  });
+  await expect(taughtGroup.getByRole("option", { name: /E2E101/ })).toBeVisible();
+
   await app.open("/dashboard/lecturers");
   await screen.getByPlaceholder(/filter lecturer name or slug/i).fill(fixture.lecturer);
   await screen.getByRole("button", { name: `Inspect ${fixture.lecturer}` }).click();
@@ -25,6 +41,10 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   await expect(remove).toBeVisible();
   await remove.click();
   await expect(remove).toBeHidden();
+  await app.open(`/lecturers/${fixture.lecturerId}`);
+  await expect(
+    screen.getByRole("region", { name: /^(courses taught|mata kuliah yang diampu)$/i }),
+  ).toBeHidden();
 
   await app.open("/dashboard/courses");
   await screen.getByPlaceholder(/filter code or course name/i).fill("E2E101");

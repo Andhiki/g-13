@@ -8,6 +8,7 @@ import { LecturerId } from "@g13/domain/lecturers";
 import { createTestPlatformProxy } from "@/test/database";
 import { testActor } from "../actor.test-support";
 import { databaseRunners } from "../database.test-support";
+import { getLecturerDetail } from "../lecturers/service";
 import {
   inspectCourseLecturers,
   inspectLecturerCourses,
@@ -68,6 +69,12 @@ it("links lecturers and courses from either side and keeps links to deleted reco
     ]);
     expect(await run(inspectCourseLecturers(moderator, database))).toEqual([
       { id: budi, name: "Budi" },
+    ]);
+
+    // The lecturer's public page lists what moderators linked, not what reviews mention, and
+    // hides deleted courses.
+    expect((await run(getLecturerDetail(ana)))?.lecturer.taughtCourses).toEqual([
+      { id: networks, code: "NET", nameId: "Jaringan", nameEn: "Networks" },
     ]);
 
     await run(setCourseLecturers(moderator, { courseId: database, lecturerIds: [] }));

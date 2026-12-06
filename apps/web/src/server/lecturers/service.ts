@@ -62,7 +62,7 @@ function composeLecturerDirectory(data: DirectoryData) {
 }
 
 function composeLecturerDetail(data: DetailData) {
-  const { lecturer, courses } = data;
+  const { lecturer, courses, taughtCourses } = data;
   return {
     lecturer: {
       ...lecturer,
@@ -72,6 +72,7 @@ function composeLecturerDetail(data: DetailData) {
         lecturer.organizationAverage,
       ),
       courses,
+      taughtCourses,
     },
   };
 }

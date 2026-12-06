@@ -90,26 +90,25 @@ function LecturerDetailHeader({
   );
 }
 
-function ReviewedCoursesSection({ courses }: { courses: LecturerDetail["lecturer"]["courses"] }) {
+function TaughtCoursesSection({
+  courses,
+}: {
+  courses: LecturerDetail["lecturer"]["taughtCourses"];
+}) {
   const { text, language } = useLocale("lecturers");
+  if (!courses.length) return null;
   return (
-    <section aria-label={text("Courses reviewed")} className="mt-4 sm:mt-6">
+    <section aria-label={text("Courses taught")} className="mt-4 sm:mt-6">
       <Typography as="h2" variant="subtitle2" className="mb-0">
-        {text("Courses reviewed")}
+        {text("Courses taught")}
       </Typography>
-      {courses.length ? (
-        <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
-          {courses.map((course) => (
-            <li key={course.id} className="min-w-0 max-w-full">
-              <CourseChip code={course.code} name={courseDisplayName(course, language)} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-2">
-          {text("No reviews yet. Be the first to share your experience.")}
-        </Typography>
-      )}
+      <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
+        {courses.map((course) => (
+          <li key={course.id} className="min-w-0 max-w-full">
+            <CourseChip code={course.code} name={courseDisplayName(course, language)} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -382,7 +381,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
           lecturer={data.lecturer}
           onWriteReview={() => setReviewDialogOpen(true)}
         />
-        <ReviewedCoursesSection courses={data.lecturer.courses} />
+        <TaughtCoursesSection courses={data.lecturer.taughtCourses} />
         <AverageRatingsSection lecturer={data.lecturer} />
         <section aria-label={text("Reviews")} className="mt-4 sm:mt-6">
           <ReviewsFilterToolbar
@@ -405,6 +404,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
       </div>
       <ReviewSubmissionDialog
         initialCourse={selectedCourse}
+        taughtCourses={data.lecturer.taughtCourses}
         lecturerId={data.lecturer.id}
         lecturerName={data.lecturer.name}
         courseId={courseId ?? ""}
