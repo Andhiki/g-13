@@ -9,6 +9,13 @@ import {
   AdminFormRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
 import { Select } from "@/ui/select";
+import {
+  categoryAppearance,
+  EnumBadge,
+  groupKindAppearance,
+  sectionAppearance,
+  type EnumAppearance,
+} from "./CurriculumEnums";
 import { Typography } from "@/ui/typography";
 
 /** A placement as the form edits it: numbers stay text until the form is submitted. */
@@ -20,7 +27,7 @@ export type PlacementDraft = Omit<Placement, "semester" | "credits" | "printedPa
 };
 
 type NumberField = "semester" | "credits" | "printedPage" | "pdfPage";
-export type PlacementErrors = Partial<Record<NumberField | "group" | "semesterLabel", string>>;
+export type PlacementErrors = Partial<Record<NumberField, string>>;
 
 export const emptyPlacement: PlacementDraft = {
   section: "core",
@@ -69,37 +76,22 @@ export function placementFromDraft(
     printedPage: number("printedPage", 1),
     pdfPage: number("pdfPage", 1),
   };
-  if (placement.group === "") errors.group = "Enter the group the document lists it under.";
   if (placement.semester !== null && placement.semesterLabel === "")
     placement.semesterLabel = String(placement.semester);
   return Object.keys(errors).length > 0 ? { errors } : { placement };
 }
 
-const sectionLabels: Record<Placement["section"], string> = {
-  core: "Core",
-  interest: "Interest",
-  elective: "Elective",
-};
-
-const groupKindLabels: Record<Placement["groupKind"], string> = {
-  interest: "Interest",
-  elective: "Elective",
-  activity: "Activity",
-  other: "Other",
-  none: "None",
-};
-
 function Choice<T extends string>({
   id,
   value,
   options,
-  labelOf,
+  appearances,
   onChange,
 }: {
   id: string;
   value: T;
   options: readonly T[];
-  labelOf: (option: T) => string;
+  appearances: Record<T, EnumAppearance>;
   onChange: (value: T) => void;
 }) {
   return (
@@ -111,12 +103,12 @@ function Choice<T extends string>({
       }}
     >
       <Select.Trigger id={id} className="h-auto min-h-9 py-[7px] sm:pointer-fine:min-h-8">
-        <Select.Value />
+        <Select.Value>{() => <EnumBadge appearance={appearances[value]} />}</Select.Value>
       </Select.Trigger>
       <Select.Content>
         {options.map((option) => (
           <Select.Item key={option} value={option}>
-            {labelOf(option)}
+            <EnumBadge appearance={appearances[option]} />
           </Select.Item>
         ))}
       </Select.Content>
@@ -143,7 +135,7 @@ export function PlacementFields({
           id="placement-section"
           value={draft.section}
           options={placementSections}
-          labelOf={(option) => sectionLabels[option]}
+          appearances={sectionAppearance}
           onChange={(value) => set("section", value)}
         />
       </AdminFormRow>
@@ -152,11 +144,11 @@ export function PlacementFields({
           id="placement-category"
           value={draft.label}
           options={courseCategories}
-          labelOf={(option) => option}
+          appearances={categoryAppearance}
           onChange={(value) => set("label", value)}
         />
       </AdminFormRow>
-      <AdminFormRow label="Group">
+      <AdminFormRow label="Group" optional>
         <div className="grid gap-3 sm:grid-cols-2">
           <AdminFormField
             id="placement-group"
@@ -165,7 +157,6 @@ export function PlacementFields({
             maxLength={120}
             placeholder="Pilihan bebas"
             value={draft.group}
-            error={errors.group}
             onChange={(value) => set("group", value)}
           />
           <div>
@@ -182,7 +173,7 @@ export function PlacementFields({
               id="placement-group-kind"
               value={draft.groupKind}
               options={groupKinds}
-              labelOf={(option) => groupKindLabels[option]}
+              appearances={groupKindAppearance}
               onChange={(value) => set("groupKind", value)}
             />
           </div>
@@ -209,7 +200,6 @@ export function PlacementFields({
             maxLength={40}
             placeholder="3"
             value={draft.semesterLabel}
-            error={errors.semesterLabel}
             onChange={(value) => set("semesterLabel", value)}
           />
           <AdminFormField

@@ -16,6 +16,7 @@ import { CompactButton } from "@/ui/compact-button";
 import { Typography } from "@/ui/typography";
 import { CurriculumCourseFormModal } from "./CurriculumCourseFormModal";
 import type { AdminCurriculumCourse } from "./CurriculumCourseRow";
+import { categoryAppearance, EnumBadge } from "./CurriculumEnums";
 import { PlacementFormModal } from "./PlacementFormModal";
 
 const rejections = {
@@ -84,7 +85,12 @@ export function PlacementsSection({
         {course.placements.map(({ position, ...placement }) => (
           <li key={position} className="space-y-1 py-2 ps-3 pe-2 text-paragraph-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate">{placement.group || placement.label}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <EnumBadge appearance={categoryAppearance[placement.label]} />
+                {placement.group !== placement.label && (
+                  <span className="truncate">{placement.group}</span>
+                )}
+              </span>
               <span className="flex shrink-0 items-center gap-1">
                 <span className="tabular-nums text-text-sub-600">
                   {[

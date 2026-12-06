@@ -18,6 +18,7 @@ import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricul
 import { Badge } from "@/ui/badge";
 import { Typography } from "@/ui/typography";
 import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
+import { chipTint, timingAppearance } from "./CurriculumEnums";
 import { textOnly, type AdminCurriculumCourse } from "./CurriculumCourseRow";
 
 const prerequisiteErrors = {
@@ -127,6 +128,10 @@ export function CurriculumCourseInspector({
         emptyText="No courses match this search."
         errorMessage={prerequisiteSaveError}
         onChange={savePrerequisites("before")}
+        chipStyle={{
+          className: chipTint[timingAppearance.before.tone] ?? "",
+          Icon: timingAppearance.before.Icon,
+        }}
         onOpen={onSelect}
       />
       <RelationField
@@ -137,6 +142,10 @@ export function CurriculumCourseInspector({
         emptyText="No courses match this search."
         errorMessage={prerequisiteSaveError}
         onChange={savePrerequisites("concurrent")}
+        chipStyle={{
+          className: chipTint[timingAppearance.concurrent.tone] ?? "",
+          Icon: timingAppearance.concurrent.Icon,
+        }}
         onOpen={onSelect}
       />
 
