@@ -1,7 +1,6 @@
 import type { CourseId } from "@g13/domain/courses";
 import {
   useInfiniteQuery,
-  useMutation,
   useQuery,
   useQueryClient,
   useSuspenseQuery,
@@ -25,6 +24,7 @@ import { ReviewList } from "./ReviewList";
 import { ReviewSortMenu } from "./ReviewSortMenu";
 import { RatingStars } from "./LecturerReviewCard";
 import { courseDisplayName } from "@/server/reviews/course-search";
+import { updateReviewLike } from "@/server/reviews/handler";
 import { defaultReviewOrder, type ReviewOrder } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,
@@ -33,7 +33,8 @@ import {
 } from "../-client/queries";
 import { useBrowserId } from "../-client/useBrowserId";
 import { usePendingReviews } from "../-client/usePendingReviews";
-import { updateReviewLikeMutationOptions } from "../-client/mutations";
+import { applyReviewLikeResult } from "../-client/mutations";
+import { createReviewLikeQueue } from "../-client/review-like-queue";
 import { likeErrorMessage } from "../-client/submission-error-message";
 
 type LecturerDetail = ReturnType<
@@ -299,24 +300,38 @@ function useReviewLikes(lecturerId: string) {
     ...lecturerBrowserLikesQueryOptions(browserId ?? ""),
     enabled: browserId !== null,
   });
-  const likeMutation = useMutation(updateReviewLikeMutationOptions(queryClient));
+  const [pendingLikes, setPendingLikes] = useState<Readonly<Record<string, boolean>>>({});
+  const [likeError, setLikeError] = useState<unknown>(null);
+  const [likeQueue] = useState(() =>
+    createReviewLikeQueue({
+      sync: ({ reviewId, browserId: id, liked }) =>
+        updateReviewLike({ data: { reviewId, browserId: id, liked } }),
+      onResult: (result, intent) =>
+        applyReviewLikeResult(queryClient, {
+          browserId: intent.browserId,
+          lecturerId: intent.lecturerId,
+          result,
+        }),
+      onChange: setPendingLikes,
+      onError: (_intent, error) => setLikeError(error),
+    }),
+  );
+
   let error = "";
   if (storedBrowserId === false) error = text("Enable browser storage to like reviews.");
-  else if (likeMutation.isError) error = likeErrorMessage(likeMutation.error, text);
+  else if (likeError !== null) error = likeErrorMessage(likeError, text);
   else if (likesQuery.isError) error = text("Could not update like. Please try again.");
 
   return {
     browserId,
     error,
     likedReviews: likesQuery.data ?? [],
-    pendingLike: likeMutation.isPending ? likeMutation.variables : undefined,
-    pending: likeMutation.isPending,
+    pendingLikes,
     canLike: browserId !== null && !likesQuery.isPending && !likesQuery.isError,
-    async toggle(reviewId: string, liked: boolean) {
+    toggle(reviewId: string, liked: boolean) {
       if (!browserId) return;
-      await likeMutation
-        .mutateAsync({ reviewId, browserId, lecturerId, liked })
-        .catch(() => undefined);
+      setLikeError(null);
+      likeQueue.toggle({ reviewId, browserId, lecturerId, liked });
     },
   };
 }
@@ -367,9 +382,8 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
       language={language}
       emptyState={reviewQuery.isPending || reviewQuery.isError ? null : emptyReviews}
       likedReviews={likes.likedReviews}
-      pendingLike={likes.pendingLike}
+      pendingLikes={likes.pendingLikes}
       canLike={likes.canLike}
-      likePending={likes.pending}
       onLike={likes.toggle}
     />
   );
