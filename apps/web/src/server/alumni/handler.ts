@@ -11,7 +11,7 @@ import { AlumniUpstream } from "./upstream";
 const fetchDirectory = Effect.gen(function* () {
   if ((yield* AlumniUpstream).outage(getRequest())) return null;
   const response = yield* Effect.tryPromise(() =>
-    env.ALUMNI.fetch("https://alumni.internal/api/alumni"),
+    env.SELF.fetch("https://self.internal/api/alumni"),
   );
   if (!response.ok) return null;
   return parseAlumniDirectory(yield* Effect.tryPromise(() => response.json()));

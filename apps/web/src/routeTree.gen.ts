@@ -19,6 +19,7 @@ import { Route as PublicLecturersRouteImport } from './routes/_public/lecturers'
 import { Route as PublicResourcesRouteImport } from './routes/_public/resources'
 import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
+import { Route as ApiCurriculumRouteImport } from './routes/api/curriculum'
 import { Route as DashboardAuthenticatedRouteRouteImport } from './routes/dashboard/_authenticated/route'
 import { Route as PublicAlumniAllRouteImport } from './routes/_public/alumni_.all'
 import { Route as PublicLecturersIndexRouteImport } from './routes/_public/lecturers.index'
@@ -82,6 +83,11 @@ const PublicRoadmapRoute = PublicRoadmapRouteImport.update({
 const ApiAlumniRoute = ApiAlumniRouteImport.update({
   id: '/api/alumni',
   path: '/api/alumni',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCurriculumRoute = ApiCurriculumRouteImport.update({
+  id: '/api/curriculum',
+  path: '/api/curriculum',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardAuthenticatedRouteRoute =
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
+  '/api/curriculum': typeof ApiCurriculumRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
+  '/api/curriculum': typeof ApiCurriculumRoute
   '/': typeof PublicIndexRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/_public/resources': typeof PublicResourcesRoute
   '/_public/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
+  '/api/curriculum': typeof ApiCurriculumRoute
   '/_public/': typeof PublicIndexRoute
   '/_public/alumni_/all': typeof PublicAlumniAllRoute
   '/_public/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -258,6 +267,7 @@ export interface FileRouteTypes {
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
+    | '/api/curriculum'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
     | '/api/auth/$'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
+    | '/api/curriculum'
     | '/'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/_public/resources'
     | '/_public/roadmap'
     | '/api/alumni'
+    | '/api/curriculum'
     | '/_public/'
     | '/_public/alumni_/all'
     | '/_public/lecturers/$lecturerId'
@@ -328,6 +340,7 @@ export interface RootRouteChildren {
   PublicRouteRoute: typeof PublicRouteRouteWithChildren
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   ApiAlumniRoute: typeof ApiAlumniRoute
+  ApiCurriculumRoute: typeof ApiCurriculumRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -401,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/api/alumni'
       fullPath: '/api/alumni'
       preLoaderRoute: typeof ApiAlumniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/curriculum': {
+      id: '/api/curriculum'
+      path: '/api/curriculum'
+      fullPath: '/api/curriculum'
+      preLoaderRoute: typeof ApiCurriculumRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/_authenticated': {
@@ -608,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRouteRoute: PublicRouteRouteWithChildren,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   ApiAlumniRoute: ApiAlumniRoute,
+  ApiCurriculumRoute: ApiCurriculumRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
