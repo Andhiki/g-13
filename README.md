@@ -60,14 +60,15 @@ across the website and shared packages in this repository.
 
 ```mermaid
 flowchart LR
-    curriculum["packages/curriculum<br/>Course data and rules"] --> web["apps/web<br/>Website"]
+    db["packages/db<br/>D1 schema and migrations"] --> web["apps/web<br/>Website"]
+    domain["packages/domain<br/>Shared models"] --> web
     translations["packages/i18n<br/>Translations"] --> web
 ```
 
-Each curriculum’s data and rules live in `packages/curriculum/`. Building that
-package produces JavaScript and TypeScript declarations in `dist/`. The website
-in `apps/web/` imports the built package as `@g13/curriculum` to show the map,
-course details, and roadmap.
+Each curriculum’s courses, placements, prerequisites, syllabi and rules live in
+the D1 database, seeded by migrations in `packages/db/migrations/`. The website
+in `apps/web/` reads them to show the map, course details, and roadmap, and
+moderators edit their relationships in the dashboard.
 
 When you run `bun run dev` or `bun run build`, Turborepo builds the packages the
 website needs first.
@@ -77,8 +78,9 @@ website needs first.
 - `apps/web/src/routes/` — route entries and colocated feature code in ignored
   `-` folders, including the course map, roadmap, and exam archive.
 - `apps/web/src/ui/` — shared buttons, dialogs, and other interface pieces.
-- `packages/curriculum/src/curricula/` — data and rules for each curriculum.
-- `packages/curriculum/src/contracts/` — shared descriptions of the data’s shape.
+- `packages/db/` — database schema and migrations, including curriculum data.
+- `packages/domain/` — shared models, including the curriculum’s shape.
+- `docs/curriculum/` — official curriculum sources and extraction evidence.
 - `packages/i18n/` — shared translations.
 - `docs/adr/` — important technical decisions.
 - `docs/` — contributor and agent workflows.
@@ -97,8 +99,8 @@ Production 5xx responses are reported to a private Discord channel when the
 `DISCORD_ERROR_WEBHOOK_URL` secret is set; see the
 [error reporting guide](docs/error-reporting.md).
 
-For website changes, start in `apps/web/`. For curriculum changes, start in
-`packages/curriculum/` and include an official source. Read the
+For website changes, start in `apps/web/`. For curriculum changes, include an
+official source. Read the
 [curriculum import guide](docs/curriculum-import.md) before changing
 curriculum data.
 

@@ -1,4 +1,4 @@
-import { archiveSource, examCourses } from "./catalog";
+import { examCourses } from "./catalog";
 import type {
   ArchiveLocation,
   ExamCourse,
@@ -220,5 +220,3 @@ export function resolveArchive(
     paper: year.papers.find((entry) => entry.id === search.file) ?? null,
   };
 }
-
-export { archiveSource };

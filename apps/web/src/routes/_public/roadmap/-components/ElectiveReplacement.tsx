@@ -1,5 +1,5 @@
+import type { CurriculumEdition } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
-import { defaultCurriculumId } from "@g13/curriculum";
 import { Typography } from "@/ui/typography";
 import { useState } from "react";
 import { Button } from "@/ui/button";
@@ -89,17 +89,19 @@ export function ElectiveReplacement({
   item,
   plan,
   answers,
+  edition,
   replace,
 }: {
   item: PlannedCourse;
   plan: Roadmap;
   answers: RoadmapSearch;
+  edition: CurriculumEdition;
   replace: (originalId: string, id: string) => void;
 }) {
   const { text } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState("");
-  const available = electiveOptions(answers.kurikulum ?? defaultCurriculumId).filter(
+  const available = electiveOptions(edition).filter(
     (course) =>
       !plan.courses.some((x) => x.course.id === course.id) &&
       !course.placements.some((p) => p.section === "interest" && p.group === answers.minat),

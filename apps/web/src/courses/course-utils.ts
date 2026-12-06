@@ -1,10 +1,10 @@
-import type { Course } from "@g13/curriculum";
+import type { CurriculumCourse } from "@g13/domain/curricula";
 
-export function isCore(course: Course) {
+export function isCore(course: CurriculumCourse) {
   return course.placements.some((placement) => placement.section === "core");
 }
 
-export function coreSemesters(course: Course) {
+function coreSemesters(course: CurriculumCourse) {
   return [
     ...new Set(
       course.placements
@@ -15,20 +15,20 @@ export function coreSemesters(course: Course) {
   ].sort((a, b) => a - b);
 }
 
-export function assignedCoreSemester(course: Course) {
+export function assignedCoreSemester(course: CurriculumCourse) {
   return coreSemesters(course)[0] ?? null;
 }
 
-export function creditsFor(course: Course) {
+export function creditsFor(course: CurriculumCourse) {
   return course.placements.find((placement) => placement.credits !== null)?.credits ?? null;
 }
 
-export function courseLabels(course: Course) {
+export function courseLabels(course: CurriculumCourse) {
   return [...new Set(course.placements.map((placement) => placement.label).filter(Boolean))];
 }
 
 export function semesterLabel(
-  course: Course,
+  course: CurriculumCourse,
   text: (key: string, values?: Record<string, unknown>) => string = (key) => key,
 ) {
   const terms = [
@@ -39,7 +39,7 @@ export function semesterLabel(
     : text("Semester unspecified");
 }
 
-export function requirementText(course: Course) {
+export function requirementText(course: CurriculumCourse) {
   return [
     ...new Set(
       course.placements
@@ -49,7 +49,10 @@ export function requirementText(course: Course) {
   ];
 }
 
-export function sourceLocation(course: Course, text: (key: string) => string = (key) => key) {
+export function sourceLocation(
+  course: CurriculumCourse,
+  text: (key: string) => string = (key) => key,
+) {
   const locations = new Set<string>();
   for (const placement of course.placements) {
     if (placement.printedPage && placement.pdfPage)
@@ -68,7 +71,7 @@ export function sourceLocation(course: Course, text: (key: string) => string = (
   return [...locations];
 }
 
-export function matches(course: Course, query: string) {
+export function matches(course: CurriculumCourse, query: string) {
   const text = [
     course.title,
     course.englishTitle,

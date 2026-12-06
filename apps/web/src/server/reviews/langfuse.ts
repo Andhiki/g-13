@@ -7,7 +7,7 @@ import type {
   ReviewScreeningResult,
 } from "./screening";
 
-export const LANGFUSE_TIMEOUT_MS = 5_000;
+const LANGFUSE_TIMEOUT_MS = 5_000;
 const MAX_TRACE_TEXT_CHARS = 4_000;
 
 export type LangfuseEnvironment = "production" | "staging" | "development";
@@ -19,7 +19,7 @@ export type LangfuseConfig = {
   environment: LangfuseEnvironment;
 };
 
-export type ModerationOutcomeTag = "blocked" | "flagged" | "held" | "clear" | "error";
+export type ModerationOutcomeTag = "blocked" | "flagged" | "clear" | "error";
 
 export type OmniResultDetail = {
   flagged?: boolean;
@@ -72,14 +72,13 @@ export type ModerationTraceRecord = {
   endedAtMs: number;
   screening: ReviewScreeningOutcome;
   contextual: ReviewContextualResult | "skipped";
-  lowRating: boolean;
   status: "pending" | "published";
   omni?: OmniModerationObservation;
   qwen?: QwenModerationObservation;
   error?: string;
 };
 
-export type OtlpAttributeValue =
+type OtlpAttributeValue =
   | { stringValue: string }
   | { intValue: string }
   | { boolValue: boolean }
@@ -90,7 +89,7 @@ export type OtlpAttribute = {
   value: OtlpAttributeValue;
 };
 
-export type OtlpSpan = {
+type OtlpSpan = {
   traceId: string;
   spanId: string;
   parentSpanId?: string;
@@ -164,8 +163,7 @@ export function resolveLangfuseConfig(
 
 /** Maps a moderation run to the single outcome tag used on Langfuse traces. */
 export function moderationOutcomeTag(
-  trace: Pick<ModerationTraceRecord, "screening" | "contextual" | "error"> &
-    Partial<Pick<ModerationTraceRecord, "lowRating">>,
+  trace: Pick<ModerationTraceRecord, "screening" | "contextual" | "error">,
 ): ModerationOutcomeTag {
   if (trace.error || trace.screening === "unscorable" || trace.contextual === "unscorable") {
     return "error";
@@ -178,7 +176,7 @@ export function moderationOutcomeTag(
   ) {
     return "flagged";
   }
-  return trace.lowRating ? "held" : "clear";
+  return "clear";
 }
 
 /** Bounds raw response or error payloads so traces stay compact under Worker limits. */
@@ -218,7 +216,7 @@ function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
 }
 
 /** Recursively redacts strings inside arrays and plain objects before OTLP serialization. */
-export function redactSensitiveValue(value: unknown): unknown {
+function redactSensitiveValue(value: unknown): unknown {
   return redactRecursive(value, new WeakSet<object>());
 }
 
@@ -287,7 +285,6 @@ function buildRootSpan(
         outcome: outcomeTag,
         screening: trace.screening,
         contextual: trace.contextual,
-        lowRating: trace.lowRating,
         status: trace.status,
       }),
     ),

@@ -47,4 +47,3 @@ export function useKeyboardShortcuts(shortcutsByName: Record<string, ShortcutAct
 }
 
 export { shortcuts, useShortcutHint };
-export type { ShortcutHandler };

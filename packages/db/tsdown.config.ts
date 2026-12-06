@@ -7,6 +7,7 @@ export default defineConfig({
     "schema/announcements": "src/schema/announcements.ts",
     "schema/auth": "src/schema/auth.ts",
     "schema/courses": "src/schema/courses.ts",
+    "schema/curricula": "src/schema/curricula.ts",
     "schema/learning-resources": "src/schema/learning-resources.ts",
     "schema/lecturers": "src/schema/lecturers.ts",
     "schema/lecturer-reviews": "src/schema/lecturer-reviews.ts",

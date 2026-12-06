@@ -305,6 +305,7 @@ function ReviewFormFooter({
 
 function ReviewFormFields({
   initialCourse,
+  taughtCourses,
   anonymous,
   authorName,
   courseId,
@@ -323,6 +324,7 @@ function ReviewFormFields({
   clearError,
 }: {
   initialCourse?: ReviewCourseOption;
+  taughtCourses: readonly ReviewCourseOption[];
   anonymous: boolean;
   authorName: string;
   courseId: string;
@@ -364,6 +366,7 @@ function ReviewFormFields({
         />
         <ReviewCourseField
           initialCourse={initialCourse}
+          taughtCourses={taughtCourses}
           value={courseId}
           onChange={(value) => {
             setCourseId(value);
@@ -404,6 +407,7 @@ function ReviewFormFields({
 
 export function ReviewSubmissionForm({
   initialCourse,
+  taughtCourses,
   lecturerId,
   lecturerName,
   initialCourseId,
@@ -412,6 +416,7 @@ export function ReviewSubmissionForm({
   onSubmitted,
 }: {
   initialCourse?: ReviewCourseOption;
+  taughtCourses: readonly ReviewCourseOption[];
   lecturerId: string;
   lecturerName: string;
   initialCourseId: string;
@@ -501,6 +506,7 @@ export function ReviewSubmissionForm({
       </Modal.Header>
       <ReviewFormFields
         initialCourse={initialCourse}
+        taughtCourses={taughtCourses}
         anonymous={anonymous}
         authorName={authorName}
         courseId={courseId}

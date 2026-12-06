@@ -1,6 +1,6 @@
+import type { CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import type { CSSProperties } from "react";
 import type { Edge } from "@xyflow/react";
-import type { Course, Relation } from "@g13/curriculum";
 import { isCore } from "@/courses/course-utils";
 import type { CourseNodeData, LaneNodeData, MapCourseState, MapNode } from "./model";
 
@@ -22,9 +22,9 @@ function courseSelectionState(
 
 /** Filters out prerequisites that fall in the same semester as their target course. */
 export function crossSemesterRelations(
-  relations: Relation[],
+  relations: readonly PrerequisiteRelation[],
   semesters: ReadonlyMap<string, number | null>,
-): Relation[] {
+): readonly PrerequisiteRelation[] {
   return relations.filter(({ source, target }) => {
     const sourceSemester = semesters.get(source);
     const targetSemester = semesters.get(target);
@@ -79,24 +79,26 @@ export function withCourseFocus(
 }
 
 export type CoursePlacement = {
-  course: Course;
+  course: CurriculumCourse;
   position: { x: number; y: number };
   className?: string;
 };
 
 export function buildCourseGraph(options: {
   placements: CoursePlacement[];
-  relations: Relation[];
+  relations: readonly PrerequisiteRelation[];
   selectedId: string | null;
   choose: (id: string) => void;
   sortNeighborsByY?: boolean;
   coreIds?: ReadonlySet<string>;
   edgeType?: "default" | "routed";
-  edgeStyle?: (relation: Relation) => CSSProperties;
-  edgeZIndex?: (relation: Relation) => number;
+  edgeStyle?: (relation: PrerequisiteRelation) => CSSProperties;
+  edgeZIndex?: (relation: PrerequisiteRelation) => number;
 }): { nodes: CourseNode[]; edges: Edge[] } {
   const { placements, relations, selectedId, choose } = options;
-  const positions = new Map(placements.map(({ course, position }) => [course.id, position]));
+  const positions = new Map<string, (typeof placements)[number]["position"]>(
+    placements.map(({ course, position }) => [course.id, position]),
+  );
   const incoming = new Map<string, string[]>();
   const outgoing = new Map<string, string[]>();
   for (const relation of relations) {

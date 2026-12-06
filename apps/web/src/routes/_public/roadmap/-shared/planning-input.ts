@@ -1,16 +1,10 @@
-import {
-  getAcademicRules,
-  getCourse,
-  type AcademicOption,
-  type Course,
-  type CurriculumId,
-} from "@g13/curriculum";
-import { exposureOptions, interests, type Exposure } from "./options";
+import type { AcademicOption, CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
+import { electiveOptions, exposureOptions, interests, type Exposure } from "./options";
 import type { RoadmapSearch } from "./search";
 
 type InternshipOption = AcademicOption & { fullSemester: boolean };
 export type PlanningInput = {
-  kurikulum: CurriculumId;
+  edition: CurriculumEdition;
   minat: string;
   lulus: 7 | 8;
   semesterPaparan: 6 | 7;
@@ -19,13 +13,21 @@ export type PlanningInput = {
   internship:
     | { kind: "none" }
     | { kind: "activity" }
-    | { kind: "credited"; option: InternshipOption; course: Course };
+    | { kind: "credited"; option: InternshipOption; course: CurriculumCourse };
 };
 
-export function planningInput(answers: RoadmapSearch): PlanningInput | null {
-  if (!answers.kurikulum || !answers.minat || !answers.iup || !answers.magang) return null;
-  const rules = getAcademicRules(answers.kurikulum);
-  const exposureOption = exposureOptions(answers.kurikulum).find(
+/**
+ * The planner's input once the quiz answers fit an edition in the catalog, or null while an
+ * answer is missing or names something that edition does not have.
+ */
+export function planningInput(
+  answers: RoadmapSearch,
+  catalog: readonly CurriculumEdition[],
+): PlanningInput | null {
+  const edition = catalog.find((item) => item.curriculum.id === answers.kurikulum);
+  if (!edition || !answers.minat || !answers.iup || !answers.magang) return null;
+  const { rules } = edition;
+  const exposureOption = exposureOptions(edition).find(
     (option) => option.value === answers.paparan,
   );
   let exposure: PlanningInput["exposure"] = { kind: "none" };
@@ -34,7 +36,7 @@ export function planningInput(answers: RoadmapSearch): PlanningInput | null {
     exposure = { kind: exposureOption.value, option: exposureOption };
   }
   if (
-    !interests(answers.kurikulum).some((option) => option.value === answers.minat) &&
+    !interests(edition).some((option) => option.value === answers.minat) &&
     !(
       exposure.kind === "double" &&
       rules.doubleDegreeWithoutInterest &&
@@ -47,20 +49,23 @@ export function planningInput(answers: RoadmapSearch): PlanningInput | null {
     if (rules.internship.kind === "credited") {
       const option = rules.internship.options.find((option) => option.value === answers.durasi);
       if (!option) return null;
-      const course = getCourse(answers.kurikulum, option.courseId);
+      const course = edition.curriculum.all.find((item) => item.id === option.courseId);
       if (!course) return null;
       internship = { kind: "credited", option, course };
     } else {
       internship = { kind: "activity" };
     }
   }
+  const electives = new Set<string>(electiveOptions(edition).map((course) => course.id));
   return {
-    kurikulum: answers.kurikulum,
+    edition,
     minat: answers.minat,
     lulus: answers.lulus,
     semesterPaparan: answers.semesterPaparan,
     ganti: Object.fromEntries(
-      Object.entries(answers.ganti ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+      Object.entries(answers.ganti ?? {})
+        .filter(([from, to]) => electives.has(from) && electives.has(to))
+        .sort(([a], [b]) => a.localeCompare(b)),
     ),
     exposure,
     internship,

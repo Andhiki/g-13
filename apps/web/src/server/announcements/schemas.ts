@@ -29,7 +29,7 @@ const ctaLabel = Schema.Trim.check(
   }),
 );
 
-export function isValidAnnouncementHref(value: string): boolean {
+function isValidAnnouncementHref(value: string): boolean {
   if (value.startsWith("/") && !value.startsWith("//")) return true;
   try {
     const url = new URL(value);

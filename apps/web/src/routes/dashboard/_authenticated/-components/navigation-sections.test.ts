@@ -17,7 +17,12 @@ it("shows all moderation and catalog sections to admins", () => {
     },
     {
       heading: "Catalog",
-      paths: ["/dashboard/courses", "/dashboard/lecturers", "/dashboard/resources"],
+      paths: [
+        "/dashboard/courses",
+        "/dashboard/curriculum",
+        "/dashboard/lecturers",
+        "/dashboard/resources",
+      ],
     },
   ]);
 });
@@ -31,7 +36,12 @@ it("hides admin-only sections from maintainers", () => {
     },
     {
       heading: "Catalog",
-      paths: ["/dashboard/courses", "/dashboard/lecturers", "/dashboard/resources"],
+      paths: [
+        "/dashboard/courses",
+        "/dashboard/curriculum",
+        "/dashboard/lecturers",
+        "/dashboard/resources",
+      ],
     },
   ]);
 });

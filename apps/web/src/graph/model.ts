@@ -1,10 +1,10 @@
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import type { Node } from "@xyflow/react";
-import type { Course } from "@g13/curriculum";
 
 export type MapCourseState = "selected" | "prerequisite" | "dependent" | "unrelated" | null;
 export type CourseNodeData = {
   kind: "course";
-  course: Course;
+  course: CurriculumCourse;
   state: MapCourseState;
   incoming: string[];
   outgoing: string[];

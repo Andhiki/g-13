@@ -19,6 +19,11 @@ const badgeVariants = tv({
       warning: "bg-warning-light text-warning-dark",
       success: "bg-success-light text-success-dark",
       error: "bg-error-light text-error-dark",
+      feature: "bg-feature-light text-feature-dark",
+      highlighted: "bg-highlighted-light text-highlighted-dark",
+      stable: "bg-stable-light text-stable-dark",
+      verified: "bg-verified-light text-verified-dark",
+      away: "bg-away-light text-away-dark",
     },
     shape: {
       pill: "",
@@ -29,6 +34,8 @@ const badgeVariants = tv({
 });
 
 type BadgeProps = ComponentProps<"div"> & VariantProps<typeof badgeVariants>;
+/** A badge colour; enum values each take one, see DESIGN.md. */
+export type BadgeTone = NonNullable<BadgeProps["variant"]>;
 
 function Root({ className, variant, size, shape, ...props }: BadgeProps) {
   return <div className={badgeVariants({ variant, size, shape, className })} {...props} />;

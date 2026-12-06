@@ -1,5 +1,6 @@
+import { CurriculumCourseId, type PrerequisiteRelation } from "@g13/domain/curricula";
+import { seededEdition } from "@/test/curricula";
 import { describe, expect, it } from "bun:test";
-import { getCurriculum, type Relation } from "@g13/curriculum";
 import {
   buildCourseGraph,
   createLaneNode,
@@ -7,16 +8,20 @@ import {
   withCourseFocus,
 } from "./graph-builder";
 
-const [coreA, coreB] = getCurriculum("2021").core;
-const elective = getCurriculum("2021").electives[0];
+const { curriculum } = await seededEdition("2021");
+const [coreA, coreB] = curriculum.core;
+const [elective] = curriculum.electives;
+if (!coreA || !coreB || !elective)
+  throw new Error("The 2021 edition has core and elective courses.");
+const id = CurriculumCourseId.make;
 
 describe("crossSemesterRelations", () => {
   it("omits same-semester prerequisites without mutating the source relations", () => {
-    const relations: Relation[] = [
-      { source: "a", target: "b", timing: "before" },
-      { source: "a", target: "c", timing: "before" },
-      { source: "a", target: "elective", timing: "before" },
-      { source: "elective", target: "unscheduled", timing: "before" },
+    const relations: PrerequisiteRelation[] = [
+      { source: id("a"), target: id("b"), timing: "before" },
+      { source: id("a"), target: id("c"), timing: "before" },
+      { source: id("a"), target: id("elective"), timing: "before" },
+      { source: id("elective"), target: id("unscheduled"), timing: "before" },
     ];
     const semesters = new Map<string, number | null>([
       ["a", 2],
@@ -58,7 +63,7 @@ describe("createLaneNode", () => {
 describe("buildCourseGraph and withCourseFocus", () => {
   it("constructs course nodes with adjacency, focus state, and optional edge flags", () => {
     const choose = () => {};
-    const relations: Relation[] = [
+    const relations: PrerequisiteRelation[] = [
       { source: coreA.id, target: coreB.id, timing: "before" },
       { source: coreB.id, target: elective.id, timing: "before" },
     ];

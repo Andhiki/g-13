@@ -6,6 +6,7 @@ import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { motion as m, useReducedMotion } from "motion/react";
 import { Kbd } from "@/ui/kbd";
 import { Button } from "@/ui/button";
+import { useCurriculumCatalog } from "@/curriculum/queries";
 import { answerQuestion, questionIndex, quizQuestions } from "../-shared/quiz";
 import { validateRoadmapSearch, type RoadmapSearch } from "../-shared/search";
 import { noteRoadmapCreated } from "@/ui/star-nudge";
@@ -61,7 +62,7 @@ function QuizChoiceGrid({
   reducedMotion,
   onChoose,
 }: {
-  choices: { value: string; label: string }[];
+  choices: readonly { value: string; label: string }[];
   selected?: string;
   reducedMotion: boolean | null;
   onChoose: (value: string) => void;
@@ -194,7 +195,7 @@ export function RoadmapQuiz({
 }) {
   const { text: commonText } = useLocale();
   const reducedMotion = useReducedMotion();
-  const questions = quizQuestions(answers);
+  const questions = quizQuestions(answers, useCurriculumCatalog());
   const index = questionIndex(questions, answers);
   const question = questions[index];
   const selected = answers[question.key];

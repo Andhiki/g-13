@@ -286,5 +286,3 @@ export const Drawer = {
   Handle,
   Grip,
 };
-
-export type { SnapPoint };

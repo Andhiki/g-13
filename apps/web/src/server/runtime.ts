@@ -39,7 +39,7 @@ const AppLayer = Layer.mergeAll(
   workersTracer(tracing),
 ).pipe(Layer.provideMerge(Database.layer(createDatabase(env.DB))));
 
-type AppServices = Layer.Success<typeof AppLayer>;
+export type AppServices = Layer.Success<typeof AppLayer>;
 
 // Built once per Worker isolate; request-specific services are provided per call.
 const runtime = ManagedRuntime.make(AppLayer);

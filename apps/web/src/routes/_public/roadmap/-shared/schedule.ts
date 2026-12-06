@@ -1,4 +1,4 @@
-import { getAcademicRules, type Relation } from "@g13/curriculum";
+import type { PrerequisiteRelation } from "@g13/domain/curricula";
 import { creditsFor } from "@/courses/course-utils";
 import type { Activity, PlannedCourse } from "./planner";
 import type { PlanningInput } from "./planning-input";
@@ -35,13 +35,13 @@ export function totalRoadmapCredits(
 
 export function scheduleCourses(
   courses: readonly PlannedCourse[],
-  relations: Relation[],
+  relations: readonly PrerequisiteRelation[],
   answers: PlanningInput,
   blocked: Set<number>,
   activities: readonly Activity[] = [],
 ): PlannedCourse[] {
   const scheduled = courses.map((item) => ({ ...item }));
-  const rules = getAcademicRules(answers.kurikulum).scheduling;
+  const rules = answers.edition.rules.scheduling;
   const endIds = new Set<string>(rules.graduationIds);
   const earlySemesters = new Map(
     rules.beforeDoubleDegree.map((rule) => [rule.courseId, rule.semester] as const),

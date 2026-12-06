@@ -18,6 +18,7 @@ import {
   adminLecturerSearchColumns,
   hasAdminLecturerRows,
   getLecturerDetailData,
+  getLecturerOptions,
   getLecturerDirectoryData,
   selectAdminLecturerRows,
 } from "./repository";
@@ -27,7 +28,7 @@ import { equalWeightAverage } from "../reviews/read.service";
 type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
 
-export function composeLecturerDirectory(data: DirectoryData) {
+function composeLecturerDirectory(data: DirectoryData) {
   const coursesByLecturer = new Map<LecturerId, DirectoryData["courseAggregates"]>();
   for (const course of data.courseAggregates) {
     const lecturerCourses = coursesByLecturer.get(course.lecturerId) ?? [];
@@ -61,7 +62,7 @@ export function composeLecturerDirectory(data: DirectoryData) {
 }
 
 function composeLecturerDetail(data: DetailData) {
-  const { lecturer, courses } = data;
+  const { lecturer, courses, taughtCourses } = data;
   return {
     lecturer: {
       ...lecturer,
@@ -71,6 +72,7 @@ function composeLecturerDetail(data: DetailData) {
         lecturer.organizationAverage,
       ),
       courses,
+      taughtCourses,
     },
   };
 }
@@ -132,4 +134,9 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
   if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis)))
     return yield* new LecturerActionUnavailable();
   return input;
+});
+
+export const listLecturerOptions = Effect.fn("listLecturerOptions")(function* (actor: Actor) {
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  return yield* getLecturerOptions;
 });

@@ -12,7 +12,6 @@ export type ReviewStatus = typeof ReviewStatus.Type;
 
 /** Why a submitted review waits for moderation instead of publishing. */
 export const reviewPendingReasons = [
-  "low-rating",
   "contact-details",
   "moderation",
   "contextual",

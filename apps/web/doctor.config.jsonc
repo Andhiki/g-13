@@ -1,6 +1,8 @@
 {
   "$schema": "https://react.doctor/schema/config.json",
   "ignore": {
+    // Build output: the Worker bundles third-party server code (jose, drizzle) the scan misreads.
+    "files": [".cloudflare/**"],
     // Motion components are used without LazyMotion on purpose: its context value changes on
     // every root render, which re-rendered every animated component on each navigation.
     "rules": ["react-doctor/use-lazy-motion"],

@@ -3,7 +3,6 @@ import { motion as m, useReducedMotion } from "motion/react";
 import { RiRouteLine } from "@remixicon/react";
 import { Drawer } from "./drawer";
 import { Link } from "@tanstack/react-router";
-import { defaultCurriculumId } from "@g13/curriculum/ids";
 import { Image } from "@unpic/react";
 import { useThemeMode } from "./theme-preference";
 import { themeMode } from "./theme-preferences";
@@ -62,7 +61,7 @@ function BrandLogo({ onClick }: { onClick?: () => void }) {
     <Link
       onClick={onClick}
       to="/"
-      search={{ kurikulum: defaultCurriculumId }}
+      search={{}}
       aria-label={t("navigation.home")}
       className="pointer-events-auto flex h-10 w-fit shrink-0 items-center gap-1 rounded md:gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-base"
     >
@@ -112,7 +111,7 @@ const DESKTOP_NAV_ITEMS = [
 ] as const;
 
 const MOBILE_NAV_ITEMS = [
-  { to: "/", labelKey: "navigation.curriculum", search: { kurikulum: defaultCurriculumId } },
+  { to: "/", labelKey: "navigation.curriculum", search: {} },
   { to: "/exam", labelKey: "navigation.examArchive" },
   { to: "/alumni", labelKey: "navigation.alumni" },
   { to: "/lecturers", labelKey: "navigation.lecturers" },

@@ -2,6 +2,8 @@ import {
   Combobox,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxGroupLabel,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
@@ -15,6 +17,14 @@ import { courseDisplayName, type ReviewCourseOption } from "@/server/reviews/cou
 import { coursePickerQueryOptions } from "../-client/queries";
 
 const searchDebounceMs = 250;
+
+/** The course search's rule on the client: a case-insensitive substring of the code or a name. */
+function matchesCourseQuery(course: ReviewCourseOption, query: string) {
+  const needle = query.trim().toLowerCase();
+  return [course.code, course.nameId, course.nameEn].some((field) =>
+    field.toLowerCase().includes(needle),
+  );
+}
 
 function CourseOptionItem({
   course,
@@ -50,18 +60,21 @@ function CourseOptionItem({
 
 function CourseDropdownContent({
   field,
+  taught,
   rows,
   isPending,
   hasNextPage,
   sentinelRef,
 }: {
   field: HTMLDivElement | null;
+  taught: ReviewCourseOption[];
   rows: ReviewCourseOption[];
   isPending: boolean;
   hasNextPage: boolean;
   sentinelRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const { text, language } = useLocale("lecturers");
+  const groupLabel = "px-2 pb-1 pt-2 text-label-xs text-text-sub-600";
   return (
     <ComboboxContent
       anchor={field}
@@ -70,15 +83,34 @@ function CourseDropdownContent({
       sideOffset={4}
       className="max-h-64 w-[var(--anchor-width)] overflow-y-auto rounded-10 border border-stroke-soft-200 bg-bg-white-0 p-1 shadow-regular-md"
     >
-      {!rows.length && !isPending && (
+      {!taught.length && !rows.length && !isPending && (
         <ComboboxEmpty className="p-3 text-paragraph-sm text-text-sub-600">
           {text("No courses match this search.")}
         </ComboboxEmpty>
       )}
       <ComboboxList aria-label={text("Courses")}>
-        {rows.map((course) => (
-          <CourseOptionItem key={course.id} course={course} language={language} />
-        ))}
+        {taught.length > 0 && (
+          <ComboboxGroup>
+            <ComboboxGroupLabel className={groupLabel}>
+              {text("Taught by this lecturer")}
+            </ComboboxGroupLabel>
+            {taught.map((course) => (
+              <CourseOptionItem key={course.id} course={course} language={language} />
+            ))}
+          </ComboboxGroup>
+        )}
+        {taught.length > 0 && rows.length > 0 ? (
+          <ComboboxGroup className="mt-1 border-t border-stroke-soft-200">
+            <ComboboxGroupLabel className={groupLabel}>{text("All courses")}</ComboboxGroupLabel>
+            {rows.map((course) => (
+              <CourseOptionItem key={course.id} course={course} language={language} />
+            ))}
+          </ComboboxGroup>
+        ) : (
+          rows.map((course) => (
+            <CourseOptionItem key={course.id} course={course} language={language} />
+          ))
+        )}
       </ComboboxList>
       {hasNextPage && <div ref={sentinelRef} aria-hidden="true" />}
     </ComboboxContent>
@@ -92,6 +124,7 @@ function CourseComboboxControl({
   open,
   error,
   field,
+  taught,
   rows,
   isPending,
   hasNextPage,
@@ -109,6 +142,7 @@ function CourseComboboxControl({
   open: boolean;
   error?: string;
   field: HTMLDivElement | null;
+  taught: ReviewCourseOption[];
   rows: ReviewCourseOption[];
   isPending: boolean;
   hasNextPage: boolean;
@@ -167,6 +201,7 @@ function CourseComboboxControl({
       </div>
       <CourseDropdownContent
         field={field}
+        taught={taught}
         rows={rows}
         isPending={isPending}
         hasNextPage={hasNextPage}
@@ -178,11 +213,13 @@ function CourseComboboxControl({
 
 export function ReviewCourseField({
   initialCourse,
+  taughtCourses,
   value,
   onChange,
   error,
 }: {
   initialCourse?: ReviewCourseOption;
+  taughtCourses: readonly ReviewCourseOption[];
   value: string;
   onChange: (value: string) => void;
   error?: string;
@@ -196,8 +233,14 @@ export function ReviewCourseField({
   const [picked, setPicked] = useState<ReviewCourseOption | null>(initialCourse ?? null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const picker = useInfiniteQuery(coursePickerQueryOptions(debouncedQuery, language));
-  const rows = picker.data?.pages.flatMap((page) => page.rows) ?? [];
-  const selected = rows.find((row) => row.id === value) ?? (picked?.id === value ? picked : null);
+  const taught = taughtCourses.filter((course) => matchesCourseQuery(course, debouncedQuery));
+  const taughtIds = new Set(taughtCourses.map((course) => course.id));
+  const rows = (picker.data?.pages.flatMap((page) => page.rows) ?? []).filter(
+    (row) => !taughtIds.has(row.id),
+  );
+  const selected =
+    [...taughtCourses, ...rows].find((row) => row.id === value) ??
+    (picked?.id === value ? picked : null);
   const displayQuery = open
     ? query
     : selected
@@ -237,6 +280,7 @@ export function ReviewCourseField({
           open={open}
           error={error}
           field={field}
+          taught={taught}
           rows={rows}
           isPending={picker.isPending}
           hasNextPage={Boolean(picker.hasNextPage)}

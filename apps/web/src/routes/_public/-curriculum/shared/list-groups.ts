@@ -1,18 +1,21 @@
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import { courseTitle, type Language } from "@g13/i18n";
-import type { Course } from "@g13/curriculum";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
 
 export type CourseSection = {
   id: string;
   title: string;
-  courses: Course[];
+  courses: CurriculumCourse[];
   kind: "semester" | "unassigned" | "electives";
 };
 
-export function groupCoursesForList(courses: Course[], language: Language = "id"): CourseSection[] {
-  const semesters = new Map<number, Course[]>();
-  const unassigned: Course[] = [];
-  const electives: Course[] = [];
+export function groupCoursesForList(
+  courses: readonly CurriculumCourse[],
+  language: Language = "id",
+): CourseSection[] {
+  const semesters = new Map<number, CurriculumCourse[]>();
+  const unassigned: CurriculumCourse[] = [];
+  const electives: CurriculumCourse[] = [];
 
   for (const course of courses) {
     if (!isCore(course)) {

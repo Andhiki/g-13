@@ -24,17 +24,21 @@
       "types": "./dist/schema/courses.d.mts",
       "import": "./dist/schema/courses.mjs"
     },
+    "./schema/curricula": {
+      "types": "./dist/schema/curricula.d.mts",
+      "import": "./dist/schema/curricula.mjs"
+    },
     "./schema/learning-resources": {
       "types": "./dist/schema/learning-resources.d.mts",
       "import": "./dist/schema/learning-resources.mjs"
     },
-    "./schema/lecturers": {
-      "types": "./dist/schema/lecturers.d.mts",
-      "import": "./dist/schema/lecturers.mjs"
-    },
     "./schema/lecturer-reviews": {
       "types": "./dist/schema/lecturer-reviews.d.mts",
       "import": "./dist/schema/lecturer-reviews.mjs"
+    },
+    "./schema/lecturers": {
+      "types": "./dist/schema/lecturers.d.mts",
+      "import": "./dist/schema/lecturers.mjs"
     },
     "./schema/notifications": {
       "types": "./dist/schema/notifications.d.mts",
