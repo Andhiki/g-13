@@ -164,16 +164,82 @@ test("Like, reload, and unlike a published review", async ({ app, browser, scree
   await app.open(profile);
   const review = screen.getByRole("article").filter({ hasText: fixture.review });
   await expect(screen.getByText("Hidden fixture review")).toBeHidden();
-  await expect(review.getByRole("button", { name: like })).toHaveText("0");
-  await review.getByRole("button", { name: like }).click();
+  const likeButton = review.getByRole("button", { name: like });
+  await expect(likeButton).toBeEnabled();
+  await expect(likeButton).toHaveText("0");
+  const likeResponse = browser.waitForResponse("**/_serverFn/**");
+  await likeButton.click();
   const unlikeButton = review.getByRole("button", { name: unlike });
   await expect(unlikeButton).toHaveText("1");
-  // Wait for the write to settle; reloading during the optimistic update loses it.
   await expect(unlikeButton).toBeEnabled();
+  // Wait for the write to settle; reloading during the optimistic update loses it.
+  await likeResponse;
   await browser.reload();
   await expect(review.getByRole("button", { name: unlike })).toHaveText("1");
   await review.getByRole("button", { name: unlike }).click();
   await expect(review.getByRole("button", { name: like })).toHaveText("0");
+});
+
+test("Liking multiple reviews updates optimistically without disabling other reviews", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open(profile);
+  const firstReview = screen.getByRole("article").filter({ hasText: fixture.review });
+  const secondReview = screen.getByRole("article").filter({ hasText: fixture.otherReview });
+  const firstLike = firstReview.getByRole("button", { name: like });
+  const secondLike = secondReview.getByRole("button", { name: like });
+  await expect(firstLike).toBeEnabled();
+  await expect(secondLike).toBeEnabled();
+
+  let releaseFirst!: () => void;
+  const firstHeld = new Promise<void>((resolve) => {
+    releaseFirst = resolve;
+  });
+  let requestCount = 0;
+  let resolveFirstDone!: () => void;
+  let resolveSecondDone!: () => void;
+  const firstDone = new Promise<void>((resolve) => {
+    resolveFirstDone = resolve;
+  });
+  const secondDone = new Promise<void>((resolve) => {
+    resolveSecondDone = resolve;
+  });
+
+  await browser.route("**/_serverFn/**", async (route) => {
+    requestCount += 1;
+    if (requestCount === 1) {
+      await firstHeld;
+      await route.continue();
+      resolveFirstDone();
+      return;
+    }
+    await route.continue();
+    if (requestCount === 2) resolveSecondDone();
+  });
+
+  await firstLike.click();
+  await expect(firstReview.getByRole("button", { name: unlike })).toHaveText("1");
+  // The other review stays enabled and can be liked while the first request is still in flight.
+  await expect(secondLike).toBeEnabled();
+
+  const secondResponse = browser.waitForResponse("**/_serverFn/**");
+  await secondLike.click();
+  await expect(secondReview.getByRole("button", { name: unlike })).toHaveText("1");
+  await secondResponse;
+  await secondDone;
+
+  // Release the first like request and wait for its response before reloading.
+  const firstResponse = browser.waitForResponse("**/_serverFn/**");
+  releaseFirst();
+  await firstDone;
+  await firstResponse;
+  await browser.unroute("**/_serverFn/**");
+
+  await browser.reload();
+  await expect(firstReview.getByRole("button", { name: unlike })).toHaveText("1");
+  await expect(secondReview.getByRole("button", { name: unlike })).toHaveText("1");
 });
 
 test("A rate-limited like rolls back the count and pressed state", async ({
