@@ -33,7 +33,8 @@ export type RelationOption<Id extends string> = {
 /**
  * A relationship edited where the record is inspected: chips for the linked records and a
  * searchable list to add more. Each change saves at once; removing a chip is the undo.
- * `single` keeps at most one link, and choosing another replaces it. With `onOpen`, a chip's
+ * `single` keeps at most one link, and choosing another replaces it. `chipShowsDetail` names a
+ * chip by its option's detail, such as a course code, with the label on hover. With `onOpen`, a chip's
  * label opens the linked record. A failed save shows its reason under the field.
  */
 export function RelationField<Id extends string>({
@@ -47,6 +48,7 @@ export function RelationField<Id extends string>({
   errorMessage,
   onChange,
   onOpen,
+  chipShowsDetail = false,
 }: {
   label: string;
   options: readonly RelationOption<Id>[];
@@ -60,6 +62,7 @@ export function RelationField<Id extends string>({
   /** Saves the links and resolves once the inspector has the saved value. */
   onChange: (next: Id[]) => Promise<unknown>;
   onOpen?: (id: Id) => void;
+  chipShowsDetail?: boolean;
 }) {
   const id = useId();
   const [field, setField] = useState<HTMLDivElement | null>(null);
@@ -73,6 +76,8 @@ export function RelationField<Id extends string>({
   const shown = optimistic ?? [...value];
   const byId = new Map(options.map((option) => [option.id, option]));
   const labelOf = (optionId: Id) => byId.get(optionId)?.label ?? optionId;
+  const chipText = (optionId: Id) =>
+    (chipShowsDetail && byId.get(optionId)?.detail) || labelOf(optionId);
 
   async function save(next: Id[]) {
     const change = ++latest.current;
@@ -129,21 +134,25 @@ export function RelationField<Id extends string>({
                   {onOpen ? (
                     <ButtonPrimitive
                       title={`Open ${labelOf(linked)}`}
+                      aria-label={labelOf(linked)}
                       className="flex min-w-0 items-center gap-0.5 underline-offset-2 hover:underline"
                       onClick={(event) => {
                         event.stopPropagation();
                         onOpen(linked);
                       }}
                     >
-                      <span className="truncate">{labelOf(linked)}</span>
+                      <span className="truncate">{chipText(linked)}</span>
                       <RiArrowRightUpLine
                         aria-hidden="true"
                         className="size-3.5 shrink-0 text-text-strong-950"
                       />
                     </ButtonPrimitive>
                   ) : (
-                    <span className="truncate" title={byId.get(linked)?.detail}>
-                      {labelOf(linked)}
+                    <span
+                      className="truncate"
+                      title={chipShowsDetail ? labelOf(linked) : byId.get(linked)?.detail}
+                    >
+                      {chipText(linked)}
                     </span>
                   )}
                   <ComboboxChipRemove

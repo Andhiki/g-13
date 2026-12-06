@@ -110,7 +110,7 @@ function Choice<T extends string>({
         if (option) onChange(option);
       }}
     >
-      <Select.Trigger id={id} className="h-9 min-h-9">
+      <Select.Trigger id={id} className="h-auto min-h-9 py-[7px] sm:pointer-fine:min-h-8">
         <Select.Value />
       </Select.Trigger>
       <Select.Content>

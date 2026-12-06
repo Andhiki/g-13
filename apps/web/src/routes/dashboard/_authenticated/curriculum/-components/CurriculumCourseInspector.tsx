@@ -152,6 +152,7 @@ export function CurriculumCourseInspector({
       <RelationField<CourseId>
         label="Same course as"
         single
+        chipShowsDetail
         options={catalog.data ?? []}
         value={course.courseId ? [course.courseId] : []}
         disabled={!catalog.data}
