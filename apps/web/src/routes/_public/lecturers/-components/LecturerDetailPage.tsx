@@ -90,25 +90,33 @@ function LecturerDetailHeader({
   );
 }
 
-function TaughtCoursesSection({
-  courses,
-}: {
-  courses: LecturerDetail["lecturer"]["taughtCourses"];
-}) {
+/**
+ * The courses students reviewed this lecturer for. Until there is a review, the courses
+ * moderators list as taught stand in, so a new lecturer's page still says what they teach.
+ */
+function LecturerCoursesSection({ lecturer }: { lecturer: LecturerDetail["lecturer"] }) {
   const { text, language } = useLocale("lecturers");
-  if (!courses.length) return null;
+  const taught = lecturer.courses.length === 0 && lecturer.taughtCourses.length > 0;
+  const courses = taught ? lecturer.taughtCourses : lecturer.courses;
+  const title = text(taught ? "Courses taught" : "Courses reviewed");
   return (
-    <section aria-label={text("Courses taught")} className="mt-4 sm:mt-6">
+    <section aria-label={title} className="mt-4 sm:mt-6">
       <Typography as="h2" variant="subtitle2" className="mb-0">
-        {text("Courses taught")}
+        {title}
       </Typography>
-      <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
-        {courses.map((course) => (
-          <li key={course.id} className="min-w-0 max-w-full">
-            <CourseChip code={course.code} name={courseDisplayName(course, language)} />
-          </li>
-        ))}
-      </ul>
+      {courses.length ? (
+        <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
+          {courses.map((course) => (
+            <li key={course.id} className="min-w-0 max-w-full">
+              <CourseChip code={course.code} name={courseDisplayName(course, language)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-2">
+          {text("No reviews yet. Be the first to share your experience.")}
+        </Typography>
+      )}
     </section>
   );
 }
@@ -381,7 +389,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
           lecturer={data.lecturer}
           onWriteReview={() => setReviewDialogOpen(true)}
         />
-        <TaughtCoursesSection courses={data.lecturer.taughtCourses} />
+        <LecturerCoursesSection lecturer={data.lecturer} />
         <AverageRatingsSection lecturer={data.lecturer} />
         <section aria-label={text("Reviews")} className="mt-4 sm:mt-6">
           <ReviewsFilterToolbar

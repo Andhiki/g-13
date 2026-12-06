@@ -4,6 +4,7 @@ export const fixture = {
   lecturerId: "e2e-lecturer",
   lecturer: "Lecturer Fixture",
   emptyLecturerId: "e2e-empty",
+  emptyLecturer: "Empty Lecturer Fixture",
   course: "E2E Algorithms",
   otherCourse: "E2E Databases",
   review: "The seeded algorithms review gives clear examples.",

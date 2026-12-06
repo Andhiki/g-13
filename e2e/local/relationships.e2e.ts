@@ -7,22 +7,24 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   screen,
   signIn,
 }) => {
+  // A lecturer without reviews, so the public page falls back to the courses they teach.
+  const teacher = { id: fixture.emptyLecturerId, name: fixture.emptyLecturer };
   await signIn("maintainer");
   await app.open("/dashboard/courses");
   await screen.getByPlaceholder(/filter code or course name/i).fill("E2E101");
   await screen.getByRole("button", { name: /inspect.*E2E101/i }).click();
   const course = screen.getByRole("complementary", { name: "Selected course details" });
   const lecturers = course.getByRole("combobox", { name: "Lecturers" });
-  await lecturers.fill(fixture.lecturer);
-  await screen.getByRole("option", { name: fixture.lecturer, exact: true }).click();
-  await expect(course.getByRole("button", { name: `Remove ${fixture.lecturer}` })).toBeVisible();
+  await lecturers.fill(teacher.name);
+  await screen.getByRole("option", { name: teacher.name, exact: true }).click();
+  await expect(course.getByRole("button", { name: `Remove ${teacher.name}` })).toBeVisible();
 
   // The public profile lists the course, and the review form offers it first.
-  await app.open(`/lecturers/${fixture.lecturerId}`);
-  const taught = screen.getByRole("region", {
-    name: /^(courses taught|mata kuliah yang diampu)$/i,
-  });
-  await expect(taught.getByText("E2E101")).toBeVisible();
+  const taughtSection = /^(courses taught|mata kuliah yang diampu)$/i;
+  await app.open(`/lecturers/${teacher.id}`);
+  await expect(
+    screen.getByRole("region", { name: taughtSection }).getByText("E2E101"),
+  ).toBeVisible();
   await screen
     .getByRole("button", { name: /^(write a review|tulis ulasan)$/i })
     .first()
@@ -34,17 +36,15 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   await expect(taughtGroup.getByRole("option", { name: /E2E101/ })).toBeVisible();
 
   await app.open("/dashboard/lecturers");
-  await screen.getByPlaceholder(/filter lecturer name or slug/i).fill(fixture.lecturer);
-  await screen.getByRole("button", { name: `Inspect ${fixture.lecturer}` }).click();
+  await screen.getByPlaceholder(/filter lecturer name or slug/i).fill(teacher.name);
+  await screen.getByRole("button", { name: `Inspect ${teacher.name}` }).click();
   const lecturer = screen.getByRole("complementary", { name: "Selected lecturer details" });
   const remove = lecturer.getByRole("button", { name: `Remove ${fixture.course}` });
   await expect(remove).toBeVisible();
   await remove.click();
   await expect(remove).toBeHidden();
-  await app.open(`/lecturers/${fixture.lecturerId}`);
-  await expect(
-    screen.getByRole("region", { name: /^(courses taught|mata kuliah yang diampu)$/i }),
-  ).toBeHidden();
+  await app.open(`/lecturers/${teacher.id}`);
+  await expect(screen.getByRole("region", { name: taughtSection })).toBeHidden();
 
   await app.open("/dashboard/courses");
   await screen.getByPlaceholder(/filter code or course name/i).fill("E2E101");
@@ -52,7 +52,7 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   await expect(
     screen
       .getByRole("complementary", { name: "Selected course details" })
-      .getByRole("button", { name: `Remove ${fixture.lecturer}` }),
+      .getByRole("button", { name: `Remove ${teacher.name}` }),
   ).toBeHidden();
 });
 
