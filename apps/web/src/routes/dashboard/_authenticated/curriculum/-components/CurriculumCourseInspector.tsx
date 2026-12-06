@@ -21,11 +21,6 @@ const prerequisiteErrors = {
   cycle: "That would make a course a prerequisite of itself through other courses.",
 };
 
-function prerequisiteSaveError(error: unknown): string {
-  const reason = prerequisiteRejection(error);
-  return reason ? prerequisiteErrors[reason] : relationSaveError(error);
-}
-
 export function CurriculumCourseInspector({
   curriculumId,
   course,
@@ -48,6 +43,14 @@ export function CurriculumCourseInspector({
   const requiredBy = courses.filter((entry) =>
     entry.prerequisites.some((edge) => edge.id === course.id),
   );
+  const titleOf = (id: string) => courses.find((entry) => entry.id === id)?.title ?? id;
+  const prerequisiteSaveError = (error: unknown) => {
+    const rejection = prerequisiteRejection(error);
+    if (!rejection) return relationSaveError(error);
+    if (rejection.reason === "cycle" && rejection.cycle.length > 0)
+      return `That would need a course before itself: ${rejection.cycle.map(titleOf).join(" → ")}.`;
+    return prerequisiteErrors[rejection.reason];
+  };
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
   const savePrerequisites = (timing: PrerequisiteTiming) => async (ids: CurriculumCourseId[]) => {
     await setAdminPrerequisites({ data: { ...target, timing, prerequisiteIds: ids } });
@@ -144,21 +147,38 @@ export function CurriculumCourseInspector({
         onChange={savePrerequisites("concurrent")}
       />
 
-      <section aria-labelledby="curriculum-required-by-heading">
-        <Typography
-          id="curriculum-required-by-heading"
-          variant="labelSmall"
-          color="strong"
-          className="mb-1.5"
-        >
-          Required by
-        </Typography>
-        {requiredBy.length === 0 ? (
-          <Typography variant="caption" color="muted">
-            No course requires this one.
-          </Typography>
-        ) : (
-          <ul className="flex flex-wrap gap-1">
+      <div>
+        <RelationField
+          label="Required by"
+          single
+          options={prerequisiteOptions.filter(
+            (option) => !requiredBy.some((entry) => entry.id === option.id),
+          )}
+          value={[]}
+          placeholder="Add a course that needs this one…"
+          emptyText="No courses match this search."
+          errorMessage={prerequisiteSaveError}
+          onChange={async ([dependentId]) => {
+            const dependent = courses.find((entry) => entry.id === dependentId);
+            if (!dependent) return;
+            await setAdminPrerequisites({
+              data: {
+                curriculumId,
+                curriculumCourseId: dependent.id,
+                timing: "before",
+                prerequisiteIds: [
+                  ...dependent.prerequisites
+                    .filter((edge) => edge.timing === "before")
+                    .map((edge) => edge.id),
+                  course.id,
+                ],
+              },
+            });
+            await refresh();
+          }}
+        />
+        {requiredBy.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-1">
             {requiredBy.map((entry) => (
               <li key={entry.id}>
                 <Button.Root
@@ -173,7 +193,7 @@ export function CurriculumCourseInspector({
             ))}
           </ul>
         )}
-      </section>
+      </div>
     </AdminInspectorPanel>
   );
 }

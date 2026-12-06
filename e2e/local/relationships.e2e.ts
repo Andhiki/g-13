@@ -66,9 +66,32 @@ test("Prerequisites are edited in the curriculum and a cycle is rejected", async
   const prerequisites = inspector.getByRole("combobox", { name: "Prerequisites" });
   await prerequisites.fill("PACS262414");
   await screen.getByRole("option", { name: /PACS262414/ }).click();
-  await expect(screen.getByText(/prerequisite of itself through other courses/)).toBeVisible();
+  await expect(
+    screen.getByText(
+      "That would need a course before itself: Desain dan Analisis Algoritma → Pemrograman Kompetitif → Desain dan Analisis Algoritma.",
+    ),
+  ).toBeVisible();
   await expect(
     inspector.getByRole("button", { name: "Remove Pemrograman Kompetitif" }),
+  ).toBeHidden();
+
+  // A course that needs this one is added from here, and edited from its own details.
+  const requiredBy = inspector.getByRole("combobox", { name: "Required by" });
+  await requiredBy.fill("PACS262301");
+  await screen.getByRole("option", { name: /PACS262301/ }).click();
+  await inspector.getByRole("button", { name: "Basis Data", exact: true }).click();
+  await expect(inspector.getByRole("heading", { name: "Basis Data" })).toBeVisible();
+  const removeDesign = inspector.getByRole("button", {
+    name: "Remove Desain dan Analisis Algoritma",
+  });
+  await removeDesign.click();
+  await expect(removeDesign).toBeHidden();
+
+  // Courses whose printed prerequisites resolved to no course of the edition.
+  await screen.getByRole("button", { name: "Text only" }).click();
+  await expect(screen.getByRole("button", { name: "Inspect Pemodelan & Simulasi" })).toBeVisible();
+  await expect(
+    screen.getByRole("button", { name: "Inspect Desain dan Analisis Algoritma" }),
   ).toBeHidden();
 
   // Each edition opens from its URL, as the course inspector links to it.

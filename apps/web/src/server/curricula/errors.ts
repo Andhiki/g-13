@@ -1,3 +1,4 @@
+import { CurriculumCourseId } from "@g13/domain/curricula";
 import { Schema } from "effect";
 
 /** The edition, or the course within it, does not exist. */
@@ -18,21 +19,34 @@ export class CatalogCourseUnavailable extends Schema.TaggedError<CatalogCourseUn
 
 /**
  * The prerequisites would be unsatisfiable: a course of another edition, the course
- * itself, or a cycle that needs a course to be taken before itself.
+ * itself, or a cycle that needs a course to be taken before itself. `cycle` lists that
+ * cycle in the order the courses would be taken, starting and ending with the same course.
  */
 export class PrerequisiteRejected extends Schema.TaggedError<PrerequisiteRejected>()(
   "PrerequisiteRejected",
-  { reason: Schema.Literals(["unknown", "self", "cycle"]) },
+  {
+    reason: Schema.Literals(["unknown", "self", "cycle"]),
+    cycle: Schema.optionalKey(Schema.Array(CurriculumCourseId)),
+  },
 ) {
   readonly code = "INVALID_INPUT";
   get details() {
-    return { reason: this.reason };
+    return { reason: this.reason, cycle: this.cycle };
   }
 }
 
 /** Why a prerequisite change was rejected, for the toast the dashboard shows. */
-export function prerequisiteRejection(error: unknown): PrerequisiteRejected["reason"] | undefined {
+export function prerequisiteRejection(
+  error: unknown,
+): { reason: PrerequisiteRejected["reason"]; cycle: readonly string[] } | undefined {
   if (typeof error !== "object" || error === null || !("reason" in error)) return undefined;
   const { reason } = error;
-  return reason === "unknown" || reason === "self" || reason === "cycle" ? reason : undefined;
+  if (reason !== "unknown" && reason !== "self" && reason !== "cycle") return undefined;
+  const cycle: unknown = "cycle" in error ? error.cycle : undefined;
+  return {
+    reason,
+    cycle: Array.isArray(cycle)
+      ? cycle.filter((id: unknown): id is string => typeof id === "string")
+      : [],
+  };
 }

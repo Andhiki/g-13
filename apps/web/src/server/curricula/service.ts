@@ -36,32 +36,43 @@ type Edge = {
 };
 
 /**
- * True when some course would have to be taken before itself: a cycle through at least
- * one `before` edge. Cycles of only `concurrent` edges can all be taken in one semester.
+ * A course that would have to be taken before itself, as the cycle through it in the order the
+ * courses would be taken, starting and ending with that course; null when there is none. The
+ * cycle passes through at least one `before` edge: courses linked only as corequisites can all
+ * be taken in one semester.
  */
-export function hasUnsatisfiableCycle(edges: readonly Edge[]): boolean {
+export function unsatisfiableCycle(edges: readonly Edge[]): CurriculumCourseId[] | null {
   const dependents = new Map<CurriculumCourseId, CurriculumCourseId[]>();
   for (const edge of edges)
     dependents.set(edge.prerequisiteId, [
       ...(dependents.get(edge.prerequisiteId) ?? []),
       edge.curriculumCourseId,
     ]);
-  const reaches = (from: CurriculumCourseId, to: CurriculumCourseId) => {
-    const seen = new Set([from]);
+  /** The courses from `from` to `to`, each a prerequisite of the next. */
+  const pathBetween = (from: CurriculumCourseId, to: CurriculumCourseId) => {
+    const previous = new Map<CurriculumCourseId, CurriculumCourseId | null>([[from, null]]);
     const queue = [from];
-    for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
-      if (next === to) return true;
+    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+      if (next === to) {
+        const path: CurriculumCourseId[] = [];
+        for (let step: CurriculumCourseId | null = next; step; step = previous.get(step) ?? null)
+          path.unshift(step);
+        return path;
+      }
       for (const dependent of dependents.get(next) ?? [])
-        if (!seen.has(dependent)) {
-          seen.add(dependent);
+        if (!previous.has(dependent)) {
+          previous.set(dependent, next);
           queue.push(dependent);
         }
     }
-    return false;
+    return null;
   };
-  return edges.some(
-    (edge) => edge.timing === "before" && reaches(edge.curriculumCourseId, edge.prerequisiteId),
-  );
+  for (const edge of edges) {
+    if (edge.timing !== "before") continue;
+    const path = pathBetween(edge.curriculumCourseId, edge.prerequisiteId);
+    if (path) return [...path, edge.curriculumCourseId];
+  }
+  return null;
 }
 
 /** One edition's courses with their placements, catalog link and prerequisites. */
@@ -117,19 +128,21 @@ export const setPrerequisites = Effect.fn("setPrerequisites")(function* (
   if (prerequisiteIds.includes(input.curriculumCourseId))
     return yield* new PrerequisiteRejected({ reason: "self" });
   const chosen = new Set(prerequisiteIds);
+  // The new edges come first, so a cycle is reported from the course being edited.
   const next = [
-    ...edges.filter(
-      (edge) =>
-        edge.curriculumCourseId !== input.curriculumCourseId ||
-        (edge.timing !== input.timing && !chosen.has(edge.prerequisiteId)),
-    ),
     ...prerequisiteIds.map((prerequisiteId) => ({
       curriculumCourseId: input.curriculumCourseId,
       prerequisiteId,
       timing: input.timing,
     })),
+    ...edges.filter(
+      (edge) =>
+        edge.curriculumCourseId !== input.curriculumCourseId ||
+        (edge.timing !== input.timing && !chosen.has(edge.prerequisiteId)),
+    ),
   ];
-  if (hasUnsatisfiableCycle(next)) return yield* new PrerequisiteRejected({ reason: "cycle" });
+  const cycle = unsatisfiableCycle(next);
+  if (cycle) return yield* new PrerequisiteRejected({ reason: "cycle", cycle });
   yield* replacePrerequisites(
     input.curriculumId,
     input.curriculumCourseId,

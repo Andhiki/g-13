@@ -55,12 +55,21 @@ function matches(course: AdminCurriculumCourse, needle: string) {
   );
 }
 
+/** The source prints prerequisites for the course, but none resolved to a course of the edition. */
+function textOnly(course: AdminCurriculumCourse) {
+  return (
+    course.prerequisites.length === 0 &&
+    course.placements.some(({ prerequisiteRaw }) => !["", "-"].includes(prerequisiteRaw.trim()))
+  );
+}
+
 function AdminCurriculumPage() {
   const loaded = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { detailsOpen, setDetailsOpen } = useAdminLayout();
   const [query, setQuery] = useState("");
+  const [onlyText, setOnlyText] = useState(false);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const curriculum = useQuery({
     ...adminCurriculumQuery(loaded.curriculumId),
@@ -68,7 +77,10 @@ function AdminCurriculumPage() {
   });
   const { curriculumId, editions, courses } = curriculum.data;
   const needle = query.trim();
-  const visible = needle ? courses.filter((course) => matches(course, needle)) : courses;
+  const visible = courses.filter(
+    (course) => (!needle || matches(course, needle)) && (!onlyText || textOnly(course)),
+  );
+  const filtered = !!needle || onlyText;
   const selected =
     visible.find((course) => course.id === search.course) ??
     courses.find((course) => course.id === search.course) ??
@@ -91,6 +103,15 @@ function AdminCurriculumPage() {
         onTabChange={(edition) => void navigate({ search: { edition } })}
       >
         <div className="flex w-full items-center gap-2 sm:w-auto">
+          <Button.Root
+            size="xxsmall"
+            variant="neutral"
+            mode={onlyText ? "lighter" : "ghost"}
+            aria-pressed={onlyText}
+            onClick={() => setOnlyText((only) => !only)}
+          >
+            Text only
+          </Button.Root>
           <AdminSearchInput
             value={query}
             onChange={setQuery}
@@ -146,21 +167,24 @@ function AdminCurriculumPage() {
               {visible.length === 0 && (
                 <DashboardEmptyState
                   icon={<RiNodeTree />}
-                  title={needle ? "No matching courses" : "No courses in this edition"}
+                  title={filtered ? "No matching courses" : "No courses in this edition"}
                   description={
-                    needle
-                      ? "Try another search term or clear the search to see every course in this edition."
+                    filtered
+                      ? "Clear the filters to see every course in this edition."
                       : "This edition lists no courses yet."
                   }
                   action={
-                    needle ? (
+                    filtered ? (
                       <Button.Root
                         size="small"
                         variant="neutral"
                         mode="stroke"
-                        onClick={() => setQuery("")}
+                        onClick={() => {
+                          setQuery("");
+                          setOnlyText(false);
+                        }}
                       >
-                        Clear search
+                        Clear filters
                       </Button.Root>
                     ) : undefined
                   }

@@ -8,11 +8,11 @@ import { createTestPlatformProxy } from "@/test/database";
 import { testActor } from "../actor.test-support";
 import { databaseRunners } from "../database.test-support";
 import {
-  hasUnsatisfiableCycle,
   inspectCourseCurricula,
   inspectCurriculum,
   linkCatalogCourse,
   setPrerequisites,
+  unsatisfiableCycle,
 } from "./service";
 
 const older = CurriculumId.make("2021");
@@ -215,6 +215,7 @@ it("lets moderators link catalog courses and edit prerequisites, rejecting unsat
       data: null,
       error: "INVALID_INPUT",
       reason: "cycle",
+      cycle: [entry("A"), entry("B"), entry("C"), entry("A")],
     });
     expect(await prerequisitesOfB()).toEqual([{ id: entry("A"), timing: "before" }]);
   } finally {
@@ -232,18 +233,20 @@ it("allows cycles of corequisites but not cycles through a course taken before",
     curriculumCourseId: entry(curriculumCourseId),
     timing,
   });
-  expect(hasUnsatisfiableCycle([edge("A", "B", "concurrent"), edge("B", "A", "concurrent")])).toBe(
-    false,
+  expect(unsatisfiableCycle([edge("A", "B", "concurrent"), edge("B", "A", "concurrent")])).toBe(
+    null,
   );
-  expect(hasUnsatisfiableCycle([edge("A", "B", "before"), edge("B", "C", "before")])).toBe(false);
-  expect(hasUnsatisfiableCycle([edge("A", "B", "before"), edge("B", "A", "concurrent")])).toBe(
-    true,
-  );
+  expect(unsatisfiableCycle([edge("A", "B", "before"), edge("B", "C", "before")])).toBe(null);
+  expect(unsatisfiableCycle([edge("A", "B", "before"), edge("B", "A", "concurrent")])).toEqual([
+    entry("B"),
+    entry("A"),
+    entry("B"),
+  ]);
   expect(
-    hasUnsatisfiableCycle([
+    unsatisfiableCycle([
       edge("A", "B", "concurrent"),
       edge("B", "C", "concurrent"),
       edge("C", "A", "before"),
     ]),
-  ).toBe(true);
+  ).toEqual([entry("A"), entry("B"), entry("C"), entry("A")]);
 });
