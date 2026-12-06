@@ -24,7 +24,7 @@ function selectPrerequisites(db: DrizzleDatabase, curriculumId: CurriculumId | S
     })
     .from(curriculumPrerequisites)
     .where(eq(curriculumPrerequisites.curriculumId, curriculumId))
-    .orderBy(asc(curriculumPrerequisites.position));
+    .orderBy(asc(curriculumPrerequisites.position), asc(curriculumPrerequisites.timing));
 }
 
 /**
@@ -276,7 +276,7 @@ export const getCurriculumCatalogData = Database.query(async (db) => {
         timing: curriculumPrerequisites.timing,
       })
       .from(curriculumPrerequisites)
-      .orderBy(asc(curriculumPrerequisites.position)),
+      .orderBy(asc(curriculumPrerequisites.position), asc(curriculumPrerequisites.timing)),
   ]);
   return { editions, entries, placements, prerequisites };
 });
