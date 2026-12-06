@@ -44,11 +44,6 @@ export const Route = createFileRoute("/dashboard/_authenticated/curriculum/")({
   component: AdminCurriculumPage,
 });
 
-/** The 2021 source calls its edition only "Revisi 2023", so name the curriculum too. */
-function editionLabel({ id, edition }: { id: string; edition: string }) {
-  return edition.includes(id) ? edition : `Kurikulum ${id} ${edition}`;
-}
-
 function matches(course: AdminCurriculumCourse, needle: string) {
   const folded = needle.toLowerCase();
   return [course.code, course.title, course.englishTitle].some((value) =>
@@ -94,7 +89,7 @@ function AdminCurriculumPage() {
         ariaLabel="Curriculum editions"
         tabs={editions.map((edition) => ({
           value: edition.id,
-          label: editionLabel(edition),
+          label: edition.edition,
         }))}
         activeTab={curriculumId}
         onTabChange={(edition) => void navigate({ search: { edition } })}

@@ -181,7 +181,7 @@ export function RelationField<Id extends string>({
             {single || shown.length === 0 ? null : (
               <ComboboxGroup className="mt-1 border-t border-stroke-soft-200 pt-1">
                 <ComboboxGroupLabel className="px-2 py-1 text-label-xs text-text-sub-600">
-                  Linked · choose to remove
+                  Linked
                 </ComboboxGroupLabel>
                 {options
                   .filter((option) => shown.includes(option.id))

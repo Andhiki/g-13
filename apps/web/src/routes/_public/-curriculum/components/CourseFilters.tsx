@@ -34,7 +34,7 @@ export function CurriculumVersionFilter({
         <SegmentedControl.Indicator />
         {catalog.map(({ curriculum: item }) => (
           <SegmentedControl.Item key={item.id} value={item.id}>
-            {item.id === "2021" ? text("2021 (rev. 2023)") : item.id}
+            {item.edition}
           </SegmentedControl.Item>
         ))}
       </SegmentedControl.Root>

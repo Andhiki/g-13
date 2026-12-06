@@ -97,7 +97,7 @@ test("Prerequisites are edited in the curriculum and a cycle is rejected", async
 
   // Each edition opens from its URL, as the course inspector links to it.
   await app.open("/dashboard/curriculum?edition=2021&course=MII21-1002");
-  await expect(screen.getByRole("button", { name: "Kurikulum 2021 Revisi 2023" })).toHaveAttribute(
+  await expect(screen.getByRole("button", { name: "2021 (rev. 2023)" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

@@ -157,13 +157,13 @@ export function CurriculumCourseInspector({
         onSelect={onSelect}
       />
       <RelationField<CourseId>
-        label="Catalog course"
+        label="Same course as"
         single
         options={catalog.data ?? []}
         value={course.courseId ? [course.courseId] : []}
         disabled={!catalog.data}
-        placeholder={course.courseId ? "Replace…" : "Link a catalog course…"}
-        emptyText="No catalog courses match this search."
+        placeholder={course.courseId ? "Change…" : "Pick the matching course…"}
+        emptyText="No courses match this search."
         errorMessage={relationSaveError}
         onOpen={(courseId) => void navigate({ to: "/dashboard/courses", search: { q: courseId } })}
         onChange={async ([courseId]) => {

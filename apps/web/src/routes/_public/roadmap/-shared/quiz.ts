@@ -23,7 +23,7 @@ export function quizQuestions(
       description: "The plan starts in semester 1. Use the curriculum version that applies to you.",
       choices: [...catalog].reverse().map((item) => ({
         value: item.curriculum.id,
-        label: item.curriculum.id,
+        label: item.curriculum.edition,
         detail: item.rules.choiceDetail,
       })),
     },
