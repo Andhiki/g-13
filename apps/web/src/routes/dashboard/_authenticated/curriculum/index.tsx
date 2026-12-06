@@ -20,6 +20,7 @@ import { CurriculumCourseInspector } from "./-components/CurriculumCourseInspect
 import {
   CurriculumCourseRow,
   curriculumTableColumns,
+  textOnly,
   type AdminCurriculumCourse,
 } from "./-components/CurriculumCourseRow";
 
@@ -55,14 +56,6 @@ function matches(course: AdminCurriculumCourse, needle: string) {
   );
 }
 
-/** The source prints prerequisites for the course, but none resolved to a course of the edition. */
-function textOnly(course: AdminCurriculumCourse) {
-  return (
-    course.prerequisites.length === 0 &&
-    course.placements.some(({ prerequisiteRaw }) => !["", "-"].includes(prerequisiteRaw.trim()))
-  );
-}
-
 function AdminCurriculumPage() {
   const loaded = Route.useLoaderData();
   const search = Route.useSearch();
@@ -81,14 +74,15 @@ function AdminCurriculumPage() {
     (course) => (!needle || matches(course, needle)) && (!onlyText || textOnly(course)),
   );
   const filtered = !!needle || onlyText;
-  const selected =
-    visible.find((course) => course.id === search.course) ??
-    courses.find((course) => course.id === search.course) ??
-    visible[0];
+  const textOnlyCount = courses.filter(textOnly).length;
+  const selected = visible.find((course) => course.id === search.course) ?? visible[0];
   const detailsVisible = detailsOpen && !!selected;
 
   function select(id: CurriculumCourseId) {
-    void navigate({ search: (previous) => ({ ...previous, course: id }), replace: true });
+    void navigate({
+      search: (previous) => ({ ...previous, course: id }),
+      replace: true,
+    });
     setDetailsOpen(true);
     setMobileDetailsOpen(!window.matchMedia(desktopInspectorQuery).matches);
   }
@@ -98,24 +92,28 @@ function AdminCurriculumPage() {
       <AdminPageHeader title="Curriculum" />
       <AdminFilterBar
         ariaLabel="Curriculum editions"
-        tabs={editions.map((edition) => ({ value: edition.id, label: editionLabel(edition) }))}
+        tabs={editions.map((edition) => ({
+          value: edition.id,
+          label: editionLabel(edition),
+        }))}
         activeTab={curriculumId}
         onTabChange={(edition) => void navigate({ search: { edition } })}
       >
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <Button.Root
             size="xxsmall"
-            variant="neutral"
-            mode={onlyText ? "lighter" : "ghost"}
+            variant={onlyText ? "primary" : "neutral"}
+            mode={onlyText ? "lighter" : "stroke"}
             aria-pressed={onlyText}
             onClick={() => setOnlyText((only) => !only)}
           >
             Text only
+            <span className="tabular-nums text-text-sub-600">{textOnlyCount}</span>
           </Button.Root>
           <AdminSearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Filter code or course name…"
+            placeholder="Filter courses…"
             ariaLabel="Filter curriculum courses"
           />
           <DetailsToggleButton
@@ -160,7 +158,7 @@ function AdminCurriculumPage() {
               >
                 <span>Code</span>
                 <span>Course</span>
-                <span>Semester</span>
+                <span className="text-right">Semester</span>
                 <span className="text-right">SKS</span>
                 <span className="text-right">Prerequisites</span>
               </AdminTableHeader>

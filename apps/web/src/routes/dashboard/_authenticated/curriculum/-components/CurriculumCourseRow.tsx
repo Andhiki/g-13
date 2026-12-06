@@ -3,6 +3,7 @@ import {
   AdminTableMeta,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
+import { Badge } from "@/ui/badge";
 import { Typography } from "@/ui/typography";
 import type { loadAdminCurriculum } from "@/server/curricula/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
@@ -22,6 +23,14 @@ export function placementSummary(
 ): string {
   const values = course.placements.map((placement) => placement[field]);
   return [...new Set(values.filter((value) => value !== null && value !== ""))].join(", ");
+}
+
+/** The source prints prerequisites for the course, but none resolved to a course of the edition. */
+export function textOnly(course: AdminCurriculumCourse) {
+  return (
+    course.prerequisites.length === 0 &&
+    course.placements.some(({ prerequisiteRaw }) => !["", "-"].includes(prerequisiteRaw.trim()))
+  );
 }
 
 export function CurriculumCourseRow({
@@ -66,9 +75,14 @@ export function CurriculumCourseRow({
           </span>
           <span className="shrink-0">· Semester {semesters}</span>
           {prerequisites > 0 && <span className="shrink-0">· {prerequisites} prerequisites</span>}
+          {textOnly(course) && <span className="shrink-0 text-warning-base">· Text only</span>}
         </AdminTableMeta>
       </div>
-      <Typography variant="caption" color="muted" className="hidden tabular-nums lg:block">
+      <Typography
+        variant="caption"
+        color="muted"
+        className="hidden tabular-nums lg:block lg:text-right"
+      >
         {semesters}
       </Typography>
       <Typography
@@ -78,13 +92,23 @@ export function CurriculumCourseRow({
       >
         {placementSummary(course, "credits") || "—"}
       </Typography>
-      <Typography
-        variant="caption"
-        color="muted"
-        className="hidden tabular-nums lg:block lg:text-right"
-      >
-        {prerequisites || "—"}
-      </Typography>
+      {textOnly(course) ? (
+        <div className="hidden lg:flex lg:justify-end">
+          <span className="rounded-full bg-bg-white-0 ring-1 ring-warning-base">
+            <Badge.Root variant="warning" size="medium">
+              Text only
+            </Badge.Root>
+          </span>
+        </div>
+      ) : (
+        <Typography
+          variant="caption"
+          color="muted"
+          className="hidden tabular-nums lg:block lg:text-right"
+        >
+          {prerequisites || "—"}
+        </Typography>
+      )}
     </AdminTableRow>
   );
 }

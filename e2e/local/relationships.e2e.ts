@@ -68,12 +68,13 @@ test("Prerequisites are edited in the curriculum and a cycle is rejected", async
   await screen.getByRole("option", { name: /PACS262414/ }).click();
   await expect(
     screen.getByText(
-      "That would need a course before itself: Desain dan Analisis Algoritma → Pemrograman Kompetitif → Desain dan Analisis Algoritma.",
+      "Prerequisite cycle: Desain dan Analisis Algoritma → Pemrograman Kompetitif → Desain dan Analisis Algoritma.",
     ),
   ).toBeVisible();
+  // The rejected chip rolls back; the course stays only under Required by.
   await expect(
     inspector.getByRole("button", { name: "Remove Pemrograman Kompetitif" }),
-  ).toBeHidden();
+  ).toHaveCount(1);
 
   // A course that needs this one is added from here, and edited from its own details.
   const requiredBy = inspector.getByRole("combobox", { name: "Required by" });
@@ -88,7 +89,7 @@ test("Prerequisites are edited in the curriculum and a cycle is rejected", async
   await expect(removeDesign).toBeHidden();
 
   // Courses whose printed prerequisites resolved to no course of the edition.
-  await screen.getByRole("button", { name: "Text only" }).click();
+  await screen.getByRole("button", { name: /^Text only/ }).click();
   await expect(screen.getByRole("button", { name: "Inspect Pemodelan & Simulasi" })).toBeVisible();
   await expect(
     screen.getByRole("button", { name: "Inspect Desain dan Analisis Algoritma" }),

@@ -10,6 +10,7 @@ import { Typography } from "@/ui/typography";
 import type { CourseLifecycleInput } from "@/server/courses/schemas";
 import { setAdminCourseLecturers } from "@/server/teaching/handler";
 import { Link } from "@tanstack/react-router";
+import { RiArrowRightSLine } from "@remixicon/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
 import { adminLecturerOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
@@ -34,7 +35,9 @@ function CourseRelations({ course }: { course: AdminCourse }) {
         emptyText="No lecturers match this search."
         errorMessage={relationSaveError}
         onChange={async (lecturerIds) => {
-          await setAdminCourseLecturers({ data: { courseId: course.id, lecturerIds } });
+          await setAdminCourseLecturers({
+            data: { courseId: course.id, lecturerIds },
+          });
           await queryClient.invalidateQueries({ queryKey: ["admin"] });
         }}
       />
@@ -52,23 +55,29 @@ function CourseRelations({ course }: { course: AdminCourse }) {
             No curriculum lists this course.
           </Typography>
         )}
-        <ul className="space-y-1">
+        <ul className="divide-y divide-stroke-soft-200 overflow-hidden rounded-10 border border-stroke-soft-200 empty:hidden">
           {curricula.data?.map((entry) => (
             <li key={`${entry.curriculumId}/${entry.id}`}>
               <Link
                 to="/dashboard/curriculum"
                 search={{ edition: entry.curriculumId, course: entry.id }}
-                className="flex items-baseline gap-2 rounded-md px-1.5 py-1 text-paragraph-xs hover:bg-bg-weak-50"
+                className="flex items-center gap-2 px-3 py-2 text-paragraph-xs hover:bg-bg-weak-50"
               >
-                <span className="shrink-0 text-text-sub-600">{entry.edition}</span>
-                <span className="min-w-0 flex-1 truncate font-mono">
-                  {entry.code || entry.title}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{entry.edition}</span>
+                  <span className="block truncate font-mono text-text-sub-600">
+                    {entry.code || entry.title}
+                  </span>
                 </span>
                 {entry.semesters.length > 0 && (
                   <span className="shrink-0 tabular-nums text-text-sub-600">
                     Sem {entry.semesters.join(", ")}
                   </span>
                 )}
+                <RiArrowRightSLine
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-text-soft-400"
+                />
               </Link>
             </li>
           ))}
@@ -119,9 +128,11 @@ export function CourseInspector({
         <AdminInspectorMetaRow label="Code" valueClassName="break-words font-mono">
           {course.code}
         </AdminInspectorMetaRow>
-        <AdminInspectorMetaRow label="ID" valueClassName="break-all font-mono text-text-sub-600">
-          {course.id}
-        </AdminInspectorMetaRow>
+        {course.id !== course.code && (
+          <AdminInspectorMetaRow label="ID" valueClassName="break-all font-mono text-text-sub-600">
+            {course.id}
+          </AdminInspectorMetaRow>
+        )}
         <AdminInspectorMetaRow label="Reviews" valueClassName="tabular-nums">
           {course.reviewCount}
         </AdminInspectorMetaRow>
