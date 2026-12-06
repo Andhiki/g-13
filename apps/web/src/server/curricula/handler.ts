@@ -4,19 +4,31 @@ import { Effect, Schema } from "effect";
 import { CurriculumEdition } from "@g13/domain/curricula";
 import { curriculumCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
-import { runHandler, validateRequest } from "../runtime";
+import type { Actor } from "@g13/domain/users";
+import type { HttpFailure } from "../http-failure";
+import { runHandler, validateRequest, type AppServices } from "../runtime";
 import {
   CourseCurriculaInput,
   CourseSyllabusInput,
+  CreateCurriculumCourseInput,
+  CurriculumCourseInput,
   CurriculumEditionInput,
+  DeletePlacementInput,
   LinkCatalogCourseInput,
+  SavePlacementInput,
   SetPrerequisitesInput,
+  UpdateCurriculumCourseInput,
 } from "./schemas";
 import {
+  createCurriculumCourse,
+  editCurriculumCourse,
   getCourseSyllabus,
   inspectCourseCurricula,
   inspectCurriculum,
   linkCatalogCourse,
+  removeCoursePlacement,
+  removeCurriculumCourse,
+  saveCoursePlacement,
   setPrerequisites,
 } from "./service";
 
@@ -45,6 +57,16 @@ async function purgeCurriculumCache() {
   if (!result.success) console.error("Curriculum cache purge failed", result.errors);
 }
 
+/** Runs a curriculum edit, then purges the cache so the public map shows it. */
+async function runAndPurge<A, E extends HttpFailure>(
+  program: Effect.Effect<A, E, AppServices>,
+  actor: Actor,
+) {
+  const result = await runHandler(program, actor);
+  await purgeCurriculumCache();
+  return result;
+}
+
 export const loadCourseSyllabus = createServerFn({ method: "GET" })
   .validator(validateRequest(CourseSyllabusInput))
   .handler(({ data }) => runHandler(getCourseSyllabus(data.curriculumId, data.curriculumCourseId)));
@@ -66,17 +88,48 @@ export const loadAdminCourseCurricula = createServerFn({ method: "GET" })
 export const linkAdminCatalogCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(LinkCatalogCourseInput))
-  .handler(async ({ data, context: { session } }) => {
-    const result = await runHandler(linkCatalogCourse(session.user, data), session.user);
-    await purgeCurriculumCache();
-    return result;
-  });
+  .handler(({ data, context: { session } }) =>
+    runAndPurge(linkCatalogCourse(session.user, data), session.user),
+  );
 
 export const setAdminPrerequisites = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(SetPrerequisitesInput))
-  .handler(async ({ data, context: { session } }) => {
-    const result = await runHandler(setPrerequisites(session.user, data), session.user);
-    await purgeCurriculumCache();
-    return result;
-  });
+  .handler(({ data, context: { session } }) =>
+    runAndPurge(setPrerequisites(session.user, data), session.user),
+  );
+
+export const createAdminCurriculumCourse = createServerFn({ method: "POST" })
+  .middleware([authorize("moderate")])
+  .validator(validateRequest(CreateCurriculumCourseInput))
+  .handler(({ data, context: { session } }) =>
+    runAndPurge(createCurriculumCourse(session.user, data), session.user),
+  );
+
+export const updateAdminCurriculumCourse = createServerFn({ method: "POST" })
+  .middleware([authorize("moderate")])
+  .validator(validateRequest(UpdateCurriculumCourseInput))
+  .handler(({ data, context: { session } }) =>
+    runAndPurge(editCurriculumCourse(session.user, data), session.user),
+  );
+
+export const deleteAdminCurriculumCourse = createServerFn({ method: "POST" })
+  .middleware([authorize("moderate")])
+  .validator(validateRequest(CurriculumCourseInput))
+  .handler(({ data, context: { session } }) =>
+    runAndPurge(removeCurriculumCourse(session.user, data), session.user),
+  );
+
+export const saveAdminCoursePlacement = createServerFn({ method: "POST" })
+  .middleware([authorize("moderate")])
+  .validator(validateRequest(SavePlacementInput))
+  .handler(({ data, context: { session } }) =>
+    runAndPurge(saveCoursePlacement(session.user, data), session.user),
+  );
+
+export const deleteAdminCoursePlacement = createServerFn({ method: "POST" })
+  .middleware([authorize("moderate")])
+  .validator(validateRequest(DeletePlacementInput))
+  .handler(({ data, context: { session } }) =>
+    runAndPurge(removeCoursePlacement(session.user, data), session.user),
+  );

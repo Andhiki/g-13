@@ -11,10 +11,23 @@ import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { Forbidden } from "../http-failure";
-import { CatalogCourseUnavailable, CurriculumCourseNotFound, PrerequisiteRejected } from "./errors";
+import {
+  CatalogCourseUnavailable,
+  CurriculumCourseNotFound,
+  CurriculumEditRejected,
+  PrerequisiteRejected,
+} from "./errors";
 import {
   activeCatalogCourseExists,
   curriculumCourseExists,
+  deleteCurriculumCourse,
+  deletePlacement,
+  getAcademicRules,
+  getPlacementPositions,
+  insertCurriculumCourse,
+  insertPlacement,
+  updateCurriculumCourse,
+  updatePlacement,
   getCourseCurriculaRows,
   getCurriculumCatalogData,
   getCurriculumCourseSyllabus,
@@ -24,9 +37,14 @@ import {
   setCatalogCourseLink,
 } from "./repository";
 import type {
+  CreateCurriculumCourseInput,
+  CurriculumCourseInput,
   CurriculumEditionInput,
+  DeletePlacementInput,
   LinkCatalogCourseInput,
+  SavePlacementInput,
   SetPrerequisitesInput,
+  UpdateCurriculumCourseInput,
 } from "./schemas";
 
 type Edge = {
@@ -75,6 +93,96 @@ export function unsatisfiableCycle(edges: readonly Edge[]): CurriculumCourseId[]
   return null;
 }
 
+/** Adds a course to the edition, listed last, with the placement it appears under. */
+export const createCurriculumCourse = Effect.fn("createCurriculumCourse")(function* (
+  actor: Actor,
+  input: CreateCurriculumCourseInput,
+) {
+  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.id);
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if ((yield* getAcademicRules(input.curriculumId)) === null)
+    return yield* new CurriculumCourseNotFound();
+  if (yield* curriculumCourseExists(input.curriculumId, input.id))
+    return yield* new CurriculumEditRejected({ reason: "id-taken" });
+  const { curriculumId, placement, ...course } = input;
+  yield* insertCurriculumCourse(curriculumId, course, placement);
+  return { curriculumCourseId: input.id };
+});
+
+export const editCurriculumCourse = Effect.fn("editCurriculumCourse")(function* (
+  actor: Actor,
+  input: UpdateCurriculumCourseInput,
+) {
+  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId)))
+    return yield* new CurriculumCourseNotFound();
+  const { curriculumId, curriculumCourseId, ...details } = input;
+  yield* updateCurriculumCourse(curriculumId, curriculumCourseId, details);
+  return { curriculumCourseId };
+});
+
+/**
+ * Removes the course, its placements and every prerequisite edge it is part of. A course the
+ * edition's planning rules name stays, since the roadmap planner relies on it.
+ */
+export const removeCurriculumCourse = Effect.fn("removeCurriculumCourse")(function* (
+  actor: Actor,
+  input: CurriculumCourseInput,
+) {
+  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  const rules = yield* getAcademicRules(input.curriculumId);
+  if (
+    rules === null ||
+    !(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))
+  )
+    return yield* new CurriculumCourseNotFound();
+  if (JSON.stringify(rules).includes(JSON.stringify(input.curriculumCourseId)))
+    return yield* new CurriculumEditRejected({ reason: "in-rules" });
+  yield* deleteCurriculumCourse(input.curriculumId, input.curriculumCourseId);
+  return { curriculumCourseId: input.curriculumCourseId };
+});
+
+/** Adds a placement to the course, or replaces the one at `position`. */
+export const saveCoursePlacement = Effect.fn("saveCoursePlacement")(function* (
+  actor: Actor,
+  input: SavePlacementInput,
+) {
+  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId)))
+    return yield* new CurriculumCourseNotFound();
+  if (input.position === null) {
+    yield* insertPlacement(input.curriculumId, input.curriculumCourseId, input.placement);
+    return { curriculumCourseId: input.curriculumCourseId };
+  }
+  const positions = yield* getPlacementPositions(input.curriculumId, input.curriculumCourseId);
+  if (!positions.includes(input.position)) return yield* new CurriculumCourseNotFound();
+  yield* updatePlacement(
+    input.curriculumId,
+    input.curriculumCourseId,
+    input.position,
+    input.placement,
+  );
+  return { curriculumCourseId: input.curriculumCourseId };
+});
+
+/** Removes one placement; a course keeps at least one. */
+export const removeCoursePlacement = Effect.fn("removeCoursePlacement")(function* (
+  actor: Actor,
+  input: DeletePlacementInput,
+) {
+  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  const positions = yield* getPlacementPositions(input.curriculumId, input.curriculumCourseId);
+  if (!positions.includes(input.position)) return yield* new CurriculumCourseNotFound();
+  if (positions.length === 1)
+    return yield* new CurriculumEditRejected({ reason: "last-placement" });
+  yield* deletePlacement(input.curriculumId, input.curriculumCourseId, input.position);
+  return { curriculumCourseId: input.curriculumCourseId };
+});
+
 /** One edition's courses with their placements, catalog link and prerequisites. */
 export const inspectCurriculum = Effect.fn("inspectCurriculum")(function* (
   actor: Actor,
@@ -92,7 +200,9 @@ export const inspectCurriculum = Effect.fn("inspectCurriculum")(function* (
     curriculumId,
     courses: entries.map((entry) => ({
       ...entry,
-      placements: placements.filter((placement) => placement.curriculumCourseId === entry.id),
+      placements: placements
+        .filter((row) => row.curriculumCourseId === entry.id)
+        .map(({ position, placement }) => ({ position, ...placement })),
       prerequisites: prerequisites
         .filter((edge) => edge.curriculumCourseId === entry.id)
         .map(({ prerequisiteId, timing }) => ({ id: prerequisiteId, timing })),

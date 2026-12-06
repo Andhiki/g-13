@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, notInArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import {
   coursePlacements,
@@ -7,7 +7,12 @@ import {
   curriculumPrerequisites,
 } from "@g13/db/schema/curricula";
 import type { CourseId } from "@g13/domain/courses";
-import type { CurriculumCourseId, CurriculumId, PrerequisiteTiming } from "@g13/domain/curricula";
+import type {
+  CurriculumCourseId,
+  CurriculumId,
+  Placement,
+  PrerequisiteTiming,
+} from "@g13/domain/curricula";
 import { Database, type DrizzleDatabase } from "../database";
 
 function selectPrerequisites(db: DrizzleDatabase, curriculumId: CurriculumId | SQL<CurriculumId>) {
@@ -49,12 +54,19 @@ export function getCurriculumEditionData(requested: CurriculumId | null) {
       db
         .select({
           curriculumCourseId: coursePlacements.curriculumCourseId,
-          label: coursePlacements.label,
-          group: coursePlacements.groupName,
-          semester: coursePlacements.semester,
-          semesterLabel: coursePlacements.semesterLabel,
-          credits: coursePlacements.credits,
-          prerequisiteRaw: coursePlacements.prerequisiteRaw,
+          position: coursePlacements.position,
+          placement: {
+            section: coursePlacements.section,
+            label: coursePlacements.label,
+            group: coursePlacements.groupName,
+            groupKind: coursePlacements.groupKind,
+            semester: coursePlacements.semester,
+            semesterLabel: coursePlacements.semesterLabel,
+            credits: coursePlacements.credits,
+            prerequisiteRaw: coursePlacements.prerequisiteRaw,
+            printedPage: coursePlacements.printedPage,
+            pdfPage: coursePlacements.pdfPage,
+          },
         })
         .from(coursePlacements)
         .where(eq(coursePlacements.curriculumId, curriculumId))
@@ -286,4 +298,157 @@ export function getCurriculumCourseSyllabus(
       .limit(1);
     return row?.syllabus ?? null;
   });
+}
+
+function placementRow(placement: Placement) {
+  const { group, ...rest } = placement;
+  return { ...rest, groupName: group };
+}
+
+const courseKey = (curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId) =>
+  and(
+    eq(curriculumCourses.curriculumId, curriculumId),
+    eq(curriculumCourses.id, curriculumCourseId),
+  );
+
+const placementKey = (curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId) =>
+  and(
+    eq(coursePlacements.curriculumId, curriculumId),
+    eq(coursePlacements.curriculumCourseId, curriculumCourseId),
+  );
+
+/** The edition's planning rules, or null when the edition does not exist. */
+export function getAcademicRules(curriculumId: CurriculumId) {
+  return Database.query(async (db) => {
+    const [row] = await db
+      .select({ rules: curricula.academicRules })
+      .from(curricula)
+      .where(eq(curricula.id, curriculumId))
+      .limit(1);
+    return row?.rules ?? null;
+  });
+}
+
+/** Adds the course last in its edition's listing, with its first placement, in one D1 batch. */
+export function insertCurriculumCourse(
+  curriculumId: CurriculumId,
+  course: { id: CurriculumCourseId; code: string; title: string; englishTitle: string },
+  placement: Placement,
+) {
+  return Database.query((db) =>
+    db.batch([
+      db.insert(curriculumCourses).values({
+        curriculumId,
+        ...course,
+        position: sql<number>`(select coalesce(max(${curriculumCourses.position}), -1) + 1 from ${curriculumCourses} where ${curriculumCourses.curriculumId} = ${curriculumId})`,
+      }),
+      db.insert(coursePlacements).values({
+        curriculumId,
+        curriculumCourseId: course.id,
+        position: 0,
+        ...placementRow(placement),
+      }),
+    ]),
+  );
+}
+
+export function updateCurriculumCourse(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+  details: { code: string; title: string; englishTitle: string },
+) {
+  return Database.query((db) =>
+    db.update(curriculumCourses).set(details).where(courseKey(curriculumId, curriculumCourseId)),
+  );
+}
+
+/** Removes the course with its placements and every prerequisite edge it is part of. */
+export function deleteCurriculumCourse(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+) {
+  return Database.query((db) =>
+    db.batch([
+      db
+        .delete(curriculumPrerequisites)
+        .where(
+          and(
+            eq(curriculumPrerequisites.curriculumId, curriculumId),
+            or(
+              eq(curriculumPrerequisites.curriculumCourseId, curriculumCourseId),
+              eq(curriculumPrerequisites.prerequisiteId, curriculumCourseId),
+            ),
+          ),
+        ),
+      db.delete(coursePlacements).where(placementKey(curriculumId, curriculumCourseId)),
+      db.delete(curriculumCourses).where(courseKey(curriculumId, curriculumCourseId)),
+    ]),
+  );
+}
+
+/** The positions of the course's placements, in listing order. */
+export function getPlacementPositions(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+) {
+  return Database.query(async (db) => {
+    const rows = await db
+      .select({ position: coursePlacements.position })
+      .from(coursePlacements)
+      .where(placementKey(curriculumId, curriculumCourseId))
+      .orderBy(asc(coursePlacements.position));
+    return rows.map((row) => row.position);
+  });
+}
+
+/** Adds the placement after the course's others. */
+export function insertPlacement(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+  placement: Placement,
+) {
+  return Database.query((db) =>
+    db.insert(coursePlacements).values({
+      curriculumId,
+      curriculumCourseId,
+      position: sql<number>`(select coalesce(max(${coursePlacements.position}), -1) + 1 from ${coursePlacements} where ${coursePlacements.curriculumId} = ${curriculumId} and ${coursePlacements.curriculumCourseId} = ${curriculumCourseId})`,
+      ...placementRow(placement),
+    }),
+  );
+}
+
+export function updatePlacement(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+  position: number,
+  placement: Placement,
+) {
+  return Database.query((db) =>
+    db
+      .update(coursePlacements)
+      .set(placementRow(placement))
+      .where(
+        and(
+          placementKey(curriculumId, curriculumCourseId),
+          eq(coursePlacements.position, position),
+        ),
+      ),
+  );
+}
+
+export function deletePlacement(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+  position: number,
+) {
+  return Database.query((db) =>
+    db
+      .delete(coursePlacements)
+      .where(
+        and(
+          placementKey(curriculumId, curriculumCourseId),
+          eq(coursePlacements.position, position),
+        ),
+      ),
+  );
 }

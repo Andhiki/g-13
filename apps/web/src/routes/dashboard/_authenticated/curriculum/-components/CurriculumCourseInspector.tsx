@@ -17,6 +17,7 @@ import { prerequisiteRejection } from "@/server/curricula/errors";
 import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricula/handler";
 import { Badge } from "@/ui/badge";
 import { Typography } from "@/ui/typography";
+import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
 import { textOnly, type AdminCurriculumCourse } from "./CurriculumCourseRow";
 
 const prerequisiteErrors = {
@@ -30,11 +31,13 @@ export function CurriculumCourseInspector({
   course,
   courses,
   onSelect,
+  onDeleted,
 }: {
   curriculumId: CurriculumId;
   course: AdminCurriculumCourse;
   courses: readonly AdminCurriculumCourse[];
   onSelect: (id: CurriculumCourseId) => void;
+  onDeleted: () => void;
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -67,7 +70,17 @@ export function CurriculumCourseInspector({
   };
 
   return (
-    <AdminInspectorPanel title="Course details" ariaLabel="Selected curriculum course details">
+    <AdminInspectorPanel
+      title="Course details"
+      ariaLabel="Selected curriculum course details"
+      footer={
+        <CurriculumCourseActions
+          curriculumId={curriculumId}
+          course={course}
+          onDeleted={onDeleted}
+        />
+      }
+    >
       <div>
         <Typography as="h2" variant="label" className="break-words">
           {course.title}
@@ -87,44 +100,24 @@ export function CurriculumCourseInspector({
         )}
       </AdminInspectorMeta>
 
-      <section aria-labelledby="curriculum-placements-heading">
-        <Typography
-          id="curriculum-placements-heading"
-          variant="labelSmall"
-          color="strong"
-          className="mb-1.5"
-        >
-          Placements
-        </Typography>
-        <ul className="divide-y divide-stroke-soft-200 rounded-10 border border-stroke-soft-200">
-          {course.placements.map((placement, index) => (
-            <li key={index} className="space-y-1 px-3 py-2 text-paragraph-xs">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate">{placement.group || placement.label}</span>
-                <span className="shrink-0 tabular-nums text-text-sub-600">
-                  {[
-                    placement.semesterLabel && `Sem ${placement.semesterLabel}`,
-                    placement.credits !== null && `${placement.credits} SKS`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </div>
-              {placement.prerequisiteRaw && placement.prerequisiteRaw !== "-" && (
-                <Typography as="p" variant="caption" color="muted">
-                  Printed prerequisites:{" "}
-                  <span className="text-text-strong-950">{placement.prerequisiteRaw}</span>
-                  {unlinked && (
-                    <Badge.Root variant="warning" className="ms-1.5 align-middle">
-                      Not linked
-                    </Badge.Root>
-                  )}
-                </Typography>
+      <PlacementsSection
+        curriculumId={curriculumId}
+        course={course}
+        renderNote={(placement) =>
+          placement.prerequisiteRaw &&
+          placement.prerequisiteRaw !== "-" && (
+            <Typography as="p" variant="caption" color="muted">
+              Printed prerequisites:{" "}
+              <span className="text-text-strong-950">{placement.prerequisiteRaw}</span>
+              {unlinked && (
+                <Badge.Root variant="warning" className="ms-1.5 align-middle">
+                  Not linked
+                </Badge.Root>
               )}
-            </li>
-          ))}
-        </ul>
-      </section>
+            </Typography>
+          )
+        }
+      />
 
       <RelationField
         label="Prerequisites"

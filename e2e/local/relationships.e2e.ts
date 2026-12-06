@@ -107,3 +107,68 @@ test("Prerequisites are edited in the curriculum and a cycle is rejected", async
       .getByRole("heading", { name: "Logika Informatika" }),
   ).toBeVisible();
 });
+
+test("A curriculum course is added, edited, placed and deleted", async ({
+  app,
+  screen,
+  signIn,
+}) => {
+  await signIn("maintainer");
+  await app.open("/dashboard/curriculum?edition=2026");
+
+  await screen.getByRole("button", { name: "Add course" }).click();
+  const form = screen.getByRole("dialog", { name: "Add course" });
+  await form.getByLabel("ID").fill("E2E-CURR-1");
+  await form.getByLabel("Indonesian").fill("Kursus Uji");
+  await form.getByLabel("English").fill("Test Course");
+  await form.getByLabel("Number").fill("4");
+  await form.getByLabel("SKS").fill("2");
+  await form.getByRole("button", { name: "Add course" }).click();
+
+  const inspector = screen.getByRole("complementary", {
+    name: "Selected curriculum course details",
+  });
+  await expect(inspector.getByRole("heading", { name: "Kursus Uji" })).toBeVisible();
+  await expect(inspector.getByText("Sem 4 · 2 SKS")).toBeVisible();
+
+  await inspector.getByRole("button", { name: "Edit", exact: true }).click();
+  await screen
+    .getByRole("dialog", { name: "Edit course" })
+    .getByLabel("Indonesian")
+    .fill("Kursus Uji Dua");
+  await screen.getByRole("button", { name: "Save changes" }).click();
+  await expect(inspector.getByRole("heading", { name: "Kursus Uji Dua" })).toBeVisible();
+  await expect(screen.getByRole("dialog", { name: "Edit course" })).toBeHidden();
+
+  // A course keeps at least one placement. Dialog exit overlays eat pointer clicks, so the
+  // next dialog opens by keyboard.
+  await inspector.getByRole("button", { name: "Add placement" }).press("Enter");
+  const placementForm = screen.getByRole("dialog", { name: "Add placement" });
+  await placementForm.getByLabel("Number").fill("6");
+  await placementForm.getByRole("button", { name: "Add placement" }).click();
+  await expect(inspector.getByText("Sem 6")).toBeVisible();
+  await expect(placementForm).toBeHidden();
+  const confirmRemove = screen.getByRole("dialog", { name: "Remove placement?" });
+  await inspector.getByRole("button", { name: "Remove placement" }).first().press("Enter");
+  await confirmRemove
+    .getByRole("button", { name: "Hold to Remove placement" })
+    .longPress({ duration: 1_000 });
+  await expect(inspector.getByText("Sem 4 · 2 SKS")).toBeHidden();
+  await expect(confirmRemove).toBeHidden();
+  await inspector.getByRole("button", { name: "Remove placement" }).press("Enter");
+  await confirmRemove
+    .getByRole("button", { name: "Hold to Remove placement" })
+    .longPress({ duration: 1_000 });
+  await expect(
+    confirmRemove.getByText("A course needs at least one placement. Remove the course instead."),
+  ).toBeVisible();
+  await confirmRemove.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirmRemove).toBeHidden();
+
+  await inspector.getByRole("button", { name: "Delete", exact: true }).press("Enter");
+  await screen
+    .getByRole("dialog", { name: "Delete course?" })
+    .getByRole("button", { name: "Hold to Delete course" })
+    .longPress({ duration: 1_000 });
+  await expect(screen.getByRole("button", { name: "Inspect Kursus Uji Dua" })).toBeHidden();
+});

@@ -18,6 +18,32 @@ export class CatalogCourseUnavailable extends Schema.TaggedError<CatalogCourseUn
 }
 
 /**
+ * A curriculum edit that would leave the edition inconsistent: `id-taken`, another course has the
+ * ID; `in-rules`, the edition's planning rules name the course; `last-placement`, a course keeps
+ * at least one placement.
+ */
+export class CurriculumEditRejected extends Schema.TaggedError<CurriculumEditRejected>()(
+  "CurriculumEditRejected",
+  { reason: Schema.Literals(["id-taken", "in-rules", "last-placement"]) },
+) {
+  readonly code = "CONFLICT";
+  get details() {
+    return { reason: this.reason };
+  }
+}
+
+/** Why a curriculum edit was rejected, for the message the dashboard shows. */
+export function curriculumEditRejection(
+  error: unknown,
+): CurriculumEditRejected["reason"] | undefined {
+  if (typeof error !== "object" || error === null || !("reason" in error)) return undefined;
+  const { reason } = error;
+  return reason === "id-taken" || reason === "in-rules" || reason === "last-placement"
+    ? reason
+    : undefined;
+}
+
+/**
  * The prerequisites would be unsatisfiable: a course of another edition, the course
  * itself, or a cycle that needs a course to be taken before itself. `cycle` lists that
  * cycle in the order the courses would be taken, starting and ending with the same course.

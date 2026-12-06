@@ -1,9 +1,10 @@
 # Importing or correcting a curriculum
 
-Curricula live in D1 ([ADR 0007](adr/0007-curriculum-in-d1.md)). A new edition, or a
-correction from the official document, is a migration in `packages/db/migrations/`.
-Moderators edit relationships (catalog links, prerequisites, teaching) in the
-dashboard; changes to what the document says belong in a reviewed migration instead.
+Curricula live in D1 ([ADR 0007](adr/0007-curriculum-in-d1.md)). A new edition is a
+migration in `packages/db/migrations/` that seeds its courses, placements, prerequisites and
+rules. After that, D1 is the source of truth: moderators correct courses, placements,
+catalog links and prerequisites on the dashboard's Curriculum page. Changes to an edition's
+rules or metadata are still a reviewed migration.
 
 PDF layouts change between editions. Inspect the new official document and produce
 reviewable JSON; there is deliberately no permanent PDF extraction script. Temporary

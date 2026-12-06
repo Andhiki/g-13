@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RiNodeTree } from "@remixicon/react";
 import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import { Button } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
+import { createAdminCurriculumCourse } from "@/server/curricula/handler";
 import { Typography } from "@/ui/typography";
 import { failureCode } from "@/server/http-failure";
 import { validateCurriculumPageSearch } from "@/server/curricula/schemas";
@@ -16,6 +18,11 @@ import { AdminTableHeader } from "../-components/AdminTable";
 import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
 import { adminCurriculumQuery } from "./-client/queries";
+import { curriculumEditError } from "./-components/CurriculumCourseEditing";
+import {
+  CurriculumCourseFormModal,
+  type CurriculumCourseFormValues,
+} from "./-components/CurriculumCourseFormModal";
 import { CurriculumCourseInspector } from "./-components/CurriculumCourseInspector";
 import {
   CurriculumCourseRow,
@@ -59,11 +66,26 @@ function AdminCurriculumPage() {
   const [query, setQuery] = useState("");
   const [onlyText, setOnlyText] = useState(false);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const queryClient = useQueryClient();
   const curriculum = useQuery({
     ...adminCurriculumQuery(loaded.curriculumId),
     initialData: loaded,
   });
   const { curriculumId, editions, courses } = curriculum.data;
+  const create = useMutation({
+    mutationFn: ({ placement, ...course }: CurriculumCourseFormValues) => {
+      if (!placement) throw new Error("A new course needs a placement.");
+      return createAdminCurriculumCourse({
+        data: { curriculumId, ...course, id: CurriculumCourseId.make(course.id), placement },
+      });
+    },
+    onSuccess: async ({ curriculumCourseId }) => {
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+      setCreating(false);
+      select(curriculumCourseId);
+    },
+  });
   const needle = query.trim();
   const visible = courses.filter(
     (course) => (!needle || matches(course, needle)) && (!onlyText || textOnly(course)),
@@ -84,7 +106,20 @@ function AdminCurriculumPage() {
 
   return (
     <>
-      <AdminPageHeader title="Curriculum" />
+      <AdminPageHeader
+        title="Curriculum"
+        action={
+          <FancyButton.Root
+            size="xxsmall"
+            onClick={() => {
+              create.reset();
+              setCreating(true);
+            }}
+          >
+            Add course
+          </FancyButton.Root>
+        }
+      />
       <AdminFilterBar
         ariaLabel="Curriculum editions"
         tabs={editions.map((edition) => ({
@@ -131,6 +166,12 @@ function AdminCurriculumPage() {
               course={selected}
               courses={courses}
               onSelect={select}
+              onDeleted={() =>
+                void navigate({
+                  search: (previous) => ({ ...previous, course: undefined }),
+                  replace: true,
+                })
+              }
             />
           )
         }
@@ -197,6 +238,18 @@ function AdminCurriculumPage() {
           )}
         </div>
       </AdminInspectorLayout>
+      <CurriculumCourseFormModal
+        open={creating}
+        course={null}
+        pending={create.isPending}
+        error={
+          create.isError
+            ? curriculumEditError(create.error, "Could not add the course. Try again.")
+            : undefined
+        }
+        onClose={() => setCreating(false)}
+        onSubmit={(values) => create.mutate(values)}
+      />
     </>
   );
 }
