@@ -6,7 +6,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useId, useState, type ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
 import { CourseChip } from "@/ui/course-chip";
@@ -35,6 +35,7 @@ import { useBrowserId } from "../-client/useBrowserId";
 import { usePendingReviews } from "../-client/usePendingReviews";
 import { updateReviewLikeMutationOptions } from "../-client/mutations";
 import { likeErrorMessage } from "../-client/submission-error-message";
+import { validateLecturerSearch } from "../-shared/search";
 
 type LecturerDetail = ReturnType<
   typeof useSuspenseQuery<
@@ -477,9 +478,14 @@ function PendingReviewConfirmationContent({ tracked }: { tracked: boolean }) {
 
 function LinkBack() {
   const { text } = useLocale("lecturers");
+  const lecturersSearch = useLocation({
+    select: (location) => location.state.lecturersSearch,
+  });
+  const search = lecturersSearch ? validateLecturerSearch(lecturersSearch) : {};
   return (
     <Link
       to="/lecturers"
+      search={search}
       className="inline-flex h-9 items-center gap-2 rounded-md text-label-sm text-text-sub-600 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-primary-base"
     >
       <RiArrowLeftLine aria-hidden="true" className="size-4" />
