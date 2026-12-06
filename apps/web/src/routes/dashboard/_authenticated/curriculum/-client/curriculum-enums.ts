@@ -1,5 +1,7 @@
 import {
   RiApps2Line,
+  RiErrorWarningLine,
+  RiLinkUnlinkM,
   RiArrowRightLine,
   RiBook2Line,
   RiCalendarScheduleLine,
@@ -17,7 +19,7 @@ import type {
   PlacementSection,
   PrerequisiteTiming,
 } from "@g13/domain/curricula";
-import { Badge, type BadgeTone } from "@/ui/badge";
+import type { BadgeTone } from "@/ui/badge";
 
 /** How one enum value looks everywhere it appears: its words, colour and icon. */
 export type EnumAppearance = { label: string; tone: BadgeTone; Icon: RemixiconComponentType };
@@ -73,17 +75,20 @@ export const timingAppearance: Record<PrerequisiteTiming, EnumAppearance> = {
   concurrent: { label: "Same semester", tone: "highlighted", Icon: RiLinksLine },
 };
 
-/** Chip tints for relation fields whose links all share one enum value, keyed by tone. */
-export const chipTint: Partial<Record<BadgeTone, string>> = {
-  verified: "bg-verified-lighter text-verified-dark data-highlighted:bg-verified-light",
-  highlighted: "bg-highlighted-lighter text-highlighted-dark data-highlighted:bg-highlighted-light",
+/** Chip tints for a prerequisite edge of each timing, matching its badge tone. */
+export const timingChipTint: Record<PrerequisiteTiming, string> = {
+  before: "bg-verified-lighter text-verified-dark data-highlighted:bg-verified-light",
+  concurrent: "bg-highlighted-lighter text-highlighted-dark data-highlighted:bg-highlighted-light",
 };
 
-export function EnumBadge({ appearance: { label, tone, Icon } }: { appearance: EnumAppearance }) {
-  return (
-    <Badge.Root variant={tone} size="medium" className="max-w-full">
-      <Icon aria-hidden="true" className="size-3 shrink-0" />
-      <span className="truncate">{label}</span>
-    </Badge.Root>
-  );
-}
+/** States derived from data that ask a moderator to act. */
+export const textOnlyAppearance: EnumAppearance = {
+  label: "Text only",
+  tone: "warning",
+  Icon: RiErrorWarningLine,
+};
+export const notLinkedAppearance: EnumAppearance = {
+  label: "Not linked",
+  tone: "warning",
+  Icon: RiLinkUnlinkM,
+};

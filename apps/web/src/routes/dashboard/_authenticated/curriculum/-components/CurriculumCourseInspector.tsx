@@ -15,11 +15,12 @@ import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-clie
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { prerequisiteRejection } from "@/server/curricula/errors";
 import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricula/handler";
-import { Badge } from "@/ui/badge";
 import { Typography } from "@/ui/typography";
 import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
-import { chipTint, timingAppearance } from "./CurriculumEnums";
-import { textOnly, type AdminCurriculumCourse } from "./CurriculumCourseRow";
+import { notLinkedAppearance, timingAppearance, timingChipTint } from "../-client/curriculum-enums";
+import { textOnly, type AdminCurriculumCourse } from "../-client/curriculum-course";
+import { curriculumEditInvalidation } from "../-client/queries";
+import { EnumBadge } from "./EnumBadge";
 
 const prerequisiteErrors = {
   unknown: "That course is not in this curriculum. Refresh and try again.",
@@ -62,7 +63,7 @@ export function CurriculumCourseInspector({
       return `Prerequisite cycle: ${rejection.cycle.map(titleOf).join(" → ")}.`;
     return prerequisiteErrors[rejection.reason];
   };
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
+  const refresh = () => queryClient.invalidateQueries(curriculumEditInvalidation);
   const savePrerequisites = (timing: PrerequisiteTiming) => async (ids: CurriculumCourseId[]) => {
     await setAdminPrerequisites({
       data: { ...target, timing, prerequisiteIds: ids },
@@ -111,9 +112,9 @@ export function CurriculumCourseInspector({
               Printed prerequisites:{" "}
               <span className="text-text-strong-950">{placement.prerequisiteRaw}</span>
               {unlinked && (
-                <Badge.Root variant="warning" className="ms-1.5 align-middle">
-                  Not linked
-                </Badge.Root>
+                <span className="ms-1.5 inline-flex align-middle">
+                  <EnumBadge appearance={notLinkedAppearance} />
+                </span>
               )}
             </Typography>
           )
@@ -128,10 +129,7 @@ export function CurriculumCourseInspector({
         emptyText="No courses match this search."
         errorMessage={prerequisiteSaveError}
         onChange={savePrerequisites("before")}
-        chipStyle={{
-          className: chipTint[timingAppearance.before.tone] ?? "",
-          Icon: timingAppearance.before.Icon,
-        }}
+        chipStyle={() => timingChip("before")}
         onOpen={onSelect}
       />
       <RelationField
@@ -142,10 +140,7 @@ export function CurriculumCourseInspector({
         emptyText="No courses match this search."
         errorMessage={prerequisiteSaveError}
         onChange={savePrerequisites("concurrent")}
-        chipStyle={{
-          className: chipTint[timingAppearance.concurrent.tone] ?? "",
-          Icon: timingAppearance.concurrent.Icon,
-        }}
+        chipStyle={() => timingChip("concurrent")}
         onOpen={onSelect}
       />
 
@@ -201,53 +196,66 @@ function RequiredByField({
   onSaved: () => Promise<unknown>;
   onSelect: (id: CurriculumCourseId) => void;
 }) {
-  const requiredBy = courses.filter((entry) =>
-    entry.prerequisites.some((edge) => edge.id === course.id),
+  // Each course that needs this one, with the timing of its edge.
+  const links = courses.flatMap((dependent) =>
+    dependent.prerequisites
+      .filter((edge) => edge.id === course.id)
+      .map((edge) => ({ dependent, timing: edge.timing })),
   );
-  const ids = requiredBy.map((entry) => entry.id);
+  const timingOf = new Map(links.map(({ dependent, timing }) => [dependent.id, timing]));
   async function save(next: CurriculumCourseId[]) {
-    const added = courses.filter((entry) => next.includes(entry.id) && !ids.includes(entry.id));
-    const removed = requiredBy.filter((entry) => !next.includes(entry.id));
-    for (const dependent of added)
-      await setAdminPrerequisites({
-        data: {
-          curriculumId,
-          curriculumCourseId: dependent.id,
-          timing: "before",
-          prerequisiteIds: [
-            ...dependent.prerequisites
-              .filter((edge) => edge.timing === "before")
-              .map((edge) => edge.id),
-            course.id,
-          ],
-        },
-      });
-    for (const dependent of removed) {
-      const edge = dependent.prerequisites.find((entry) => entry.id === course.id);
-      if (!edge) continue;
-      await setAdminPrerequisites({
-        data: {
-          curriculumId,
-          curriculumCourseId: dependent.id,
-          timing: edge.timing,
-          prerequisiteIds: dependent.prerequisites
-            .filter((entry) => entry.timing === edge.timing && entry.id !== course.id)
-            .map((entry) => entry.id),
-        },
-      });
-    }
+    const chosen = new Set(next);
+    const added = courses.filter((entry) => chosen.has(entry.id) && !timingOf.has(entry.id));
+    const removed = links.filter(({ dependent }) => !chosen.has(dependent.id));
+    await Promise.all([
+      ...added.map((dependent) =>
+        setAdminPrerequisites({
+          data: {
+            curriculumId,
+            curriculumCourseId: dependent.id,
+            timing: "before",
+            prerequisiteIds: [
+              ...dependent.prerequisites
+                .filter((edge) => edge.timing === "before")
+                .map((edge) => edge.id),
+              course.id,
+            ],
+          },
+        }),
+      ),
+      ...removed.map(({ dependent, timing }) =>
+        setAdminPrerequisites({
+          data: {
+            curriculumId,
+            curriculumCourseId: dependent.id,
+            timing,
+            prerequisiteIds: dependent.prerequisites
+              .filter((entry) => entry.timing === timing && entry.id !== course.id)
+              .map((entry) => entry.id),
+          },
+        }),
+      ),
+    ]);
     await onSaved();
   }
   return (
     <RelationField
       label="Required by"
       options={options}
-      value={ids}
+      value={links.map(({ dependent }) => dependent.id)}
       placeholder="Add a course that needs this one…"
       emptyText="No courses match this search."
       errorMessage={errorMessage}
       onChange={save}
       onOpen={onSelect}
+      chipStyle={(id) => {
+        const timing = timingOf.get(id);
+        return timing && timingChip(timing);
+      }}
     />
   );
+}
+
+function timingChip(timing: PrerequisiteTiming) {
+  return { className: timingChipTint[timing], Icon: timingAppearance[timing].Icon };
 }

@@ -10,7 +10,7 @@ import { ReviewId } from "@g13/domain/reviews";
 import { and, eq } from "drizzle-orm";
 import { applyMigrations, createEmptyTestPlatform, migrationTags } from "@/test/database";
 import { runDatabase } from "../database.test-support";
-import { getCourseSyllabus, getCurriculumCatalog } from "./service";
+import { getCourseSyllabus, getCurriculumCatalog, ruleCourseIds } from "./service";
 
 const seedMigration = "0012_workable_rictor";
 
@@ -75,6 +75,12 @@ it("seeds both editions as the curriculum documents list them", async () => {
         interestMode: "specialization",
       },
     ]);
+
+    // The planning rules name only courses their edition lists.
+    for (const { curriculum, rules } of catalog) {
+      const listed = new Set<string>(curriculum.all.map((course) => course.id));
+      expect([...ruleCourseIds(rules)].filter((id) => !listed.has(id))).toEqual([]);
+    }
 
     // Prerequisites keep the order the source prints them in.
     const newest = catalog.find((edition) => edition.curriculum.id === "2026");

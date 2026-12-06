@@ -4,7 +4,6 @@ import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import type { CurriculumId, Placement } from "@g13/domain/curricula";
 import { AdminInspectorActions } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
 import { ConfirmActionModal } from "@/routes/dashboard/_authenticated/-components/ConfirmActionModal";
-import { curriculumEditRejection } from "@/server/curricula/errors";
 import {
   deleteAdminCoursePlacement,
   deleteAdminCurriculumCourse,
@@ -15,26 +14,12 @@ import { Button } from "@/ui/button";
 import { CompactButton } from "@/ui/compact-button";
 import { Typography } from "@/ui/typography";
 import { CurriculumCourseFormModal } from "./CurriculumCourseFormModal";
-import type { AdminCurriculumCourse } from "./CurriculumCourseRow";
-import { categoryAppearance, EnumBadge } from "./CurriculumEnums";
+import type { AdminCurriculumCourse } from "../-client/curriculum-course";
+import { categoryAppearance } from "../-client/curriculum-enums";
+import { curriculumEditError } from "../-client/curriculum-edit-error";
+import { curriculumEditInvalidation } from "../-client/queries";
+import { EnumBadge } from "./EnumBadge";
 import { PlacementFormModal } from "./PlacementFormModal";
-
-const rejections = {
-  "id-taken": "Another course in this edition has that ID.",
-  "in-rules": "The roadmap's planning rules use this course, so it can't be removed.",
-  "last-placement": "A course needs at least one placement. Remove the course instead.",
-};
-
-/** The message for a failed curriculum edit. */
-export function curriculumEditError(error: unknown, fallback: string): string {
-  const reason = curriculumEditRejection(error);
-  return reason ? rejections[reason] : fallback;
-}
-
-function useRefresh() {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ["admin"] });
-}
 
 /** Where the edition lists the course, each placement editable and removable. */
 export function PlacementsSection({
@@ -46,7 +31,7 @@ export function PlacementsSection({
   course: AdminCurriculumCourse;
   renderNote: (placement: AdminCurriculumCourse["placements"][number]) => ReactNode;
 }) {
-  const refresh = useRefresh();
+  const queryClient = useQueryClient();
   const target = { curriculumId, curriculumCourseId: course.id };
   const [editing, setEditing] = useState<{
     position: number | null;
@@ -59,14 +44,14 @@ export function PlacementsSection({
         data: { ...target, position: editing?.position ?? null, placement },
       }),
     onSuccess: async () => {
-      await refresh();
+      await queryClient.invalidateQueries(curriculumEditInvalidation);
       setEditing(undefined);
     },
   });
   const remove = useMutation({
     mutationFn: (position: number) => deleteAdminCoursePlacement({ data: { ...target, position } }),
     onSuccess: async () => {
-      await refresh();
+      await queryClient.invalidateQueries(curriculumEditInvalidation);
       setRemoving(undefined);
     },
   });
@@ -112,7 +97,12 @@ export function PlacementsSection({
                 </CompactButton>
                 <CompactButton
                   aria-label="Remove placement"
-                  title="Remove placement"
+                  title={
+                    course.placements.length > 1
+                      ? "Remove placement"
+                      : "A course keeps one placement; delete the course instead"
+                  }
+                  disabled={course.placements.length === 1}
                   onClick={() => {
                     remove.reset();
                     setRemoving(position);
@@ -183,7 +173,7 @@ export function CurriculumCourseActions({
   course: AdminCurriculumCourse;
   onDeleted: () => void;
 }) {
-  const refresh = useRefresh();
+  const queryClient = useQueryClient();
   const target = { curriculumId, curriculumCourseId: course.id };
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -191,7 +181,7 @@ export function CurriculumCourseActions({
     mutationFn: (details: { code: string; title: string; englishTitle: string }) =>
       updateAdminCurriculumCourse({ data: { ...target, ...details } }),
     onSuccess: async () => {
-      await refresh();
+      await queryClient.invalidateQueries(curriculumEditInvalidation);
       setEditing(false);
     },
   });
@@ -200,7 +190,7 @@ export function CurriculumCourseActions({
     onSuccess: async () => {
       setDeleting(false);
       onDeleted();
-      await refresh();
+      await queryClient.invalidateQueries(curriculumEditInvalidation);
     },
   });
 

@@ -1,7 +1,7 @@
 type CurriculumSearch = { kurikulum?: string; mk?: string };
 
-// TanStack parses `?kurikulum=2026` as a number, so numeric values arrive as numbers.
-function searchText(value: unknown): string | undefined {
+/** A non-empty URL search value as text; TanStack parses `?kurikulum=2026` as a number. */
+export function searchText(value: unknown): string | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return typeof value === "string" && value !== "" ? value : undefined;
 }

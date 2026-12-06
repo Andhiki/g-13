@@ -13,7 +13,7 @@ export function useCurriculumExplorer() {
   const [last, setLast] = useState(current);
   if (current && (current.kurikulum !== last?.kurikulum || current.mk !== last?.mk))
     setLast(current);
-  const { kurikulum, mk: courseId } = (current ?? last)!;
+  const { kurikulum, mk: courseId } = current ?? last ?? {};
   const catalog = useCurriculumCatalog();
   const edition = editionFor(catalog, kurikulum);
   const curriculum = edition.curriculum.id;

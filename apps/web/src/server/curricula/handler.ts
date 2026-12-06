@@ -53,7 +53,11 @@ export const loadCurriculumCatalog = createServerFn({ method: "GET" }).handler((
 /** Drops the cached curriculum pages and endpoint everywhere, so the next load shows an edit. */
 async function purgeCurriculumCache() {
   if (import.meta.env.DEV || import.meta.env.MODE === "local-e2e") return;
-  const result = await cache.purge({ tags: [curriculumCacheTag] });
+  // The edit is already saved; a failed purge only delays it until the edge entry expires.
+  const result = await cache.purge({ tags: [curriculumCacheTag] }).catch((error: unknown) => ({
+    success: false,
+    errors: [error],
+  }));
   if (!result.success) console.error("Curriculum cache purge failed", result.errors);
 }
 

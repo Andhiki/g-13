@@ -1,37 +1,22 @@
+import { useEffect, useRef } from "react";
 import {
   AdminTableInspectButton,
   AdminTableMeta,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
-import { Badge } from "@/ui/badge";
 import { Typography } from "@/ui/typography";
-import type { loadAdminCurriculum } from "@/server/curricula/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
+import {
+  curriculumSearchFields,
+  curriculumTableColumns,
+  placementSummary,
+  textOnly,
+  type AdminCurriculumCourse,
+} from "../-client/curriculum-course";
+import { textOnlyAppearance } from "../-client/curriculum-enums";
+import { EnumBadge } from "./EnumBadge";
 
-export const curriculumSearchFields = ["code", "title", "englishTitle"] as const;
 const Highlight = createSearchHighlight(curriculumSearchFields);
-
-export const curriculumTableColumns = "lg:grid-cols-[148px_minmax(0,1fr)_88px_64px_104px]";
-
-export type AdminCurriculum = Awaited<ReturnType<typeof loadAdminCurriculum>>;
-export type AdminCurriculumCourse = AdminCurriculum["courses"][number];
-
-/** The distinct values of a placement field, in source order, such as semesters "3, 5". */
-export function placementSummary(
-  course: AdminCurriculumCourse,
-  field: "semesterLabel" | "credits",
-): string {
-  const values = course.placements.map((placement) => placement[field]);
-  return [...new Set(values.filter((value) => value !== null && value !== ""))].join(", ");
-}
-
-/** The source prints prerequisites for the course, but none resolved to a course of the edition. */
-export function textOnly(course: AdminCurriculumCourse) {
-  return (
-    course.prerequisites.length === 0 &&
-    course.placements.some(({ prerequisiteRaw }) => !["", "-"].includes(prerequisiteRaw.trim()))
-  );
-}
 
 export function CurriculumCourseRow({
   course,
@@ -42,6 +27,11 @@ export function CurriculumCourseRow({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const anchor = useRef<HTMLDivElement>(null);
+  // Opening a course from a chip or a link may select a row outside the visible list.
+  useEffect(() => {
+    if (selected) anchor.current?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   const semesters = placementSummary(course, "semesterLabel") || "—";
   const prerequisites = course.prerequisites.length;
   return (
@@ -58,7 +48,7 @@ export function CurriculumCourseRow({
       >
         <Highlight field="code">{course.code || "—"}</Highlight>
       </Typography>
-      <div className="min-w-0">
+      <div ref={anchor} className="min-w-0">
         <AdminTableInspectButton
           ariaLabel={`Inspect ${course.title}`}
           selected={selected}
@@ -75,7 +65,7 @@ export function CurriculumCourseRow({
           </span>
           <span className="shrink-0">· Semester {semesters}</span>
           {prerequisites > 0 && <span className="shrink-0">· {prerequisites} prerequisites</span>}
-          {textOnly(course) && <span className="shrink-0 text-warning-base">· Text only</span>}
+          {textOnly(course) && <EnumBadge appearance={textOnlyAppearance} />}
         </AdminTableMeta>
       </div>
       <Typography
@@ -94,11 +84,7 @@ export function CurriculumCourseRow({
       </Typography>
       {textOnly(course) ? (
         <div className="hidden lg:flex lg:justify-end">
-          <span className="rounded-full bg-bg-white-0 ring-1 ring-warning-base">
-            <Badge.Root variant="warning" size="medium">
-              Text only
-            </Badge.Root>
-          </span>
+          <EnumBadge appearance={textOnlyAppearance} />
         </div>
       ) : (
         <Typography

@@ -1,9 +1,4 @@
-import {
-  courseCategories,
-  groupKinds,
-  placementSections,
-  type Placement,
-} from "@g13/domain/curricula";
+import { courseCategories, groupKinds, placementSections } from "@g13/domain/curricula";
 import {
   AdminFormField,
   AdminFormRow,
@@ -11,75 +6,13 @@ import {
 import { Select } from "@/ui/select";
 import {
   categoryAppearance,
-  EnumBadge,
   groupKindAppearance,
   sectionAppearance,
   type EnumAppearance,
-} from "./CurriculumEnums";
+} from "../-client/curriculum-enums";
+import type { PlacementDraft, PlacementErrors } from "../-client/placement-draft";
+import { EnumBadge } from "./EnumBadge";
 import { Typography } from "@/ui/typography";
-
-/** A placement as the form edits it: numbers stay text until the form is submitted. */
-export type PlacementDraft = Omit<Placement, "semester" | "credits" | "printedPage" | "pdfPage"> & {
-  semester: string;
-  credits: string;
-  printedPage: string;
-  pdfPage: string;
-};
-
-type NumberField = "semester" | "credits" | "printedPage" | "pdfPage";
-export type PlacementErrors = Partial<Record<NumberField, string>>;
-
-export const emptyPlacement: PlacementDraft = {
-  section: "core",
-  label: "Wajib",
-  group: "Wajib",
-  groupKind: "none",
-  semester: "",
-  semesterLabel: "",
-  credits: "",
-  prerequisiteRaw: "-",
-  printedPage: "",
-  pdfPage: "",
-};
-
-export function placementDraft(placement: Placement): PlacementDraft {
-  const text = (value: number | null) => (value === null ? "" : String(value));
-  return {
-    ...placement,
-    semester: text(placement.semester),
-    credits: text(placement.credits),
-    printedPage: text(placement.printedPage),
-    pdfPage: text(placement.pdfPage),
-  };
-}
-
-/** The placement the draft describes, or the fields to fix. Empty numbers are unknown. */
-export function placementFromDraft(
-  draft: PlacementDraft,
-): { placement: Placement } | { errors: PlacementErrors } {
-  const errors: PlacementErrors = {};
-  const number = (field: NumberField, min: number) => {
-    const value = draft[field].trim();
-    if (value === "") return null;
-    const parsed = Number(value);
-    if (Number.isInteger(parsed) && parsed >= min) return parsed;
-    errors[field] = `Enter a whole number of at least ${min}, or leave it empty.`;
-    return null;
-  };
-  const placement = {
-    ...draft,
-    group: draft.group.trim(),
-    semesterLabel: draft.semesterLabel.trim(),
-    prerequisiteRaw: draft.prerequisiteRaw.trim(),
-    semester: number("semester", 1),
-    credits: number("credits", 0),
-    printedPage: number("printedPage", 1),
-    pdfPage: number("pdfPage", 1),
-  };
-  if (placement.semester !== null && placement.semesterLabel === "")
-    placement.semesterLabel = String(placement.semester);
-  return Object.keys(errors).length > 0 ? { errors } : { placement };
-}
 
 function Choice<T extends string>({
   id,
@@ -179,7 +112,7 @@ export function PlacementFields({
           </div>
         </div>
       </AdminFormRow>
-      <AdminFormRow label="Semester" optional>
+      <AdminFormRow label="Semester and SKS" optional>
         <div className="grid gap-3 sm:grid-cols-3">
           <AdminFormField
             id="placement-semester"

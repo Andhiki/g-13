@@ -1,3 +1,4 @@
+import { searchText as text } from "@/search";
 import { exposureValues, type Exposure } from "./exposure";
 
 export type RoadmapSearch = {
@@ -15,13 +16,6 @@ export type RoadmapSearch = {
 };
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
 const exposure = (value: unknown): Exposure | undefined => exposureValues.find((x) => x === value);
-// TanStack parses `?kurikulum=2026` as a number, so numeric values arrive as numbers.
-const text = (value: unknown) =>
-  typeof value === "number" && Number.isFinite(value)
-    ? String(value)
-    : typeof value === "string" && value !== ""
-      ? value
-      : undefined;
 
 /**
  * The roadmap's URL, checked for shape only. Whether the curriculum, interest, internship

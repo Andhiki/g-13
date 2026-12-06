@@ -1,5 +1,6 @@
 import type { CourseId } from "@g13/domain/courses";
 import type {
+  AcademicRules,
   Curriculum,
   CurriculumCourse,
   CurriculumCourseId,
@@ -122,6 +123,24 @@ export const editCurriculumCourse = Effect.fn("editCurriculumCourse")(function* 
   return { curriculumCourseId };
 });
 
+/** Every curriculum course the edition's planning rules name. */
+export function ruleCourseIds(rules: AcademicRules): Set<string> {
+  const { scheduling, internship } = rules;
+  return new Set([
+    ...rules.excludedCoreIds,
+    ...Object.values(rules.preferredElectives).flat(),
+    ...(internship.kind === "credited" ? internship.options.map((option) => option.courseId) : []),
+    ...scheduling.graduationIds,
+    scheduling.proposalId,
+    ...(scheduling.practicalWorkId ? [scheduling.practicalWorkId] : []),
+    ...scheduling.beforeDoubleDegree.map((entry) => entry.courseId),
+    ...scheduling.overflowCourseIds,
+    ...(scheduling.communityService
+      ? [scheduling.communityService.courseId, ...scheduling.communityService.companionIds]
+      : []),
+  ]);
+}
+
 /**
  * Removes the course, its placements and every prerequisite edge it is part of. A course the
  * edition's planning rules name stays, since the roadmap planner relies on it.
@@ -138,7 +157,7 @@ export const removeCurriculumCourse = Effect.fn("removeCurriculumCourse")(functi
     !(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))
   )
     return yield* new CurriculumCourseNotFound();
-  if (JSON.stringify(rules).includes(JSON.stringify(input.curriculumCourseId)))
+  if (ruleCourseIds(rules).has(input.curriculumCourseId))
     return yield* new CurriculumEditRejected({ reason: "in-rules" });
   yield* deleteCurriculumCourse(input.curriculumId, input.curriculumCourseId);
   return { curriculumCourseId: input.curriculumCourseId };

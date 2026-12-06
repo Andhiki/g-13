@@ -8,13 +8,13 @@ import {
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
 import { CurriculumCourseDetails } from "@/server/curricula/schemas";
 import { fieldMessages, validateInput } from "@/server/validation";
-import type { AdminCurriculumCourse } from "./CurriculumCourseRow";
+import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import {
   emptyPlacement,
-  PlacementFields,
   placementFromDraft,
   type PlacementErrors,
-} from "./PlacementFields";
+} from "../-client/placement-draft";
+import { PlacementFields } from "./PlacementFields";
 
 type DetailErrors = Partial<Record<keyof CurriculumCourseDetails, string>>;
 

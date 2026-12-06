@@ -170,3 +170,14 @@ test("2021 internship completes the quiz without duration and recommends 20 cred
       ?.recommendedCredits,
   ).toBe(20);
 });
+
+test("incomplete or incompatible answers never reach the planner", () => {
+  const baseline = { kurikulum: "2026", minat: "Analisis Data", iup: "tidak", magang: "tidak" };
+  for (const answers of [
+    {},
+    { ...baseline, iup: "ya", paparan: "invalid" },
+    { ...baseline, magang: "ya" },
+    { ...baseline, minat: "unknown" },
+  ])
+    expect(planningInput(validateRoadmapSearch(answers), catalog)).toBeNull();
+});

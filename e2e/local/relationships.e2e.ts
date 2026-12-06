@@ -155,15 +155,7 @@ test("A curriculum course is added, edited, placed and deleted", async ({
     .longPress({ duration: 1_000 });
   await expect(inspector.getByText("Sem 4 · 2 SKS")).toBeHidden();
   await expect(confirmRemove).toBeHidden();
-  await inspector.getByRole("button", { name: "Remove placement" }).press("Enter");
-  await confirmRemove
-    .getByRole("button", { name: "Hold to Remove placement" })
-    .longPress({ duration: 1_000 });
-  await expect(
-    confirmRemove.getByText("A course needs at least one placement. Remove the course instead."),
-  ).toBeVisible();
-  await confirmRemove.getByRole("button", { name: "Cancel" }).click();
-  await expect(confirmRemove).toBeHidden();
+  await expect(inspector.getByRole("button", { name: "Remove placement" })).toBeDisabled();
 
   await inspector.getByRole("button", { name: "Delete", exact: true }).press("Enter");
   await screen

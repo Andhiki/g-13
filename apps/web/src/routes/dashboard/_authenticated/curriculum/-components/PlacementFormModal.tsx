@@ -6,11 +6,11 @@ import {
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
 import {
   emptyPlacement,
-  PlacementFields,
   placementDraft,
   placementFromDraft,
   type PlacementErrors,
-} from "./PlacementFields";
+} from "../-client/placement-draft";
+import { PlacementFields } from "./PlacementFields";
 
 /** Adds a placement to a course, or edits one when `placement` is set. */
 export function PlacementFormModal({

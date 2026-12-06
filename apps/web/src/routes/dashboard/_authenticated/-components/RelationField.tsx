@@ -65,8 +65,8 @@ export function RelationField<Id extends string>({
   onChange: (next: Id[]) => Promise<unknown>;
   onOpen?: (id: Id) => void;
   chipShowsDetail?: boolean;
-  /** Tint and icon for chips when every link shares one enum value, such as a timing. */
-  chipStyle?: { className: string; Icon: RemixiconComponentType };
+  /** Tint and icon for a linked record's chip, from the enum value its link carries. */
+  chipStyle?: (id: Id) => { className: string; Icon: RemixiconComponentType } | undefined;
 }) {
   const id = useId();
   const [field, setField] = useState<HTMLDivElement | null>(null);
@@ -78,6 +78,7 @@ export function RelationField<Id extends string>({
   const [status, setStatus] = useState<"saving" | "saved" | null>(null);
   const latest = useRef(0);
   const shown = optimistic ?? [...value];
+  const linkedIds = new Set(shown);
   const byId = new Map(options.map((option) => [option.id, option]));
   const labelOf = (optionId: Id) => byId.get(optionId)?.label ?? optionId;
   const chipText = (optionId: Id) =>
@@ -129,47 +130,48 @@ export function RelationField<Id extends string>({
         >
           <ComboboxValue>
             {() =>
-              shown.map((linked) => (
-                <ComboboxChip
-                  key={linked}
-                  value={linked}
-                  className={`flex h-7 max-w-full items-center gap-0.5 rounded-md ps-2 pe-0.5 text-label-xs ${chipStyle?.className ?? "bg-bg-weak-50 text-text-strong-950 data-highlighted:bg-bg-soft-200"}`}
-                >
-                  {chipStyle && (
-                    <chipStyle.Icon aria-hidden="true" className="me-1 size-3.5 shrink-0" />
-                  )}
-                  {onOpen ? (
-                    <ButtonPrimitive
-                      title={`Open ${labelOf(linked)}`}
-                      aria-label={labelOf(linked)}
-                      className="flex min-w-0 items-center gap-0.5 underline-offset-2 hover:underline"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onOpen(linked);
-                      }}
-                    >
-                      <span className="truncate">{chipText(linked)}</span>
-                      <RiArrowRightUpLine
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0 text-text-strong-950"
-                      />
-                    </ButtonPrimitive>
-                  ) : (
-                    <span
-                      className="truncate"
-                      title={chipShowsDetail ? labelOf(linked) : byId.get(linked)?.detail}
-                    >
-                      {chipText(linked)}
-                    </span>
-                  )}
-                  <ComboboxChipRemove
-                    aria-label={`Remove ${labelOf(linked)}`}
-                    className={`flex size-6 shrink-0 items-center justify-center rounded text-text-sub-600 hover:bg-bg-soft-200 hover:text-text-strong-950 ${onOpen ? "ms-1 rounded-s-none border-s border-stroke-sub-300" : ""}`}
+              shown.map((linked) => {
+                const style = chipStyle?.(linked);
+                return (
+                  <ComboboxChip
+                    key={linked}
+                    value={linked}
+                    className={`flex h-7 max-w-full items-center gap-0.5 rounded-md ps-2 pe-0.5 text-label-xs ${style?.className ?? "bg-bg-weak-50 text-text-strong-950 data-highlighted:bg-bg-soft-200"}`}
                   >
-                    <RiCloseLine aria-hidden="true" className="size-3.5" />
-                  </ComboboxChipRemove>
-                </ComboboxChip>
-              ))
+                    {style && <style.Icon aria-hidden="true" className="me-1 size-3.5 shrink-0" />}
+                    {onOpen ? (
+                      <ButtonPrimitive
+                        title={`Open ${labelOf(linked)}`}
+                        aria-label={labelOf(linked)}
+                        className="flex min-w-0 items-center gap-0.5 underline-offset-2 hover:underline"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onOpen(linked);
+                        }}
+                      >
+                        <span className="truncate">{chipText(linked)}</span>
+                        <RiArrowRightUpLine
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-text-strong-950"
+                        />
+                      </ButtonPrimitive>
+                    ) : (
+                      <span
+                        className="truncate"
+                        title={chipShowsDetail ? labelOf(linked) : byId.get(linked)?.detail}
+                      >
+                        {chipText(linked)}
+                      </span>
+                    )}
+                    <ComboboxChipRemove
+                      aria-label={`Remove ${labelOf(linked)}`}
+                      className={`flex size-6 shrink-0 items-center justify-center rounded text-text-sub-600 hover:bg-bg-soft-200 hover:text-text-strong-950 ${onOpen ? "ms-1 rounded-s-none border-s border-stroke-sub-300" : ""}`}
+                    >
+                      <RiCloseLine aria-hidden="true" className="size-3.5" />
+                    </ComboboxChipRemove>
+                  </ComboboxChip>
+                );
+              })
             }
           </ComboboxValue>
           <ComboboxInput
@@ -190,7 +192,7 @@ export function RelationField<Id extends string>({
           </ComboboxEmpty>
           <ComboboxList aria-label={label}>
             {options
-              .filter((option) => !shown.includes(option.id))
+              .filter((option) => !linkedIds.has(option.id))
               .map((option) => (
                 <RelationOptionItem key={option.id} option={option} />
               ))}
@@ -200,7 +202,7 @@ export function RelationField<Id extends string>({
                   Linked
                 </ComboboxGroupLabel>
                 {options
-                  .filter((option) => shown.includes(option.id))
+                  .filter((option) => linkedIds.has(option.id))
                   .map((option) => (
                     <RelationOptionItem key={option.id} option={option} />
                   ))}

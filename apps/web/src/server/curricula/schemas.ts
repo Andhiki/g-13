@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { searchText } from "@/search";
 import { CourseId } from "@g13/domain/courses";
 import {
   CurriculumCourseId,
@@ -36,18 +37,12 @@ export const CourseCurriculaInput = Schema.toStandardSchemaV1(
   Schema.Struct({ courseId: CourseId }),
 );
 
-// TanStack parses `?edition=2026` as a number, so numeric IDs arrive as numbers.
-function searchId(value: unknown): string | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  return typeof value === "string" && value !== "" ? value : undefined;
-}
-
 /** The curriculum page's URL: the open edition and course. Malformed values are dropped. */
 export function validateCurriculumPageSearch(search: Record<string, unknown>): {
   edition?: string;
   course?: string;
 } {
-  return { edition: searchId(search.edition), course: searchId(search.course) };
+  return { edition: searchText(search.edition), course: searchText(search.course) };
 }
 
 export const CourseSyllabusInput = Schema.toStandardSchemaV1(
