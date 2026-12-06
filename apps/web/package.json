@@ -47,7 +47,6 @@
     "effect": "catalog:",
     "i18next": "catalog:",
     "indonesian-badwords": "2.7.0",
-    "merge-refs": "^2.0.0",
     "motion": "^14.7.1",
     "react": "catalog:",
     "react-dom": "catalog:",

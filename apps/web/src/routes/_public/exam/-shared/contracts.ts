@@ -7,7 +7,7 @@ export type ExamPaper = {
   sourceFolderId: string;
 };
 
-export type ExamYear = { name: string; createdAt: string | null; papers: ExamPaper[] };
+type ExamYear = { name: string; createdAt: string | null; papers: ExamPaper[] };
 
 /** What the archive root needs to list and search a course. */
 export type ExamCourseSummary = { id: string; name: string; createdAt: string | null };

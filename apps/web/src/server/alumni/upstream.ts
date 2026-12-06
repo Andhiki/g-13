@@ -7,7 +7,7 @@ import type { StrapiAlumniResponse } from "./directory";
 // The Strapi token is read from the environment at request time and is never
 // serialised into a response, a log line, or the client bundle.
 
-export function strapiToken(): string | undefined {
+function strapiToken(): string | undefined {
   const token = process.env.STRAPI_API_TOKEN?.trim();
   return token ? token : undefined;
 }
@@ -38,7 +38,7 @@ const fields = [
   `pagination[pageSize]=${pageSize}`,
 ].join("&");
 
-export const alumniUpstream = {
+const alumniUpstream = {
   maxPages: 5,
   timeoutMs: 8_000,
   pageUrl: (requestedPageNumber: number) =>

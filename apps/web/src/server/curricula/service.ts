@@ -330,7 +330,7 @@ function groupsFor(electives: readonly CurriculumCourse[]): Curriculum["groups"]
 type CatalogData = Effect.Success<typeof getCurriculumCatalogData>;
 
 /** Builds each edition from its rows: courses in listing order, prerequisites in printed order. */
-export function composeCurriculumCatalog({
+function composeCurriculumCatalog({
   editions,
   entries,
   placements,

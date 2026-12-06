@@ -287,7 +287,7 @@ export async function readCatalog() {
   );
 }
 
-export async function writeCatalog(target: string, catalog: readonly ExamCourse[]) {
+async function writeCatalog(target: string, catalog: readonly ExamCourse[]) {
   const staging = `${target}.tmp`;
   await rm(staging, { recursive: true, force: true });
   for (const [path, source] of renderCatalog(catalog)) {

@@ -10,9 +10,9 @@ import { Captcha } from "@/server/reviews/turnstile";
 // Stand-ins for the isolated local-e2e Worker. e2e/fixtures relies on these
 // values: the fixed IP keys rate-limit rows, and the review form sends the
 // verified or rejected captcha token.
-export const e2eClientIp = "192.0.2.60";
+const e2eClientIp = "192.0.2.60";
 export const e2eCaptcha = { verifiedToken: "e2e-verified" };
-export const e2eAlumniOutageHeader = "x-e2e-alumni-failure";
+const e2eAlumniOutageHeader = "x-e2e-alumni-failure";
 
 const alumniPages = [
   {

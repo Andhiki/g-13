@@ -4,7 +4,7 @@ export function isCore(course: CurriculumCourse) {
   return course.placements.some((placement) => placement.section === "core");
 }
 
-export function coreSemesters(course: CurriculumCourse) {
+function coreSemesters(course: CurriculumCourse) {
   return [
     ...new Set(
       course.placements

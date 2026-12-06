@@ -4,7 +4,7 @@ export const curriculumSearchFields = ["code", "title", "englishTitle"] as const
 
 export const curriculumTableColumns = "lg:grid-cols-[148px_minmax(0,1fr)_88px_64px_104px]";
 
-export type AdminCurriculum = Awaited<ReturnType<typeof loadAdminCurriculum>>;
+type AdminCurriculum = Awaited<ReturnType<typeof loadAdminCurriculum>>;
 export type AdminCurriculumCourse = AdminCurriculum["courses"][number];
 
 /** The distinct values of a placement field, in source order, such as semesters "3, 5". */

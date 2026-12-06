@@ -28,7 +28,7 @@ import { equalWeightAverage } from "../reviews/read.service";
 type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
 
-export function composeLecturerDirectory(data: DirectoryData) {
+function composeLecturerDirectory(data: DirectoryData) {
   const coursesByLecturer = new Map<LecturerId, DirectoryData["courseAggregates"]>();
   for (const course of data.courseAggregates) {
     const lecturerCourses = coursesByLecturer.get(course.lecturerId) ?? [];

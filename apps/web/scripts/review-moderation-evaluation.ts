@@ -12,7 +12,7 @@ import { hasReviewProfanity } from "@/server/reviews/screening";
 import type { SyntheticModerationCase } from "./review-moderation-evaluation-fixtures";
 
 export { classifyWithGroq, GROQ_ENDPOINT, GROQ_MODEL };
-export type { ModelClassification, ModerationDecision } from "@/server/reviews/contextual";
+export type { ModelClassification } from "@/server/reviews/contextual";
 
 export type LocalChecks = {
   dictionary: boolean;
@@ -21,7 +21,7 @@ export type LocalChecks = {
   combined: boolean;
 };
 
-export type EvaluatedField = {
+type EvaluatedField = {
   text: string;
   expected: "clear" | "flag";
   local: LocalChecks;

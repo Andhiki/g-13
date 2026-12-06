@@ -1,5 +1,5 @@
 export type AnnouncementCountdownUnit = "day" | "hour" | "minute" | "second";
-export type AnnouncementCountdownPart = { unit: AnnouncementCountdownUnit; value: number };
+type AnnouncementCountdownPart = { unit: AnnouncementCountdownUnit; value: number };
 
 export type AnnouncementCountdownReading =
   | { state: "happening-now" }

@@ -19,7 +19,7 @@ export function getPreparedMap(edition: CurriculumEdition, selectedId: string | 
   }
   let map = prepared.get(selectedId);
   if (!map) {
-    map = buildMap(layout, layout.data.all, selectedId, choose);
+    map = buildMap(layout, selectedId, choose);
     prepared.set(selectedId, map);
   }
   return map;

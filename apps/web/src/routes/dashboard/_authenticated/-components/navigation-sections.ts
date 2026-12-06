@@ -25,7 +25,7 @@ export type ModerationSectionGroup = {
   items: ModerationSection[];
 };
 
-export const sectionGroups = [
+const sectionGroups = [
   {
     items: [{ to: "/dashboard", label: "Home", Icon: RiHome5Line, permission: "moderate" }],
   },

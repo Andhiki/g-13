@@ -184,7 +184,6 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
 
 export function buildMap(
   layout: ReturnType<typeof createMapLayout>,
-  visible: readonly CurriculumCourse[],
   selectedId: string | null,
   choose: (id: string) => void,
 ) {
@@ -198,7 +197,7 @@ export function buildMap(
     selectedId,
     ...focusedRelations.flatMap((relation) => [relation.source, relation.target]),
   ]);
-  const courses = selectedId ? data.all.filter((course) => focusedIds.has(course.id)) : visible;
+  const courses = selectedId ? data.all.filter((course) => focusedIds.has(course.id)) : data.all;
   const visibleIds = new Set<string>(courses.map((course) => course.id));
   const nodes = layout.nodes.filter((node) => {
     const members = layout.choiceMembers.get(node.id);
@@ -208,10 +207,9 @@ export function buildMap(
   const availableRelations = graphRelations.filter(
     (relation) => visibleIds.has(relation.source) && visibleIds.has(relation.target),
   );
-  if (selectedId) {
+  const center = selectedId ? positions.get(selectedId) : undefined;
+  if (center) {
     nodes.length = 0;
-    const center = positions.get(selectedId)!;
-    positions.set(selectedId, center);
     for (const side of ["source", "target"] as const) {
       const neighbors = focusedRelations
         .filter((relation) => relation[side] !== selectedId)
@@ -250,5 +248,5 @@ export function buildMap(
     }),
   });
   nodes.push(...courseNodes);
-  return { nodes, edges, positions, relationCount: availableRelations.length, lastSemester };
+  return { nodes, edges, positions, lastSemester };
 }

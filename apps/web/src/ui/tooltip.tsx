@@ -8,7 +8,7 @@ import {
 import * as React from "react";
 import { tv, type VariantProps } from "tailwind-variants";
 
-export const tooltipVariants = tv(
+const tooltipVariants = tv(
   {
     slots: {
       content: [

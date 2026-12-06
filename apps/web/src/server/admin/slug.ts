@@ -1,4 +1,4 @@
-export function slugifyCatalogText(text: string, fallbackPrefix: string): string {
+function slugifyCatalogText(text: string, fallbackPrefix: string): string {
   const slug = text
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")

@@ -6,7 +6,7 @@ import { Cause, Option, Schema } from "effect";
  * The client branches on these codes and owns the message it shows for each.
  * Add a code only when a screen needs to react to it differently.
  */
-export const failureStatus = {
+const failureStatus = {
   /** The payload or a business rule on it was rejected; `message` may say why. */
   INVALID_INPUT: 400,
   CAPTCHA_REJECTED: 400,

@@ -7,7 +7,7 @@ import type {
   ReviewScreeningResult,
 } from "./screening";
 
-export const LANGFUSE_TIMEOUT_MS = 5_000;
+const LANGFUSE_TIMEOUT_MS = 5_000;
 const MAX_TRACE_TEXT_CHARS = 4_000;
 
 export type LangfuseEnvironment = "production" | "staging" | "development";
@@ -79,7 +79,7 @@ export type ModerationTraceRecord = {
   error?: string;
 };
 
-export type OtlpAttributeValue =
+type OtlpAttributeValue =
   | { stringValue: string }
   | { intValue: string }
   | { boolValue: boolean }
@@ -90,7 +90,7 @@ export type OtlpAttribute = {
   value: OtlpAttributeValue;
 };
 
-export type OtlpSpan = {
+type OtlpSpan = {
   traceId: string;
   spanId: string;
   parentSpanId?: string;
@@ -218,7 +218,7 @@ function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
 }
 
 /** Recursively redacts strings inside arrays and plain objects before OTLP serialization. */
-export function redactSensitiveValue(value: unknown): unknown {
+function redactSensitiveValue(value: unknown): unknown {
   return redactRecursive(value, new WeakSet<object>());
 }
 

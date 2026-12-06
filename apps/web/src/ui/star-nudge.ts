@@ -1,4 +1,4 @@
-export const STAR_NUDGE_STORAGE_KEY = "g13-star-nudge";
+const STAR_NUDGE_STORAGE_KEY = "g13-star-nudge";
 export const STAR_NUDGE_THRESHOLD = 5;
 export const STAR_NUDGE_COOLDOWN_MS = 60 * 60 * 1000;
 export const GITHUB_REPOSITORY_URL = "https://github.com/Andhiki/g-13";
@@ -64,7 +64,7 @@ export function afterStarGiven(state: StarNudgeState): StarNudgeState {
   return state.starred ? state : { ...state, starred: true };
 }
 
-export function readStarNudgeState(): StarNudgeState {
+function readStarNudgeState(): StarNudgeState {
   try {
     const raw = localStorage.getItem(STAR_NUDGE_STORAGE_KEY);
     return raw === null ? fallbackState : parseStarNudgeState(raw);
@@ -73,7 +73,7 @@ export function readStarNudgeState(): StarNudgeState {
   }
 }
 
-export function writeStarNudgeState(state: StarNudgeState): void {
+function writeStarNudgeState(state: StarNudgeState): void {
   fallbackState = state;
   try {
     localStorage.setItem(STAR_NUDGE_STORAGE_KEY, JSON.stringify(state));
