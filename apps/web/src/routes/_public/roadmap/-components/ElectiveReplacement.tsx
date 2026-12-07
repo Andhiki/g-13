@@ -7,7 +7,7 @@ import { Modal } from "@/ui/modal";
 import { Select } from "@/ui/select";
 import { creditsFor, requirementText, sourceLocation } from "@/courses/course-utils";
 import type { PlannedCourse, Roadmap } from "../-shared/planner";
-import { electiveOptions } from "../-shared/options";
+import { replacementOptions } from "../-shared/options";
 import type { RoadmapSearch } from "../-shared/search";
 
 function ReplacementCourseSummary({ course }: { course: PlannedCourse["course"] }) {
@@ -99,10 +99,10 @@ export function ElectiveReplacement({
   const { text } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState("");
-  const available = electiveOptions(answers.kurikulum ?? defaultCurriculumId).filter(
-    (course) =>
-      !plan.courses.some((x) => x.course.id === course.id) &&
-      !course.placements.some((p) => p.section === "interest" && p.group === answers.minat),
+  const available = replacementOptions(
+    answers.kurikulum ?? defaultCurriculumId,
+    plan,
+    item.course.id,
   );
   const course = available.find((x) => x.id === choice);
   return (

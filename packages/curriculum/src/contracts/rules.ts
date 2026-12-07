@@ -1,4 +1,4 @@
-import type { Curriculum } from "./model";
+import type { Curriculum, GroupKind } from "./model";
 
 export type AcademicOption = { value: string; label: string; detail: string };
 export type Syllabus = {
@@ -37,7 +37,8 @@ export type AcademicRules = {
     overflowCourseIds: string[];
     electiveSemesterStep: number;
     communityService: { courseId: string; companionIds: string[] } | null;
-    starredPrerequisitesConcurrent: boolean;
+    /** Tables whose `*` on a prerequisite means "taken in the same semester", by placement group kind. */
+    starredConcurrentGroupKinds: GroupKind[];
   };
 };
 

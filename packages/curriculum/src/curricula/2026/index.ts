@@ -70,7 +70,7 @@ export const curriculum2026: CurriculumSlice = {
       overflowCourseIds: ["UNKU260014", "UNKU260015", "UNKU260011", "UNKU260016"],
       electiveSemesterStep: 1,
       communityService: null,
-      starredPrerequisitesConcurrent: false,
+      starredConcurrentGroupKinds: ["activity"],
     },
   },
 };

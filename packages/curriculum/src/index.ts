@@ -36,7 +36,7 @@ export function getRelations(curriculum: CurriculumId): Relation[] {
   if (!result) {
     result = deriveRelations(
       getCurriculum(curriculum),
-      getAcademicRules(curriculum).scheduling.starredPrerequisitesConcurrent,
+      new Set(getAcademicRules(curriculum).scheduling.starredConcurrentGroupKinds),
     );
     relations.set(curriculum, result);
   }
@@ -50,6 +50,6 @@ export function getPrerequisites(
   return resolvePrerequisites(
     course,
     indexCourseTitles(getCurriculum(curriculum).all),
-    getAcademicRules(curriculum).scheduling.starredPrerequisitesConcurrent,
+    new Set(getAcademicRules(curriculum).scheduling.starredConcurrentGroupKinds),
   );
 }

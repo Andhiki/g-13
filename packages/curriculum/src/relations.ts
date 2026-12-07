@@ -1,4 +1,4 @@
-import type { Course, Curriculum } from "./contracts/model";
+import type { Course, Curriculum, GroupKind } from "./contracts/model";
 function normalizeCourseTitle(value: string): string {
   return value
     .normalize("NFD")
@@ -24,7 +24,7 @@ export function indexCourseTitles(all: Course[]): Map<string, Course[]> {
 export function resolvePrerequisites(
   course: Course,
   titles: ReadonlyMap<string, Course[]>,
-  starredConcurrent: boolean,
+  starredConcurrent: ReadonlySet<GroupKind>,
 ): { relations: Relation[]; unresolved: string[] } {
   const relations = new Map<string, Relation>();
   const unresolved = new Set<string>();
@@ -39,7 +39,8 @@ export function resolvePrerequisites(
         continue;
       }
       const source = matches[0].id;
-      const timing = starredConcurrent && raw.includes("*") ? "concurrent" : "before";
+      const timing =
+        starredConcurrent.has(placement.groupKind) && raw.includes("*") ? "concurrent" : "before";
       const previous = relations.get(source);
       relations.set(source, {
         source,
@@ -51,7 +52,10 @@ export function resolvePrerequisites(
   return { relations: [...relations.values()], unresolved: [...unresolved] };
 }
 
-export function deriveRelations(data: Curriculum, starredConcurrent: boolean): Relation[] {
+export function deriveRelations(
+  data: Curriculum,
+  starredConcurrent: ReadonlySet<GroupKind>,
+): Relation[] {
   const titles = indexCourseTitles(data.all);
   return data.all.flatMap(
     (course) => resolvePrerequisites(course, titles, starredConcurrent).relations,

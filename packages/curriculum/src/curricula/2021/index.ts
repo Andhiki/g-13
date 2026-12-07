@@ -51,7 +51,7 @@ export const curriculum2021: CurriculumSlice = {
         courseId: "UNU22-2001",
         companionIds: ["UNU22-2001", "UNU22-2002", "UNU22-2004"],
       },
-      starredPrerequisitesConcurrent: true,
+      starredConcurrentGroupKinds: ["interest", "elective", "activity", "other", "none"],
     },
   },
 };
