@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
 import { lecturers } from "@g13/db/schema/lecturers";
@@ -15,6 +15,9 @@ import { testActor } from "./actor.test-support";
 import { inspectCourses } from "./courses/service";
 import { inspectUsers } from "./users/service";
 import { inspectDashboardHome } from "./dashboard/service";
+
+// Each test starts a local D1; the first cold start can outlast the 5s default.
+setDefaultTimeout(30_000);
 
 /**
  * D1 bills one round trip per statement, so a page that reads twice pays twice.
