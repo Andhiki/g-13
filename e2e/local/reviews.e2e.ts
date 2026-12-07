@@ -44,6 +44,21 @@ test("Find a lecturer by course and filter and sort the published reviews", asyn
   await expect(screen.getByRole("article").first()).toContainText(fixture.review);
 });
 
+test("Back to lecturers preserves the previous lecturer sort query param", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/lecturers?sort=rating");
+  await screen
+    .getByRole("link", { name: new RegExp(fixture.lecturer) })
+    .first()
+    .click();
+  await expect(screen.getByRole("heading", { name: fixture.lecturer })).toBeVisible();
+  await screen.getByRole("link", { name: /kembali ke daftar dosen|back to lecturers/i }).click();
+  await expect.poll(async () => new URL(await browser.url()).search).toBe("?sort=rating");
+});
+
 test("Empty and unknown lecturer profiles show their distinct recovery screens", async ({
   app,
   screen,
