@@ -7,8 +7,7 @@ import { Modal } from "@/ui/modal";
 import { Select } from "@/ui/select";
 import { creditsFor, requirementText, sourceLocation } from "@/courses/course-utils";
 import type { PlannedCourse, Roadmap } from "../-shared/planner";
-import { electiveOptions } from "../-shared/options";
-import type { RoadmapSearch } from "../-shared/search";
+import { replacementOptions } from "../-shared/options";
 
 function ReplacementCourseSummary({ course }: { course: PlannedCourse["course"] }) {
   const { text } = useLocale("roadmap");
@@ -88,24 +87,18 @@ function ElectiveReplacementDialogBody({
 export function ElectiveReplacement({
   item,
   plan,
-  answers,
   edition,
   replace,
 }: {
   item: PlannedCourse;
   plan: Roadmap;
-  answers: RoadmapSearch;
   edition: CurriculumEdition;
   replace: (originalId: string, id: string) => void;
 }) {
   const { text } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState("");
-  const available = electiveOptions(edition).filter(
-    (course) =>
-      !plan.courses.some((x) => x.course.id === course.id) &&
-      !course.placements.some((p) => p.section === "interest" && p.group === answers.minat),
-  );
+  const available = replacementOptions(edition, plan, item.course.id);
   const course = available.find((x) => x.id === choice);
   return (
     <Modal.Root open={open} onOpenChange={setOpen}>

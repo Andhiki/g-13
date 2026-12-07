@@ -74,12 +74,6 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   for (const course of candidates) {
     if (total >= data.totalCredits) break;
     if (courses.some((item) => item.course.id === course.id)) continue;
-    if (
-      relations.some(
-        (r) => r.target === course.id && !courses.some((item) => item.course.id === r.source),
-      )
-    )
-      continue;
     courses.push({
       course,
       semester: Math.min(...course.placements.map((p) => p.semester ?? 5)),
@@ -89,15 +83,12 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     total += creditsFor(course) ?? 0;
   }
   const used = new Set<string>(courses.map((x) => x.course.id));
+  const options = new Map<string, CurriculumCourse>(
+    electiveOptions(answers.edition).map((course) => [course.id, course]),
+  );
   for (const item of courses) {
-    const replacement = answers.ganti[item.originalId];
-    if (item.kind !== "elective" || !replacement || used.has(replacement)) continue;
-    const course = electiveOptions(answers.edition).find((x) => x.id === replacement);
-    if (
-      !course ||
-      course.placements.some((p) => p.section === "interest" && p.group === answers.minat)
-    )
-      continue;
+    const course = options.get(answers.ganti[item.originalId] ?? "");
+    if (item.kind !== "elective" || !course || used.has(course.id)) continue;
     used.delete(item.course.id);
     used.add(course.id);
     item.course = course;

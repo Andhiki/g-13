@@ -1,5 +1,6 @@
 import type { AcademicOption, CurriculumEdition } from "@g13/domain/curricula";
 import type { Exposure } from "./exposure";
+import type { Roadmap } from "./planner";
 
 export type Choice = AcademicOption;
 export const interests = ({ curriculum, rules }: CurriculumEdition): Choice[] =>
@@ -62,5 +63,25 @@ export function electiveOptions({ curriculum }: CurriculumEdition) {
     (course) =>
       course.code &&
       course.placements.some((p) => p.groupKind === "interest" || p.groupKind === "elective"),
+  );
+}
+
+/**
+ * Electives the swap dialog offers in place of `replaced`: not already planned and with every
+ * prerequisite still planned. A course that another planned course requires cannot be replaced.
+ */
+export function replacementOptions(
+  edition: CurriculumEdition,
+  plan: Pick<Roadmap, "courses" | "relations">,
+  replaced: string,
+) {
+  const kept = new Set<string>(plan.courses.map((x) => x.course.id));
+  kept.delete(replaced);
+  if (plan.relations.some((r) => r.source === replaced && kept.has(r.target))) return [];
+  return electiveOptions(edition).filter(
+    (course) =>
+      course.id !== replaced &&
+      !kept.has(course.id) &&
+      plan.relations.every((r) => r.target !== course.id || kept.has(r.source)),
   );
 }

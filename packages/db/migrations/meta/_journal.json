@@ -99,6 +99,13 @@
       "when": 1796577608417,
       "tag": "0013_drop_low_rating_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796643060850,
+      "tag": "0014_magang_with_kerja_praktik",
+      "breakpoints": true
     }
   ]
 }

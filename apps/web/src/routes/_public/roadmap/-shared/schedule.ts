@@ -69,32 +69,39 @@ export function scheduleCourses(
     const kknIds = new Set<string>(rules.overflowCourseIds);
     for (const item of scheduled.filter((x) => kknIds.has(x.course.id) && x.semester === 6)) {
       item.semester = 7;
-      while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
+      while (blocked.has(item.semester)) item.semester++;
     }
   }
   const placed = scheduled.filter((x) => x.kind === "required" || x.kind === "internship");
   // shortcut: source guidance and resolved course links only; use an academic rules engine when complete offering and equivalency data exist.
-  for (const item of scheduled.filter((x) => x.kind === "interest" || x.kind === "elective")) {
-    const prereqs = relations
-      .filter((r) => r.target === item.course.id)
-      .flatMap((r) => {
-        const course = scheduled.find((x) => x.course.id === r.source);
-        return course ? [{ course, timing: r.timing }] : [];
-      });
-    let term = item.semester;
-    while (
-      term + rules.electiveSemesterStep <= lastPlanningSemester &&
-      (blocked.has(term) ||
-        semesterCredits(term, placed, activities) + (creditsFor(item.course) ?? 0) >
-          planningLimit ||
-        prereqs.some(({ course, timing }) =>
-          timing === "concurrent" ? course.semester > term : course.semester >= term,
-        ))
-    )
-      term += rules.electiveSemesterStep;
-    item.semester = Math.min(term, lastPlanningSemester);
-    placed.push(item);
-  }
+  const place = (kind: PlannedCourse["kind"]) => {
+    for (const item of prerequisitesFirst(
+      scheduled.filter((x) => x.kind === kind),
+      relations,
+    )) {
+      const prereqs = relations
+        .filter((r) => r.target === item.course.id)
+        .flatMap((r) => {
+          const course = scheduled.find((x) => x.course.id === r.source);
+          return course ? [{ course, timing: r.timing }] : [];
+        });
+      let term = item.semester;
+      while (
+        term + rules.electiveSemesterStep <= lastPlanningSemester &&
+        (blocked.has(term) ||
+          semesterCredits(term, placed, activities) + (creditsFor(item.course) ?? 0) >
+            planningLimit ||
+          prereqs.some(({ course, timing }) =>
+            timing === "concurrent" ? course.semester > term : course.semester >= term,
+          ))
+      )
+        term += rules.electiveSemesterStep;
+      item.semester = Math.min(term, lastPlanningSemester);
+      placed.push(item);
+    }
+  };
+  // The proposal follows the interest courses, and electives fill around the final thesis semester.
+  place("interest");
   const proposal = scheduled.find((x) => x.course.id === proposalId);
   if (proposal && rules.proposalAfterRequirements) {
     const requirements = scheduled.filter(
@@ -118,5 +125,25 @@ export function scheduleCourses(
   for (const item of scheduled.filter((x) => endIds.has(x.course.id))) {
     while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
   }
+  place("elective");
   return scheduled;
+}
+
+/** Orders courses so each comes after the courses in the list that it requires. */
+function prerequisitesFirst(
+  items: PlannedCourse[],
+  relations: readonly PrerequisiteRelation[],
+): PlannedCourse[] {
+  const ordered: PlannedCourse[] = [];
+  const visit = (item: PlannedCourse) => {
+    if (ordered.includes(item)) return;
+    for (const r of relations)
+      if (r.target === item.course.id) {
+        const source = items.find((x) => x.course.id === r.source);
+        if (source && source !== item) visit(source);
+      }
+    ordered.push(item);
+  };
+  items.forEach(visit);
+  return ordered;
 }

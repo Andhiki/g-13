@@ -29,13 +29,11 @@ const kinds = {
 function PlannedCourseFooter({
   selected,
   plan,
-  answers,
   edition,
   onReplace,
 }: {
   selected: Roadmap["courses"][number];
   plan: Roadmap;
-  answers: RoadmapSearch;
   edition: CurriculumEdition;
   onReplace: (originalId: string, id: string) => void;
 }) {
@@ -50,7 +48,6 @@ function PlannedCourseFooter({
           key={selected.course.id}
           item={selected}
           plan={plan}
-          answers={answers}
           edition={edition}
           replace={onReplace}
         />
@@ -226,7 +223,6 @@ export function RoadmapResult({
             <PlannedCourseFooter
               selected={selected}
               plan={plan}
-              answers={answers}
               edition={input.edition}
               onReplace={(originalId, id) => {
                 update({ ...answers, ganti: { ...answers.ganti, [originalId]: id } });

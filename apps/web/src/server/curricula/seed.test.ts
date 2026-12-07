@@ -68,7 +68,8 @@ it("seeds both editions as the curriculum documents list them", async () => {
         groups: 8,
         placements: 144,
         relations: 59,
-        concurrent: 0,
+        // Migration 0014: Kerja Praktik is taken together with each Magang tier.
+        concurrent: 4,
         syllabi: 97,
         requiredCredits: 109,
         totalCredits: 144,
