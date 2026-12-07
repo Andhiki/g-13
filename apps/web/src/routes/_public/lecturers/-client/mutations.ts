@@ -38,41 +38,39 @@ export function publishLecturerReviewMutationOptions(queryClient: QueryClient) {
   });
 }
 
-export function updateReviewLikeMutationOptions(queryClient: QueryClient) {
-  return mutationOptions({
-    mutationFn: (input: {
-      reviewId: string;
-      browserId: string;
-      lecturerId: string;
-      liked: boolean;
-    }) =>
-      updateReviewLike({
-        data: { reviewId: input.reviewId, browserId: input.browserId, liked: input.liked },
-      }),
-    onSuccess: async (result, input) => {
-      const likesKey = lecturerBrowserLikesQueryOptions(input.browserId).queryKey;
-      const reviewsKey = lecturerReviewsKey(input.lecturerId);
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: likesKey, exact: true }),
-        queryClient.cancelQueries({ queryKey: reviewsKey }),
-      ]);
-      queryClient.setQueriesData<ReviewPages>(
-        { queryKey: reviewsKey },
-        (data) =>
-          data && {
-            ...data,
-            pages: data.pages.map((page) => ({
-              ...page,
-              reviews: page.reviews.map((review) =>
-                review.id === result.reviewId ? { ...review, likeCount: result.likeCount } : review,
-              ),
-            })),
-          },
-      );
-      queryClient.setQueryData(likesKey, (data) => {
-        const ids = data?.filter((id) => id !== result.reviewId) ?? [];
-        return result.liked ? [...ids, result.reviewId] : ids;
-      });
-    },
+export type ReviewLikeResult = Awaited<ReturnType<typeof updateReviewLike>>;
+
+export async function applyReviewLikeResult(
+  queryClient: QueryClient,
+  input: {
+    browserId: string;
+    lecturerId: string;
+    result: ReviewLikeResult;
+  },
+) {
+  const likesKey = lecturerBrowserLikesQueryOptions(input.browserId).queryKey;
+  const reviewsKey = lecturerReviewsKey(input.lecturerId);
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: likesKey, exact: true }),
+    queryClient.cancelQueries({ queryKey: reviewsKey }),
+  ]);
+  queryClient.setQueriesData<ReviewPages>(
+    { queryKey: reviewsKey },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          reviews: page.reviews.map((review) =>
+            review.id === input.result.reviewId
+              ? { ...review, likeCount: input.result.likeCount }
+              : review,
+          ),
+        })),
+      },
+  );
+  queryClient.setQueryData(likesKey, (data) => {
+    const ids = data?.filter((id) => id !== input.result.reviewId) ?? [];
+    return input.result.liked ? [...ids, input.result.reviewId] : ids;
   });
 }

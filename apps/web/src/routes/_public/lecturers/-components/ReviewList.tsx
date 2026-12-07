@@ -97,9 +97,8 @@ export function ReviewList({
   language,
   emptyState,
   likedReviews,
-  pendingLike,
+  pendingLikes,
   canLike,
-  likePending,
   onLike,
 }: {
   reviews: Review[];
@@ -107,10 +106,9 @@ export function ReviewList({
   language: "id" | "en";
   emptyState: ReactNode;
   likedReviews: string[];
-  pendingLike?: { reviewId: string; liked: boolean };
+  pendingLikes: Readonly<Record<string, boolean>>;
   canLike: boolean;
-  likePending: boolean;
-  onLike: (reviewId: string, liked: boolean) => Promise<void>;
+  onLike: (reviewId: string, liked: boolean) => void;
 }) {
   const { text } = useLocale("lecturers");
   if (!pendingReviews.length && !reviews.length) {
@@ -134,7 +132,7 @@ export function ReviewList({
       ))}
       {reviews.map((review) => {
         const savedLike = likedIds.has(review.id);
-        const liked = pendingLike?.reviewId === review.id ? pendingLike.liked : savedLike;
+        const liked = pendingLikes[review.id] ?? savedLike;
         const count = review.likeCount + Number(liked) - Number(savedLike);
         return (
           <ReviewCard
@@ -147,7 +145,6 @@ export function ReviewList({
                 count={count}
                 liked={liked}
                 canLike={canLike}
-                pending={likePending}
                 onLike={onLike}
               />
             }
@@ -163,15 +160,13 @@ function ReviewLikeButton({
   count,
   liked,
   canLike,
-  pending,
   onLike,
 }: {
   reviewId: string;
   count: number;
   liked: boolean;
   canLike: boolean;
-  pending: boolean;
-  onLike: (reviewId: string, liked: boolean) => Promise<void>;
+  onLike: (reviewId: string, liked: boolean) => void;
 }) {
   const { text } = useLocale("lecturers");
   const Icon = liked ? RiThumbUpFill : RiThumbUpLine;
@@ -187,7 +182,7 @@ function ReviewLikeButton({
       }
       aria-pressed={liked}
       aria-label={text(liked ? "Unlike review" : "Like review")}
-      disabled={!canLike || pending}
+      disabled={!canLike}
       onClick={() => onLike(reviewId, !liked)}
     >
       <Icon className="size-4" aria-hidden="true" />
