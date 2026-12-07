@@ -53,7 +53,8 @@ export function LecturerReviewsPage() {
   const { data } = useSuspenseQuery(lecturerDirectoryQueryOptions());
   const { text } = useLocale("lecturers");
   const [query, setQuery] = useState("");
-  const { sort: lecturerOrder = defaultLecturerOrder } = Route.useSearch();
+  const search = Route.useSearch();
+  const lecturerOrder = search.sort ?? defaultLecturerOrder;
   const navigate = Route.useNavigate();
 
   function changeLecturerOrder(sort: LecturerOrder) {
@@ -88,7 +89,11 @@ export function LecturerReviewsPage() {
           >
             {visibleLecturers.length ? (
               visibleLecturers.map((lecturer) => (
-                <LecturerReviewCard key={lecturer.id} lecturer={lecturer} />
+                <LecturerReviewCard
+                  key={lecturer.id}
+                  lecturer={lecturer}
+                  directorySearch={search}
+                />
               ))
             ) : (
               <EmptyState.Root align="center" className="sm:col-span-2">

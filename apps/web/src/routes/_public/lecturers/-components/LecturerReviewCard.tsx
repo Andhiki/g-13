@@ -5,6 +5,7 @@ import { RatingStars } from "@/ui/rating-stars";
 import { CourseChip } from "@/ui/course-chip";
 import { Typography } from "@/ui/typography";
 import type { lecturerDirectoryQueryOptions } from "../-client/queries";
+import type { LecturerSearch } from "../-shared/search";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import { Button } from "@/ui/button";
 
@@ -14,7 +15,13 @@ type Lecturer = Awaited<
   ReturnType<NonNullable<ReturnType<typeof lecturerDirectoryQueryOptions>["queryFn"]>>
 >["lecturers"][number];
 
-export function LecturerReviewCard({ lecturer }: { lecturer: Lecturer }) {
+export function LecturerReviewCard({
+  lecturer,
+  directorySearch,
+}: {
+  lecturer: Lecturer;
+  directorySearch: LecturerSearch;
+}) {
   const { text, language } = useLocale("lecturers");
   const [showAllCourses, setShowAllCourses] = useState(false);
   return (
@@ -23,6 +30,7 @@ export function LecturerReviewCard({ lecturer }: { lecturer: Lecturer }) {
       <Link
         to="/lecturers/$lecturerId"
         params={{ lecturerId: lecturer.id }}
+        state={{ lecturersSearch: directorySearch }}
         aria-labelledby={`lecturer-card-name-${lecturer.id}`}
         className="absolute inset-0 z-0 rounded-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
       />
