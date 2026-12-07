@@ -7,6 +7,7 @@ import {
   RiHome5Line,
   RiLinksLine,
   RiMegaphoneLine,
+  RiNodeTree,
   RiUserVoiceLine,
 } from "@remixicon/react";
 import { hasPermission, type Permission } from "@g13/auth";
@@ -24,7 +25,7 @@ export type ModerationSectionGroup = {
   items: ModerationSection[];
 };
 
-export const sectionGroups = [
+const sectionGroups = [
   {
     items: [{ to: "/dashboard", label: "Home", Icon: RiHome5Line, permission: "moderate" }],
   },
@@ -58,6 +59,12 @@ export const sectionGroups = [
         to: "/dashboard/courses",
         label: "Courses",
         Icon: RiBookOpenLine,
+        permission: "moderate",
+      },
+      {
+        to: "/dashboard/curriculum",
+        label: "Curriculum",
+        Icon: RiNodeTree,
         permission: "moderate",
       },
       {

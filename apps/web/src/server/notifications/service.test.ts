@@ -75,10 +75,11 @@ test("dispatches, deduplicates, isolates, filters, and hides notifications after
           courseId: CourseId.make("review-2026-PACS262102"),
           termLabel: "2026/2027 Ganjil",
           anonymous: true,
-          clarity: 2,
+          clarity: 4,
           support: 4,
           organization: 5,
-          body: "Clear lectures and helpful feedback.",
+          // Contact details hold the review for moderation.
+          body: "Clear lectures and helpful feedback. Ask me at student@example.com.",
         },
         { turnstileToken: "test-token" },
       ),

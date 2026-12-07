@@ -55,6 +55,3 @@ selection in the current tab until reload. Course display names use
 `englishTitle` in English and
 `title` in Indonesian; source records and identifiers retain their original text.
 Syllabus quotations and original archive filenames remain as published.
-
-Browser regressions: build the app, start `bun run --cwd apps/web preview --host 127.0.0.1 --port 4173`, then run `bun run --cwd apps/web test:i18n-browser`. Set `I18N_TEST_URL` when
-using a different address.

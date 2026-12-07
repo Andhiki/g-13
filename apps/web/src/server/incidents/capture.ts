@@ -31,10 +31,12 @@ const routes = {
   "/alumni": null,
   "/alumni/all": null,
   "/api/alumni": null,
+  "/api/curriculum": null,
   "/api/auth/$": null,
   "/dashboard": null,
   "/dashboard/announcements": null,
   "/dashboard/courses": null,
+  "/dashboard/curriculum": null,
   "/dashboard/lecturer-reviews": null,
   "/dashboard/lecturers": null,
   "/dashboard/login": null,
@@ -89,7 +91,7 @@ export function describeError(error: unknown): IncidentError {
 }
 
 /** The defect behind a failed program, its undeclared failure, or a description of the cause. */
-export function unexpectedError(cause: Cause.Cause<unknown>): unknown {
+function unexpectedError(cause: Cause.Cause<unknown>): unknown {
   const defect = Cause.findDefect(cause);
   if (Result.isSuccess(defect)) return defect.success;
   const failure = Cause.findErrorOption(cause);

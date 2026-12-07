@@ -92,12 +92,19 @@ function LecturerDetailHeader({
   );
 }
 
-function ReviewedCoursesSection({ courses }: { courses: LecturerDetail["lecturer"]["courses"] }) {
+/**
+ * The courses students reviewed this lecturer for. Until there is a review, the courses
+ * moderators list as taught stand in, so a new lecturer's page still says what they teach.
+ */
+function LecturerCoursesSection({ lecturer }: { lecturer: LecturerDetail["lecturer"] }) {
   const { text, language } = useLocale("lecturers");
+  const taught = lecturer.courses.length === 0 && lecturer.taughtCourses.length > 0;
+  const courses = taught ? lecturer.taughtCourses : lecturer.courses;
+  const title = text(taught ? "Courses taught" : "Courses reviewed");
   return (
-    <section aria-label={text("Courses reviewed")} className="mt-4 sm:mt-6">
+    <section aria-label={title} className="mt-4 sm:mt-6">
       <Typography as="h2" variant="subtitle2" className="mb-0">
-        {text("Courses reviewed")}
+        {title}
       </Typography>
       {courses.length ? (
         <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
@@ -397,7 +404,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
           lecturer={data.lecturer}
           onWriteReview={() => setReviewDialogOpen(true)}
         />
-        <ReviewedCoursesSection courses={data.lecturer.courses} />
+        <LecturerCoursesSection lecturer={data.lecturer} />
         <AverageRatingsSection lecturer={data.lecturer} />
         <section aria-label={text("Reviews")} className="mt-4 sm:mt-6">
           <ReviewsFilterToolbar
@@ -420,6 +427,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
       </div>
       <ReviewSubmissionDialog
         initialCourse={selectedCourse}
+        taughtCourses={data.lecturer.taughtCourses}
         lecturerId={data.lecturer.id}
         lecturerName={data.lecturer.name}
         courseId={courseId ?? ""}

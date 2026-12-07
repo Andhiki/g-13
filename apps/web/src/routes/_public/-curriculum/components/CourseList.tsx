@@ -1,7 +1,7 @@
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useEffect, useMemo } from "react";
-import type { Course } from "@g13/curriculum";
 import { groupCoursesForList } from "../shared/list-groups";
 import { CourseTable } from "./CourseTable";
 
@@ -14,7 +14,7 @@ export function CourseList({
 }: {
   navigation: { semester: number } | null;
   onVisibleSemesters: (semesters: number[]) => void;
-  courses: Course[];
+  courses: readonly CurriculumCourse[];
   selectedId: string | null;
   select: (id: string) => void;
 }) {

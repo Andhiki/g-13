@@ -1,3 +1,4 @@
+import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { Loading } from "../ui/loading";
 import { useLocale } from "../useLocale";
 import {
@@ -16,13 +17,12 @@ import { RiCloseLine } from "@remixicon/react";
 import { CopyCourseButton } from "./CopyCourseButton";
 import { showStarNudgeToast } from "../ui/star-nudge-toast";
 import { noteCourseOpen } from "../ui/star-nudge";
-import type { Course, Curriculum, Relation } from "@g13/curriculum";
 import { courseLayout } from "./layout";
 
 export type CourseDetailsProps = {
-  course: Course | null;
+  course: CurriculumCourse | null;
   data: Curriculum;
-  relations: Relation[];
+  relations: readonly PrerequisiteRelation[];
   select: (id: string) => void;
   close: () => void;
   modal?: boolean;
@@ -71,7 +71,11 @@ function CourseDrawerContent({
   select,
   footer,
 }: {
-  content: { course: Course; data: Curriculum; relations: Relation[] };
+  content: {
+    course: CurriculumCourse;
+    data: Curriculum;
+    relations: readonly PrerequisiteRelation[];
+  };
   closeButton: React.RefObject<HTMLButtonElement | null>;
   select: (id: string) => void;
   footer?: ReactNode;

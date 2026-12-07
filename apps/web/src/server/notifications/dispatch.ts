@@ -10,7 +10,7 @@ import { authUser } from "@g13/db/schema/auth";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
 import { Database, type DrizzleDatabase } from "../database";
 
-export type NotificationRecipients = {
+type NotificationRecipients = {
   userIds?: readonly UserId[];
   roles?: readonly UserRole[];
   excludeUserIds?: readonly UserId[];

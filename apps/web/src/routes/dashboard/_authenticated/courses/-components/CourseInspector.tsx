@@ -8,7 +8,84 @@ import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
 import type { CourseLifecycleInput } from "@/server/courses/schemas";
+import { setAdminCourseLecturers } from "@/server/teaching/handler";
+import { Link } from "@tanstack/react-router";
+import { RiArrowRightSLine } from "@remixicon/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
+import { adminLecturerOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
+import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
+import { adminCourseCurriculaQuery, adminCourseLecturersQuery } from "../-client/queries";
 import type { AdminCourse } from "./AdminCourseRow";
+
+function CourseRelations({ course }: { course: AdminCourse }) {
+  const queryClient = useQueryClient();
+  const lecturers = useQuery(adminCourseLecturersQuery(course.id));
+  const options = useQuery(adminLecturerOptionsQuery());
+  const curricula = useQuery(adminCourseCurriculaQuery(course.id));
+
+  return (
+    <>
+      <RelationField
+        label="Lecturers"
+        options={options.data ?? []}
+        value={lecturers.data?.map((lecturer) => lecturer.id) ?? []}
+        disabled={!lecturers.data || !options.data}
+        placeholder="Add a lecturer…"
+        emptyText="No lecturers match this search."
+        errorMessage={relationSaveError}
+        onChange={async (lecturerIds) => {
+          await setAdminCourseLecturers({
+            data: { courseId: course.id, lecturerIds },
+          });
+          await queryClient.invalidateQueries({ queryKey: ["admin"] });
+        }}
+      />
+      <section aria-labelledby="course-curricula-heading">
+        <Typography
+          id="course-curricula-heading"
+          variant="labelSmall"
+          color="strong"
+          className="mb-1.5"
+        >
+          Curricula
+        </Typography>
+        {curricula.data?.length === 0 && (
+          <Typography variant="caption" color="muted">
+            No curriculum lists this course.
+          </Typography>
+        )}
+        <ul className="divide-y divide-stroke-soft-200 overflow-hidden rounded-10 border border-stroke-soft-200 empty:hidden">
+          {curricula.data?.map((entry) => (
+            <li key={`${entry.curriculumId}/${entry.id}`}>
+              <Link
+                to="/dashboard/curriculum"
+                search={{ edition: entry.curriculumId, course: entry.id }}
+                className="flex items-center gap-2 px-3 py-2 text-paragraph-xs hover:bg-bg-weak-50"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{entry.edition}</span>
+                  <span className="block truncate font-mono text-text-sub-600">
+                    {entry.code || entry.title}
+                  </span>
+                </span>
+                {entry.semesters.length > 0 && (
+                  <span className="shrink-0 tabular-nums text-text-sub-600">
+                    Sem {entry.semesters.join(", ")}
+                  </span>
+                )}
+                <RiArrowRightSLine
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-text-soft-400"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
 
 export function CourseInspector({
   course,
@@ -51,9 +128,11 @@ export function CourseInspector({
         <AdminInspectorMetaRow label="Code" valueClassName="break-words font-mono">
           {course.code}
         </AdminInspectorMetaRow>
-        <AdminInspectorMetaRow label="ID" valueClassName="break-all font-mono text-text-sub-600">
-          {course.id}
-        </AdminInspectorMetaRow>
+        {course.id !== course.code && (
+          <AdminInspectorMetaRow label="ID" valueClassName="break-all font-mono text-text-sub-600">
+            {course.id}
+          </AdminInspectorMetaRow>
+        )}
         <AdminInspectorMetaRow label="Reviews" valueClassName="tabular-nums">
           {course.reviewCount}
         </AdminInspectorMetaRow>
@@ -66,6 +145,7 @@ export function CourseInspector({
           </AdminInspectorMetaRow>
         )}
       </AdminInspectorMeta>
+      {!deleted && <CourseRelations course={course} />}
     </AdminInspectorPanel>
   );
 }

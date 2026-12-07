@@ -1,6 +1,7 @@
 import { lazy, useEffect, useRef } from "react";
 import { DeferredContent } from "@/ui/deferred-content";
 import { Route } from "@/routes/_public/roadmap";
+import { useCurriculumCatalog } from "@/curriculum/queries";
 import { planningInput } from "../-shared/planning-input";
 import { RoadmapQuiz } from "./RoadmapQuiz";
 import { Loading } from "@/ui/loading";
@@ -27,6 +28,7 @@ function readStoredRoadmap(): RoadmapSearch | null {
 export function RoadmapPage() {
   const answers = Route.useSearch();
   const navigate = Route.useNavigate();
+  const catalog = useCurriculumCatalog();
   const restored = useRef(false);
   useEffect(() => {
     try {
@@ -44,7 +46,7 @@ export function RoadmapPage() {
       // Browsing still works when storage is unavailable or its contents are invalid.
     }
   }, [answers, navigate]);
-  const input = answers.hasil ? planningInput(answers) : null;
+  const input = answers.hasil ? planningInput(answers, catalog) : null;
   const update = (next: RoadmapSearch) => {
     // Runs from the quiz's answer handler, not during render.
     // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render

@@ -62,10 +62,10 @@ function reviewEmptyTitle(needle: string, status: ReviewStatus): string {
 function reviewEmptyDescription(needle: string, status: ReviewStatus): string {
   if (needle) return "Try another search term or clear the search to see submitted reviews.";
   if (status === "all") {
-    return "Reviews with any rating of 2 or lower, or text flagged by screening, wait in Pending; all others publish immediately.";
+    return "Reviews flagged by screening wait in Pending; all others publish immediately.";
   }
   if (status === "pending") {
-    return "Reviews with a rating of 2 or lower, or text flagged by screening, wait here until an admin approves or hides them.";
+    return "Reviews flagged by screening wait here until an admin approves or hides them.";
   }
   if (status === "published") {
     return "Reviews with every rating at 3 or higher and clear screening publish immediately and appear here.";

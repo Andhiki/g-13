@@ -1,6 +1,6 @@
 import { Context, Layer } from "effect";
 
-export function reviewClientIp(request: Request): string | null {
+function reviewClientIp(request: Request): string | null {
   // Cloudflare overwrites this header. Local development uses the loopback identity.
   const host = new URL(request.url).hostname;
   return (

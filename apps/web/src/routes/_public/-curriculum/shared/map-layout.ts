@@ -1,4 +1,4 @@
-import type { Course, Curriculum, Relation } from "@g13/curriculum";
+import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
 import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
 import { LANE_X, LANE_STEP, LANE_WIDTH, type MapNode } from "@/graph/model";
@@ -9,7 +9,7 @@ const COURSE_X_OFFSET = 12;
 const COURSE_Y_START = 156;
 
 function swapCloserPairs(
-  courses: Course[],
+  courses: CurriculumCourse[],
   rows: Map<string, number>,
   distance: (id: string, row: number) => number,
 ) {
@@ -35,7 +35,10 @@ function swapCloserPairs(
   return improved;
 }
 
-function shortenConnections(semesters: Map<number, Course[]>, relations: Relation[]) {
+function shortenConnections(
+  semesters: Map<number, CurriculumCourse[]>,
+  relations: readonly PrerequisiteRelation[],
+) {
   const rows = new Map<string, number>();
   for (const courses of semesters.values())
     courses.forEach((course, row) => rows.set(course.id, row));
@@ -67,13 +70,13 @@ function shortenConnections(semesters: Map<number, Course[]>, relations: Relatio
   }
 }
 
-export function createMapLayout(data: Curriculum, relations: Relation[]) {
+export function createMapLayout(data: Curriculum, relations: readonly PrerequisiteRelation[]) {
   const graphRelations = crossSemesterRelations(
     relations,
     new Map(data.all.map((course) => [course.id, assignedCoreSemester(course)])),
   );
   const lastSemester = Math.max(1, ...data.core.map((course) => assignedCoreSemester(course) ?? 0));
-  const layoutCore = new Map<number, Course[]>();
+  const layoutCore = new Map<number, CurriculumCourse[]>();
   for (let term = 1; term <= lastSemester; term += 1) {
     const courses = data.all
       .filter((course) => assignedCoreSemester(course) === term)
@@ -81,7 +84,7 @@ export function createMapLayout(data: Curriculum, relations: Relation[]) {
     layoutCore.set(term, courses);
   }
   shortenConnections(layoutCore, graphRelations);
-  const choiceGroups = new Map<string, Course[]>();
+  const choiceGroups = new Map<string, CurriculumCourse[]>();
   for (const course of data.all.filter((course) => !isCore(course))) {
     const group =
       course.placements.find((item) => item.section !== "core" && item.group.trim())?.group ??
@@ -90,7 +93,7 @@ export function createMapLayout(data: Curriculum, relations: Relation[]) {
     grouped.push(course);
     choiceGroups.set(group, grouped);
   }
-  const groupPriority = (group: string, courses: Course[]) =>
+  const groupPriority = (group: string, courses: readonly CurriculumCourse[]) =>
     group.includes("MBKM") ? (courses.length > (CHOICE_COLUMNS - 1) * CHOICE_ROWS ? 2 : 1) : 0;
   const groups = [...choiceGroups].sort(
     ([a, aCourses], [b, bCourses]) =>
@@ -181,7 +184,6 @@ export function createMapLayout(data: Curriculum, relations: Relation[]) {
 
 export function buildMap(
   layout: ReturnType<typeof createMapLayout>,
-  visible: Course[],
   selectedId: string | null,
   choose: (id: string) => void,
 ) {
@@ -195,8 +197,8 @@ export function buildMap(
     selectedId,
     ...focusedRelations.flatMap((relation) => [relation.source, relation.target]),
   ]);
-  const courses = selectedId ? data.all.filter((course) => focusedIds.has(course.id)) : visible;
-  const visibleIds = new Set(courses.map((course) => course.id));
+  const courses = selectedId ? data.all.filter((course) => focusedIds.has(course.id)) : data.all;
+  const visibleIds = new Set<string>(courses.map((course) => course.id));
   const nodes = layout.nodes.filter((node) => {
     const members = layout.choiceMembers.get(node.id);
     return !members || members.some((id) => visibleIds.has(id));
@@ -205,10 +207,9 @@ export function buildMap(
   const availableRelations = graphRelations.filter(
     (relation) => visibleIds.has(relation.source) && visibleIds.has(relation.target),
   );
-  if (selectedId) {
+  const center = selectedId ? positions.get(selectedId) : undefined;
+  if (center) {
     nodes.length = 0;
-    const center = positions.get(selectedId)!;
-    positions.set(selectedId, center);
     for (const side of ["source", "target"] as const) {
       const neighbors = focusedRelations
         .filter((relation) => relation[side] !== selectedId)
@@ -247,5 +248,5 @@ export function buildMap(
     }),
   });
   nodes.push(...courseNodes);
-  return { nodes, edges, positions, relationCount: availableRelations.length, lastSemester };
+  return { nodes, edges, positions, lastSemester };
 }

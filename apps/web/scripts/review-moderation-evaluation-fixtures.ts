@@ -1,4 +1,4 @@
-export type ExpectedDecision = "clear" | "flag";
+type ExpectedDecision = "clear" | "flag";
 
 export type SyntheticModerationCase = {
   id: string;
