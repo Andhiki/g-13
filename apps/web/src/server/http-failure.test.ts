@@ -9,7 +9,7 @@ import {
   Unauthenticated,
   type HttpFailure,
 } from "./http-failure";
-import { ReviewRateLimited } from "./reviews/errors";
+import { RequesterUnknown, ReviewRateLimited } from "./reviews/errors";
 
 async function responseOf(program: Effect.Effect<unknown, HttpFailure>) {
   const exit = await Effect.runPromiseExit(program);
@@ -51,7 +51,7 @@ describe("failureResponse", () => {
     }
   });
 
-  it("hands an undeclared failure to the reporter instead of logging it", () => {
+  it("hands undeclared and 5xx failures to the reporter instead of logging them", () => {
     const log = spyOn(console, "error").mockImplementation(() => {});
     try {
       const reported: string[] = [];
@@ -63,8 +63,15 @@ describe("failureResponse", () => {
       expect(reported[0]).toContain("no such table: secret");
       expect(log).not.toHaveBeenCalled();
 
+      const unavailable = failureResponse(Cause.fail(new RequesterUnknown()), (cause) =>
+        reported.push(Cause.pretty(cause)),
+      );
+      expect(unavailable).toEqual({ status: 503, body: { code: "UNAVAILABLE" }, headers: {} });
+      expect(reported).toHaveLength(2);
+      expect(reported[1]).toContain("RequesterUnknown");
+
       const unreachable = () => {
-        throw new Error("a declared failure must not reach the reporter");
+        throw new Error("a declared 4xx failure must not reach the reporter");
       };
       expect(failureResponse(Cause.fail(new Forbidden()), unreachable).status).toBe(403);
     } finally {
