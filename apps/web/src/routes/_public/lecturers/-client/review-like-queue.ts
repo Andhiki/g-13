@@ -34,30 +34,29 @@ export function createReviewLikeQueue<TResult>({
     onChange(next);
   };
 
-  async function drain(reviewId: string) {
+  const settle = (reviewId: string) => {
+    desired.delete(reviewId);
+    inFlight.delete(reviewId);
+    emit();
+  };
+
+  // Writes for one review stay sequential: each write starts the next only after it lands.
+  async function drain(reviewId: string): Promise<void> {
+    const target = desired.get(reviewId);
+    if (!target) return;
     inFlight.add(reviewId);
     try {
-      while (true) {
-        const target = desired.get(reviewId);
-        if (!target) return;
-        try {
-          const result = await sync(target);
-          await onResult(result, target);
-        } catch (error) {
-          desired.delete(reviewId);
-          emit();
-          onError(target, error);
-          return;
-        }
-        if (desired.get(reviewId)?.liked === target.liked) {
-          desired.delete(reviewId);
-          emit();
-          return;
-        }
-      }
-    } finally {
-      inFlight.delete(reviewId);
+      await onResult(await sync(target), target);
+    } catch (error) {
+      settle(reviewId);
+      onError(target, error);
+      return;
     }
+    if (desired.get(reviewId)?.liked === target.liked) {
+      settle(reviewId);
+      return;
+    }
+    return drain(reviewId);
   }
 
   return {
