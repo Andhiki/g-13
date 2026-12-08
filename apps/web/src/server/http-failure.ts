@@ -47,8 +47,9 @@ export type FailureResponse = {
 
 /**
  * What the client receives when a server function fails. Declared failures
- * answer with their code's status; anything else is reported through
- * `reportDefect` and masked as a 500.
+ * answer with their code's status (and 5xx failures are also reported through
+ * `reportDefect`); anything else is reported through `reportDefect` and masked
+ * as a 500.
  */
 export function failureResponse(
   cause: Cause.Cause<HttpFailure>,
@@ -57,7 +58,9 @@ export function failureResponse(
   const failure = Cause.findErrorOption(cause);
   if (Option.isSome(failure)) {
     const { code, details, headers = {} } = failure.value;
-    return { status: failureStatus[code], body: { ...details, code }, headers };
+    const status = failureStatus[code];
+    if (status >= 500) reportDefect(cause);
+    return { status, body: { ...details, code }, headers };
   }
   reportDefect(cause);
   return { status: failureStatus.INTERNAL_ERROR, body: { code: "INTERNAL_ERROR" }, headers: {} };

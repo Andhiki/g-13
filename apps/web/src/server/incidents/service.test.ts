@@ -12,9 +12,18 @@ import { ErrorWebhook } from "./webhook";
 
 const incident: Incident = {
   method: "POST",
-  path: "/_serverFn/$serverFn",
+  path: "/_serverFn/listReviews",
+  url: "https://example.test/_serverFn/0123456789abcdef",
   status: 500,
+  statusText: "Internal Server Error",
   rayId: "8f00000000000000-SIN",
+  durationMs: 120,
+  referer: "https://example.test/lecturers",
+  serverFn: { name: "listReviews", filename: "src/server/reviews/handler.ts" },
+  user: null,
+  client: { ip: "203.0.113.10", country: "ID", city: null, colo: "SIN", userAgent: "TestAgent" },
+  input: null,
+  responseBody: null,
   error: {
     name: "TypeError",
     message: "no such table: lecturer_reviews @everyone",
@@ -67,12 +76,13 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
     expect(calls).toHaveLength(2);
     expect(calls[1]).toMatchObject({ kind: "edit", id: "message-1" });
     expect(calls[1]?.message.content).toBeUndefined();
-    expect(calls[1]?.message.embeds[0]?.fields[0]).toEqual({
+    const editFields = calls[1]?.message.embeds[0]?.fields ?? [];
+    expect(editFields.find((field) => field.name === "Error")).toEqual({
       name: "Error",
       value: "TypeError: no such table: lecturer_reviews @everyone",
       inline: false,
     });
-    expect(calls[1]?.message.embeds[0]?.fields[1]).toEqual({
+    expect(editFields.find((field) => field.name === "Occurrences")).toEqual({
       name: "Occurrences",
       value: "3",
       inline: true,
@@ -96,7 +106,7 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
     const [row] = await db.select().from(serverIncidents);
     expect(row).toMatchObject({
       method: "POST",
-      path: "/_serverFn/$serverFn",
+      path: "/_serverFn/listReviews",
       errorName: "TypeError",
       firstSeenAt: start,
       openedAt: reopened,
