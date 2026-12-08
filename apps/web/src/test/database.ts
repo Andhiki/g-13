@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 
@@ -174,7 +175,9 @@ export async function createTestPlatformProxy(): Promise<{
 
 /** The tags of `packages/db/migrations`, in the order the deploy applies them. */
 export async function migrationTags(): Promise<string[]> {
-  const journal: unknown = await Bun.file(`${dbPackageRoot}/migrations/meta/_journal.json`).json();
+  const journal: unknown = JSON.parse(
+    await readFile(`${dbPackageRoot}/migrations/meta/_journal.json`, "utf8"),
+  );
   if (
     typeof journal !== "object" ||
     journal === null ||
@@ -192,7 +195,7 @@ export async function migrationTags(): Promise<string[]> {
 /** Applies the named migration files, statement by statement, like the deploy does. */
 export async function applyMigrations(db: D1Database, tags: readonly string[]): Promise<void> {
   for (const tag of tags) {
-    const sql = await Bun.file(`${dbPackageRoot}/migrations/${tag}.sql`).text();
+    const sql = await readFile(`${dbPackageRoot}/migrations/${tag}.sql`, "utf8");
     const statements = sql.split("--> statement-breakpoint").flatMap(splitStatements);
     await db.batch(statements.map((statement) => db.prepare(statement)));
   }
