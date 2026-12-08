@@ -332,5 +332,16 @@
   "{{count}} review": "{{count}} review",
   "{{count}} reviews": "{{count}} reviews",
   "{{count}} more": "{{count}} more",
-  "Show less": "Show less"
+  "Show less": "Show less",
+  "Clarity": "Clarity",
+  "Support": "Support",
+  "Organization": "Organization",
+  "Anonymous": "Anonymous",
+  "No reviews for this course": "No reviews for this course",
+  "Could not load reviews.": "Could not load reviews.",
+  "Retry loading reviews": "Retry loading reviews",
+  "Loading reviews…": "Loading reviews…",
+  "Load more reviews": "Load more reviews",
+  "View lecturer page": "View lecturer page",
+  "teaching": "teaching"
 }

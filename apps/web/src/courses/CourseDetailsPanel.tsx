@@ -1,6 +1,5 @@
 import type { CourseCategory, Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { categoryAppearance } from "@/curriculum/category-appearance";
 import { courseDetailsQuery, type CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
@@ -19,6 +18,7 @@ import { Drawer } from "../ui/drawer";
 import { syllabusPoints } from "./syllabus-format";
 import * as Accordion from "../ui/accordion";
 import { courseLabels, creditsFor, semesterLabel } from "./course-utils";
+import { LecturerReviewsDialog } from "./LecturerReviewsDialog";
 import { SemesterIndicator } from "./SemesterIndicator";
 
 import type { CourseDetailsProps } from "./CourseDetails";
@@ -94,7 +94,13 @@ function RelatedCourseList({
 
 const INITIAL_VISIBLE_LECTURERS = 3;
 
-function CourseLecturerRow({ lecturer }: { lecturer: CourseLecturer }) {
+function CourseLecturerRow({
+  lecturer,
+  onSelect,
+}: {
+  lecturer: CourseLecturer;
+  onSelect: (lecturer: CourseLecturer) => void;
+}) {
   const { text } = useLocale();
   const hasRating = lecturer.reviewCount > 0 && lecturer.overallAverage !== null;
   const ratingLabel = text("Overall rating: {{rating}}", {
@@ -112,9 +118,9 @@ function CourseLecturerRow({ lecturer }: { lecturer: CourseLecturer }) {
 
   return (
     <li>
-      <Link
-        to="/lecturers/$lecturerId"
-        params={{ lecturerId: lecturer.id }}
+      <ButtonPrimitive
+        type="button"
+        onClick={() => onSelect(lecturer)}
         className="group/row -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
       >
         <Typography as="span" className="min-w-0 flex-1 truncate">
@@ -141,12 +147,18 @@ function CourseLecturerRow({ lecturer }: { lecturer: CourseLecturer }) {
           )}
           <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-visible/row:opacity-100" />
         </span>
-      </Link>
+      </ButtonPrimitive>
     </li>
   );
 }
 
-function CourseLecturersSection({ lecturers }: { lecturers: readonly CourseLecturer[] }) {
+function CourseLecturersSection({
+  lecturers,
+  onSelectLecturer,
+}: {
+  lecturers: readonly CourseLecturer[];
+  onSelectLecturer: (lecturer: CourseLecturer) => void;
+}) {
   const { text } = useLocale();
   const [showAll, setShowAll] = useState(false);
   if (lecturers.length === 0) return null;
@@ -163,7 +175,7 @@ function CourseLecturersSection({ lecturers }: { lecturers: readonly CourseLectu
       </Typography>
       <ul className="divide-y divide-stroke-soft-200">
         {visibleLecturers.map((lecturer) => (
-          <CourseLecturerRow key={lecturer.id} lecturer={lecturer} />
+          <CourseLecturerRow key={lecturer.id} lecturer={lecturer} onSelect={onSelectLecturer} />
         ))}
       </ul>
       {collapsible && (
@@ -242,6 +254,7 @@ export function CourseDetailsPanel({
   course: CurriculumCourse;
 }) {
   const { text, courseName } = useLocale();
+  const [selectedLecturer, setSelectedLecturer] = useState<CourseLecturer | null>(null);
   const detailsQuery = useQuery(courseDetailsQuery(data.id, course.id));
   const lecturers = detailsQuery.data?.lecturers ?? [];
   const byId = useMemo(() => new Map(data.all.map((item) => [item.id, item])), [data]);
@@ -278,7 +291,11 @@ export function CourseDetailsPanel({
             )}
             <SemesterIndicator label={semesterLabel(course, text)} />
           </div>
-          <CourseLecturersSection key={`${data.id}-${course.id}`} lecturers={lecturers} />
+          <CourseLecturersSection
+            key={`${data.id}-${course.id}`}
+            lecturers={lecturers}
+            onSelectLecturer={setSelectedLecturer}
+          />
           <CourseSyllabusAccordion
             data={data}
             course={course}
@@ -316,6 +333,12 @@ export function CourseDetailsPanel({
         </div>
       </Drawer.Body>
       {footer && <div className="shrink-0 border-t border-stroke-soft-200 p-4">{footer}</div>}
+      <LecturerReviewsDialog
+        lecturer={selectedLecturer}
+        courseId={detailsQuery.data?.courseId ?? null}
+        courseTitle={courseName(course)}
+        onClose={() => setSelectedLecturer(null)}
+      />
     </>
   );
 }

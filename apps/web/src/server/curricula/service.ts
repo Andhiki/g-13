@@ -385,11 +385,12 @@ export const getCourseDetails = Effect.fn("getCourseDetails")(function* (
   curriculumId: CurriculumId,
   curriculumCourseId: CurriculumCourseId,
 ) {
-  const { syllabus, lecturers } = yield* getCurriculumCourseDetails(
+  const { courseId, syllabus, lecturers } = yield* getCurriculumCourseDetails(
     curriculumId,
     curriculumCourseId,
   );
   return {
+    courseId,
     syllabus,
     lecturers: lecturers.map((lecturer) => ({
       id: lecturer.id,

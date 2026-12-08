@@ -332,5 +332,16 @@
   "{{count}} review": "{{count}} ulasan",
   "{{count}} reviews": "{{count}} ulasan",
   "{{count}} more": "{{count}} lainnya",
-  "Show less": "Tampilkan lebih sedikit"
+  "Show less": "Tampilkan lebih sedikit",
+  "Clarity": "Kejelasan",
+  "Support": "Dukungan",
+  "Organization": "Pengorganisasian",
+  "Anonymous": "Anonim",
+  "No reviews for this course": "Belum ada ulasan untuk mata kuliah ini",
+  "Could not load reviews.": "Ulasan tidak dapat dimuat.",
+  "Retry loading reviews": "Coba muat ulasan lagi",
+  "Loading reviews…": "Memuat ulasan…",
+  "Load more reviews": "Muat lebih banyak ulasan",
+  "View lecturer page": "Lihat halaman dosen",
+  "teaching": "mengampu"
 }
