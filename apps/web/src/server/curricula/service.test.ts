@@ -448,6 +448,7 @@ it("returns syllabus and relevant active lecturers for a curriculum course", asy
 
     // Unlinked course has no lecturers.
     expect(await run(getCourseDetails(newer, entry("B")))).toEqual({
+      courseId: null,
       syllabus: null,
       lecturers: [],
     });
@@ -462,6 +463,7 @@ it("returns syllabus and relevant active lecturers for a curriculum course", asy
 
     // Includes both assigned (Ana) and reviewed (Budi) active lecturers, ordered by review count.
     expect(await run(getCourseDetails(newer, entry("B")))).toEqual({
+      courseId: dbCourse,
       syllabus: null,
       lecturers: [
         { id: budi, name: "Budi", reviewCount: 1, overallAverage: 4 },

@@ -322,9 +322,12 @@ export function getCurriculumCourseDetails(
       where ${courseKey(curriculumId, curriculumCourseId)}
       limit 1
     )`;
-    const [syllabusRows, lecturerRows] = await db.batch([
+    const [courseRows, lecturerRows] = await db.batch([
       db
-        .select({ syllabus: curriculumCourses.syllabus })
+        .select({
+          courseId: curriculumCourses.courseId,
+          syllabus: curriculumCourses.syllabus,
+        })
         .from(curriculumCourses)
         .where(courseKey(curriculumId, curriculumCourseId))
         .limit(1),
@@ -358,7 +361,8 @@ export function getCurriculumCourseDetails(
         .orderBy(sql`count(${reviews.id}) desc`, asc(lecturers.name), asc(lecturers.id)),
     ]);
     return {
-      syllabus: syllabusRows[0]?.syllabus ?? null,
+      courseId: courseRows[0]?.courseId ?? null,
+      syllabus: courseRows[0]?.syllabus ?? null,
       lecturers: lecturerRows,
     };
   });
