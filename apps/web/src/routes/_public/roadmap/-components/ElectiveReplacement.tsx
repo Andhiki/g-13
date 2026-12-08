@@ -54,7 +54,7 @@ function ElectiveReplacementDialogBody({
 }: {
   item: PlannedCourse;
   available: PlannedCourse["course"][];
-  choice?: string;
+  choice: string | null;
   course?: PlannedCourse["course"];
   onChoiceChange: (value: string) => void;
   onConfirm: () => void;
@@ -112,7 +112,7 @@ export function ElectiveReplacement({
 }) {
   const { text, courseName } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
-  const [choice, setChoice] = useState<string | undefined>(undefined);
+  const [choice, setChoice] = useState<string | null>(null);
   const available = replacementOptions(edition, plan, item.course.id);
   const course = available.find((x) => x.id === choice);
   if (available.length === 0) {
@@ -139,7 +139,7 @@ export function ElectiveReplacement({
         variant="neutral"
         mode="stroke"
         onClick={() => {
-          setChoice(undefined);
+          setChoice(null);
           setOpen(true);
         }}
       >
