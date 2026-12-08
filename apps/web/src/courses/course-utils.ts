@@ -27,6 +27,17 @@ export function courseLabels(course: CurriculumCourse) {
   return [...new Set(course.placements.map((placement) => placement.label).filter(Boolean))];
 }
 
+/** Every numbered semester the course is placed in, in order. */
+export function placementSemesters(course: CurriculumCourse) {
+  return [
+    ...new Set(
+      course.placements
+        .map((placement) => placement.semester)
+        .filter((value): value is number => value !== null),
+    ),
+  ].sort((a, b) => a - b);
+}
+
 export function semesterLabel(
   course: CurriculumCourse,
   text: (key: string, values?: Record<string, unknown>) => string = (key) => key,

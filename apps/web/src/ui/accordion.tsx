@@ -153,19 +153,16 @@ const AccordionContent = React.forwardRef<
   return (
     <AccordionPanel
       ref={forwardedRef}
-      keepMounted
-      className="grid grid-rows-[0fr] opacity-0 invisible pointer-events-none transition-[grid-template-rows,opacity,visibility] duration-200 ease-out data-open:grid-rows-[1fr] data-open:opacity-100 data-open:visible data-open:pointer-events-auto motion-reduce:transition-none"
+      className="h-(--accordion-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-starting-style:h-0 data-ending-style:h-0 motion-reduce:transition-none"
       {...rest}
     >
-      <div className="min-h-0 overflow-hidden">
-        <div
-          className={cn(
-            "text-paragraph-sm text-text-sub-600",
-            typeof className === "string" ? className : undefined,
-          )}
-        >
-          {children as React.ReactNode}
-        </div>
+      <div
+        className={cn(
+          "text-paragraph-sm text-text-sub-600",
+          typeof className === "string" ? className : undefined,
+        )}
+      >
+        {children as React.ReactNode}
       </div>
     </AccordionPanel>
   );

@@ -1,25 +1,11 @@
 {
-  "jsPlugins": [
-    "@shadcn/lint",
-    "./apps/web/scripts/design-system-lint.mjs"
-  ],
+  "jsPlugins": ["@shadcn/lint", "./apps/web/scripts/design-system-lint.mjs"],
   "settings": {
     "shadcn": {
-      "componentImports": [
-        "^@/ui(/|$)"
-      ],
-      "themeImports": [
-        "^@/ui/"
-      ],
-      "mergeFunctions": [
-        "clsx",
-        "cn",
-        "twMerge"
-      ],
-      "variantFunctions": [
-        "tv",
-        "createTV"
-      ]
+      "componentImports": ["^@/ui(/|$)"],
+      "themeImports": ["^@/ui/"],
+      "mergeFunctions": ["clsx", "cn", "twMerge"],
+      "variantFunctions": ["tv", "createTV"]
     }
   },
   "rules": {
@@ -36,53 +22,32 @@
   },
   "overrides": [
     {
-      "files": [
-        "apps/web/src/**/*.{ts,tsx}"
-      ],
+      "files": ["apps/web/src/**/*.{ts,tsx}"],
       "rules": {
         "design-system/respect-cursor-preference": "error",
         "design-system/require-typography": "error",
         "design-system/require-shared-controls": "error",
+        "design-system/no-loading-text": "error",
         "shadcn/no-raw-colors": "error",
         "shadcn/no-unknown-classes": [
           "error",
           {
-            "allow": [
-              "cursor-interactive",
-              "nodrag",
-              "nopan"
-            ]
+            "allow": ["cursor-interactive", "nodrag", "nopan"]
           }
         ],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": [
           "error",
           {
-            "allow": [
-              "layout",
-              "spacing",
-              "typography",
-              "color",
-              "shape",
-              "motion",
-              "appearance"
-            ],
+            "allow": ["layout", "spacing", "typography", "color", "shape", "motion", "appearance"],
             "contracts": [
               {
                 "pattern": "^Typography$",
-                "allow": [
-                  "layout",
-                  "truncate",
-                  "tabular-nums",
-                  "break-words",
-                  "line-clamp"
-                ]
+                "allow": ["layout", "truncate", "tabular-nums", "break-words", "line-clamp"]
               },
               {
                 "pattern": "^(ButtonRoot|FancyButtonRoot)$",
-                "allow": [
-                  "layout"
-                ]
+                "allow": ["layout"]
               }
             ]
           }
@@ -90,9 +55,7 @@
       }
     },
     {
-      "files": [
-        "apps/web/src/ui/**"
-      ],
+      "files": ["apps/web/src/ui/**"],
       "rules": {
         "shadcn/no-restyle": "off",
         "design-system/require-typography": "off",
