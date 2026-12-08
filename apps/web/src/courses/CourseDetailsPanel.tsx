@@ -1,13 +1,16 @@
 import type { Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
-import { courseSyllabusQuery } from "@/curriculum/queries";
+import { Link } from "@tanstack/react-router";
+import { courseDetailsQuery, type CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { RiArrowRightLine, RiArrowRightUpLine } from "@remixicon/react";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
+import { RatingStars } from "../ui/rating-stars";
 import { syllabusPoints } from "./syllabus-format";
 import * as Accordion from "../ui/accordion";
 import { courseLabels, creditsFor, semesterLabel } from "./course-utils";
@@ -90,10 +93,109 @@ function RelatedCourseList({
   );
 }
 
-function CourseSyllabusAccordion({ data, course }: { data: Curriculum; course: CurriculumCourse }) {
+const INITIAL_VISIBLE_LECTURERS = 3;
+
+function CourseLecturerRow({ lecturer }: { lecturer: CourseLecturer }) {
+  const { text } = useLocale();
+  const hasRating = lecturer.reviewCount > 0 && lecturer.overallAverage !== null;
+  const ratingLabel = text("Overall rating: {{rating}}", {
+    rating:
+      lecturer.overallAverage === null
+        ? text("Not rated")
+        : `${lecturer.overallAverage.toFixed(1)}/5`,
+  });
+  const reviewCountLabel =
+    lecturer.reviewCount === 0
+      ? text("No reviews yet")
+      : text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
+          count: lecturer.reviewCount,
+        });
+
+  return (
+    <li>
+      <Link
+        to="/lecturers/$lecturerId"
+        params={{ lecturerId: lecturer.id }}
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
+      >
+        <span className="min-w-0 flex-1">
+          <Typography as="span" className="block min-w-0 break-words">
+            {lecturer.name}
+          </Typography>
+          <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            {hasRating && lecturer.overallAverage !== null ? (
+              <>
+                <RatingStars size="xs" value={lecturer.overallAverage} label={ratingLabel} />
+                <Typography as="span" variant="caption" color="muted" className="tabular-nums">
+                  {lecturer.overallAverage.toFixed(1)} · {reviewCountLabel}
+                </Typography>
+              </>
+            ) : (
+              <Typography as="span" variant="caption" color="muted">
+                {reviewCountLabel}
+              </Typography>
+            )}
+          </span>
+        </span>
+        <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
+function CourseLecturersSection({ lecturers }: { lecturers: readonly CourseLecturer[] }) {
+  const { text } = useLocale();
+  const [showAll, setShowAll] = useState(false);
+  if (lecturers.length === 0) return null;
+  const visibleLecturers = showAll ? lecturers : lecturers.slice(0, INITIAL_VISIBLE_LECTURERS);
+  const hiddenCount = lecturers.length - INITIAL_VISIBLE_LECTURERS;
+
+  return (
+    <section className="mb-4 border-t border-stroke-soft-200 pt-2">
+      <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
+        {text("Lecturers")}
+      </Typography>
+      <ul className="-mx-2 divide-y divide-stroke-soft-200">
+        {visibleLecturers.map((lecturer) => (
+          <CourseLecturerRow key={lecturer.id} lecturer={lecturer} />
+        ))}
+      </ul>
+      {hiddenCount > 0 && (
+        <div className="mt-2">
+          <Button.Root
+            size="xxsmall"
+            variant="neutral"
+            mode="lighter"
+            compact
+            aria-expanded={showAll}
+            onClick={() => setShowAll((current) => !current)}
+          >
+            {showAll ? text("Show less") : text("{{count}} more", { count: hiddenCount })}
+          </Button.Root>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CourseSyllabusAccordion({
+  data,
+  course,
+  syllabus,
+  isPending,
+  isError,
+  hasBorderTop,
+}: {
+  data: Curriculum;
+  course: CurriculumCourse;
+  syllabus: Syllabus | null | undefined;
+  isPending: boolean;
+  isError: boolean;
+  hasBorderTop: boolean;
+}) {
   const { text } = useLocale();
   return (
-    <div className="mt-2">
+    <div className={hasBorderTop ? "mt-2 border-t border-stroke-soft-200 pt-2" : "mt-2"}>
       <Accordion.Root
         key={`${data.id}-${course.id}`}
         type="single"
@@ -110,7 +212,12 @@ function CourseSyllabusAccordion({ data, course }: { data: Curriculum; course: C
             </Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Content>
-            <CourseSyllabus key={`${data.id}-${course.id}`} data={data} course={course} />
+            <CourseSyllabus
+              data={data}
+              syllabus={syllabus}
+              isPending={isPending}
+              isError={isError}
+            />
           </Accordion.Content>
         </Accordion.Item>
       </Accordion.Root>
@@ -128,6 +235,8 @@ export function CourseDetailsPanel({
   course: CurriculumCourse;
 }) {
   const { text, courseName } = useLocale();
+  const detailsQuery = useQuery(courseDetailsQuery(data.id, course.id));
+  const lecturers = detailsQuery.data?.lecturers ?? [];
   const byId = useMemo(() => new Map(data.all.map((item) => [item.id, item])), [data]);
   const prereqs = relations
     .filter((item) => item.target === course.id)
@@ -162,7 +271,15 @@ export function CourseDetailsPanel({
             )}
             <SemesterIndicator label={semesterLabel(course, text)} />
           </div>
-          <CourseSyllabusAccordion data={data} course={course} />
+          <CourseLecturersSection key={`${data.id}-${course.id}`} lecturers={lecturers} />
+          <CourseSyllabusAccordion
+            data={data}
+            course={course}
+            syllabus={detailsQuery.data?.syllabus}
+            isPending={detailsQuery.isPending}
+            isError={detailsQuery.isError}
+            hasBorderTop={lecturers.length > 0}
+          />
           {(prereqs.length > 0 || requirements.length > 0) && (
             <section className="mt-4 border-t border-stroke-soft-200 pt-2">
               <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
@@ -197,17 +314,25 @@ export function CourseDetailsPanel({
   );
 }
 
-function CourseSyllabus({ data, course }: { data: Curriculum; course: CurriculumCourse }) {
+function CourseSyllabus({
+  data,
+  syllabus,
+  isPending,
+  isError,
+}: {
+  data: Curriculum;
+  syllabus: Syllabus | null | undefined;
+  isPending: boolean;
+  isError: boolean;
+}) {
   const { text } = useLocale();
-  const query = useQuery(courseSyllabusQuery(data.id, course.id));
-  if (query.isPending) return null;
-  if (query.isError)
+  if (isPending) return null;
+  if (isError)
     return (
       <Typography as="p" variant="paragraph" role="alert">
         {text("Could not load the syllabus. Close and reopen the course to try again.")}
       </Typography>
     );
-  const syllabus = query.data;
   const versions = syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [];
   return (
     <>

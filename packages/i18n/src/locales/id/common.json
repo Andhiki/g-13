@@ -324,5 +324,13 @@
   "h": "j",
   "m": "m",
   "s": "d",
-  "Could not load the syllabus. Close and reopen the course to try again.": "Silabus gagal dimuat. Tutup lalu buka kembali mata kuliah ini untuk mencoba lagi."
+  "Could not load the syllabus. Close and reopen the course to try again.": "Silabus gagal dimuat. Tutup lalu buka kembali mata kuliah ini untuk mencoba lagi.",
+  "Lecturers": "Dosen",
+  "Overall rating: {{rating}}": "Rating keseluruhan: {{rating}}",
+  "Not rated": "Belum dinilai",
+  "No reviews yet": "Belum ada ulasan",
+  "{{count}} review": "{{count}} ulasan",
+  "{{count}} reviews": "{{count}} ulasan",
+  "{{count}} more": "{{count}} lainnya",
+  "Show less": "Tampilkan lebih sedikit"
 }
