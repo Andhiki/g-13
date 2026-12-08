@@ -4,25 +4,16 @@ import {
   RiLinkUnlinkM,
   RiArrowRightLine,
   RiBook2Line,
-  RiCalendarScheduleLine,
   RiFlaskLine,
   RiLinksLine,
-  RiMapPinLine,
   RiQuestionLine,
   RiSubtractLine,
   RiTeamLine,
-  type RemixiconComponentType,
 } from "@remixicon/react";
-import type {
-  CourseCategory,
-  GroupKind,
-  PlacementSection,
-  PrerequisiteTiming,
-} from "@g13/domain/curricula";
-import type { BadgeTone } from "@/ui/badge";
+import type { GroupKind, PlacementSection, PrerequisiteTiming } from "@g13/domain/curricula";
+import { categoryAppearance, type EnumAppearance } from "@/curriculum/category-appearance";
 
-/** How one enum value looks everywhere it appears: its words, colour and icon. */
-export type EnumAppearance = { label: string; tone: BadgeTone; Icon: RemixiconComponentType };
+export { categoryAppearance, type EnumAppearance };
 
 // One colour per meaning, shared across enums (DESIGN.md): required work is information,
 // interest work is feature, open choices are stable, activities are away.
@@ -35,31 +26,6 @@ export const sectionAppearance: Record<PlacementSection, EnumAppearance> = {
   core: { label: "Core", ...required },
   interest: { label: "Interest", ...interest },
   elective: { label: "Elective", ...choice },
-};
-
-/** The document's category labels stay as printed; their colour says which family they are. */
-export const categoryAppearance: Record<CourseCategory, EnumAppearance> = {
-  Wajib: { label: "Wajib", ...required },
-  "Wajib terjadwal (W)": {
-    label: "Wajib terjadwal (W)",
-    ...required,
-    Icon: RiCalendarScheduleLine,
-  },
-  "Wajib minat (WM)": { label: "Wajib minat (WM)", ...interest },
-  "Pilihan bebas (P)": { label: "Pilihan bebas (P)", ...choice },
-  "Pilihan terjadwal (P)": {
-    label: "Pilihan terjadwal (P)",
-    ...choice,
-    Icon: RiCalendarScheduleLine,
-  },
-  "Mata kuliah pilihan": { label: "Mata kuliah pilihan", ...choice },
-  "Pilihan agama": { label: "Pilihan agama", ...choice },
-  "Aktivitas di luar program studi": {
-    label: "Aktivitas di luar program studi",
-    ...activity,
-    Icon: RiMapPinLine,
-  },
-  "Slot pilihan": { label: "Slot pilihan", tone: "light", Icon: RiQuestionLine },
 };
 
 export const groupKindAppearance: Record<GroupKind, EnumAppearance> = {
