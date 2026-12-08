@@ -74,17 +74,14 @@ function RelatedCourseList({
       {courses.map((item) => (
         <li key={item.id}>
           <ButtonPrimitive
-            className="group/row -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
+            className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
             onClick={() => select(item.id)}
             aria-label={text("Open details ") + courseName(item)}
           >
             <Typography as="span" className="min-w-0">
               {courseName(item)}
             </Typography>
-            <RiArrowRightLine
-              className="size-4 shrink-0 text-text-sub-600 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-visible/row:opacity-100"
-              aria-hidden="true"
-            />
+            <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
           </ButtonPrimitive>
         </li>
       ))}
@@ -121,7 +118,7 @@ function CourseLecturerRow({
       <ButtonPrimitive
         type="button"
         onClick={() => onSelect(lecturer)}
-        className="group/row -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
+        className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
       >
         <Typography as="span" className="min-w-0 flex-1 truncate">
           {lecturer.name}
@@ -145,7 +142,7 @@ function CourseLecturerRow({
               —
             </Typography>
           )}
-          <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-visible/row:opacity-100" />
+          <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" />
         </span>
       </ButtonPrimitive>
     </li>
