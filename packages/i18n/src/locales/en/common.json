@@ -324,5 +324,13 @@
   "h": "h",
   "m": "m",
   "s": "s",
-  "Could not load the syllabus. Close and reopen the course to try again.": "Could not load the syllabus. Close and reopen the course to try again."
+  "Could not load the syllabus. Close and reopen the course to try again.": "Could not load the syllabus. Close and reopen the course to try again.",
+  "Lecturers": "Lecturers",
+  "Overall rating: {{rating}}": "Overall rating: {{rating}}",
+  "Not rated": "Not rated",
+  "No reviews yet": "No reviews yet",
+  "{{count}} review": "{{count}} review",
+  "{{count}} reviews": "{{count}} reviews",
+  "{{count}} more": "{{count}} more",
+  "Show less": "Show less"
 }

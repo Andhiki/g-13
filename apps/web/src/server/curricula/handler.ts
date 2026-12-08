@@ -22,6 +22,7 @@ import {
 import {
   createCurriculumCourse,
   editCurriculumCourse,
+  getCourseDetails,
   getCourseSyllabus,
   inspectCourseCurricula,
   inspectCurriculum,
@@ -74,6 +75,10 @@ async function runAndPurge<A, E extends HttpFailure>(
 export const loadCourseSyllabus = createServerFn({ method: "GET" })
   .validator(validateRequest(CourseSyllabusInput))
   .handler(({ data }) => runHandler(getCourseSyllabus(data.curriculumId, data.curriculumCourseId)));
+
+export const loadCourseDetails = createServerFn({ method: "GET" })
+  .validator(validateRequest(CourseSyllabusInput))
+  .handler(({ data }) => runHandler(getCourseDetails(data.curriculumId, data.curriculumCourseId)));
 
 export const loadAdminCurriculum = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])

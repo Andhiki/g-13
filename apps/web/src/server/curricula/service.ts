@@ -31,12 +31,14 @@ import {
   updatePlacement,
   getCourseCurriculaRows,
   getCurriculumCatalogData,
+  getCurriculumCourseDetails,
   getCurriculumCourseSyllabus,
   getCurriculumEditionData,
   getPrerequisiteGraph,
   replacePrerequisites,
   setCatalogCourseLink,
 } from "./repository";
+import { equalWeightAverage } from "../reviews/read.service";
 import type {
   CreateCurriculumCourseInput,
   CurriculumCourseInput,
@@ -377,4 +379,27 @@ export const getCourseSyllabus = Effect.fn("getCourseSyllabus")(function* (
   curriculumCourseId: CurriculumCourseId,
 ) {
   return yield* getCurriculumCourseSyllabus(curriculumId, curriculumCourseId);
+});
+
+export const getCourseDetails = Effect.fn("getCourseDetails")(function* (
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+) {
+  const { syllabus, lecturers } = yield* getCurriculumCourseDetails(
+    curriculumId,
+    curriculumCourseId,
+  );
+  return {
+    syllabus,
+    lecturers: lecturers.map((lecturer) => ({
+      id: lecturer.id,
+      name: lecturer.name,
+      reviewCount: Number(lecturer.reviewCount),
+      overallAverage: equalWeightAverage(
+        lecturer.clarityAverage,
+        lecturer.supportAverage,
+        lecturer.organizationAverage,
+      ),
+    })),
+  };
 });

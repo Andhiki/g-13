@@ -1,15 +1,25 @@
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
-import { coursePlacements, curricula, curriculumCourses } from "@g13/db/schema/curricula";
+import {
+  coursePlacements,
+  curricula,
+  curriculumCourses,
+  lecturerCourses,
+} from "@g13/db/schema/curricula";
+import { lecturers } from "@g13/db/schema/lecturers";
+import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { CourseId } from "@g13/domain/courses";
 import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
 import { createTestPlatformProxy } from "@/test/database";
 import { testActor } from "../actor.test-support";
 import { databaseRunners } from "../database.test-support";
 import {
   createCurriculumCourse,
   editCurriculumCourse,
+  getCourseDetails,
   inspectCourseCurricula,
   inspectCurriculum,
   linkCatalogCourse,
@@ -378,6 +388,85 @@ it("lets moderators add, edit and remove curriculum courses and placements", asy
     expect(await result(removeCurriculumCourse(maintainer, course("D")))).toEqual({
       data: null,
       error: "NOT_FOUND",
+    });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("returns syllabus and relevant active lecturers for a curriculum course", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const ana = LecturerId.make("ana");
+    const budi = LecturerId.make("budi");
+    const citra = LecturerId.make("citra");
+    const gone = LecturerId.make("gone");
+    const dbCourse = CourseId.make("DB");
+
+    await db.batch([
+      db.insert(lecturers).values([
+        { id: ana, name: "Ana" },
+        { id: budi, name: "Budi" },
+        { id: citra, name: "Citra" },
+        { id: gone, name: "Gone", deletedAt: new Date(0) },
+      ]),
+      db.insert(lecturerCourses).values([
+        { lecturerId: ana, courseId: dbCourse },
+        { lecturerId: gone, courseId: dbCourse },
+      ]),
+      db.insert(reviews).values([
+        {
+          id: ReviewId.make("rev-1"),
+          lecturerId: budi,
+          courseId: dbCourse,
+          termLabel: "2025/2026 Ganjil",
+          authorName: "Anonim",
+          clarity: 4,
+          support: 5,
+          organization: 3,
+          body: "Review body that is long enough for the fixture.",
+          status: "published",
+        },
+        {
+          id: ReviewId.make("rev-2"),
+          lecturerId: citra,
+          courseId: dbCourse,
+          termLabel: "2025/2026 Ganjil",
+          authorName: "Anonim",
+          clarity: 5,
+          support: 5,
+          organization: 5,
+          body: "Pending review should not include Citra.",
+          status: "pending",
+        },
+      ]),
+    ]);
+
+    // Unlinked course has no lecturers.
+    expect(await run(getCourseDetails(newer, entry("B")))).toEqual({
+      syllabus: null,
+      lecturers: [],
+    });
+
+    await run(
+      linkCatalogCourse(maintainer, {
+        curriculumId: newer,
+        curriculumCourseId: entry("B"),
+        courseId: dbCourse,
+      }),
+    );
+
+    // Includes both assigned (Ana) and reviewed (Budi) active lecturers, ordered by review count.
+    expect(await run(getCourseDetails(newer, entry("B")))).toEqual({
+      syllabus: null,
+      lecturers: [
+        { id: budi, name: "Budi", reviewCount: 1, overallAverage: 4 },
+        { id: ana, name: "Ana", reviewCount: 0, overallAverage: null },
+      ],
     });
   } finally {
     await platform.dispose();

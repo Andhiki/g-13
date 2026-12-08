@@ -5,7 +5,10 @@ import {
   curricula,
   curriculumCourses,
   curriculumPrerequisites,
+  lecturerCourses,
 } from "@g13/db/schema/curricula";
+import { lecturers } from "@g13/db/schema/lecturers";
+import { reviews } from "@g13/db/schema/lecturer-reviews";
 import type { CourseId } from "@g13/domain/courses";
 import type {
   CurriculumCourseId,
@@ -14,6 +17,7 @@ import type {
   PrerequisiteTiming,
 } from "@g13/domain/curricula";
 import { Database, type DrizzleDatabase } from "../database";
+import { visibleReview } from "../reviews/repository";
 
 function selectPrerequisites(db: DrizzleDatabase, curriculumId: CurriculumId | SQL<CurriculumId>) {
   return db
@@ -297,6 +301,66 @@ export function getCurriculumCourseSyllabus(
       )
       .limit(1);
     return row?.syllabus ?? null;
+  });
+}
+
+/**
+ * A curriculum course's syllabus and the active lecturers relevant to its linked catalog course
+ * (assigned in `lecturer_courses` or with published reviews for it), in one D1 round trip.
+ */
+export function getCurriculumCourseDetails(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+) {
+  return Database.query(async (db) => {
+    const courseIdSubquery = sql`(
+      select ${courses.id}
+      from ${curriculumCourses}
+      inner join ${courses}
+        on ${courses.id} = ${curriculumCourses.courseId}
+        and ${isNull(courses.deletedAt)}
+      where ${courseKey(curriculumId, curriculumCourseId)}
+      limit 1
+    )`;
+    const [syllabusRows, lecturerRows] = await db.batch([
+      db
+        .select({ syllabus: curriculumCourses.syllabus })
+        .from(curriculumCourses)
+        .where(courseKey(curriculumId, curriculumCourseId))
+        .limit(1),
+      db
+        .select({
+          id: lecturers.id,
+          name: lecturers.name,
+          reviewCount: sql<number>`count(${reviews.id})`,
+          clarityAverage: sql<number | null>`avg(${reviews.clarity})`,
+          supportAverage: sql<number | null>`avg(${reviews.support})`,
+          organizationAverage: sql<number | null>`avg(${reviews.organization})`,
+        })
+        .from(lecturers)
+        .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
+        .where(
+          and(
+            isNull(lecturers.deletedAt),
+            sql`${lecturers.id} in (
+              select ${lecturerCourses.lecturerId}
+              from ${lecturerCourses}
+              where ${lecturerCourses.courseId} = ${courseIdSubquery}
+              union
+              select ${reviews.lecturerId}
+              from ${reviews}
+              where ${reviews.courseId} = ${courseIdSubquery}
+                and ${visibleReview}
+            )`,
+          ),
+        )
+        .groupBy(lecturers.id)
+        .orderBy(sql`count(${reviews.id}) desc`, asc(lecturers.name), asc(lecturers.id)),
+    ]);
+    return {
+      syllabus: syllabusRows[0]?.syllabus ?? null,
+      lecturers: lecturerRows,
+    };
   });
 }
 
