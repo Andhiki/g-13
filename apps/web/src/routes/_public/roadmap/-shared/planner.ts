@@ -57,7 +57,8 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     courses.push({ course, semester: 6, kind: "internship", originalId: course.id });
   }
   const preferred = new Set(rules.preferredElectives[answers.minat] ?? []);
-  const candidates = electiveOptions(answers.edition).sort((a, b) => {
+  const eligibleElectives = electiveOptions(answers.edition);
+  const candidates = [...eligibleElectives].sort((a, b) => {
     const rank = (course: CurriculumCourse) =>
       rules.interestMode === "specialization"
         ? Number(!preferred.has(course.id))
@@ -84,7 +85,7 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   }
   const used = new Set<string>(courses.map((x) => x.course.id));
   const options = new Map<string, CurriculumCourse>(
-    electiveOptions(answers.edition).map((course) => [course.id, course]),
+    eligibleElectives.map((course) => [course.id, course]),
   );
   for (const item of courses) {
     const course = options.get(answers.ganti[item.originalId] ?? "");

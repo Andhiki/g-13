@@ -73,6 +73,7 @@ export function scheduleCourses(
     }
   }
   const placed = scheduled.filter((x) => x.kind === "required" || x.kind === "internship");
+  const scheduledById = new Map(scheduled.map((x) => [x.course.id, x]));
   // shortcut: source guidance and resolved course links only; use an academic rules engine when complete offering and equivalency data exist.
   const place = (kind: PlannedCourse["kind"]) => {
     for (const item of prerequisitesFirst(
@@ -82,7 +83,7 @@ export function scheduleCourses(
       const prereqs = relations
         .filter((r) => r.target === item.course.id)
         .flatMap((r) => {
-          const course = scheduled.find((x) => x.course.id === r.source);
+          const course = scheduledById.get(r.source);
           return course ? [{ course, timing: r.timing }] : [];
         });
       let term = item.semester;
@@ -135,16 +136,18 @@ function prerequisitesFirst(
   relations: readonly PrerequisiteRelation[],
 ): PlannedCourse[] {
   const byId = new Map<string, PlannedCourse>(items.map((x) => [x.course.id, x]));
-  const ordered = new Set<PlannedCourse>();
+  const visited = new Set<PlannedCourse>();
+  const ordered: PlannedCourse[] = [];
   const visit = (item: PlannedCourse) => {
-    if (ordered.has(item)) return;
+    if (visited.has(item)) return;
+    visited.add(item);
     for (const r of relations)
       if (r.target === item.course.id) {
         const source = byId.get(r.source);
         if (source && source !== item) visit(source);
       }
-    ordered.add(item);
+    ordered.push(item);
   };
   items.forEach(visit);
-  return [...ordered];
+  return ordered;
 }

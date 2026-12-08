@@ -29,6 +29,21 @@ function ReplacementCourseSummary({ course }: { course: PlannedCourse["course"] 
   );
 }
 
+function dependentPlannedCourses(plan: Roadmap, courseId: string) {
+  const planned = new Map(plan.courses.map((item) => [item.course.id, item.course]));
+  const seen = new Set<string>();
+  const dependents: PlannedCourse["course"][] = [];
+  for (const relation of plan.relations) {
+    if (relation.source !== courseId || relation.target === courseId || seen.has(relation.target))
+      continue;
+    const target = planned.get(relation.target);
+    if (!target) continue;
+    seen.add(relation.target);
+    dependents.push(target);
+  }
+  return dependents;
+}
+
 function ElectiveReplacementDialogBody({
   item,
   available,
@@ -39,7 +54,7 @@ function ElectiveReplacementDialogBody({
 }: {
   item: PlannedCourse;
   available: PlannedCourse["course"][];
-  choice: string;
+  choice?: string;
   course?: PlannedCourse["course"];
   onChoiceChange: (value: string) => void;
   onConfirm: () => void;
@@ -95,18 +110,36 @@ export function ElectiveReplacement({
   edition: CurriculumEdition;
   replace: (originalId: string, id: string) => void;
 }) {
-  const { text } = useLocale("roadmap");
+  const { text, courseName } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
-  const [choice, setChoice] = useState("");
+  const [choice, setChoice] = useState<string | undefined>(undefined);
   const available = replacementOptions(edition, plan, item.course.id);
   const course = available.find((x) => x.id === choice);
+  if (available.length === 0) {
+    const dependents = dependentPlannedCourses(plan, item.course.id);
+    const reason = dependents.length
+      ? text("Required by {{v0}}.", {
+          v0: dependents.map((dependent) => courseName(dependent)).join(", "),
+        })
+      : text("No eligible replacement electives are available.");
+    return (
+      <div className="space-y-1.5">
+        <Button.Root variant="neutral" mode="stroke" disabled>
+          {text("Replace elective course")}
+        </Button.Root>
+        <Typography as="p" variant="caption" color="muted" className="m-0">
+          {reason}
+        </Typography>
+      </div>
+    );
+  }
   return (
     <Modal.Root open={open} onOpenChange={setOpen}>
       <Button.Root
         variant="neutral"
         mode="stroke"
         onClick={() => {
-          setChoice("");
+          setChoice(undefined);
           setOpen(true);
         }}
       >

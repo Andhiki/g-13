@@ -106,3 +106,26 @@ test("semesterCredits and totalRoadmapCredits combine courses and activities", (
   expect(semesterCredits(6, courses, activities)).toBe(secondCredits + 20);
   expect(totalRoadmapCredits(courses, activities)).toBe(firstCredits + secondCredits + 20);
 });
+
+test("scheduleCourses terminates when prerequisite relations contain a cycle", () => {
+  const courses: PlannedCourse[] = [
+    {
+      course: { ...template, id: source },
+      originalId: "source",
+      semester: 3,
+      kind: "elective",
+    },
+    {
+      course: { ...template, id: target },
+      originalId: "target",
+      semester: 3,
+      kind: "elective",
+    },
+  ];
+  const relations: PrerequisiteRelation[] = [
+    { source, target, timing: "concurrent" },
+    { source: target, target: source, timing: "concurrent" },
+  ];
+  const scheduled = scheduleCourses(courses, relations, input, new Set());
+  expect(scheduled).toHaveLength(2);
+});
