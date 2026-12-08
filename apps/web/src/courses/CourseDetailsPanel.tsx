@@ -1,16 +1,21 @@
-import type { Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
+import type { CourseCategory, Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { categoryAppearance } from "@/curriculum/category-appearance";
 import { courseDetailsQuery, type CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
 import { useMemo, useState } from "react";
-import { RiArrowRightLine, RiArrowRightUpLine } from "@remixicon/react";
+import {
+  RiArrowDownSLine,
+  RiArrowRightLine,
+  RiArrowRightUpLine,
+  RiStarFill,
+} from "@remixicon/react";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
-import { RatingStars } from "../ui/rating-stars";
 import { syllabusPoints } from "./syllabus-format";
 import * as Accordion from "../ui/accordion";
 import { courseLabels, creditsFor, semesterLabel } from "./course-utils";
@@ -26,39 +31,30 @@ function CoursePanelHeader({
 }: {
   course: CurriculumCourse;
   credit: number | null;
-  labels: string[];
+  labels: CourseCategory[];
 }) {
   const { text, courseName } = useLocale();
+  const codeText = course.code || text("Elective courses");
   return (
     <Drawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
       <div className="min-w-0 flex-1">
-        <Typography as="p" variant="caption" color="muted" className="m-0">
-          {course.code || text("Elective courses")}
+        <Typography as="p" variant="caption" color="muted" className="m-0 tabular-nums">
+          {credit !== null ? `${codeText} · ${text("{{v0}} credits", { v0: credit })}` : codeText}
         </Typography>
-        <div className="mt-2 flex items-center gap-3">
-          {credit !== null && (
-            <span
-              role="img"
-              aria-label={text("{{v0}} credits", { v0: credit })}
-              className="flex size-[34px] shrink-0 items-center justify-center rounded-full border border-stroke-sub-300 text-text-strong-950"
-            >
-              <Typography as="span" variant="label" className="font-display" aria-hidden="true">
-                {credit}
-              </Typography>
-            </span>
-          )}
-          <Drawer.Title asChild>
-            <Typography as="h2" variant="subtitle1" color="strong" className="m-0 min-w-0">
-              {courseName(course)}
-            </Typography>
-          </Drawer.Title>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2" aria-label={text("Course categories")}>
-          {labels.map((label) => (
-            <Badge.Root variant="light" size="medium" shape="tag" key={label}>
-              {text(label)}
-            </Badge.Root>
-          ))}
+        <Drawer.Title asChild>
+          <Typography as="h2" variant="subtitle1" color="strong" className="m-0 mt-1.5 min-w-0">
+            {courseName(course)}
+          </Typography>
+        </Drawer.Title>
+        <div className="mt-2.5 flex flex-wrap gap-2" aria-label={text("Course categories")}>
+          {labels.map((label) => {
+            const { tone } = categoryAppearance[label];
+            return (
+              <Badge.Root variant={tone} size="medium" shape="tag" key={label}>
+                {text(label)}
+              </Badge.Root>
+            );
+          })}
         </div>
       </div>
     </Drawer.Header>
@@ -74,18 +70,21 @@ function RelatedCourseList({
 }) {
   const { text, courseName } = useLocale();
   return (
-    <ul className="-mx-2 divide-y divide-stroke-soft-200">
+    <ul className="divide-y divide-stroke-soft-200">
       {courses.map((item) => (
         <li key={item.id}>
           <ButtonPrimitive
-            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
+            className="group/row -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
             onClick={() => select(item.id)}
             aria-label={text("Open details ") + courseName(item)}
           >
             <Typography as="span" className="min-w-0">
               {courseName(item)}
             </Typography>
-            <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
+            <RiArrowRightLine
+              className="size-4 shrink-0 text-text-sub-600 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-visible/row:opacity-100"
+              aria-hidden="true"
+            />
           </ButtonPrimitive>
         </li>
       ))}
@@ -116,28 +115,32 @@ function CourseLecturerRow({ lecturer }: { lecturer: CourseLecturer }) {
       <Link
         to="/lecturers/$lecturerId"
         params={{ lecturerId: lecturer.id }}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
+        className="group/row -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
       >
-        <span className="min-w-0 flex-1">
-          <Typography as="span" className="block min-w-0 break-words">
-            {lecturer.name}
-          </Typography>
-          <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            {hasRating && lecturer.overallAverage !== null ? (
-              <>
-                <RatingStars size="xs" value={lecturer.overallAverage} label={ratingLabel} />
-                <Typography as="span" variant="caption" color="muted" className="tabular-nums">
-                  {lecturer.overallAverage.toFixed(1)} · {reviewCountLabel}
-                </Typography>
-              </>
-            ) : (
-              <Typography as="span" variant="caption" color="muted">
-                {reviewCountLabel}
-              </Typography>
-            )}
-          </span>
+        <Typography as="span" className="min-w-0 flex-1 truncate">
+          {lecturer.name}
+        </Typography>
+        <span className="sr-only">
+          {hasRating ? `, ${ratingLabel}, ${reviewCountLabel}` : `, ${reviewCountLabel}`}
         </span>
-        <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
+        <span className="flex shrink-0 items-center gap-2" aria-hidden="true">
+          {hasRating && lecturer.overallAverage !== null ? (
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <RiStarFill className="size-3.5 shrink-0 text-primary-base" />
+              <Typography as="span" variant="caption" color="strong">
+                {lecturer.overallAverage.toFixed(1)}
+              </Typography>
+              <Typography as="span" variant="caption" color="muted">
+                ({lecturer.reviewCount})
+              </Typography>
+            </span>
+          ) : (
+            <Typography as="span" variant="caption" color="muted">
+              —
+            </Typography>
+          )}
+          <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-visible/row:opacity-100" />
+        </span>
       </Link>
     </li>
   );
@@ -147,30 +150,36 @@ function CourseLecturersSection({ lecturers }: { lecturers: readonly CourseLectu
   const { text } = useLocale();
   const [showAll, setShowAll] = useState(false);
   if (lecturers.length === 0) return null;
-  const visibleLecturers = showAll ? lecturers : lecturers.slice(0, INITIAL_VISIBLE_LECTURERS);
+  // Never collapse to hide a single row; the toggle itself takes as much height.
+  const collapsible = lecturers.length > INITIAL_VISIBLE_LECTURERS + 1;
+  const visibleLecturers =
+    !collapsible || showAll ? lecturers : lecturers.slice(0, INITIAL_VISIBLE_LECTURERS);
   const hiddenCount = lecturers.length - INITIAL_VISIBLE_LECTURERS;
 
   return (
-    <section className="mb-4 border-t border-stroke-soft-200 pt-2">
+    <section className="mt-4 border-t border-stroke-soft-200 pt-2">
       <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
         {text("Lecturers")}
       </Typography>
-      <ul className="-mx-2 divide-y divide-stroke-soft-200">
+      <ul className="divide-y divide-stroke-soft-200">
         {visibleLecturers.map((lecturer) => (
           <CourseLecturerRow key={lecturer.id} lecturer={lecturer} />
         ))}
       </ul>
-      {hiddenCount > 0 && (
-        <div className="mt-2">
+      {collapsible && (
+        <div className="mt-1 -ml-2">
           <Button.Root
-            size="xxsmall"
+            size="xsmall"
             variant="neutral"
-            mode="lighter"
-            compact
+            mode="ghost"
             aria-expanded={showAll}
             onClick={() => setShowAll((current) => !current)}
           >
             {showAll ? text("Show less") : text("{{count}} more", { count: hiddenCount })}
+            <RiArrowDownSLine
+              className={`size-4 transition-transform ${showAll ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
           </Button.Root>
         </div>
       )}
@@ -184,18 +193,16 @@ function CourseSyllabusAccordion({
   syllabus,
   isPending,
   isError,
-  hasBorderTop,
 }: {
   data: Curriculum;
   course: CurriculumCourse;
   syllabus: Syllabus | null | undefined;
   isPending: boolean;
   isError: boolean;
-  hasBorderTop: boolean;
 }) {
   const { text } = useLocale();
   return (
-    <div className={hasBorderTop ? "mt-2 border-t border-stroke-soft-200 pt-2" : "mt-2"}>
+    <div className="mt-4 border-t border-stroke-soft-200 pt-2">
       <Accordion.Root
         key={`${data.id}-${course.id}`}
         type="single"
@@ -205,7 +212,7 @@ function CourseSyllabusAccordion({
         <Accordion.Item value="syllabus">
           <Accordion.Header className="m-0 text-label-sm text-text-strong-950">
             <Accordion.Trigger>
-              <Typography as="span" variant="subtitle1">
+              <Typography as="span" variant="subtitle2">
                 {text("Syllabus")}
               </Typography>
               <Accordion.Arrow aria-hidden="true" />
@@ -263,9 +270,9 @@ export function CourseDetailsPanel({
       </Drawer.Description>
       <Drawer.Body className="min-h-0 overflow-y-auto">
         <div className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
-          <div className="mb-6">
+          <div>
             {credit === null && (
-              <Typography as="p" variant="caption" color="muted" className="mt-2">
+              <Typography as="p" variant="caption" color="muted" className="mb-2 mt-0">
                 {text("Credits not specified")}
               </Typography>
             )}
@@ -278,7 +285,6 @@ export function CourseDetailsPanel({
             syllabus={detailsQuery.data?.syllabus}
             isPending={detailsQuery.isPending}
             isError={detailsQuery.isError}
-            hasBorderTop={lecturers.length > 0}
           />
           {(prereqs.length > 0 || requirements.length > 0) && (
             <section className="mt-4 border-t border-stroke-soft-200 pt-2">

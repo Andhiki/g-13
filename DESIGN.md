@@ -19,20 +19,20 @@ The web app's visual language. Read this before changing UI in `apps/web`.
 
 Admins scan for kinds of things. Every enum value shown in the UI, such as a placement's section,
 a document category like "Wajib", a group kind or a prerequisite timing, renders as a badge with
-its own colour and icon, never as plain text. Statuses derived from data, such as "Text only" or
+its own colour, never as plain text. Statuses derived from data, such as "Text only" or
 "Not linked", follow the same rule.
 
-- Each enum has one appearance map, `Record<Value, { label, tone, Icon }>`, kept next to the
+- Each enum has one appearance map, `Record<Value, { label, tone }>`, kept next to the
   feature that uses it (for curricula,
-  `routes/dashboard/_authenticated/curriculum/-components/CurriculumEnums.tsx`). Render a value
+  `apps/web/src/curriculum/category-appearance.ts` and
+  `routes/dashboard/_authenticated/curriculum/-client/curriculum-enums.ts`). Render a value
   with `EnumBadge`; do not restyle it per screen.
 - A select over an enum shows the badge in its items and in its closed value (`Select.Value`
   with a render function), so the choice looks the same before and after picking.
 - When every link in a relation field shares one enum value (the Prerequisites field holds only
-  `before` edges), tint its chips with that value's colour and icon (`RelationField`'s
-  `chipStyle`).
+  `before` edges), tint its chips with that value's colour (`RelationField`'s `chipStyle`).
 - Keep labels as the source prints them (Indonesian document terms stay Indonesian); the colour
-  carries the meaning.
+  carries the meaning without decorative icons.
 
 ### Tones
 
@@ -51,5 +51,4 @@ everywhere. Tones are `Badge` variants.
 | `warning` (orange)   | Needs a moderator          | Text only, Not linked                           |
 | `success` / `error`  | Outcome of an action       | Saved, a rejected save                          |
 
-Add a new meaning to this table before giving it a colour. Pair the colour with an icon, so the
-badge still reads for colour-blind users and in grayscale.
+Add a new meaning to this table before giving it a colour.

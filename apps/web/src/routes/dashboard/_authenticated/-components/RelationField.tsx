@@ -16,7 +16,6 @@ import {
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 import { useId, useRef, useState } from "react";
 import {
-  type RemixiconComponentType,
   RiArrowRightUpLine,
   RiCheckLine,
   RiCheckboxCircleFill,
@@ -65,8 +64,8 @@ export function RelationField<Id extends string>({
   onChange: (next: Id[]) => Promise<unknown>;
   onOpen?: (id: Id) => void;
   chipShowsDetail?: boolean;
-  /** Tint and icon for a linked record's chip, from the enum value its link carries. */
-  chipStyle?: (id: Id) => { className: string; Icon: RemixiconComponentType } | undefined;
+  /** Tint for a linked record's chip, from the enum value its link carries. */
+  chipStyle?: (id: Id) => { className: string } | undefined;
 }) {
   const id = useId();
   const [field, setField] = useState<HTMLDivElement | null>(null);
@@ -138,7 +137,6 @@ export function RelationField<Id extends string>({
                     value={linked}
                     className={`flex h-7 max-w-full items-center gap-0.5 rounded-md ps-2 pe-0.5 text-label-xs ${style?.className ?? "bg-bg-weak-50 text-text-strong-950 data-highlighted:bg-bg-soft-200"}`}
                   >
-                    {style && <style.Icon aria-hidden="true" className="me-1 size-3.5 shrink-0" />}
                     {onOpen ? (
                       <ButtonPrimitive
                         title={`Open ${labelOf(linked)}`}
