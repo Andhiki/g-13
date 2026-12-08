@@ -48,10 +48,9 @@ function CoursePanelHeader({
         </Drawer.Title>
         <div className="mt-2.5 flex flex-wrap gap-2" aria-label={text("Course categories")}>
           {labels.map((label) => {
-            const { tone, Icon } = categoryAppearance[label];
+            const { tone } = categoryAppearance[label];
             return (
               <Badge.Root variant={tone} size="medium" shape="tag" key={label}>
-                <Icon className="size-3 shrink-0" aria-hidden="true" />
                 {text(label)}
               </Badge.Root>
             );

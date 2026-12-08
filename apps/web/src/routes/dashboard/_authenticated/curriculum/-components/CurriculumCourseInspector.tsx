@@ -17,7 +17,7 @@ import { prerequisiteRejection } from "@/server/curricula/errors";
 import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricula/handler";
 import { Typography } from "@/ui/typography";
 import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
-import { notLinkedAppearance, timingAppearance, timingChipTint } from "../-client/curriculum-enums";
+import { notLinkedAppearance, timingChipTint } from "../-client/curriculum-enums";
 import { textOnly, type AdminCurriculumCourse } from "../-client/curriculum-course";
 import { curriculumEditInvalidation } from "../-client/queries";
 import { EnumBadge } from "./EnumBadge";
@@ -257,5 +257,5 @@ function RequiredByField({
 }
 
 function timingChip(timing: PrerequisiteTiming) {
-  return { className: timingChipTint[timing], Icon: timingAppearance[timing].Icon };
+  return { className: timingChipTint[timing] };
 }
