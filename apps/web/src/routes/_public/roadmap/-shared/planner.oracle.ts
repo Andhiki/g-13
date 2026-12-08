@@ -83,8 +83,8 @@ import { replacementOptions } from "./options";
 import { exposureValues, type Exposure } from "./exposure";
 
 // The editions the migrations seed, loaded once per run by oracle-catalog.setup.ts.
-const catalog = Schema.decodeUnknownSync(Schema.Array(CurriculumEdition))(
-  JSON.parse(inject("curriculumCatalog")),
+const catalog = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(CurriculumEdition)))(
+  inject("curriculumCatalog"),
 );
 type CurriculumId = string;
 type Course = CurriculumCourse;
@@ -332,6 +332,9 @@ const keys = {
 const ruleKeys = new Set<string>(Object.values(keys));
 const warning = (key: string, ...values: Array<string | number | string[]>) =>
   JSON.stringify([key, ...values]);
+const warningKey = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.TupleWithRest(Schema.Tuple([Schema.String]), [Schema.Unknown])),
+);
 
 const courseValue = (value: unknown): string | number | string[] => {
   if (typeof value === "string" || typeof value === "number") return value;
@@ -720,7 +723,7 @@ function reached(plan: Plan, trace: ReadonlyArray<Observation>): string[] {
       if (tied) out.add("prerequisite in a semester the elective could take");
     }
     for (const w of owedWarnings(f, s)) {
-      const [key] = JSON.parse(w);
+      const [key] = warningKey(w);
       if (key === keys.over) out.add("over 24");
       if (key === keys.reserved) out.add("reserved");
       if (key === keys.pastTarget) out.add("past target");

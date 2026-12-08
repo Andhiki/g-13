@@ -134,16 +134,17 @@ function prerequisitesFirst(
   items: PlannedCourse[],
   relations: readonly PrerequisiteRelation[],
 ): PlannedCourse[] {
-  const ordered: PlannedCourse[] = [];
+  const byId = new Map<string, PlannedCourse>(items.map((x) => [x.course.id, x]));
+  const ordered = new Set<PlannedCourse>();
   const visit = (item: PlannedCourse) => {
-    if (ordered.includes(item)) return;
+    if (ordered.has(item)) return;
     for (const r of relations)
       if (r.target === item.course.id) {
-        const source = items.find((x) => x.course.id === r.source);
+        const source = byId.get(r.source);
         if (source && source !== item) visit(source);
       }
-    ordered.push(item);
+    ordered.add(item);
   };
   items.forEach(visit);
-  return ordered;
+  return [...ordered];
 }
