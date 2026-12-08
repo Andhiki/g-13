@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
+import { ReviewListSkeleton } from "./ReviewList";
 
 type PaginationQuery = Pick<
   UseInfiniteQueryResult,
@@ -40,10 +41,10 @@ export function ReviewFeedPagination({ query }: { query: PaginationQuery }) {
           {text("Could not load reviews.")}
         </Typography>
       )}
-      {(query.isPending || query.isFetchingNextPage) && (
-        <Typography as="p" variant="paragraph" color="muted" role="status" className="mt-3">
-          {text("Loading reviews…")}
-        </Typography>
+      {query.isPending ? (
+        <ReviewListSkeleton count={3} />
+      ) : (
+        query.isFetchingNextPage && <ReviewListSkeleton count={2} continued />
       )}
       {(hasNextPage || query.isError) && (
         <div ref={nextPage} className="mt-3">

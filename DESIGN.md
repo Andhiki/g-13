@@ -14,6 +14,24 @@ The web app's visual language. Read this before changing UI in `apps/web`.
 - **Rules:** `.oxlintrc.json` with `apps/web/scripts/design-system-lint.mjs` enforces them. A
   component owns its spacing, colour and type: pass a variant, not a class that restyles it. Use
   the shared controls instead of raw `<button>`, `<label>` or `<input>`.
+- **Behavior comes from ui-sdk.** When a ui-sdk primitive covers a behavior (opening and closing,
+  enter and exit animation, keyboard, focus, ARIA state), build on it and style its documented
+  hooks, such as `data-starting-style`, `data-ending-style` and `--accordion-panel-height`.
+  Hand-rolled CSS transitions or state on top of a primitive drift out of sync with it.
+
+## Loading states
+
+Never show "Loading…" text as the loading state. Pick one of the shared pieces in `apps/web/src/ui/`:
+
+- **`Skeleton`** when the content's shape is known, such as a list, a card or a syllabus. Lay
+  out bars the size of the real content so nothing jumps when it arrives.
+- **`Loading`** (the animated mascot) for a whole page, drawer or dialog body whose shape is
+  unknown.
+- **`SmallLoading`** (a spinner) inline, such as in a popover or beside a control. A button that
+  is working takes `isLoading` and keeps its label.
+
+The words still belong to screen readers: put them in `role="status"` with an `aria-label`, a
+`label` prop or an `sr-only` element. `design-system/no-loading-text` rejects visible loading copy.
 
 ## Enums get a badge
 

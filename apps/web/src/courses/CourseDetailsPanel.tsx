@@ -6,6 +6,7 @@ import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
 import { useMemo, useState } from "react";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import {
   RiArrowDownSLine,
   RiArrowRightLine,
@@ -15,9 +16,10 @@ import {
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
+import { Skeleton } from "../ui/skeleton";
 import { syllabusPoints } from "./syllabus-format";
 import * as Accordion from "../ui/accordion";
-import { courseLabels, creditsFor, semesterLabel } from "./course-utils";
+import { courseLabels, creditsFor, placementSemesters, semesterLabel } from "./course-utils";
 import { LecturerReviewsDialog } from "./LecturerReviewsDialog";
 import { SemesterIndicator } from "./SemesterIndicator";
 
@@ -157,41 +159,56 @@ function CourseLecturersSection({
   onSelectLecturer: (lecturer: CourseLecturer) => void;
 }) {
   const { text } = useLocale();
-  const [showAll, setShowAll] = useState(false);
   if (lecturers.length === 0) return null;
   // Never collapse to hide a single row; the toggle itself takes as much height.
   const collapsible = lecturers.length > INITIAL_VISIBLE_LECTURERS + 1;
-  const visibleLecturers =
-    !collapsible || showAll ? lecturers : lecturers.slice(0, INITIAL_VISIBLE_LECTURERS);
-  const hiddenCount = lecturers.length - INITIAL_VISIBLE_LECTURERS;
+  const shownLecturers = collapsible ? lecturers.slice(0, INITIAL_VISIBLE_LECTURERS) : lecturers;
+  const hiddenLecturers = collapsible ? lecturers.slice(INITIAL_VISIBLE_LECTURERS) : [];
 
   return (
     <section className="mt-4 border-t border-stroke-soft-200 pt-2">
       <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
         {text("Lecturers")}
       </Typography>
-      <ul className="divide-y divide-stroke-soft-200">
-        {visibleLecturers.map((lecturer) => (
-          <CourseLecturerRow key={lecturer.id} lecturer={lecturer} onSelect={onSelectLecturer} />
-        ))}
-      </ul>
-      {collapsible && (
-        <div className="mt-1 -ml-2">
-          <Button.Root
-            size="xsmall"
-            variant="neutral"
-            mode="ghost"
-            aria-expanded={showAll}
-            onClick={() => setShowAll((current) => !current)}
-          >
-            {showAll ? text("Show less") : text("{{count}} more", { count: hiddenCount })}
-            <RiArrowDownSLine
-              className={`size-4 transition-transform ${showAll ? "rotate-180" : ""}`}
-              aria-hidden="true"
-            />
-          </Button.Root>
-        </div>
-      )}
+      <Collapsible>
+        <ul className="divide-y divide-stroke-soft-200">
+          {shownLecturers.map((lecturer) => (
+            <CourseLecturerRow key={lecturer.id} lecturer={lecturer} onSelect={onSelectLecturer} />
+          ))}
+        </ul>
+        {collapsible && (
+          <>
+            <CollapsiblePanel
+              render={<ul />}
+              // -mx-2 px-2 widens the clip box so row hover backgrounds, which bleed 8px past the list, are not cut off.
+              className="-mx-2 h-(--collapsible-panel-height) divide-y divide-stroke-soft-200 overflow-hidden px-2 transition-[height] duration-200 ease-out *:first:border-t *:first:border-stroke-soft-200 data-starting-style:h-0 data-ending-style:h-0 motion-reduce:transition-none"
+            >
+              {hiddenLecturers.map((lecturer) => (
+                <CourseLecturerRow
+                  key={lecturer.id}
+                  lecturer={lecturer}
+                  onSelect={onSelectLecturer}
+                />
+              ))}
+            </CollapsiblePanel>
+            <div className="mt-1 -ml-2">
+              <CollapsibleTrigger
+                render={(props, { open }) => (
+                  <Button.Root {...props} size="xsmall" variant="neutral" mode="ghost">
+                    {open
+                      ? text("Show less")
+                      : text("{{count}} more", { count: hiddenLecturers.length })}
+                    <RiArrowDownSLine
+                      className={`size-4 transition-transform ${open ? "rotate-180" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </Button.Root>
+                )}
+              />
+            </div>
+          </>
+        )}
+      </Collapsible>
     </section>
   );
 }
@@ -286,7 +303,10 @@ export function CourseDetailsPanel({
                 {text("Credits not specified")}
               </Typography>
             )}
-            <SemesterIndicator label={semesterLabel(course, text)} />
+            <SemesterIndicator
+              label={semesterLabel(course, text)}
+              semesters={placementSemesters(course)}
+            />
           </div>
           <CourseLecturersSection
             key={`${data.id}-${course.id}`}
@@ -352,7 +372,7 @@ function CourseSyllabus({
   isError: boolean;
 }) {
   const { text } = useLocale();
-  if (isPending) return null;
+  if (isPending) return <SyllabusSkeleton />;
   if (isError)
     return (
       <Typography as="p" variant="paragraph" role="alert">
@@ -387,6 +407,23 @@ function CourseSyllabus({
         </Typography>
       )}
     </>
+  );
+}
+
+function SyllabusSkeleton() {
+  const { text } = useLocale();
+  return (
+    <div role="status" aria-label={text("Loading syllabus…")} className="mt-3 pb-1">
+      <Skeleton className="mb-5 h-3 w-3/5" />
+      <div className="space-y-3 pl-5">
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-4 w-3/5" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-4 w-1/2" />
+      </div>
+    </div>
   );
 }
 

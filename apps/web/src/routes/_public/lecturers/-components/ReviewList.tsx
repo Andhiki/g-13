@@ -4,6 +4,7 @@ import { useLocale } from "@/useLocale";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { CourseChip } from "@/ui/course-chip";
+import { Skeleton } from "@/ui/skeleton";
 import { Typography } from "@/ui/typography";
 import type { loadLecturerReviewsPage } from "@/server/reviews/handler";
 import { courseDisplayName } from "@/server/reviews/course-search";
@@ -88,6 +89,43 @@ function ReviewCard({
         {action}
       </footer>
     </article>
+  );
+}
+
+/** Stands in for review cards while a page of reviews loads; `continued` sits under an existing list. */
+export function ReviewListSkeleton({
+  count,
+  continued = false,
+}: {
+  count: number;
+  continued?: boolean;
+}) {
+  const { text } = useLocale("lecturers");
+  return (
+    <div
+      role="status"
+      aria-label={text("Loading reviews…")}
+      className={`divide-y divide-stroke-soft-200 border-b border-stroke-soft-200 ${continued ? "" : "border-t"}`}
+    >
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="py-3 sm:py-4">
+          <div className="space-y-2 py-0.5">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/5" />
+          </div>
+          <Skeleton className="mt-3 h-6 w-56 rounded-md" />
+          <div className="mt-3 flex gap-4">
+            <Skeleton className="h-3.5 w-16" />
+            <Skeleton className="h-3.5 w-16" />
+            <Skeleton className="h-3.5 w-20" />
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <Skeleton className="h-3.5 w-40" />
+            <Skeleton className="h-8 w-14 rounded-lg" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 

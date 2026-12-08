@@ -8,6 +8,7 @@ import {
 import { Link, useLocation } from "@tanstack/react-router";
 import { useId, useState, type ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
+import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/react/meter";
 import { CourseChip } from "@/ui/course-chip";
 import { useLocale } from "@/useLocale";
 import { FancyButton } from "@/ui/fancy-button";
@@ -131,13 +132,25 @@ function AverageRatingRow({ label, value }: { label: string; value: number | nul
         {text(label)}
       </Typography>
       <dd className="col-span-2 m-0 grid grid-cols-subgrid items-center">
-        <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-bg-soft-200">
-          <div
-            className="h-full rounded-full bg-primary-base"
-            style={{ width: `${((value ?? 0) / 5) * 100}%` }}
-          />
-        </div>
-        <span className="flex items-center justify-end gap-1 text-label-sm tabular-nums">
+        {value === null ? (
+          <div aria-hidden="true" className="h-1.5 rounded-full bg-bg-soft-200" />
+        ) : (
+          <Meter
+            value={value}
+            min={0}
+            max={5}
+            aria-label={text(label)}
+            getValueLabel={(rating) => `${rating.toFixed(1)}/5`}
+          >
+            <MeterTrack className="block h-1.5 overflow-hidden rounded-full bg-bg-soft-200">
+              <MeterIndicator className="block h-full rounded-full bg-primary-base" />
+            </MeterTrack>
+          </Meter>
+        )}
+        <span
+          aria-hidden={value !== null}
+          className="flex items-center justify-end gap-1 text-label-sm tabular-nums"
+        >
           {value === null ? (
             <>
               <span className="sr-only">{text("Not rated")}</span>

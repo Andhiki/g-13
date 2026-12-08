@@ -128,7 +128,7 @@ function LecturerReviewsDialogBody({
             isLoading={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           >
-            {query.isFetchingNextPage ? text("Loading reviews…") : text("Load more reviews")}
+            {text("Load more reviews")}
           </Button.Root>
         </div>
       )}
