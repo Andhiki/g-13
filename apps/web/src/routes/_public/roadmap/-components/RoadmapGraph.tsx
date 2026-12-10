@@ -127,16 +127,30 @@ function RoadmapFocus({
   );
 }
 
+// Same tab-over-body shape as a course card; the primary border keeps activities apart from courses.
 function ActivityCard({ data }: NodeProps<ActivityNode>) {
   const { text } = useLocale("roadmap");
+  const { activity } = data;
   return (
-    <div className="w-[246px] rounded-lg border border-primary-base bg-bg-white-0 p-4 text-text-strong-950">
-      <Typography as="h3" variant="label" className="mb-1 mt-0">
-        {text(data.activity.title)}
-      </Typography>
-      <Typography as="p" variant="caption" color="muted" className="m-0">
-        {text(data.activity.detail)}
-      </Typography>
+    <div style={{ width: courseLayout.cardWidth }} className="flex flex-col">
+      <div className="relative z-10 -mb-px h-[25px] self-start rounded-t-lg border border-b-0 border-primary-base bg-bg-white-0 px-3 pt-[3px]">
+        <Typography as="span" variant="caption" color="muted">
+          {activity.recommendedCredits > 0
+            ? text("{{v0}} credits", { v0: activity.recommendedCredits })
+            : text(activity.id === "graduation" ? "Milestone" : "Activity")}
+        </Typography>
+      </div>
+      <div
+        style={{ minHeight: courseLayout.cardHeight - 24 }}
+        className="rounded-[0_8px_8px_8px] border border-primary-base bg-bg-white-0 px-3 pt-2.5 pb-2.5 text-text-strong-950"
+      >
+        <Typography as="h3" variant="label" className="mb-1 mt-0">
+          {text(activity.title)}
+        </Typography>
+        <Typography as="p" variant="caption" color="muted" className="m-0">
+          {text(activity.detail)}
+        </Typography>
+      </div>
     </div>
   );
 }
