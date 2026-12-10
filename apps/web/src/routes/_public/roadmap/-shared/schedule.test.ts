@@ -50,7 +50,6 @@ for (const timing of ["before", "concurrent"] as const) {
       totalCredits: 144,
       requiredCredits: 2,
       conflicts: [],
-      notes: [],
     };
     expect(
       findConflicts(plan, input, new Set()).some((conflict) =>
