@@ -10,7 +10,7 @@ import { LANE_X, LANE_STEP, type MapNode } from "@/graph/model";
 import { lastPlanningSemester, semesterCredits } from "./schedule";
 import type { Activity, Roadmap } from "./planner";
 
-export type ActivityNode = Node<{ activity: Activity }, "activity">;
+export type ActivityNode = Node<{ activities: Activity[] }, "activity">;
 export type TitleNode = Node<{ title: string; summary: string }, "title">;
 export type RoadmapNode = MapNode | ActivityNode | TitleNode;
 
@@ -88,15 +88,15 @@ export function buildRoadmapGraph({
         detail: text("Complete all requirements and review the plan notes."),
         fullSemester: false,
       });
-    activities.forEach((activity, index) =>
+    // One node per semester so the cards stack by their real heights.
+    if (activities.length > 0)
       activityNodes.push({
-        id: `${activity.id}-${semester}`,
+        id: `activities-${semester}`,
         type: "activity",
-        position: { x: x + 12, y: 348 + list.length * 120 + index * 190 },
-        data: { activity },
+        position: { x: x + 12, y: 348 + list.length * 120 },
+        data: { activities },
         zIndex: 2,
-      }),
-    );
+      });
   }
   const { nodes: courseNodes, edges } = buildCourseGraph({
     placements,
