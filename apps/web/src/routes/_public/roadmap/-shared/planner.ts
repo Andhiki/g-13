@@ -28,7 +28,6 @@ export type Roadmap = {
   requiredCredits: number;
   totalCredits: number;
   conflicts: Conflict[];
-  notes: string[];
 };
 
 export function buildRoadmap(answers: PlanningInput): Roadmap {
@@ -70,7 +69,7 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
       a.id.localeCompare(b.id)
     );
   });
-  const { activities, blocked, notes } = planActivities(answers);
+  const { activities, blocked } = planActivities(answers);
   let total = totalRoadmapCredits(courses, activities);
   for (const course of candidates) {
     if (total >= data.totalCredits) break;
@@ -103,11 +102,6 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     requiredCredits: totalRoadmapCredits(scheduled.filter((x) => x.kind === "required")),
     totalCredits: totalRoadmapCredits(scheduled, activities),
     conflicts: [],
-    notes: [
-      "The plan starts in semester 1 and assumes courses are completed in order. The 24-credit planning limit requires eligibility based on your GPA. Actual offerings, grades, community service rules, and advisor approval have not been verified.",
-      ...notes,
-      ...data.readingNotes,
-    ],
   };
   return { ...plan, conflicts: findConflicts(plan, answers, blocked) };
 }

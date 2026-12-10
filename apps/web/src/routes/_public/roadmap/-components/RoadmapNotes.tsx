@@ -76,45 +76,7 @@ function RoadmapConflictsSection({
   );
 }
 
-function RoadmapAssumptionsSection({
-  sourceTitle,
-  notes,
-}: {
-  sourceTitle: string;
-  notes: Roadmap["notes"];
-}) {
-  const { text } = useLocale("roadmap");
-  return (
-    <section className="space-y-2">
-      <Typography as="h3" variant="subtitle2" className="m-0">
-        {text("Assumptions and sources")}
-      </Typography>
-      <Typography variant="paragraph" color="muted">
-        {sourceTitle}
-        {text(". Recommended semesters are not the actual course offering schedule.")}
-      </Typography>
-      <ul className="list-disc space-y-2 pl-4 text-text-sub-600">
-        {notes.map((note) => (
-          <li key={JSON.stringify(note)}>
-            <Typography as="span" variant="paragraph">
-              {text(note)}
-            </Typography>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export function RoadmapNotes({
-  plan,
-  target,
-  sourceTitle,
-}: {
-  plan: Roadmap;
-  target: number;
-  sourceTitle: string;
-}) {
+export function RoadmapNotes({ plan, target }: { plan: Roadmap; target: number }) {
   const { text } = useLocale("roadmap");
   return (
     <Modal.Root>
@@ -126,15 +88,9 @@ export function RoadmapNotes({
               {text("Roadmap notes")}
             </Typography>
           </Modal.Title>
-          <Modal.Description asChild>
-            <Typography as="p" variant="caption" className="sr-only">
-              {text("Plan checks, assumptions, and curriculum sources.")}
-            </Typography>
-          </Modal.Description>
         </Modal.Header>
-        <Modal.Body className="space-y-6">
+        <Modal.Body>
           <RoadmapConflictsSection conflicts={plan.conflicts} target={target} />
-          <RoadmapAssumptionsSection sourceTitle={sourceTitle} notes={plan.notes} />
         </Modal.Body>
       </Modal.Content>
     </Modal.Root>

@@ -62,7 +62,6 @@ function RoadmapOverlay({
   answers,
   visibleSemesters,
   lastSemester,
-  sourceTitle,
   onNavigate,
   update,
 }: {
@@ -71,7 +70,6 @@ function RoadmapOverlay({
   answers: RoadmapSearch;
   visibleSemesters: number[];
   lastSemester: number;
-  sourceTitle: string;
   onNavigate: (semester: number) => void;
   update: (next: RoadmapSearch) => void;
 }) {
@@ -108,7 +106,7 @@ function RoadmapOverlay({
         />
       }
       search={null}
-      viewControl={<RoadmapNotes plan={plan} target={answers.lulus} sourceTitle={sourceTitle} />}
+      viewControl={<RoadmapNotes plan={plan} target={answers.lulus} />}
     >
       <RoadmapFilters answers={answers} update={update} />
     </Overlay>
@@ -207,7 +205,6 @@ export function RoadmapResult({
         answers={answers}
         visibleSemesters={visibleSemesters}
         lastSemester={lastSemester}
-        sourceTitle={data.sourceTitle}
         onNavigate={navigateToSemester}
         update={update}
       />

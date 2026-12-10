@@ -169,11 +169,13 @@ export function useModalOpen() {
 
 function ModalPanel({
   open,
+  presentation,
   showClose,
   closeLabel,
   children,
 }: {
   open: boolean;
+  presentation: DialogContentState["presentation"];
   showClose: boolean;
   closeLabel: string;
   children: React.ReactNode;
@@ -186,7 +188,13 @@ function ModalPanel({
 
   return (
     <ModalContext.Provider value={context}>
-      <div inert={!open} className="relative flex min-h-0 flex-auto flex-col overflow-hidden">
+      {/* A centered modal opened from a drawer lives inside the drawer's DOM, so the drawer would
+          claim presses on its text as drags and clear the selection. As a sheet it drags itself. */}
+      <div
+        inert={!open}
+        data-drawer-no-drag={presentation === "sheet" ? undefined : ""}
+        className="relative flex min-h-0 flex-auto flex-col overflow-hidden"
+      >
         {open ? children : lastOpenChildren}
         {showClose && (
           <DialogClose
@@ -290,7 +298,12 @@ const Content = React.forwardRef<HTMLDivElement, ModalContentProps>(
                   <span className="h-1 w-10 rounded-full bg-stroke-soft-200" />
                 </div>
               )}
-              <ModalPanel open={state.open} showClose={showClose} closeLabel={text("Close dialog")}>
+              <ModalPanel
+                open={state.open}
+                presentation={state.presentation}
+                showClose={showClose}
+                closeLabel={text("Close dialog")}
+              >
                 {children}
               </ModalPanel>
               {state.presentation === "sheet" && (
