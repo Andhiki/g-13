@@ -8,7 +8,34 @@ import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
 import type { LecturerLifecycleInput } from "@/server/lecturers/schemas";
+import { setAdminLecturerCourses } from "@/server/teaching/handler";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
+import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
+import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
+import { adminLecturerCoursesQuery } from "../-client/queries";
 import type { AdminLecturer } from "./AdminLecturerRow";
+
+function LecturerCourses({ lecturer }: { lecturer: AdminLecturer }) {
+  const queryClient = useQueryClient();
+  const courses = useQuery(adminLecturerCoursesQuery(lecturer.id));
+  const options = useQuery(adminCourseOptionsQuery());
+  return (
+    <RelationField
+      label="Courses"
+      options={options.data ?? []}
+      value={courses.data?.map((course) => course.id) ?? []}
+      disabled={!courses.data || !options.data}
+      placeholder="Add a course…"
+      emptyText="No courses match this search."
+      errorMessage={relationSaveError}
+      onChange={async (courseIds) => {
+        await setAdminLecturerCourses({ data: { lecturerId: lecturer.id, courseIds } });
+        await queryClient.invalidateQueries({ queryKey: ["admin"] });
+      }}
+    />
+  );
+}
 
 export function LecturerInspector({
   lecturer,
@@ -59,6 +86,7 @@ export function LecturerInspector({
           </AdminInspectorMetaRow>
         )}
       </AdminInspectorMeta>
+      {!deleted && <LecturerCourses lecturer={lecturer} />}
     </AdminInspectorPanel>
   );
 }

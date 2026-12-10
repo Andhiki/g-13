@@ -22,7 +22,10 @@ export default defineConfig({
         enabled: true,
         crawlLinks: true,
         failOnError: false,
+        // The curriculum map and roadmap read D1 on each request, so dashboard edits show at once.
         filter: ({ path }) =>
+          path !== "/" &&
+          !path.startsWith("/roadmap") &&
           !path.includes("?") &&
           !path.startsWith("/dashboard") &&
           !path.startsWith("/resources") &&

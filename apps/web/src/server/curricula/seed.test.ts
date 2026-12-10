@@ -1,0 +1,153 @@
+import { expect, it } from "bun:test";
+import { createDatabase } from "@g13/db/client";
+import { curriculumCourses, lecturerCourses } from "@g13/db/schema/curricula";
+import { reviews } from "@g13/db/schema/lecturer-reviews";
+import { lecturers } from "@g13/db/schema/lecturers";
+import { CourseId } from "@g13/domain/courses";
+import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
+import { and, eq } from "drizzle-orm";
+import { applyMigrations, createEmptyTestPlatform, migrationTags } from "@/test/database";
+import { runDatabase } from "../database.test-support";
+import { getCourseSyllabus, getCurriculumCatalog, ruleCourseIds } from "./service";
+
+const seedMigration = "0012_workable_rictor";
+
+// Migration 0012 seeded both editions from the retired @g13/curriculum package, and a test
+// proved the tables rebuilt it exactly. These facts pin that seed so a later migration cannot
+// drift from it unnoticed.
+it("seeds both editions as the curriculum documents list them", async () => {
+  const platform = await createEmptyTestPlatform();
+  try {
+    await applyMigrations(platform.env.DB, await migrationTags());
+    const db = createDatabase(platform.env.DB);
+    const catalog = await runDatabase(db, getCurriculumCatalog);
+
+    const facts = await Promise.all(
+      catalog.map(async ({ curriculum, rules, relations }) => {
+        let syllabi = 0;
+        for (const course of curriculum.all)
+          if (await runDatabase(db, getCourseSyllabus(curriculum.id, course.id))) syllabi++;
+        return {
+          id: curriculum.id,
+          all: curriculum.all.length,
+          core: curriculum.core.length,
+          electives: curriculum.electives.length,
+          groups: curriculum.groups.length,
+          placements: curriculum.all.reduce((sum, course) => sum + course.placements.length, 0),
+          relations: relations.length,
+          concurrent: relations.filter((relation) => relation.timing === "concurrent").length,
+          syllabi,
+          requiredCredits: curriculum.requiredCredits,
+          totalCredits: curriculum.totalCredits,
+          interestMode: rules.interestMode,
+        };
+      }),
+    );
+    expect(facts).toEqual([
+      {
+        id: CurriculumId.make("2021"),
+        all: 171,
+        core: 57,
+        electives: 114,
+        groups: 8,
+        placements: 209,
+        relations: 59,
+        concurrent: 14,
+        syllabi: 146,
+        requiredCredits: 104,
+        totalCredits: 144,
+        interestMode: "laboratory",
+      },
+      {
+        id: CurriculumId.make("2026"),
+        all: 108,
+        core: 46,
+        electives: 62,
+        groups: 8,
+        placements: 144,
+        relations: 59,
+        // Migration 0014: Kerja Praktik is taken together with each Magang tier.
+        concurrent: 4,
+        syllabi: 97,
+        requiredCredits: 109,
+        totalCredits: 144,
+        interestMode: "specialization",
+      },
+    ]);
+
+    // The planning rules name only courses their edition lists.
+    for (const { curriculum, rules } of catalog) {
+      const listed = new Set<string>(curriculum.all.map((course) => course.id));
+      expect([...ruleCourseIds(rules)].filter((id) => !listed.has(id))).toEqual([]);
+    }
+
+    // Prerequisites keep the order the source prints them in.
+    const newest = catalog.find((edition) => edition.curriculum.id === "2026");
+    expect(
+      newest?.relations
+        .filter((relation) => relation.target === "PACS262303")
+        .map((relation) => relation.source),
+    ).toEqual([CurriculumCourseId.make("PAKF262105"), CurriculumCourseId.make("PACS262101")]);
+
+    // Catalog links follow migration 0002's merges; slots and activities stay unlinked.
+    const link = async (curriculumId: string, id: string) => {
+      const [entry] = await db
+        .select({ courseId: curriculumCourses.courseId })
+        .from(curriculumCourses)
+        .where(
+          and(
+            eq(curriculumCourses.curriculumId, CurriculumId.make(curriculumId)),
+            eq(curriculumCourses.id, CurriculumCourseId.make(id)),
+          ),
+        );
+      return entry?.courseId;
+    };
+    expect(await link("2021", "MII21-1002")).toBe(CourseId.make("PACS262102"));
+    expect(await link("2026", "PACS262102")).toBe(CourseId.make("PACS262102"));
+    expect(await link("2021", "2021-slot-10-s3")).toBeNull();
+    expect(await link("2026", "PACS262702")).toBeNull();
+  } finally {
+    await platform.dispose();
+  }
+}, 60_000);
+
+it("bootstraps teaching links from published reviews only", async () => {
+  const platform = await createEmptyTestPlatform();
+  try {
+    const tags = await migrationTags();
+    const seedIndex = tags.indexOf(seedMigration);
+    await applyMigrations(platform.env.DB, tags.slice(0, seedIndex));
+    const db = createDatabase(platform.env.DB);
+    const [first, second] = await db.select({ id: lecturers.id }).from(lecturers).limit(2);
+    if (!first || !second) throw new Error("Migration 0000 seeds the lecturer directory.");
+    const review = (id: string, lecturerId: LecturerId, status: "published" | "pending") => ({
+      id: ReviewId.make(id),
+      lecturerId,
+      courseId: CourseId.make("PACS262301"),
+      termLabel: "2025/2026 Genap",
+      authorName: "Anonim",
+      clarity: 5,
+      support: 5,
+      organization: 5,
+      body: "Jelas.",
+      status,
+    });
+    await db
+      .insert(reviews)
+      .values([
+        review("published-1", first.id, "published"),
+        review("published-2", first.id, "published"),
+        review("pending", second.id, "pending"),
+      ]);
+
+    await applyMigrations(platform.env.DB, tags.slice(seedIndex));
+
+    expect(await db.select().from(lecturerCourses)).toEqual([
+      { lecturerId: first.id, courseId: CourseId.make("PACS262301") },
+    ]);
+  } finally {
+    await platform.dispose();
+  }
+}, 60_000);

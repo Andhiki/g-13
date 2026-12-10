@@ -110,7 +110,7 @@ Indonesia dan mempertahankan tautan perbandingan serta atribusi kontributor.
 ## Koreksi kurikulum
 
 Baca [CONTEXT.md](CONTEXT.md), [panduan impor](docs/curriculum-import.md),
-dan PDF resmi di `packages/curriculum/sources/`. Sertakan versi kurikulum, kode mata kuliah,
+dan PDF resmi di `docs/curriculum/sources/`. Sertakan versi kurikulum, kode mata kuliah,
 sumber resmi, nomor halaman, serta nilai sebelum dan sesudah koreksi. Jangan
 menyamakan semester anjuran dengan jadwal penawaran atau menebak aturan akademik
 yang ambigu. Pertahankan provenance di data sumber dan tambahkan tes yang relevan.
@@ -121,10 +121,11 @@ yang ambigu. Pertahankan provenance di data sumber dan tambahkan tes yang releva
   yang diabaikan generator rute; `apps/web/src/ui/`: primitif UI.
 - `apps/web/src/graph/` dan `apps/web/src/courses/`: perilaku graf dan komponen mata
   kuliah yang dipakai bersama oleh peta kurikulum dan roadmap.
-- `packages/curriculum/src/curricula/<id>/`: JSON runtime, normalizer, dan aturan
-  per kurikulum. `packages/curriculum/data/` menyimpan bukti audit; `packages/curriculum/sources/` menyimpan
-  dokumen sumber. Ikuti [panduan impor](docs/curriculum-import.md); jangan simpan
-  skrip ekstraksi PDF sekali pakai. Perubahan sumber harus menyertakan provenance.
+- Data kurikulum (mata kuliah, penempatan, prasyarat, silabus, dan aturan) ada di
+  database D1 dan diisi lewat migrasi di `packages/db/migrations/`. `docs/curriculum/`
+  menyimpan dokumen sumber, hasil ekstraksi, dan bukti audit. Ikuti
+  [panduan impor](docs/curriculum-import.md); jangan simpan skrip ekstraksi PDF
+  sekali pakai. Perubahan sumber harus menyertakan provenance.
 - `*.test.ts`: tes Bun untuk perilaku data dan logika aplikasi. Aturan repositori
   yang bisa dibaca mesin ada di `scripts/repo-policy.test.ts`; pesan kegagalannya
   menyebutkan konvensinya.

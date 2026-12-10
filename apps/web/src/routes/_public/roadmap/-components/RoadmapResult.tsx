@@ -1,6 +1,6 @@
+import type { CurriculumEdition } from "@g13/domain/curricula";
 import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
-import { getCurriculum } from "@g13/curriculum";
 import { Typography } from "@/ui/typography";
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -29,12 +29,12 @@ const kinds = {
 function PlannedCourseFooter({
   selected,
   plan,
-  answers,
+  edition,
   onReplace,
 }: {
   selected: Roadmap["courses"][number];
   plan: Roadmap;
-  answers: RoadmapSearch;
+  edition: CurriculumEdition;
   onReplace: (originalId: string, id: string) => void;
 }) {
   const { text } = useLocale("roadmap");
@@ -48,7 +48,7 @@ function PlannedCourseFooter({
           key={selected.course.id}
           item={selected}
           plan={plan}
-          answers={answers}
+          edition={edition}
           replace={onReplace}
         />
       )}
@@ -66,7 +66,7 @@ function RoadmapOverlay({
   onNavigate,
   update,
 }: {
-  kurikulum: PlanningInput["kurikulum"];
+  kurikulum: string;
   plan: Roadmap;
   answers: RoadmapSearch;
   visibleSemesters: number[];
@@ -154,7 +154,7 @@ export function RoadmapResult({
     ),
   );
   const selected = plan.courses.find((x) => x.course.id === selectedId);
-  const data = getCurriculum(input.kurikulum);
+  const data = input.edition.curriculum;
   const detailsData = useMemo(
     () => ({
       ...data,
@@ -202,7 +202,7 @@ export function RoadmapResult({
         />
       </main>
       <RoadmapOverlay
-        kurikulum={input.kurikulum}
+        kurikulum={data.id}
         plan={plan}
         answers={answers}
         visibleSemesters={visibleSemesters}
@@ -223,7 +223,7 @@ export function RoadmapResult({
             <PlannedCourseFooter
               selected={selected}
               plan={plan}
-              answers={answers}
+              edition={input.edition}
               onReplace={(originalId, id) => {
                 update({ ...answers, ganti: { ...answers.ganti, [originalId]: id } });
                 setSelectedId(id);

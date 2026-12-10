@@ -39,7 +39,7 @@ const namedSubmission = {
 };
 
 /** Form fields, in the order the submission form shows them. */
-export const submissionFieldNames = [
+const submissionFieldNames = [
   "lecturerId",
   "courseId",
   "termLabel",

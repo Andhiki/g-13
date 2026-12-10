@@ -121,7 +121,7 @@ it("returns only requested, live pending reviews for the matching lecturer", asy
       nameId: "Dasar Komputer",
       nameEn: "Computer Basics",
     });
-    const input = decodeSubmission({ ...rawInput, organization: 2 });
+    const input = decodeSubmission({ ...rawInput, body: "Ask me at student@example.com." });
     const result = await submitReview(db, input, {
       ip: "192.0.2.1",
       secret: "test-secret-".repeat(4),
@@ -241,11 +241,10 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
     expect(classifierCalls).toBe(2);
     expect(await db.select().from(notificationEvents)).toEqual([]);
 
-    // Any rating of 2 or lower waits for moderation and never reaches public reads.
+    // A held review waits for moderation and never reaches public reads.
     const pendingInput = decodeSubmission({
       ...rawInput,
-      organization: 2,
-      body: "Pending feedback needs a closer look",
+      body: "Pending feedback, ask me at student@example.com",
     });
     const pendingSubmission = await submitReview(db, pendingInput, {
       ...context,
@@ -267,7 +266,8 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
     ).toBe(false);
     const notifications = await db.select().from(notificationEvents);
     expect(notifications.map((event) => event.resourceId)).toEqual([pendingReviewId]);
-    expect(classifierCalls).toBe(3);
+    // Contact details hold a review before the classifier runs.
+    expect(classifierCalls).toBe(2);
 
     // Hidden/deleted reviews and soft-deleted lecturers must not affect public reads or aggregates,
     // while existing published reviews for soft-deleted courses remain visible on active lecturers.
@@ -368,15 +368,15 @@ it("publishes reviews, excludes hidden/deleted entries from public metrics, and 
     );
     expect(attempts.filter((result) => result.error === null)).toHaveLength(1);
     expect(attempts.filter((result) => result.error === "RATE_LIMITED")).toHaveLength(4);
-    expect(classifierCalls).toBe(4);
+    expect(classifierCalls).toBe(3);
     expect(await submitReview(db, input, { ...context, ip: "192.0.2.2" })).toMatchObject({
       error: null,
     });
-    expect(classifierCalls).toBe(5);
+    expect(classifierCalls).toBe(4);
     expect(await submitReview(db, input, { ...context, now: 7_200_000 })).toMatchObject({
       error: null,
     });
-    expect(classifierCalls).toBe(6);
+    expect(classifierCalls).toBe(5);
     const limits = await db.$client.prepare("SELECT * FROM review_submission_limits").all();
     expect(JSON.stringify(limits)).not.toContain("192.0.2");
   } finally {
@@ -483,8 +483,9 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
     const unscorable = await submitReview(db, input, context("192.0.2.33"));
     expect(unscorable.data?.status).toBe("pending");
 
-    const lowRated = await submitReview(db, { ...input, organization: 2 }, context("192.0.2.34"));
-    expect(lowRated.data?.status).toBe("pending");
+    // A low rating is not a reason to hold: a critical review publishes once it is screened.
+    const lowRated = await submitReview(db, { ...input, organization: 1 }, context("192.0.2.34"));
+    expect(lowRated.data?.status).toBe("published");
 
     const anonymous = await submitReview(
       db,
@@ -507,9 +508,9 @@ it("screens valid review text and sends flagged or unscorable reviews to Pending
     expect(await reasonsOf(published.data?.reviewId)).toBeNull();
     expect(await reasonsOf(flagged.data?.reviewId)).toEqual(["moderation"]);
     expect(await reasonsOf(unscorable.data?.reviewId)).toEqual(["unscorable"]);
-    expect(await reasonsOf(lowRated.data?.reviewId)).toEqual(["low-rating"]);
-    // Held reviews never reached the contextual model.
-    expect(contextual).toHaveBeenCalledTimes(2);
+    expect(await reasonsOf(lowRated.data?.reviewId)).toBeNull();
+    // Held reviews never reached the contextual model; the low-rated one did.
+    expect(contextual).toHaveBeenCalledTimes(3);
   } finally {
     await platform.dispose();
   }
@@ -1255,7 +1256,7 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
     expect(clearSerialized).not.toContain(secretLecturerId);
     expect(clearSerialized).not.toContain(secretCourseId);
 
-    // Low-rating submission skips Qwen so only root + omni-moderation spans are emitted.
+    // A low-rated submission is screened by both models like any other.
     const lowRatingResult = await submitReviewWithLiveTracing(
       db,
       decodeSubmission({ ...input, clarity: 2 }),
@@ -1266,11 +1267,12 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
         stub: liveModerationStub(payloads),
       },
     );
-    expect(lowRatingResult).toMatchObject({ data: { status: "pending" }, error: null });
+    expect(lowRatingResult).toMatchObject({ data: { status: "published" }, error: null });
     expect(payloads).toHaveLength(2);
     expect(payloads[1]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
       "lecturer-review-moderation",
       "omni-moderation",
+      "qwen",
     ]);
 
     // Contact-details submission blocks before Omni/Qwen and redacts PII in the root trace.

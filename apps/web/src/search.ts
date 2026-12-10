@@ -1,14 +1,15 @@
-import { defaultCurriculumId, isCurriculumId, type CurriculumId } from "@g13/curriculum/ids";
-import { isCurriculumCourse } from "@g13/curriculum/search-index";
+type CurriculumSearch = { kurikulum?: string; mk?: string };
 
-type CurriculumSearch = { kurikulum: CurriculumId; mk?: string };
+/** A non-empty URL search value as text; TanStack parses `?kurikulum=2026` as a number. */
+export function searchText(value: unknown): string | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
 
+/**
+ * The map's URL: an edition and a course. Which exist is only known once the catalog loads,
+ * so an unknown edition shows the newest one and an unknown course selects nothing.
+ */
 export function validateCurriculumSearch(search: Record<string, unknown>): CurriculumSearch {
-  const value = typeof search.kurikulum === "number" ? String(search.kurikulum) : search.kurikulum;
-  const kurikulum = isCurriculumId(value) ? value : defaultCurriculumId;
-  const mk =
-    typeof search.mk === "string" && isCurriculumCourse(kurikulum, search.mk)
-      ? search.mk
-      : undefined;
-  return { kurikulum, mk };
+  return { kurikulum: searchText(search.kurikulum), mk: searchText(search.mk) };
 }

@@ -1,5 +1,6 @@
+import { CurriculumCourseId, type PrerequisiteRelation } from "@g13/domain/curricula";
+import { seededCurriculumCatalog, seededEdition } from "@/test/curricula";
 import { expect, test } from "bun:test";
-import { getCurriculum, type Relation } from "@g13/curriculum";
 import { creditsFor } from "@/courses/course-utils";
 import { scheduleCourses, semesterCredits, totalRoadmapCredits } from "./schedule";
 import { findConflicts } from "./conflicts";
@@ -14,26 +15,31 @@ const input = planningInput(
     iup: "tidak",
     magang: "tidak",
   }),
+  await seededCurriculumCatalog(),
 )!;
-const template = getCurriculum("2021").core[0];
+const { curriculum } = await seededEdition("2021");
+const [template] = curriculum.core;
+if (!template) throw new Error("The 2021 edition has core courses.");
+const source = CurriculumCourseId.make("source");
+const target = CurriculumCourseId.make("target");
 
 for (const timing of ["before", "concurrent"] as const) {
   test(`scheduling and conflicts agree on ${timing} prerequisite timing without mutating input`, () => {
     const courses: PlannedCourse[] = [
       {
-        course: { ...template, id: "source" },
+        course: { ...template, id: source },
         originalId: "source",
         semester: 2,
         kind: "required",
       },
       {
-        course: { ...template, id: "target" },
+        course: { ...template, id: target },
         originalId: "target",
         semester: 2,
         kind: "elective",
       },
     ];
-    const relations: Relation[] = [{ source: "source", target: "target", timing }];
+    const relations: PrerequisiteRelation[] = [{ source, target, timing }];
     const scheduled = scheduleCourses(courses, relations, input, new Set());
     expect(courses[1].semester).toBe(2);
     expect(scheduled[1].semester).toBe(timing === "concurrent" ? 2 : 4);
@@ -66,7 +72,8 @@ for (const timing of ["before", "concurrent"] as const) {
 }
 
 test("semesterCredits and totalRoadmapCredits combine courses and activities", () => {
-  const [first, second] = getCurriculum("2021").core;
+  const [first, second] = curriculum.core;
+  if (!first || !second) throw new Error("The 2021 edition has core courses.");
   const firstCredits = creditsFor(first) ?? 0;
   const secondCredits = creditsFor(second) ?? 0;
   const courses: PlannedCourse[] = [
@@ -98,4 +105,27 @@ test("semesterCredits and totalRoadmapCredits combine courses and activities", (
   expect(semesterCredits(1, courses, activities)).toBe(firstCredits);
   expect(semesterCredits(6, courses, activities)).toBe(secondCredits + 20);
   expect(totalRoadmapCredits(courses, activities)).toBe(firstCredits + secondCredits + 20);
+});
+
+test("scheduleCourses terminates when prerequisite relations contain a cycle", () => {
+  const courses: PlannedCourse[] = [
+    {
+      course: { ...template, id: source },
+      originalId: "source",
+      semester: 3,
+      kind: "elective",
+    },
+    {
+      course: { ...template, id: target },
+      originalId: "target",
+      semester: 3,
+      kind: "elective",
+    },
+  ];
+  const relations: PrerequisiteRelation[] = [
+    { source, target, timing: "concurrent" },
+    { source: target, target: source, timing: "concurrent" },
+  ];
+  const scheduled = scheduleCourses(courses, relations, input, new Set());
+  expect(scheduled).toHaveLength(2);
 });

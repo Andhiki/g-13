@@ -41,7 +41,7 @@ export type ContextualScreeningRun = {
 
 const decisions = ["clear", "flag", "uncertain"] as const;
 
-export const MODERATION_SYSTEM_PROMPT = `Classify lecturer-review content for personal abuse, not for disagreement or poor ratings.
+const MODERATION_SYSTEM_PROMPT = `Classify lecturer-review content for personal abuse, not for disagreement or poor ratings.
 Flag a field only when its text directly insults, degrades, threatens, or attacks a person. Ordinary criticism of teaching, grading, course organization, or pace is clear. A quoted personal attack remains flag even when reported as speech. A literal or academic mention of a taboo word is clear when the text is discussing the word rather than using it to attack someone.
 Classify the review and chosen display name independently. If chosen_display_name is null, return null for chosen_name.
 Return strict JSON with review and chosen_name only. Each present field must be clear, flag, or uncertain.
@@ -93,7 +93,7 @@ function readTokenCount(value: unknown): number | undefined {
 }
 
 /** Extracts normalized input/output/total token counts from a Groq chat completion envelope. */
-export function extractUsageDetails(envelope: unknown): TokenUsageDetails | undefined {
+function extractUsageDetails(envelope: unknown): TokenUsageDetails | undefined {
   if (!isRecord(envelope) || !isRecord(envelope.usage)) return undefined;
   const usage = envelope.usage;
   const input = readTokenCount(usage.prompt_tokens) ?? readTokenCount(usage.input_tokens);
@@ -368,7 +368,7 @@ function parseGroqEnvelope(envelope: unknown, input: ModerationInput): ModelClas
 const SUBMISSION_TIMEOUT_MS = 5_000;
 
 /** Fails closed: only an explicit clear decision lets a review publish. */
-export function contextualResult(classification: ModelClassification): ReviewContextualResult {
+function contextualResult(classification: ModelClassification): ReviewContextualResult {
   if (classification.status !== "ok") return "unscorable";
   const { reviewDecision, chosenNameDecision } = classification;
   return reviewDecision === "flag" ||

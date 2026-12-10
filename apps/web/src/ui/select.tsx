@@ -25,8 +25,8 @@ type SelectRootProps = Omit<
   "multiple" | "value" | "defaultValue" | "onValueChange"
 > & {
   variant?: SelectVariant;
-  value?: string;
-  defaultValue?: string;
+  value?: string | null;
+  defaultValue?: string | null;
   onValueChange?: (value: string) => void;
 };
 

@@ -1,20 +1,27 @@
+import { CurriculumCourseId, type CurriculumCourse, type Placement } from "@g13/domain/curricula";
+import { seededCurriculumCatalog } from "@/test/curricula";
 import { describe, expect, test } from "bun:test";
-import { listCurricula, getCurriculum, type Course, type Placement } from "@g13/curriculum";
 import { groupCoursesForList } from "./list-groups";
 
-const base = getCurriculum("2026").core[0];
+const catalog = await seededCurriculumCatalog();
+const [base, basePlacement] = (() => {
+  const first = catalog.find((edition) => edition.curriculum.id === "2026")?.curriculum.core[0];
+  const placement = first?.placements[0];
+  if (!first || !placement) throw new Error("The 2026 edition has a placed core course.");
+  return [first, placement] as const;
+})();
 
-function course(id: string, placements: Partial<Placement>[]): Course {
+function course(id: string, placements: Partial<Placement>[]): CurriculumCourse {
   return {
     ...base,
-    id,
+    id: CurriculumCourseId.make(id),
     title: id,
-    placements: placements.map((placement) => ({ ...base.placements[0], ...placement })),
+    placements: placements.map((placement) => ({ ...basePlacement, ...placement })),
   };
 }
 
 describe("semester table grouping", () => {
-  for (const curriculum of listCurricula()) {
+  for (const { curriculum } of catalog) {
     test(`includes every ${curriculum.id} course exactly once without changing the input`, () => {
       const originalIds = curriculum.all.map((item) => item.id);
       const sections = groupCoursesForList(curriculum.all);

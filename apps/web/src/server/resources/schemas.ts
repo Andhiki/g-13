@@ -23,7 +23,7 @@ const localizedText = (label: string, max: number) =>
   );
 
 /** Only absolute https URLs with a host are accepted, so public links never point at local paths. */
-export function isHttpsResourceUrl(value: string): boolean {
+function isHttpsResourceUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return url.protocol === "https:" && url.hostname.length > 0;
@@ -36,7 +36,7 @@ export function isHttpsResourceUrl(value: string): boolean {
  * Accepts the forms maintainers paste in practice: bare hosts, `http://`, or a trailing slash.
  * Invalid input is returned unchanged so the schema can reject it with a field error.
  */
-export function normalizeResourceUrl(value: string): string {
+function normalizeResourceUrl(value: string): string {
   const trimmed = value.trim();
   if (trimmed === "") return "";
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;

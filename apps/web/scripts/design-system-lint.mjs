@@ -84,11 +84,69 @@ const requireSharedControls = {
   },
 };
 
+const loadingText = /^\s*loading\b/i;
+
+function classNameOf(element) {
+  const attribute = element.openingElement.attributes.find(
+    (item) => item.type === "JSXAttribute" && item.name.name === "className",
+  );
+  const value = attribute?.value;
+  if (value?.type === "Literal") return String(value.value);
+  if (value?.type === "JSXExpressionContainer" && value.expression.type === "Literal")
+    return String(value.expression.value);
+  return "";
+}
+
+// Visible "Loading…" copy is the only loading cue a reader gets; announce it to screen readers
+// (an aria-label, a label prop, or an sr-only element) and show Loading, SmallLoading or Skeleton.
+function isVisibleText(node) {
+  let child = node;
+  for (let parent = node.parent; parent; child = parent, parent = parent.parent) {
+    if (parent.type === "JSXElement") {
+      for (let element = parent; element; element = element.parent) {
+        if (element.type === "JSXElement" && /(^|\s)sr-only(\s|$)/.test(classNameOf(element)))
+          return false;
+      }
+      return true;
+    }
+    // Only follow expressions that pass the string through as rendered text.
+    const passesText =
+      parent.type === "JSXExpressionContainer" ||
+      (parent.type === "CallExpression" && parent.arguments.includes(child)) ||
+      (parent.type === "ConditionalExpression" && parent.test !== child) ||
+      (parent.type === "LogicalExpression" && parent.right === child);
+    if (!passesText) return false;
+  }
+  return false;
+}
+
+const noLoadingText = {
+  create(context) {
+    function check(node, value) {
+      if (loadingText.test(value) && isVisibleText(node))
+        context.report({
+          node,
+          message:
+            "Do not show loading text. Render Loading, SmallLoading or Skeleton from @/ui, and keep the words for screen readers only.",
+        });
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === "string") check(node, node.value);
+      },
+      JSXText(node) {
+        check(node, node.value);
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "design-system" },
   rules: {
     "respect-cursor-preference": respectCursorPreference,
     "require-typography": requireTypography,
     "require-shared-controls": requireSharedControls,
+    "no-loading-text": noLoadingText,
   },
 };

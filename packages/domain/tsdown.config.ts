@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     announcements: "src/announcements.ts",
     courses: "src/courses.ts",
+    curricula: "src/curricula.ts",
     incidents: "src/incidents.ts",
     lecturers: "src/lecturers.ts",
     notifications: "src/notifications.ts",

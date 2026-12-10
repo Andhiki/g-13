@@ -14,6 +14,11 @@
       "import": "./dist/courses.mjs",
       "default": "./dist/courses.mjs"
     },
+    "./curricula": {
+      "types": "./dist/curricula.d.mts",
+      "import": "./dist/curricula.mjs",
+      "default": "./dist/curricula.mjs"
+    },
     "./incidents": {
       "types": "./dist/incidents.d.mts",
       "import": "./dist/incidents.mjs",

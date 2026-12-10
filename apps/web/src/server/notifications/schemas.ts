@@ -34,10 +34,7 @@ export type NotificationLinkTarget =
   | { to: "/dashboard/users"; search?: undefined }
   | null;
 
-export function resolveNotificationLink(
-  resourceType: string,
-  resourceId: string,
-): NotificationLinkTarget {
+function resolveNotificationLink(resourceType: string, resourceId: string): NotificationLinkTarget {
   switch (resourceType) {
     case "lecturer_review":
       return { to: "/dashboard/lecturer-reviews", search: { review: resourceId } };

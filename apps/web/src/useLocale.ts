@@ -1,9 +1,9 @@
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import { useContext } from "react";
 import { I18nContext } from "react-i18next";
 import type { i18n } from "i18next";
 import { courseTitle, type Language } from "@g13/i18n";
 import type { MessageNamespace } from "@g13/i18n/messages";
-import type { Course } from "@g13/curriculum";
 
 type Text = (key: string, values?: Record<string, unknown>) => string;
 
@@ -44,7 +44,7 @@ function textFor(instance: i18n, namespace: MessageNamespace): Text {
   return text;
 }
 
-const courseNames: Record<Language, (course: Course) => string> = {
+const courseNames: Record<Language, (course: CurriculumCourse) => string> = {
   id: (course) => courseTitle(course, "id"),
   en: (course) => courseTitle(course, "en"),
 };

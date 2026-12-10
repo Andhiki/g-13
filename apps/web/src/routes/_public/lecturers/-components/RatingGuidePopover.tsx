@@ -10,13 +10,6 @@ const ratingDescriptions: [string, string][] = [
   ["Organization", "Structure of course materials and class activities."],
 ];
 
-const policyParagraphs = [
-  "Reviews are shared by the community and do not prove course attendance. This is a community-run project, not an official university service.",
-  "Ratings summarize experiences and are not a definitive ranking.",
-  "Your display name is public. Anonymous hides it, but infrastructure operators may still identify you.",
-  "IP addresses are used to limit review submissions and likes. Raw IP addresses are not stored in review or like records.",
-];
-
 function RatingGuideBody() {
   const { text } = useLocale("lecturers");
   return (
@@ -28,7 +21,7 @@ function RatingGuideBody() {
             {text("Understanding the ratings")}
           </Typography>
         </div>
-        <dl className="mb-0 mt-3 space-y-3">
+        <dl className="mb-0 mt-3 space-y-2.5">
           {ratingDescriptions.map(([label, description]) => (
             <div key={label}>
               <Typography as="dt" variant="label">
@@ -41,30 +34,14 @@ function RatingGuideBody() {
           ))}
         </dl>
         <Typography as="p" variant="caption" color="muted" className="mb-0 mt-3">
-          {text(
-            "Overall ratings give equal weight to these three aspects. Scores range from 1 to 5.",
-          )}
+          {text("Overall is the average of these three (1–5).")}
         </Typography>
       </section>
-      <section
-        aria-labelledby="review-policy-title"
-        className="mt-4 border-t border-stroke-soft-200 pt-4"
-      >
-        <Typography as="h2" variant="label" id="review-policy-title" className="m-0">
-          {text("Unverified reviews")}
+      <div className="mt-3 border-t border-stroke-soft-200 pt-3">
+        <Typography as="p" variant="caption" color="muted" className="m-0">
+          {text("Community-submitted reviews — unverified and not an official university service.")}
         </Typography>
-        {policyParagraphs.map((paragraph) => (
-          <Typography
-            key={paragraph}
-            as="p"
-            variant="caption"
-            color="muted"
-            className="mb-0 mt-1.5"
-          >
-            {text(paragraph)}
-          </Typography>
-        ))}
-      </section>
+      </div>
     </>
   );
 }

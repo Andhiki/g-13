@@ -9,7 +9,13 @@ import {
   CreateCourseInput,
   UpdateCourseInput,
 } from "./schemas";
-import { changeCourseLifecycle, createCourse, inspectCourses, updateCourse } from "./service";
+import {
+  changeCourseLifecycle,
+  createCourse,
+  inspectCourses,
+  listCourseOptions,
+  updateCourse,
+} from "./service";
 
 export const loadAdminCourses = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
@@ -43,3 +49,7 @@ export const changeAdminCourseLifecycle = createServerFn({ method: "POST" })
   .handler(({ data, context: { session } }) =>
     runHandler(changeCourseLifecycle(session.user, data), session.user),
   );
+
+export const loadAdminCourseOptions = createServerFn({ method: "GET" })
+  .middleware([authorize("moderate")])
+  .handler(({ context: { session } }) => runHandler(listCourseOptions(session.user), session.user));

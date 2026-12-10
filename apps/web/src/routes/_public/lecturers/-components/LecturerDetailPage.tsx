@@ -1,14 +1,14 @@
 import type { CourseId } from "@g13/domain/courses";
 import {
   useInfiniteQuery,
-  useMutation,
   useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useId, useState, type ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
+import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/react/meter";
 import { CourseChip } from "@/ui/course-chip";
 import { useLocale } from "@/useLocale";
 import { FancyButton } from "@/ui/fancy-button";
@@ -25,6 +25,7 @@ import { ReviewList } from "./ReviewList";
 import { ReviewSortMenu } from "./ReviewSortMenu";
 import { RatingStars } from "./LecturerReviewCard";
 import { courseDisplayName } from "@/server/reviews/course-search";
+import { updateReviewLike } from "@/server/reviews/handler";
 import { defaultReviewOrder, type ReviewOrder } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,
@@ -33,8 +34,10 @@ import {
 } from "../-client/queries";
 import { useBrowserId } from "../-client/useBrowserId";
 import { usePendingReviews } from "../-client/usePendingReviews";
-import { updateReviewLikeMutationOptions } from "../-client/mutations";
+import { applyReviewLikeResult } from "../-client/mutations";
+import { createReviewLikeQueue } from "../-client/review-like-queue";
 import { likeErrorMessage } from "../-client/submission-error-message";
+import { validateLecturerSearch } from "../-shared/search";
 
 type LecturerDetail = ReturnType<
   typeof useSuspenseQuery<
@@ -90,12 +93,19 @@ function LecturerDetailHeader({
   );
 }
 
-function ReviewedCoursesSection({ courses }: { courses: LecturerDetail["lecturer"]["courses"] }) {
+/**
+ * The courses students reviewed this lecturer for. Until there is a review, the courses
+ * moderators list as taught stand in, so a new lecturer's page still says what they teach.
+ */
+function LecturerCoursesSection({ lecturer }: { lecturer: LecturerDetail["lecturer"] }) {
   const { text, language } = useLocale("lecturers");
+  const taught = lecturer.courses.length === 0 && lecturer.taughtCourses.length > 0;
+  const courses = taught ? lecturer.taughtCourses : lecturer.courses;
+  const title = text(taught ? "Courses taught" : "Courses reviewed");
   return (
-    <section aria-label={text("Courses reviewed")} className="mt-4 sm:mt-6">
+    <section aria-label={title} className="mt-4 sm:mt-6">
       <Typography as="h2" variant="subtitle2" className="mb-0">
-        {text("Courses reviewed")}
+        {title}
       </Typography>
       {courses.length ? (
         <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
@@ -122,13 +132,25 @@ function AverageRatingRow({ label, value }: { label: string; value: number | nul
         {text(label)}
       </Typography>
       <dd className="col-span-2 m-0 grid grid-cols-subgrid items-center">
-        <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-bg-soft-200">
-          <div
-            className="h-full rounded-full bg-primary-base"
-            style={{ width: `${((value ?? 0) / 5) * 100}%` }}
-          />
-        </div>
-        <span className="flex items-center justify-end gap-1 text-label-sm tabular-nums">
+        {value === null ? (
+          <div aria-hidden="true" className="h-1.5 rounded-full bg-bg-soft-200" />
+        ) : (
+          <Meter
+            value={value}
+            min={0}
+            max={5}
+            aria-label={text(label)}
+            getValueLabel={(rating) => `${rating.toFixed(1)}/5`}
+          >
+            <MeterTrack className="block h-1.5 overflow-hidden rounded-full bg-bg-soft-200">
+              <MeterIndicator className="block h-full rounded-full bg-primary-base" />
+            </MeterTrack>
+          </Meter>
+        )}
+        <span
+          aria-hidden={value !== null}
+          className="flex items-center justify-end gap-1 text-label-sm tabular-nums"
+        >
           {value === null ? (
             <>
               <span className="sr-only">{text("Not rated")}</span>
@@ -299,24 +321,38 @@ function useReviewLikes(lecturerId: string) {
     ...lecturerBrowserLikesQueryOptions(browserId ?? ""),
     enabled: browserId !== null,
   });
-  const likeMutation = useMutation(updateReviewLikeMutationOptions(queryClient));
+  const [pendingLikes, setPendingLikes] = useState<Readonly<Record<string, boolean>>>({});
+  const [likeError, setLikeError] = useState<unknown>(null);
+  const [likeQueue] = useState(() =>
+    createReviewLikeQueue({
+      sync: ({ reviewId, browserId: id, liked }) =>
+        updateReviewLike({ data: { reviewId, browserId: id, liked } }),
+      onResult: (result, intent) =>
+        applyReviewLikeResult(queryClient, {
+          browserId: intent.browserId,
+          lecturerId: intent.lecturerId,
+          result,
+        }),
+      onChange: setPendingLikes,
+      onError: (_intent, error) => setLikeError(error),
+    }),
+  );
+
   let error = "";
   if (storedBrowserId === false) error = text("Enable browser storage to like reviews.");
-  else if (likeMutation.isError) error = likeErrorMessage(likeMutation.error, text);
+  else if (likeError !== null) error = likeErrorMessage(likeError, text);
   else if (likesQuery.isError) error = text("Could not update like. Please try again.");
 
   return {
     browserId,
     error,
     likedReviews: likesQuery.data ?? [],
-    pendingLike: likeMutation.isPending ? likeMutation.variables : undefined,
-    pending: likeMutation.isPending,
+    pendingLikes,
     canLike: browserId !== null && !likesQuery.isPending && !likesQuery.isError,
-    async toggle(reviewId: string, liked: boolean) {
+    toggle(reviewId: string, liked: boolean) {
       if (!browserId) return;
-      await likeMutation
-        .mutateAsync({ reviewId, browserId, lecturerId, liked })
-        .catch(() => undefined);
+      setLikeError(null);
+      likeQueue.toggle({ reviewId, browserId, lecturerId, liked });
     },
   };
 }
@@ -367,9 +403,8 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
       language={language}
       emptyState={reviewQuery.isPending || reviewQuery.isError ? null : emptyReviews}
       likedReviews={likes.likedReviews}
-      pendingLike={likes.pendingLike}
+      pendingLikes={likes.pendingLikes}
       canLike={likes.canLike}
-      likePending={likes.pending}
       onLike={likes.toggle}
     />
   );
@@ -382,7 +417,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
           lecturer={data.lecturer}
           onWriteReview={() => setReviewDialogOpen(true)}
         />
-        <ReviewedCoursesSection courses={data.lecturer.courses} />
+        <LecturerCoursesSection lecturer={data.lecturer} />
         <AverageRatingsSection lecturer={data.lecturer} />
         <section aria-label={text("Reviews")} className="mt-4 sm:mt-6">
           <ReviewsFilterToolbar
@@ -405,6 +440,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
       </div>
       <ReviewSubmissionDialog
         initialCourse={selectedCourse}
+        taughtCourses={data.lecturer.taughtCourses}
         lecturerId={data.lecturer.id}
         lecturerName={data.lecturer.name}
         courseId={courseId ?? ""}
@@ -477,9 +513,14 @@ function PendingReviewConfirmationContent({ tracked }: { tracked: boolean }) {
 
 function LinkBack() {
   const { text } = useLocale("lecturers");
+  const lecturersSearch = useLocation({
+    select: (location) => location.state.lecturersSearch,
+  });
+  const search = lecturersSearch ? validateLecturerSearch(lecturersSearch) : {};
   return (
     <Link
       to="/lecturers"
+      search={search}
       className="inline-flex h-9 items-center gap-2 rounded-md text-label-sm text-text-sub-600 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-primary-base"
     >
       <RiArrowLeftLine aria-hidden="true" className="size-4" />

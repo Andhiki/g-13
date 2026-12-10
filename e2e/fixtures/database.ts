@@ -4,6 +4,7 @@ export const fixture = {
   lecturerId: "e2e-lecturer",
   lecturer: "Lecturer Fixture",
   emptyLecturerId: "e2e-empty",
+  emptyLecturer: "Empty Lecturer Fixture",
   course: "E2E Algorithms",
   otherCourse: "E2E Databases",
   review: "The seeded algorithms review gives clear examples.",
@@ -45,6 +46,7 @@ const cleanup = [
   "DELETE FROM review_likes",
   "DELETE FROM reviews",
   "DELETE FROM review_submission_limits",
+  "DELETE FROM lecturer_courses",
   "DELETE FROM lecturers WHERE id LIKE 'e2e-%'",
   "DELETE FROM courses WHERE id LIKE 'e2e-%' OR code LIKE 'E2ETEST%'",
 ];

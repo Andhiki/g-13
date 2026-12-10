@@ -1,20 +1,26 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
+import { curricula, curriculumCourses, lecturerCourses } from "@g13/db/schema/curricula";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { CourseId } from "@g13/domain/courses";
+import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
 import { countingDatabase, type RoundTripStats } from "../test/database-round-trips";
 import { createTestPlatformProxy } from "../test/database";
 import { runDatabase } from "./database.test-support";
+import { getCurriculumCourseDetails } from "./curricula/repository";
 import { getLecturerDetailData, getLecturerDirectoryData } from "./lecturers/repository";
 import { getReviewReferences } from "./reviews/repository";
 import { testActor } from "./actor.test-support";
 import { inspectCourses } from "./courses/service";
 import { inspectUsers } from "./users/service";
 import { inspectDashboardHome } from "./dashboard/service";
+
+// Each test starts a local D1; the first cold start can outlast the 5s default.
+setDefaultTimeout(30_000);
 
 /**
  * D1 bills one round trip per statement, so a page that reads twice pays twice.
@@ -106,6 +112,65 @@ describe("public read paths cost one D1 round trip", () => {
       );
       expect(stats.roundTrips).toBe(1);
       expect(references?.courseCode).toBe("IF0");
+    });
+  });
+
+  test("course details reads syllabus and relevant lecturers in one trip", async () => {
+    await withDatabase(async (database, stats) => {
+      await database.batch([
+        database.insert(curricula).values({
+          id: CurriculumId.make("2026"),
+          edition: "Kurikulum 2026",
+          summary: "",
+          sourceTitle: "",
+          sourceUrl: null,
+          requiredCredits: 0,
+          totalCredits: 0,
+          readingNotes: [],
+          academicRules: {
+            choiceDetail: "",
+            interestMode: "specialization",
+            doubleDegreeWithoutInterest: false,
+            excludedCoreIds: [],
+            preferredElectives: {},
+            internship: { kind: "activity", options: [], note: "", noInternshipNote: null },
+            exposure: { internshipDetail: "", doubleDegreeDetail: "" },
+            scheduling: {
+              graduationIds: [],
+              proposalId: "course-0",
+              proposalAfterRequirements: false,
+              practicalWorkId: null,
+              beforeDoubleDegree: [],
+              overflowCourseIds: [],
+              electiveSemesterStep: 1,
+              communityService: null,
+              starredPrerequisitesConcurrent: false,
+            },
+          },
+        }),
+        database.insert(curriculumCourses).values({
+          curriculumId: CurriculumId.make("2026"),
+          id: CurriculumCourseId.make("course-0"),
+          position: 0,
+          courseId: CourseId.make("course-0"),
+          code: "IF0",
+          title: "Mata Kuliah 0",
+          englishTitle: "Course 0",
+          syllabus: null,
+        }),
+        database.insert(lecturerCourses).values({
+          lecturerId: LecturerId.make("lecturer-0"),
+          courseId: CourseId.make("course-0"),
+        }),
+      ]);
+      stats.roundTrips = 0;
+
+      const details = await runDatabase(
+        database,
+        getCurriculumCourseDetails(CurriculumId.make("2026"), CurriculumCourseId.make("course-0")),
+      );
+      expect(stats.roundTrips).toBe(1);
+      expect(details.lecturers.length).toBeGreaterThan(0);
     });
   });
 });

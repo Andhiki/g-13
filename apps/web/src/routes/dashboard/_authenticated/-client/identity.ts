@@ -13,7 +13,7 @@ export type DashboardIdentity = {
   image: string | null;
 };
 
-export const dashboardIdentityQueryKey = ["dashboard", "identity"] as const;
+const dashboardIdentityQueryKey = ["dashboard", "identity"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;

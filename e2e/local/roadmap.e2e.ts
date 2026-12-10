@@ -18,7 +18,7 @@ for (const { edition, semesters } of [
     await app.open("/roadmap");
     const answers = screen.getByRole("group", { name: /pilihan jawaban|answer choices/i });
     const next = screen.getByRole("button", { name: /^(lanjut|next)$/i });
-    await answers.getByRole("button", { name: edition }).click();
+    await answers.getByRole("button", { name: new RegExp(`^${edition}\\b`) }).click();
     await next.click();
     await answers.getByRole("button", { name: /reguler|regular/i }).click();
     await next.click();

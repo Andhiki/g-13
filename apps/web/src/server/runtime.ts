@@ -7,7 +7,7 @@ import type { Actor } from "@g13/domain/users";
 import { e2eIntegrationsLayer } from "@/test/adapters";
 import { AlumniUpstream } from "./alumni/upstream";
 import { Database } from "./database";
-import { recordUnexpectedFailure } from "./incidents/capture";
+import { recordIncidentUser, recordUnexpectedFailure } from "./incidents/capture";
 import { ErrorWebhook } from "./incidents/webhook";
 import {
   failureResponse,
@@ -39,7 +39,7 @@ const AppLayer = Layer.mergeAll(
   workersTracer(tracing),
 ).pipe(Layer.provideMerge(Database.layer(createDatabase(env.DB))));
 
-type AppServices = Layer.Success<typeof AppLayer>;
+export type AppServices = Layer.Success<typeof AppLayer>;
 
 // Built once per Worker isolate; request-specific services are provided per call.
 const runtime = ManagedRuntime.make(AppLayer);
@@ -54,6 +54,7 @@ export async function runHandler<A, E extends HttpFailure>(
   program: Effect.Effect<A, E, AppServices>,
   actor?: Actor,
 ): Promise<A> {
+  if (actor) recordIncidentUser({ id: actor.id, role: actor.role });
   const exit = await runtime.runPromiseExit(
     actor
       ? program.pipe(
@@ -84,7 +85,7 @@ export function validateRequest<I, O>(schema: StandardSchema.StandardSchemaV1<I,
  * validator, answering `failure` exactly as `runHandler` would.
  */
 export function rejectRequest(failure: HttpFailure): never {
-  return respondWithFailure(failureResponse(Cause.fail(failure)));
+  return respondWithFailure(failureResponse(Cause.fail(failure), recordUnexpectedFailure));
 }
 
 function respondWithFailure({ status, body, headers }: FailureResponse): never {

@@ -102,6 +102,14 @@ const fallbackLocale = {
 };
 
 /**
+ * The analytics beacon belongs to the deployed edge. Local E2E runs a production
+ * build, so the beacon loaded there as well; its request to cloudflareinsights.com
+ * fails CORS from 127.0.0.1, and the browser error it raises failed whichever
+ * test happened to be running.
+ */
+const loadAnalyticsBeacon = import.meta.env.PROD && import.meta.env.MODE !== "local-e2e";
+
+/**
  * The document shell. It reads only the language from the root loader data; the rest is read
  * by `AppI18n`, so a navigation re-renders as little as possible here.
  *
@@ -119,7 +127,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     >
       <head>
         <HeadContent />
-        {import.meta.env.PROD && (
+        {loadAnalyticsBeacon && (
           <script
             type="module"
             src="https://static.cloudflareinsights.com/beacon.min.js"

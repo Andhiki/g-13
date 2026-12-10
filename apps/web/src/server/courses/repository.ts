@@ -5,7 +5,7 @@ import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import type { CourseLifecycleInput, CreateCourseInput, UpdateCourseInput } from "./schemas";
 import { Database, type DrizzleDatabase } from "../database";
-import { CourseId } from "@g13/domain/courses";
+import { CourseId, type Course } from "@g13/domain/courses";
 
 export const adminCourseSearchColumns = adminSearchColumns(courseSearchFields, {
   code: courses.code,
@@ -102,3 +102,13 @@ export function setCourseDeletedState(input: CourseLifecycleInput, now: number) 
     return updated !== undefined;
   });
 }
+
+/** Every active catalog course, for the dashboard's relation fields. */
+export const getCourseOptions = Database.query(
+  async (db): Promise<Pick<Course, "id" | "code" | "nameId">[]> =>
+    db
+      .select({ id: courses.id, code: courses.code, nameId: courses.nameId })
+      .from(courses)
+      .where(isNull(courses.deletedAt))
+      .orderBy(asc(courses.code), asc(courses.id)),
+);

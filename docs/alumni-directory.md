@@ -87,7 +87,7 @@ with the person's consent; do not derive photos from LinkedIn URLs.
 ## Caching
 
 The route loader and Retry both read `/api/alumni`. The server loader uses the
-`ALUMNI` self-service binding, so SSR and client navigation consult the same
+`SELF` service binding, so SSR and client navigation consult the same
 Workers Cache entry as browser requests. Only the API handler fetches Strapi.
 Workers Cache is enabled in `cloudflare.config.ts`; its cache is shared across service
 bindings and public requests, independent of hostname.

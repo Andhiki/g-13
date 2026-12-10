@@ -19,6 +19,7 @@ import { Route as PublicLecturersRouteImport } from './routes/_public/lecturers'
 import { Route as PublicResourcesRouteImport } from './routes/_public/resources'
 import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
+import { Route as ApiCurriculumRouteImport } from './routes/api/curriculum'
 import { Route as DashboardAuthenticatedRouteRouteImport } from './routes/dashboard/_authenticated/route'
 import { Route as PublicAlumniAllRouteImport } from './routes/_public/alumni_.all'
 import { Route as PublicLecturersIndexRouteImport } from './routes/_public/lecturers.index'
@@ -28,6 +29,7 @@ import { Route as DashboardAuthenticatedIndexRouteImport } from './routes/dashbo
 import { Route as DashboardLoginIndexRouteImport } from './routes/dashboard/login/index'
 import { Route as DashboardAuthenticatedAnnouncementsIndexRouteImport } from './routes/dashboard/_authenticated/announcements/index'
 import { Route as DashboardAuthenticatedCoursesIndexRouteImport } from './routes/dashboard/_authenticated/courses/index'
+import { Route as DashboardAuthenticatedCurriculumIndexRouteImport } from './routes/dashboard/_authenticated/curriculum/index'
 import { Route as DashboardAuthenticatedLecturerReviewsIndexRouteImport } from './routes/dashboard/_authenticated/lecturer-reviews/index'
 import { Route as DashboardAuthenticatedLecturersIndexRouteImport } from './routes/dashboard/_authenticated/lecturers/index'
 import { Route as DashboardAuthenticatedNotificationsIndexRouteImport } from './routes/dashboard/_authenticated/notifications/index'
@@ -83,6 +85,11 @@ const ApiAlumniRoute = ApiAlumniRouteImport.update({
   path: '/api/alumni',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCurriculumRoute = ApiCurriculumRouteImport.update({
+  id: '/api/curriculum',
+  path: '/api/curriculum',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardAuthenticatedRouteRoute =
   DashboardAuthenticatedRouteRouteImport.update({
     id: '/_authenticated',
@@ -132,6 +139,12 @@ const DashboardAuthenticatedCoursesIndexRoute =
     path: '/courses/',
     getParentRoute: () => DashboardAuthenticatedRouteRoute,
   } as any)
+const DashboardAuthenticatedCurriculumIndexRoute =
+  DashboardAuthenticatedCurriculumIndexRouteImport.update({
+    id: '/curriculum/',
+    path: '/curriculum/',
+    getParentRoute: () => DashboardAuthenticatedRouteRoute,
+  } as any)
 const DashboardAuthenticatedLecturerReviewsIndexRoute =
   DashboardAuthenticatedLecturerReviewsIndexRouteImport.update({
     id: '/lecturer-reviews/',
@@ -173,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
+  '/api/curriculum': typeof ApiCurriculumRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -181,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/login/': typeof DashboardLoginIndexRoute
   '/dashboard/announcements/': typeof DashboardAuthenticatedAnnouncementsIndexRoute
   '/dashboard/courses/': typeof DashboardAuthenticatedCoursesIndexRoute
+  '/dashboard/curriculum/': typeof DashboardAuthenticatedCurriculumIndexRoute
   '/dashboard/lecturer-reviews/': typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   '/dashboard/lecturers/': typeof DashboardAuthenticatedLecturersIndexRoute
   '/dashboard/notifications/': typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -195,6 +210,7 @@ export interface FileRoutesByTo {
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
+  '/api/curriculum': typeof ApiCurriculumRoute
   '/': typeof PublicIndexRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -203,6 +219,7 @@ export interface FileRoutesByTo {
   '/dashboard/login': typeof DashboardLoginIndexRoute
   '/dashboard/announcements': typeof DashboardAuthenticatedAnnouncementsIndexRoute
   '/dashboard/courses': typeof DashboardAuthenticatedCoursesIndexRoute
+  '/dashboard/curriculum': typeof DashboardAuthenticatedCurriculumIndexRoute
   '/dashboard/lecturer-reviews': typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   '/dashboard/lecturers': typeof DashboardAuthenticatedLecturersIndexRoute
   '/dashboard/notifications': typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -221,6 +238,7 @@ export interface FileRoutesById {
   '/_public/resources': typeof PublicResourcesRoute
   '/_public/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
+  '/api/curriculum': typeof ApiCurriculumRoute
   '/_public/': typeof PublicIndexRoute
   '/_public/alumni_/all': typeof PublicAlumniAllRoute
   '/_public/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -230,6 +248,7 @@ export interface FileRoutesById {
   '/dashboard/login/': typeof DashboardLoginIndexRoute
   '/dashboard/_authenticated/announcements/': typeof DashboardAuthenticatedAnnouncementsIndexRoute
   '/dashboard/_authenticated/courses/': typeof DashboardAuthenticatedCoursesIndexRoute
+  '/dashboard/_authenticated/curriculum/': typeof DashboardAuthenticatedCurriculumIndexRoute
   '/dashboard/_authenticated/lecturer-reviews/': typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   '/dashboard/_authenticated/lecturers/': typeof DashboardAuthenticatedLecturersIndexRoute
   '/dashboard/_authenticated/notifications/': typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -248,6 +267,7 @@ export interface FileRouteTypes {
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
+    | '/api/curriculum'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
     | '/api/auth/$'
@@ -256,6 +276,7 @@ export interface FileRouteTypes {
     | '/dashboard/login/'
     | '/dashboard/announcements/'
     | '/dashboard/courses/'
+    | '/dashboard/curriculum/'
     | '/dashboard/lecturer-reviews/'
     | '/dashboard/lecturers/'
     | '/dashboard/notifications/'
@@ -270,6 +291,7 @@ export interface FileRouteTypes {
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
+    | '/api/curriculum'
     | '/'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
@@ -278,6 +300,7 @@ export interface FileRouteTypes {
     | '/dashboard/login'
     | '/dashboard/announcements'
     | '/dashboard/courses'
+    | '/dashboard/curriculum'
     | '/dashboard/lecturer-reviews'
     | '/dashboard/lecturers'
     | '/dashboard/notifications'
@@ -295,6 +318,7 @@ export interface FileRouteTypes {
     | '/_public/resources'
     | '/_public/roadmap'
     | '/api/alumni'
+    | '/api/curriculum'
     | '/_public/'
     | '/_public/alumni_/all'
     | '/_public/lecturers/$lecturerId'
@@ -304,6 +328,7 @@ export interface FileRouteTypes {
     | '/dashboard/login/'
     | '/dashboard/_authenticated/announcements/'
     | '/dashboard/_authenticated/courses/'
+    | '/dashboard/_authenticated/curriculum/'
     | '/dashboard/_authenticated/lecturer-reviews/'
     | '/dashboard/_authenticated/lecturers/'
     | '/dashboard/_authenticated/notifications/'
@@ -315,6 +340,7 @@ export interface RootRouteChildren {
   PublicRouteRoute: typeof PublicRouteRouteWithChildren
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   ApiAlumniRoute: typeof ApiAlumniRoute
+  ApiCurriculumRoute: typeof ApiCurriculumRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -390,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAlumniRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/curriculum': {
+      id: '/api/curriculum'
+      path: '/api/curriculum'
+      fullPath: '/api/curriculum'
+      preLoaderRoute: typeof ApiCurriculumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/_authenticated': {
       id: '/dashboard/_authenticated'
       path: ''
@@ -451,6 +484,13 @@ declare module '@tanstack/react-router' {
       path: '/courses'
       fullPath: '/dashboard/courses/'
       preLoaderRoute: typeof DashboardAuthenticatedCoursesIndexRouteImport
+      parentRoute: typeof DashboardAuthenticatedRouteRoute
+    }
+    '/dashboard/_authenticated/curriculum/': {
+      id: '/dashboard/_authenticated/curriculum/'
+      path: '/curriculum'
+      fullPath: '/dashboard/curriculum/'
+      preLoaderRoute: typeof DashboardAuthenticatedCurriculumIndexRouteImport
       parentRoute: typeof DashboardAuthenticatedRouteRoute
     }
     '/dashboard/_authenticated/lecturer-reviews/': {
@@ -535,6 +575,7 @@ interface DashboardAuthenticatedRouteRouteChildren {
   DashboardAuthenticatedIndexRoute: typeof DashboardAuthenticatedIndexRoute
   DashboardAuthenticatedAnnouncementsIndexRoute: typeof DashboardAuthenticatedAnnouncementsIndexRoute
   DashboardAuthenticatedCoursesIndexRoute: typeof DashboardAuthenticatedCoursesIndexRoute
+  DashboardAuthenticatedCurriculumIndexRoute: typeof DashboardAuthenticatedCurriculumIndexRoute
   DashboardAuthenticatedLecturerReviewsIndexRoute: typeof DashboardAuthenticatedLecturerReviewsIndexRoute
   DashboardAuthenticatedLecturersIndexRoute: typeof DashboardAuthenticatedLecturersIndexRoute
   DashboardAuthenticatedNotificationsIndexRoute: typeof DashboardAuthenticatedNotificationsIndexRoute
@@ -549,6 +590,8 @@ const DashboardAuthenticatedRouteRouteChildren: DashboardAuthenticatedRouteRoute
       DashboardAuthenticatedAnnouncementsIndexRoute,
     DashboardAuthenticatedCoursesIndexRoute:
       DashboardAuthenticatedCoursesIndexRoute,
+    DashboardAuthenticatedCurriculumIndexRoute:
+      DashboardAuthenticatedCurriculumIndexRoute,
     DashboardAuthenticatedLecturerReviewsIndexRoute:
       DashboardAuthenticatedLecturerReviewsIndexRoute,
     DashboardAuthenticatedLecturersIndexRoute:
@@ -585,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRouteRoute: PublicRouteRouteWithChildren,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   ApiAlumniRoute: ApiAlumniRoute,
+  ApiCurriculumRoute: ApiCurriculumRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,5 +1,6 @@
 import "@tanstack/react-start/server-only";
 import { Effect } from "effect";
+import { recordIncidentError } from "../incidents/capture";
 import { collectAlumni, type AlumniDirectoryData } from "./directory";
 import { alumniCache, alumniCdnCache, AlumniUpstream } from "./upstream";
 
@@ -13,9 +14,13 @@ export const loadAlumniDirectory: Effect.Effect<AlumniDirectoryResult, never, Al
   Effect.gen(function* () {
     const upstream = yield* AlumniUpstream;
     const token = upstream.token();
-    if (!token) return { status: "unconfigured" };
+    if (!token) {
+      recordIncidentError(new Error("ALUMNI_API_TOKEN is not configured"));
+      return { status: "unconfigured" };
+    }
     return yield* upstream.fetchPages(token).pipe(
       Effect.map((pages): AlumniDirectoryResult => ({ status: "ok", data: collectAlumni(pages) })),
+      Effect.tapError((error) => Effect.sync(() => recordIncidentError(error))),
       Effect.orElseSucceed((): AlumniDirectoryResult => ({ status: "upstream-error" })),
     );
   });

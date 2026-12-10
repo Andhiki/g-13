@@ -1,0 +1,476 @@
+import { expect, it } from "bun:test";
+import { createDatabase } from "@g13/db/client";
+import { courses } from "@g13/db/schema/courses";
+import {
+  coursePlacements,
+  curricula,
+  curriculumCourses,
+  lecturerCourses,
+} from "@g13/db/schema/curricula";
+import { lecturers } from "@g13/db/schema/lecturers";
+import { reviews } from "@g13/db/schema/lecturer-reviews";
+import { CourseId } from "@g13/domain/courses";
+import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
+import { LecturerId } from "@g13/domain/lecturers";
+import { ReviewId } from "@g13/domain/reviews";
+import { createTestPlatformProxy } from "@/test/database";
+import { testActor } from "../actor.test-support";
+import { databaseRunners } from "../database.test-support";
+import {
+  createCurriculumCourse,
+  editCurriculumCourse,
+  getCourseDetails,
+  inspectCourseCurricula,
+  inspectCurriculum,
+  linkCatalogCourse,
+  removeCoursePlacement,
+  removeCurriculumCourse,
+  saveCoursePlacement,
+  setPrerequisites,
+  unsatisfiableCycle,
+} from "./service";
+
+const older = CurriculumId.make("2021");
+const newer = CurriculumId.make("2026");
+const entry = CurriculumCourseId.make;
+const rules = {
+  choiceDetail: "",
+  interestMode: "specialization" as const,
+  doubleDegreeWithoutInterest: false,
+  excludedCoreIds: [],
+  preferredElectives: {},
+  internship: { kind: "activity" as const, options: [], note: "", noInternshipNote: null },
+  exposure: { internshipDetail: "", doubleDegreeDetail: "" },
+  scheduling: {
+    graduationIds: [],
+    proposalId: "C",
+    proposalAfterRequirements: false,
+    practicalWorkId: null,
+    beforeDoubleDegree: [],
+    overflowCourseIds: [],
+    electiveSemesterStep: 1,
+    communityService: null,
+    starredPrerequisitesConcurrent: false,
+  },
+};
+
+async function seed(db: ReturnType<typeof createDatabase>) {
+  const edition = (id: CurriculumId) => ({
+    id,
+    edition: `Kurikulum ${id}`,
+    summary: "",
+    sourceTitle: "",
+    sourceUrl: null,
+    requiredCredits: 0,
+    totalCredits: 0,
+    readingNotes: [],
+    academicRules: rules,
+  });
+  const listed = (curriculumId: CurriculumId, id: string, position: number) => ({
+    curriculumId,
+    id: entry(id),
+    position,
+    courseId: null,
+    code: id,
+    title: `Mata kuliah ${id}`,
+    englishTitle: `Course ${id}`,
+    syllabus: null,
+  });
+  await db.batch([
+    db.insert(curricula).values([edition(older), edition(newer)]),
+    db.insert(courses).values([
+      { id: CourseId.make("DB"), code: "DB", nameId: "Basis Data", nameEn: "Database" },
+      {
+        id: CourseId.make("OLD"),
+        code: "OLD",
+        nameId: "Lama",
+        nameEn: "Old",
+        deletedAt: new Date(0),
+      },
+    ]),
+    db
+      .insert(curriculumCourses)
+      .values([
+        listed(newer, "A", 0),
+        listed(newer, "B", 1),
+        listed(newer, "C", 2),
+        listed(older, "X", 0),
+      ]),
+    db.insert(coursePlacements).values(
+      [3, 5].map((semester, position) => ({
+        curriculumId: newer,
+        curriculumCourseId: entry("B"),
+        position,
+        section: "elective" as const,
+        label: "Pilihan bebas (P)" as const,
+        groupName: "Pilihan bebas",
+        groupKind: "elective" as const,
+        semester,
+        semesterLabel: String(semester),
+        credits: 3,
+        prerequisiteRaw: "-",
+        printedPage: null,
+        pdfPage: null,
+      })),
+    ),
+  ]);
+}
+
+it("lets moderators link catalog courses and edit prerequisites, rejecting unsatisfiable ones", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run, result } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const target = { curriculumId: newer, curriculumCourseId: entry("B") };
+
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
+      expect(await result(inspectCurriculum(actor, { curriculumId: null }))).toEqual({
+        data: null,
+        error: "FORBIDDEN",
+      });
+      expect(
+        await result(setPrerequisites(actor, { ...target, timing: "before", prerequisiteIds: [] })),
+      ).toEqual({ data: null, error: "FORBIDDEN" });
+    }
+
+    // Without a choice the newest edition opens.
+    const opened = await run(inspectCurriculum(maintainer, { curriculumId: null }));
+    expect(opened.curriculumId).toBe(newer);
+    expect(opened.editions.map((edition) => edition.id)).toEqual([older, newer]);
+    expect(opened.courses.map((course) => course.id)).toEqual([entry("A"), entry("B"), entry("C")]);
+    expect(opened.courses[1]?.placements.map((placement) => placement.semester)).toEqual([3, 5]);
+    expect(
+      await result(inspectCurriculum(maintainer, { curriculumId: CurriculumId.make("1999") })),
+    ).toEqual({ data: null, error: "NOT_FOUND" });
+
+    // Catalog link: active courses only, and unlinking is allowed.
+    expect(
+      await result(linkCatalogCourse(maintainer, { ...target, courseId: CourseId.make("OLD") })),
+    ).toEqual({ data: null, error: "CONFLICT" });
+    await run(linkCatalogCourse(maintainer, { ...target, courseId: CourseId.make("DB") }));
+    expect(await run(inspectCourseCurricula(maintainer, CourseId.make("DB")))).toEqual([
+      {
+        curriculumId: newer,
+        edition: "Kurikulum 2026",
+        id: entry("B"),
+        code: "B",
+        title: "Mata kuliah B",
+        semesters: ["3", "5"],
+      },
+    ]);
+    await run(linkCatalogCourse(maintainer, { ...target, courseId: null }));
+    expect(await run(inspectCourseCurricula(maintainer, CourseId.make("DB")))).toEqual([]);
+    expect(
+      await result(
+        linkCatalogCourse(maintainer, {
+          curriculumId: older,
+          curriculumCourseId: entry("A"),
+          courseId: null,
+        }),
+      ),
+    ).toEqual({ data: null, error: "NOT_FOUND" });
+
+    // Prerequisites replace the set of one timing; a course moves between timings.
+    await run(
+      setPrerequisites(maintainer, { ...target, timing: "before", prerequisiteIds: [entry("A")] }),
+    );
+    await run(
+      setPrerequisites(maintainer, {
+        ...target,
+        timing: "concurrent",
+        prerequisiteIds: [entry("A"), entry("C")],
+      }),
+    );
+    const prerequisitesOfB = async () =>
+      (await run(inspectCurriculum(maintainer, { curriculumId: newer }))).courses[1]?.prerequisites;
+    expect(await prerequisitesOfB()).toEqual([
+      { id: entry("A"), timing: "concurrent" },
+      { id: entry("C"), timing: "concurrent" },
+    ]);
+    await run(
+      setPrerequisites(maintainer, { ...target, timing: "concurrent", prerequisiteIds: [] }),
+    );
+    expect(await prerequisitesOfB()).toEqual([]);
+
+    // Rejected: another edition's course, the course itself, and a course needed before itself.
+    const rejected = async (curriculumCourseId: string, prerequisiteIds: string[]) =>
+      result(
+        setPrerequisites(maintainer, {
+          curriculumId: newer,
+          curriculumCourseId: entry(curriculumCourseId),
+          timing: "before",
+          prerequisiteIds: prerequisiteIds.map((id) => entry(id)),
+        }),
+      );
+    expect(await rejected("B", ["X"])).toEqual({
+      data: null,
+      error: "INVALID_INPUT",
+      reason: "unknown",
+    });
+    expect(await rejected("B", ["B"])).toEqual({
+      data: null,
+      error: "INVALID_INPUT",
+      reason: "self",
+    });
+    await run(
+      setPrerequisites(maintainer, { ...target, timing: "before", prerequisiteIds: [entry("A")] }),
+    );
+    await run(
+      setPrerequisites(maintainer, {
+        curriculumId: newer,
+        curriculumCourseId: entry("C"),
+        timing: "before",
+        prerequisiteIds: [entry("B")],
+      }),
+    );
+    expect(await rejected("A", ["C"])).toEqual({
+      data: null,
+      error: "INVALID_INPUT",
+      reason: "cycle",
+      cycle: [entry("A"), entry("B"), entry("C"), entry("A")],
+    });
+    expect(await prerequisitesOfB()).toEqual([{ id: entry("A"), timing: "before" }]);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("allows cycles of corequisites but not cycles through a course taken before", () => {
+  const edge = (
+    prerequisiteId: string,
+    curriculumCourseId: string,
+    timing: "before" | "concurrent",
+  ) => ({
+    prerequisiteId: entry(prerequisiteId),
+    curriculumCourseId: entry(curriculumCourseId),
+    timing,
+  });
+  expect(unsatisfiableCycle([edge("A", "B", "concurrent"), edge("B", "A", "concurrent")])).toBe(
+    null,
+  );
+  expect(unsatisfiableCycle([edge("A", "B", "before"), edge("B", "C", "before")])).toBe(null);
+  expect(unsatisfiableCycle([edge("A", "B", "before"), edge("B", "A", "concurrent")])).toEqual([
+    entry("B"),
+    entry("A"),
+    entry("B"),
+  ]);
+  expect(
+    unsatisfiableCycle([
+      edge("A", "B", "concurrent"),
+      edge("B", "C", "concurrent"),
+      edge("C", "A", "before"),
+    ]),
+  ).toEqual([entry("A"), entry("B"), entry("C"), entry("A")]);
+});
+
+it("lets moderators add, edit and remove curriculum courses and placements", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run, result } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const placement = {
+      section: "core" as const,
+      label: "Wajib" as const,
+      group: "Wajib",
+      groupKind: "none" as const,
+      semester: 4,
+      semesterLabel: "4",
+      credits: 2,
+      prerequisiteRaw: "-",
+      printedPage: null,
+      pdfPage: null,
+    };
+    const course = (id: string) => ({ curriculumId: newer, curriculumCourseId: entry(id) });
+    const opened = async () =>
+      (await run(inspectCurriculum(maintainer, { curriculumId: newer }))).courses;
+
+    expect(
+      await result(
+        createCurriculumCourse(testActor("user", "user"), {
+          curriculumId: newer,
+          id: entry("D"),
+          code: "D",
+          title: "Baru",
+          englishTitle: "New",
+          placement,
+        }),
+      ),
+    ).toEqual({ data: null, error: "FORBIDDEN" });
+
+    // A new course is listed last, with its first placement; IDs are unique within an edition.
+    const created = {
+      curriculumId: newer,
+      id: entry("D"),
+      code: "D101",
+      title: "Baru",
+      englishTitle: "New",
+      placement,
+    };
+    await run(createCurriculumCourse(maintainer, created));
+    expect(await result(createCurriculumCourse(maintainer, created))).toEqual({
+      data: null,
+      error: "CONFLICT",
+      reason: "id-taken",
+    });
+    await run(createCurriculumCourse(maintainer, { ...created, curriculumId: older }));
+    const added = (await opened()).at(-1);
+    expect(added?.id).toBe(entry("D"));
+    expect(added?.placements).toEqual([{ position: 0, ...placement }]);
+
+    await run(
+      editCurriculumCourse(maintainer, {
+        ...course("D"),
+        code: "D102",
+        title: "Baru sekali",
+        englishTitle: "",
+      }),
+    );
+    expect((await opened()).at(-1)).toMatchObject({ code: "D102", title: "Baru sekali" });
+
+    // Placements: add, replace, and keep at least one.
+    await run(
+      saveCoursePlacement(maintainer, {
+        ...course("D"),
+        position: null,
+        placement: { ...placement, semester: 6 },
+      }),
+    );
+    await run(
+      saveCoursePlacement(maintainer, {
+        ...course("D"),
+        position: 0,
+        placement: { ...placement, credits: 3 },
+      }),
+    );
+    expect(
+      (await opened()).at(-1)?.placements.map((row) => [row.position, row.semester, row.credits]),
+    ).toEqual([
+      [0, 4, 3],
+      [1, 6, 2],
+    ]);
+    await run(removeCoursePlacement(maintainer, { ...course("D"), position: 0 }));
+    expect(
+      await result(removeCoursePlacement(maintainer, { ...course("D"), position: 1 })),
+    ).toEqual({
+      data: null,
+      error: "CONFLICT",
+      reason: "last-placement",
+    });
+    expect(
+      await result(removeCoursePlacement(maintainer, { ...course("D"), position: 7 })),
+    ).toEqual({
+      data: null,
+      error: "NOT_FOUND",
+    });
+
+    // Removing a course drops its prerequisite edges both ways; the planning rules' courses stay.
+    await run(
+      setPrerequisites(maintainer, {
+        ...course("B"),
+        timing: "before",
+        prerequisiteIds: [entry("D")],
+      }),
+    );
+    await run(removeCurriculumCourse(maintainer, course("D")));
+    const remaining = await opened();
+    expect(remaining.map((row) => row.id)).toEqual([entry("A"), entry("B"), entry("C")]);
+    expect(remaining[1]?.prerequisites).toEqual([]);
+    expect(await result(removeCurriculumCourse(maintainer, course("C")))).toEqual({
+      data: null,
+      error: "CONFLICT",
+      reason: "in-rules",
+    });
+    expect(await result(removeCurriculumCourse(maintainer, course("D")))).toEqual({
+      data: null,
+      error: "NOT_FOUND",
+    });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("returns syllabus and relevant active lecturers for a curriculum course", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const ana = LecturerId.make("ana");
+    const budi = LecturerId.make("budi");
+    const citra = LecturerId.make("citra");
+    const gone = LecturerId.make("gone");
+    const dbCourse = CourseId.make("DB");
+
+    await db.batch([
+      db.insert(lecturers).values([
+        { id: ana, name: "Ana" },
+        { id: budi, name: "Budi" },
+        { id: citra, name: "Citra" },
+        { id: gone, name: "Gone", deletedAt: new Date(0) },
+      ]),
+      db.insert(lecturerCourses).values([
+        { lecturerId: ana, courseId: dbCourse },
+        { lecturerId: gone, courseId: dbCourse },
+      ]),
+      db.insert(reviews).values([
+        {
+          id: ReviewId.make("rev-1"),
+          lecturerId: budi,
+          courseId: dbCourse,
+          termLabel: "2025/2026 Ganjil",
+          authorName: "Anonim",
+          clarity: 4,
+          support: 5,
+          organization: 3,
+          body: "Review body that is long enough for the fixture.",
+          status: "published",
+        },
+        {
+          id: ReviewId.make("rev-2"),
+          lecturerId: citra,
+          courseId: dbCourse,
+          termLabel: "2025/2026 Ganjil",
+          authorName: "Anonim",
+          clarity: 5,
+          support: 5,
+          organization: 5,
+          body: "Pending review should not include Citra.",
+          status: "pending",
+        },
+      ]),
+    ]);
+
+    // Unlinked course has no lecturers.
+    expect(await run(getCourseDetails(newer, entry("B")))).toEqual({
+      courseId: null,
+      syllabus: null,
+      lecturers: [],
+    });
+
+    await run(
+      linkCatalogCourse(maintainer, {
+        curriculumId: newer,
+        curriculumCourseId: entry("B"),
+        courseId: dbCourse,
+      }),
+    );
+
+    // Includes both assigned (Ana) and reviewed (Budi) active lecturers, ordered by review count.
+    expect(await run(getCourseDetails(newer, entry("B")))).toEqual({
+      courseId: dbCourse,
+      syllabus: null,
+      lecturers: [
+        { id: budi, name: "Budi", reviewCount: 1, overallAverage: 4 },
+        { id: ana, name: "Ana", reviewCount: 0, overallAverage: null },
+      ],
+    });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
