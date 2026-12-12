@@ -56,14 +56,14 @@ function LecturerDetailHeader({
   const overall = lecturer.overallAverage;
   return (
     <header className="mt-3 sm:mt-4">
-      <div className="relative flex flex-wrap items-center gap-2">
+      <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-48 items-center gap-2">
           <Typography as="h1" variant="subtitle1" className="m-0 min-w-0">
             {lecturer.name}
           </Typography>
           <RatingGuidePopover />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <RatingStars
             value={overall}
             label={text("Overall rating: {{rating}}", {
@@ -75,19 +75,17 @@ function LecturerDetailHeader({
               {overall.toFixed(1)}
             </Typography>
           )}
+          <Typography as="span" variant="caption" color="muted">
+            {`(${text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
+              count: lecturer.reviewCount,
+            })})`}
+          </Typography>
         </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
         <FancyButton.Root compact className="h-9" onClick={onWriteReview}>
           <Typography as="span" variant="paragraph">
             {text("Write a review")}
           </Typography>
         </FancyButton.Root>
-        <Typography as="span" variant="caption" color="muted">
-          {text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
-            count: lecturer.reviewCount,
-          })}
-        </Typography>
       </div>
     </header>
   );
