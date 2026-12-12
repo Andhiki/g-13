@@ -71,8 +71,8 @@ function ReviewCard({
         <CourseChip code={review.code} name={courseDisplayName(review, language)} />
       </div>
       <ReviewAspectRatings review={review} pending={pending} />
-      <footer className="mt-2 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+      <footer className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 max-[359px]:basis-full">
           <Typography
             as="span"
             variant="labelSmall"
@@ -91,14 +91,16 @@ function ReviewCard({
           >
             {formatDate(review.createdAt.getTime(), language)}
           </Typography>
-          <Typography as="span" variant="caption" color="muted" aria-hidden="true">
-            ·
-          </Typography>
-          <Typography as="span" variant="caption" color="muted">
-            {review.termLabel}
-          </Typography>
+          <span className="inline-flex min-w-0 items-baseline gap-x-1.5">
+            <Typography as="span" variant="caption" color="muted" aria-hidden="true">
+              ·
+            </Typography>
+            <Typography as="span" variant="caption" color="muted" className="min-w-0">
+              {review.termLabel}
+            </Typography>
+          </span>
         </div>
-        {action}
+        <div className="flex shrink-0 items-center max-[359px]:ml-auto">{action}</div>
       </footer>
     </article>
   );
