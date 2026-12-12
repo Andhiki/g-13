@@ -6,6 +6,7 @@ import { Button } from "@/ui/button";
 import { CourseChip } from "@/ui/course-chip";
 import { Skeleton } from "@/ui/skeleton";
 import { Typography } from "@/ui/typography";
+import { formatDate } from "@/date-format";
 import type { loadLecturerReviewsPage } from "@/server/reviews/handler";
 import { courseDisplayName } from "@/server/reviews/course-search";
 
@@ -82,7 +83,18 @@ function ReviewCard({
               ? text("Anonymous")
               : review.authorName}
           </Typography>
-          <Typography as="time" variant="caption" color="muted">
+          <Typography
+            as="time"
+            variant="caption"
+            color="muted"
+            dateTime={review.createdAt.toISOString()}
+          >
+            {formatDate(review.createdAt.getTime(), language)}
+          </Typography>
+          <Typography as="span" variant="caption" color="muted" aria-hidden="true">
+            ·
+          </Typography>
+          <Typography as="span" variant="caption" color="muted">
             {review.termLabel}
           </Typography>
         </div>
