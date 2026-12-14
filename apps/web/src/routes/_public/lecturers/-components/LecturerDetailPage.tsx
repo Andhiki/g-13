@@ -5,7 +5,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { useId, useState, type ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
 import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/react/meter";
@@ -56,14 +56,14 @@ function LecturerDetailHeader({
   const overall = lecturer.overallAverage;
   return (
     <header className="mt-3 sm:mt-4">
-      <div className="relative flex flex-wrap items-center gap-2">
+      <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-48 items-center gap-2">
           <Typography as="h1" variant="subtitle1" className="m-0 min-w-0">
             {lecturer.name}
           </Typography>
           <RatingGuidePopover />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <RatingStars
             value={overall}
             label={text("Overall rating: {{rating}}", {
@@ -75,19 +75,17 @@ function LecturerDetailHeader({
               {overall.toFixed(1)}
             </Typography>
           )}
+          <Typography as="span" variant="caption" color="muted">
+            {`(${text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
+              count: lecturer.reviewCount,
+            })})`}
+          </Typography>
         </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
         <FancyButton.Root compact className="h-9" onClick={onWriteReview}>
           <Typography as="span" variant="paragraph">
             {text("Write a review")}
           </Typography>
         </FancyButton.Root>
-        <Typography as="span" variant="caption" color="muted">
-          {text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
-            count: lecturer.reviewCount,
-          })}
-        </Typography>
       </div>
     </header>
   );
@@ -516,11 +514,18 @@ function LinkBack() {
   const lecturersSearch = useLocation({
     select: (location) => location.state.lecturersSearch,
   });
+  const router = useRouter();
   const search = lecturersSearch ? validateLecturerSearch(lecturersSearch) : {};
   return (
     <Link
       to="/lecturers"
       search={search}
+      // Coming from the directory, step back through history so the router restores its scroll.
+      onClick={(event) => {
+        if (!lecturersSearch) return;
+        event.preventDefault();
+        router.history.back();
+      }}
       className="inline-flex h-9 items-center gap-2 rounded-md text-label-sm text-text-sub-600 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-primary-base"
     >
       <RiArrowLeftLine aria-hidden="true" className="size-4" />

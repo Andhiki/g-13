@@ -27,12 +27,12 @@ stale directives. That limitation does not apply to this app's configured mechan
 
 ## Source findings
 
-| Request | Source behavior | Consequence |
-| --- | --- | --- |
-| Successful GET `/alumni/all` | Global middleware sets `public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400` | Compatible with Workers Cache background refresh and stale-on-error. Browser freshness also lasts one hour. |
-| Client navigation loader | `loadDirectory()` invokes a GET server function that directly calls `fetchAlumniPages()` | Its server-function URL does not match `/alumni/all` or `/api/alumni`, so global middleware gives it `no-store`. Document caching does not cache this separate response. |
-| Successful GET `/api/alumni` | `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` | Edge freshness is one hour, but **SWR is disabled by `s-maxage`** under the documented Workers Cache semantics. |
-| Retry action | `useAlumniDirectory` fetches `/api/alumni` only after a retry attempt | The cacheable JSON endpoint is not used for the normal loader path. |
+| Request                      | Source behavior                                                                                   | Consequence                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Successful GET `/alumni/all` | Global middleware sets `public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400` | Compatible with Workers Cache background refresh and stale-on-error. Browser freshness also lasts one hour.                                                              |
+| Client navigation loader     | `loadDirectory()` invokes a GET server function that directly calls `fetchAlumniPages()`          | Its server-function URL does not match `/alumni/all` or `/api/alumni`, so global middleware gives it `no-store`. Document caching does not cache this separate response. |
+| Successful GET `/api/alumni` | `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`                                | Edge freshness is one hour, but **SWR is disabled by `s-maxage`** under the documented Workers Cache semantics.                                                          |
+| Retry action                 | `useAlumniDirectory` fetches `/api/alumni` only after a retry attempt                             | The cacheable JSON endpoint is not used for the normal loader path.                                                                                                      |
 
 Local evidence: `apps/web/src/start.ts`, `apps/web/src/cache-policy.ts`,
 `apps/web/src/routes/alumni_.all.tsx`, `apps/web/src/routes/api/alumni.ts`,
@@ -98,7 +98,6 @@ so the precise upstream error cannot be established from the browser response.
 The endpoint is already cached; the primary correction is to make the initial
 loader use the same cached data path. HTML cache hits were verified; SWR
 expiration was not observed.
-
 
 ## Implementation follow-up
 

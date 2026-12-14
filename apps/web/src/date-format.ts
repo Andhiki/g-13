@@ -55,6 +55,16 @@ export function formatAbsoluteTime(ms: number, locale: string): string {
   }).format(new Date(ms));
 }
 
+/** A calendar date without the time. Fixed to Jakarta so server and client render the same day. */
+export function formatDate(ms: number, locale: string): string {
+  return dateTime(locale === "en" ? "en-US" : "id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(ms));
+}
+
 export function formatMonthYear(date: Date, locale: string): string {
   return dateTime(locale === "en" ? "en-US" : "id-ID", {
     month: "long",

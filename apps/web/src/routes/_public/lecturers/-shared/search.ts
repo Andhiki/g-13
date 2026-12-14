@@ -1,7 +1,7 @@
 import { lecturerOrders, type LecturerOrder } from "./lecturer-order";
 
 export const defaultLecturerOrder = "name" satisfies LecturerOrder;
-export type LecturerSearch = { sort?: LecturerOrder };
+export type LecturerSearch = { sort?: LecturerOrder; q?: string };
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -9,7 +9,11 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export function validateLecturerSearch({ sort }: Record<string, unknown>): LecturerSearch {
+export function validateLecturerSearch({ sort, q }: Record<string, unknown>): LecturerSearch {
   const order = lecturerOrders.find((option) => option === sort);
-  return order && order !== defaultLecturerOrder ? { sort: order } : {};
+  const query = typeof q === "string" ? q.trim() : "";
+  return {
+    ...(order && order !== defaultLecturerOrder && { sort: order }),
+    ...(query && { q: query }),
+  };
 }
