@@ -231,7 +231,9 @@ test("a dependency change carries its lockfile", () => {
 
 test("markdown links resolve", () => {
   for (const file of tracked("*.md")) {
-    for (const [, target] of read(file).matchAll(/\]\(([^)#][^)]*)\)/g)) {
+    // A destination is either `<...>`, which may hold parentheses, or a bare one up to `)`.
+    for (const [, bracketed, bare] of read(file).matchAll(/\]\((?:<([^>]*)>|([^)#<][^)]*))\)/g)) {
+      const target = bracketed ?? bare;
       if (/^[a-z][a-z+.-]*:/i.test(target) || target.startsWith("#")) continue;
       const path = target.split("#")[0];
       expect(

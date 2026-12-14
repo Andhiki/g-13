@@ -21,10 +21,6 @@
       "dependsOn": ["^build"]
     },
     "lint": {},
-    "format:check": {},
-    "format": {
-      "cache": false
-    },
     "lint:fix": {
       "cache": false
     }
