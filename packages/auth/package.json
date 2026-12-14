@@ -18,9 +18,7 @@
     "typecheck": "bun check --no-script",
     "test": "bun test",
     "lint": "oxlint --deny-warnings src tsdown.config.ts",
-    "lint:fix": "oxlint --fix src tsdown.config.ts",
-    "format": "bun fmt src tsdown.config.ts package.json tsconfig.json",
-    "format:check": "bun fmt --check src tsdown.config.ts package.json tsconfig.json"
+    "lint:fix": "oxlint --fix src tsdown.config.ts"
   },
   "dependencies": {
     "@g13/db": "workspace:*",

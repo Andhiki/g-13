@@ -14,10 +14,8 @@
     "typecheck": "effect-tsgo tsrs -p tsconfig.json",
     "lint": "oxlint --deny-warnings src scripts vite.config.ts vitest.oracle.config.ts",
     "lint:fix": "oxlint --fix src scripts vite.config.ts vitest.oracle.config.ts",
-    "format": "bun fmt src scripts vite.config.ts vitest.oracle.config.ts package.json tsconfig.json",
-    "format:check": "bun fmt --check src scripts vite.config.ts vitest.oracle.config.ts package.json tsconfig.json",
     "evaluate:moderation": "bun scripts/evaluate-review-moderation.ts",
-    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test",
+    "check": "bun run lint && bun run typecheck && bun run test",
     "test": "bun test --preload ./src/test/setup.ts src scripts && bun run test:oracles",
     "test:oracles": "vitest run --config vitest.oracle.config.ts"
   },

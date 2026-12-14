@@ -63,9 +63,7 @@
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
     "typecheck": "bun check --no-script",
     "lint": "oxlint --deny-warnings src tsdown.config.ts drizzle.config.ts",
-    "lint:fix": "oxlint --fix src tsdown.config.ts drizzle.config.ts",
-    "format": "bun fmt src tsdown.config.ts drizzle.config.ts package.json tsconfig.json",
-    "format:check": "bun fmt --check src tsdown.config.ts drizzle.config.ts package.json tsconfig.json"
+    "lint:fix": "oxlint --fix src tsdown.config.ts drizzle.config.ts"
   },
   "dependencies": {
     "@g13/domain": "workspace:*",

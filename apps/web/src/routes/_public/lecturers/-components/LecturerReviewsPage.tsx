@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale } from "@/useLocale";
 import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
@@ -52,15 +52,45 @@ function LecturerSearchSection({
 export function LecturerReviewsPage() {
   const { data } = useSuspenseQuery(lecturerDirectoryQueryOptions());
   const { text } = useLocale("lecturers");
-  const [query, setQuery] = useState("");
   const search = Route.useSearch();
-  const lecturerOrder = search.sort ?? defaultLecturerOrder;
+  const urlQuery = search.q ?? "";
   const navigate = Route.useNavigate();
+  // The list filters on what is typed; the URL keeps it as `q` so it survives leaving the
+  // page and coming back.
+  const [query, setQuery] = useState(urlQuery);
+  const [syncedUrlQuery, setSyncedUrlQuery] = useState(urlQuery);
+  const nextUrlQuery = query.trim();
+
+  // The URL can change without typing, such as the header link that drops `q`.
+  if (syncedUrlQuery !== urlQuery) {
+    setSyncedUrlQuery(urlQuery);
+    if (nextUrlQuery !== urlQuery) setQuery(urlQuery);
+  }
+
+  useEffect(() => {
+    if (nextUrlQuery === urlQuery) return;
+    const timer = setTimeout(() => {
+      void navigate({
+        search: (previous) => ({ ...previous, q: nextUrlQuery || undefined }),
+        replace: true,
+        resetScroll: false,
+      });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [navigate, nextUrlQuery, urlQuery]);
+
+  const lecturerOrder = search.sort ?? defaultLecturerOrder;
 
   function changeLecturerOrder(sort: LecturerOrder) {
     // Runs from the sort menu's change handler, not during render.
     // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
-    void navigate({ search: sort === defaultLecturerOrder ? {} : { sort }, resetScroll: false });
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        sort: sort === defaultLecturerOrder ? undefined : sort,
+      }),
+      resetScroll: false,
+    });
   }
   const visibleLecturers = orderLecturers(searchLecturers(data.lecturers, query), lecturerOrder);
 

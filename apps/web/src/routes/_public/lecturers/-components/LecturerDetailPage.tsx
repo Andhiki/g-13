@@ -5,7 +5,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { useId, useState, type ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
 import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/react/meter";
@@ -514,11 +514,18 @@ function LinkBack() {
   const lecturersSearch = useLocation({
     select: (location) => location.state.lecturersSearch,
   });
+  const router = useRouter();
   const search = lecturersSearch ? validateLecturerSearch(lecturersSearch) : {};
   return (
     <Link
       to="/lecturers"
       search={search}
+      // Coming from the directory, step back through history so the router restores its scroll.
+      onClick={(event) => {
+        if (!lecturersSearch) return;
+        event.preventDefault();
+        router.history.back();
+      }}
       className="inline-flex h-9 items-center gap-2 rounded-md text-label-sm text-text-sub-600 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-primary-base"
     >
       <RiArrowLeftLine aria-hidden="true" className="size-4" />

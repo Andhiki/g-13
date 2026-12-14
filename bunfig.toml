@@ -8,4 +8,6 @@ ignorePatterns = [
   "apps/web/src/routeTree.gen.ts",
   "docs/curriculum/*/*.json",
   "docs/curriculum/data/*.json",
+  "docs/curriculum/sources/*.html",
+  "packages/db/migrations/meta/*.json",
 ]

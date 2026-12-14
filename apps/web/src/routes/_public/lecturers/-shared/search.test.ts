@@ -12,6 +12,17 @@ it("accepts each directory sort and omits the default from the search state", ()
   expect(validateLecturerSearch({})).toEqual({});
 });
 
+it("keeps a trimmed directory search and drops an empty or non-text one", () => {
+  expect(validateLecturerSearch({ q: "  agus " })).toEqual({ q: "agus" });
+  expect(validateLecturerSearch({ q: "agus", sort: "rating" })).toEqual({
+    q: "agus",
+    sort: "rating",
+  });
+  for (const q of [undefined, "", "   ", 1, ["agus"]]) {
+    expect(validateLecturerSearch({ q })).toEqual({});
+  }
+});
+
 const lecturers = [
   { id: "b2", name: "Budi", reviewCount: 4, overallAverage: 4 },
   { id: "a", name: "Ayu", reviewCount: 4, overallAverage: 4 },
