@@ -17,7 +17,7 @@ import {
   type ModerateReviewInput,
   type ReviewState,
 } from "@/server/reviews/moderation";
-import { formatAbsoluteTime, formatDate, formatRelativeTime } from "@/date-format";
+import { formatAbsoluteTime, formatAge, formatDate } from "@/date-format";
 import { useLocale } from "@/useLocale";
 import type { loadModerationReviews } from "@/server/reviews/handler";
 import { reviewActionDisplay } from "./review-actions";
@@ -176,7 +176,7 @@ export function ReviewInspector({
         )}
         <AdminInspectorMetaRow label="Submitted" title={formatAbsoluteTime(createdMs, language)}>
           <time dateTime={review.createdAt.toISOString()}>{formatDate(createdMs, language)}</time> ·{" "}
-          {formatRelativeTime(createdMs, language)}
+          {formatAge(createdMs, language)}
         </AdminInspectorMetaRow>
       </AdminInspectorMeta>
       <ReviewRatingsSection
