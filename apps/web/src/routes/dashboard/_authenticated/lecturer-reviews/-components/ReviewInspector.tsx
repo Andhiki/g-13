@@ -17,7 +17,8 @@ import {
   type ModerateReviewInput,
   type ReviewState,
 } from "@/server/reviews/moderation";
-import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
+import { formatAbsoluteTime, formatDate, formatRelativeTime } from "@/date-format";
+import { useLocale } from "@/useLocale";
 import type { loadModerationReviews } from "@/server/reviews/handler";
 import { reviewActionDisplay } from "./review-actions";
 import { ReviewStatusBadge } from "./ReviewStatusBadge";
@@ -112,6 +113,7 @@ export function ReviewInspector({
   review: Review;
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {
+  const { language } = useLocale("notifications");
   const [expanded, setExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const bodyRef = useRef<HTMLParagraphElement>(null);
@@ -172,11 +174,9 @@ export function ReviewInspector({
             {heldFor.join(" · ")}
           </AdminInspectorMetaRow>
         )}
-        <AdminInspectorMetaRow
-          label={pending ? "Submitted" : "Published"}
-          title={formatAbsoluteTime(createdMs, "en")}
-        >
-          {formatRelativeTime(createdMs, "en")}
+        <AdminInspectorMetaRow label="Submitted" title={formatAbsoluteTime(createdMs, language)}>
+          <time dateTime={review.createdAt.toISOString()}>{formatDate(createdMs, language)}</time> ·{" "}
+          {formatRelativeTime(createdMs, language)}
         </AdminInspectorMetaRow>
       </AdminInspectorMeta>
       <ReviewRatingsSection
