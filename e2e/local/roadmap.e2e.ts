@@ -97,10 +97,10 @@ test("A supported elective replacement survives sharing and a reload", async ({
   const dialog = screen.getByRole("dialog", {
     name: /ganti mata kuliah pilihan|replace elective/i,
   });
-  await dialog.getByRole("combobox").press("ArrowDown");
+  await dialog.getByRole("combobox").click();
   await screen
     .getByRole("option", { name: /algoritma untuk trading|algorithms for trading/i })
-    .press("Enter");
+    .click();
   await dialog.getByRole("button", { name: /gunakan mata kuliah ini|use this course/i }).click();
   await expect(dialog).toBeHidden();
   await screen

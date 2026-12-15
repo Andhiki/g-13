@@ -150,8 +150,9 @@ test("A curriculum course is added, edited, placed and deleted", async ({
   });
   await expect(inspector.getByRole("heading", { name: "Kursus Uji" })).toBeVisible();
   await expect(inspector.getByText("Sem 4 · 2 SKS")).toBeVisible();
+  await expect(screen.getByRole("dialog", { name: "Add course" })).toBeHidden();
 
-  await inspector.getByRole("button", { name: "Edit", exact: true }).click();
+  await inspector.getByRole("button", { name: "Edit", exact: true }).press("Enter");
   await screen
     .getByRole("dialog", { name: "Edit course" })
     .getByLabel("Indonesian")
