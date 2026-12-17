@@ -34,6 +34,9 @@ export default defineConfig({
     // Compound UI primitives (Accordion.Root), CommonJS interop and test spies
     // use namespace imports.
     "import/no-namespace": "off",
+    // Record<string, unknown> marks values that really are open: i18n
+    // interpolation values, router search input before validation, and prop bags.
+    "quality/no-unsafe-dictionary-type": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
@@ -43,7 +46,6 @@ export default defineConfig({
     "quality/no-array-filter-map": "off",
     "quality/no-chained-type-assertions": "off",
     "quality/no-unknown-returns": "off",
-    "quality/no-unsafe-dictionary-type": "off",
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
