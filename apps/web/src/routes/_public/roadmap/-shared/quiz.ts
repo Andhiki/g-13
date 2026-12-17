@@ -60,44 +60,46 @@ export function quizQuestions(
       label: "No specialization",
       detail: "The source allows double degree students to forgo a specialization.",
     });
-  questions.push({
-    key: "minat",
-    title:
-      rules.interestMode === "laboratory"
-        ? "What field interests you?"
-        : "Which specialization do you choose?",
-    description:
-      rules.interestMode === "laboratory"
-        ? "Choices follow laboratories. Software and data belong to the RPLD group."
-        : "Specializations are chosen at the start of semester 4. This helps you plan ahead.",
-    choices,
-  });
-  questions.push({
-    key: "magang",
-    title: "Would you like to do an internship?",
-    description:
-      rules.internship.kind === "credited"
-        ? "Internships are optional. The 4-credit Practical Work course remains required for everyone."
-        : "An internship may count through activity modules. Credit conversion requires program approval.",
-    choices: [
-      {
-        value: "ya",
-        label: "Yes",
-        detail:
-          answers.paparan === "internship"
-            ? "Plan it as the same activity as your international internship."
-            : "Add work experience to your study plan.",
-      },
-      {
-        value: "tidak",
-        label: "No",
-        detail:
-          rules.internship.kind === "credited"
-            ? "Practical Work still takes place between semesters."
-            : "Fill your credit requirements with elective courses.",
-      },
-    ],
-  });
+  questions.push(
+    {
+      key: "minat",
+      title:
+        rules.interestMode === "laboratory"
+          ? "What field interests you?"
+          : "Which specialization do you choose?",
+      description:
+        rules.interestMode === "laboratory"
+          ? "Choices follow laboratories. Software and data belong to the RPLD group."
+          : "Specializations are chosen at the start of semester 4. This helps you plan ahead.",
+      choices,
+    },
+    {
+      key: "magang",
+      title: "Would you like to do an internship?",
+      description:
+        rules.internship.kind === "credited"
+          ? "Internships are optional. The 4-credit Practical Work course remains required for everyone."
+          : "An internship may count through activity modules. Credit conversion requires program approval.",
+      choices: [
+        {
+          value: "ya",
+          label: "Yes",
+          detail:
+            answers.paparan === "internship"
+              ? "Plan it as the same activity as your international internship."
+              : "Add work experience to your study plan.",
+        },
+        {
+          value: "tidak",
+          label: "No",
+          detail:
+            rules.internship.kind === "credited"
+              ? "Practical Work still takes place between semesters."
+              : "Fill your credit requirements with elective courses.",
+        },
+      ],
+    },
+  );
   if (answers.magang === "ya" && rules.internship.kind === "credited")
     questions.push({
       key: "durasi",
