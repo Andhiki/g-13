@@ -171,6 +171,7 @@ function AppI18n({ children }: { children: ReactNode }) {
     () => createI18n({ language, namespace, messages, common }),
     // Only a language change needs a new instance; namespaces are added below.
     // react-doctor-disable-next-line react-doctor/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- see above
     [language],
   );
   ensureNamespace(i18n, language, namespace, messages);

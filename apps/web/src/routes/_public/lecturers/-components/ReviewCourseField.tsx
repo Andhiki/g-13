@@ -254,17 +254,18 @@ export function ReviewCourseField({
     return () => clearTimeout(timer);
   }, [query, debouncedQuery]);
 
+  const { data: pickerPages, hasNextPage, isFetchingNextPage, fetchNextPage } = picker;
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || !open || !picker.hasNextPage) return;
+    if (!sentinel || !open || !hasNextPage) return;
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting) && !picker.isFetchingNextPage) {
-        void picker.fetchNextPage();
+      if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) {
+        void fetchNextPage();
       }
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [open, picker.data, picker.hasNextPage, picker.isFetchingNextPage, picker.fetchNextPage]);
+  }, [open, pickerPages, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
     <div className="grid min-w-0 gap-2 sm:grid-cols-[240px_minmax(0,1fr)] sm:gap-6">

@@ -49,7 +49,6 @@ export default defineConfig({
     "max-depth": "error",
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
-    "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
     "react/set-state-in-effect": "off",
