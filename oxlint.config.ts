@@ -25,6 +25,9 @@ export default defineConfig({
     // Cloudflare workers types redeclare Element.append for HTMLRewriter, so the
     // DOM append() this rule asks for does not type-check in apps/web.
     "unicorn/prefer-dom-node-append": "off",
+    // The remaining findIndex calls compare against wider types (dnd-kit ids,
+    // document.activeElement) that indexOf would not accept without assertions.
+    "unicorn/prefer-array-index-of": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
@@ -53,7 +56,6 @@ export default defineConfig({
     "typescript/only-throw-error": "off",
     "typescript/unbound-method": "off",
     "unicorn/consistent-function-scoping": "off",
-    "unicorn/prefer-array-index-of": "off",
   },
   overrides: [
     {
