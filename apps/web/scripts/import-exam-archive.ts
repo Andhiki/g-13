@@ -314,7 +314,7 @@ async function main() {
     );
   const courses = await parseCourses(await fetchHtml(archiveSource));
   const folders = new Map<string, Folder>();
-  let queue = [...new Set(courses.map((course) => course.folderId))];
+  const queue = [...new Set(courses.map((course) => course.folderId))];
   const queued = new Set(queue);
   while (queue.length) {
     const batch = queue.splice(0, 4);

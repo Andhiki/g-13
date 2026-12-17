@@ -35,7 +35,6 @@ export default defineConfig({
     "no-console": "off",
     "no-empty": "off",
     "no-promise-executor-return": "off",
-    "prefer-const": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-chained-type-assertions": "off",
     "quality/no-conditional-empty-object-spread": "off",
