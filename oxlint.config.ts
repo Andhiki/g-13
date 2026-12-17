@@ -55,7 +55,6 @@ export default defineConfig({
     "typescript/no-unsafe-member-access": "off",
     "typescript/no-unsafe-return": "off",
     "typescript/no-unsafe-type-assertion": "off",
-    "typescript/only-throw-error": "off",
     "unicorn/consistent-function-scoping": "off",
   },
   overrides: [
@@ -96,11 +95,9 @@ export default defineConfig({
       },
     },
     {
-      // The preset's TypeScript override re-enables these.
-      files: ["**/*.{ts,tsx,mts,cts}"],
-      rules: {
-        "typescript/only-throw-error": "off",
-      },
+      // TanStack Router control flow throws redirect() and notFound() results.
+      files: ["apps/web/src/routes/**"],
+      rules: { "typescript/only-throw-error": "off" },
     },
     {
       // bun-types declares `.rejects`/`.resolves` matchers as void, but they return

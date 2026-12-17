@@ -88,6 +88,7 @@ export function rejectRequest(failure: HttpFailure): never {
 function respondWithFailure({ status, body, headers }: FailureResponse): never {
   setResponseStatus(status);
   for (const [name, value] of Object.entries(headers)) setResponseHeader(name, value);
+  // oxlint-disable-next-line typescript/only-throw-error -- TanStack Start sends a thrown body as the response
   throw body;
 }
 
