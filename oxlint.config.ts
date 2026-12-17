@@ -42,7 +42,6 @@ export default defineConfig({
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
-    "react/rules-of-hooks": "off",
     "react/set-state-in-effect": "off",
     "typescript/no-misused-promises": "off",
     "typescript/no-non-null-assertion": "off",
@@ -107,6 +106,11 @@ export default defineConfig({
       // promises that must be awaited.
       files: ["**/*.test.{ts,tsx}"],
       rules: { "typescript/await-thenable": "off" },
+    },
+    {
+      // Server code has no React; Effect services expose a static `use`.
+      files: ["apps/web/src/server/**"],
+      rules: { "react/rules-of-hooks": "off" },
     },
   ],
 });
