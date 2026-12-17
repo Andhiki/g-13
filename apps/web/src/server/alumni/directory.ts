@@ -190,7 +190,7 @@ export function alumniInitials(name: string): string {
     .filter((word) => /^[\p{L}\p{N}]/u.test(word) && !isAcademicTitle(word));
   if (words.length === 0) return "?";
   const first = words[0][0] ?? "";
-  const last = words.length > 1 ? (words.at(-1)![0] ?? "") : "";
+  const last = words.length > 1 ? (words.at(-1)?.[0] ?? "") : "";
   return `${first}${last}`.toUpperCase();
 }
 

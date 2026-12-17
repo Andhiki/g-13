@@ -61,9 +61,10 @@ function ViewportFocus({
         });
       }}
       onOverview={() => {
+        const heading = title.current;
+        if (!heading || !stage.current) return;
         const phone = window.matchMedia(courseLayout.phoneQuery).matches;
-        const heading = title.current!;
-        const bounds = stage.current!.getBoundingClientRect();
+        const bounds = stage.current.getBoundingClientRect();
         const left = Math.max(24, bounds.width * 0.075);
         const zoom = Math.min(phone ? 0.8 : 1.2, (bounds.width - left - 24) / heading.offsetWidth);
         void setViewport({

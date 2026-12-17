@@ -59,7 +59,7 @@ function shortenConnections(
   }
   const distance = (id: string, row: number) =>
     (neighbors.get(id) ?? []).reduce(
-      (sum, neighbor) => sum + Math.abs(row - rows.get(neighbor)!),
+      (sum, neighbor) => sum + Math.abs(row - (rows.get(neighbor) ?? row)),
       0,
     );
   let improved = true;

@@ -94,10 +94,11 @@ function RoadmapFocus({
         });
       }}
       onOverview={() => {
+        const titleElement = heading.current;
+        const title = getNode("roadmap-title");
+        if (!titleElement || !stage.current || !title) return;
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const titleElement = heading.current!;
-        const bounds = stage.current!.getBoundingClientRect();
-        const title = getNode("roadmap-title")!;
+        const bounds = stage.current.getBoundingClientRect();
         const phone = window.matchMedia(courseLayout.phoneQuery).matches;
         const left = Math.max(24, bounds.width * 0.075);
         const zoom = Math.min(
