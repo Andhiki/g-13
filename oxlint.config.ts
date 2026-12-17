@@ -17,6 +17,9 @@ export default defineConfig({
     },
   },
   rules: {
+    // One-line guard clauses are this codebase's style, and the formatter keeps
+    // their indentation honest.
+    curly: "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
@@ -25,7 +28,6 @@ export default defineConfig({
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
     "@nkzw/no-instanceof": "off",
     "@nkzw/require-use-effect-arguments": "off",
-    curly: "off",
     eqeqeq: "off",
     "import/consistent-type-specifier-style": "off",
     "import/no-namespace": "off",
