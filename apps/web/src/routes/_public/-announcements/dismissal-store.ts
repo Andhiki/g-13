@@ -37,6 +37,8 @@ export function writeDismissals(raw: string) {
   try {
     window.localStorage.setItem(DISMISSED_ANNOUNCEMENTS_KEY, raw);
     unsaved = null;
-  } catch {}
+  } catch {
+    // Storage is unavailable or full; `unsaved` keeps the value for this tab.
+  }
   for (const listener of listeners) listener();
 }
