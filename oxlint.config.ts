@@ -68,7 +68,6 @@ export default defineConfig({
     "unicorn/no-abusive-eslint-disable": "off",
     "unicorn/prefer-array-index-of": "off",
     "unicorn/prefer-dom-node-append": "off",
-    "unicorn/prefer-set-has": "off",
     "unicorn/prefer-structured-clone": "off",
   },
   overrides: [

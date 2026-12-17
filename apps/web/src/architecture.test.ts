@@ -5,7 +5,11 @@ import { basename, dirname, resolve, relative } from "node:path";
 const sourceFiles = [...new Bun.Glob("**/*.{ts,tsx}").scanSync({ cwd: import.meta.dir })].filter(
   (file) => !/\.test(-support)?\.tsx?$/.test(file) && !file.startsWith("test/"),
 );
-const serverOnlyPackages = ["cloudflare:workers", "@tanstack/react-start/server", "@g13/db/client"];
+const serverOnlyPackages = new Set([
+  "cloudflare:workers",
+  "@tanstack/react-start/server",
+  "@g13/db/client",
+]);
 
 type Imports = { local: string[]; runtimeLocal: string[]; runtimePackages: string[] };
 
@@ -51,9 +55,7 @@ function serverOnlyPath(file: string, seen = new Set<string>()): string[] | null
   if (isServerOnlyModule(file)) return [file];
   const fileImports = imports.get(file);
   if (!fileImports) return null;
-  const serverPackage = fileImports.runtimePackages.find((name) =>
-    serverOnlyPackages.includes(name),
-  );
+  const serverPackage = fileImports.runtimePackages.find((name) => serverOnlyPackages.has(name));
   if (serverPackage) return [file, serverPackage];
   for (const next of fileImports.runtimeLocal) {
     const path = serverOnlyPath(next, seen);
