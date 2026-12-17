@@ -31,11 +31,11 @@ function textFor(instance: i18n, namespace: MessageNamespace): Text {
     const t = instance.getFixedT(null, namespace);
     const known = cache;
     text = (key, values) => {
-      if (values) return t(key, { ...values, keySeparator: false, defaultValue: key }) as string;
+      if (values) return t(key, { ...values, keySeparator: false, defaultValue: key });
       const cacheKey = `${namespace}\u0000${key}`;
       let result = known.get(cacheKey);
       if (result === undefined) {
-        result = t(key, { keySeparator: false, defaultValue: key }) as string;
+        result = t(key, { keySeparator: false, defaultValue: key });
         known.set(cacheKey, result);
       }
       return result;

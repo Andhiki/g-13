@@ -1024,10 +1024,10 @@ it("paginates only published lecturer reviews in every sort order and course fil
     }));
     const [first, ...remaining] = published;
     await db.batch([
-      db.insert(reviews).values(first!),
+      db.insert(reviews).values(first),
       ...remaining.map((review) => db.insert(reviews).values(review)),
-      db.insert(reviews).values({ ...first!, id: ReviewId.make("pending"), status: "pending" }),
-      db.insert(reviews).values({ ...first!, id: ReviewId.make("deleted"), deletedAt: new Date() }),
+      db.insert(reviews).values({ ...first, id: ReviewId.make("pending"), status: "pending" }),
+      db.insert(reviews).values({ ...first, id: ReviewId.make("deleted"), deletedAt: new Date() }),
     ]);
 
     const summary = await runDatabase(db, getLecturerDetail(LecturerId.make("p")));
@@ -1135,7 +1135,7 @@ function liveModerationStub(
 ): FetchStub {
   return async (request) => {
     if (request.url.startsWith("https://api.openai.com/")) {
-      const body = (await request.json()) as { input: string[] };
+      const body = await request.json<{ input: string[] }>();
       return new Response(
         JSON.stringify({
           model: "omni-moderation-latest",
@@ -1164,7 +1164,7 @@ function liveModerationStub(
       );
     }
     if (request.url.endsWith("/api/public/otel/v1/traces")) {
-      langfusePayloads.push((await request.json()) as OtlpExportTraceServiceRequest);
+      langfusePayloads.push(await request.json<OtlpExportTraceServiceRequest>());
       return langfuseResponse();
     }
     throw new Error(`Unexpected URL in test: ${request.url}`);
@@ -1238,7 +1238,7 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
     expect(clearReviewId?.length).toBeGreaterThan(0);
     expect(payloads).toHaveLength(1);
     const clearSerialized = JSON.stringify(payloads[0]);
-    expect(payloads[0]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+    expect(payloads[0].resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
       "lecturer-review-moderation",
       "omni-moderation",
       "qwen",
@@ -1265,7 +1265,7 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
     );
     expect(lowRatingResult).toMatchObject({ data: { status: "published" }, error: null });
     expect(payloads).toHaveLength(2);
-    expect(payloads[1]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+    expect(payloads[1].resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
       "lecturer-review-moderation",
       "omni-moderation",
       "qwen",
@@ -1284,7 +1284,7 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
     );
     expect(contactResult).toMatchObject({ data: { status: "pending" }, error: null });
     expect(payloads).toHaveLength(3);
-    expect(payloads[2]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+    expect(payloads[2].resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
       "lecturer-review-moderation",
     ]);
     const contactSerialized = JSON.stringify(payloads[2]);

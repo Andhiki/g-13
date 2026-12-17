@@ -199,7 +199,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
         url: request.url,
         method: request.method,
         headers: request.headers,
-        body: (await request.json()) as OtlpExportTraceServiceRequest,
+        body: await request.json<OtlpExportTraceServiceRequest>(),
       });
       return new Response("{}", { status: 200 });
     },
@@ -212,7 +212,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
   await Promise.all(scheduled);
   expect(captured).toHaveLength(1);
 
-  const req = captured[0]!;
+  const req = captured[0];
   expect(req.url).toBe("https://us.cloud.langfuse.com/api/public/otel/v1/traces");
   expect(req.method).toBe("POST");
   expect(req.headers.get("authorization")).toBe(
@@ -305,7 +305,7 @@ it("emits only expected child spans and outcome tags across screening branches",
     "lecturer-review-moderation",
   ]);
   expect(
-    attrMap(blockedPayload.resourceSpans[0].scopeSpans[0].spans[0]!.attributes)[
+    attrMap(blockedPayload.resourceSpans[0].scopeSpans[0].spans[0].attributes)[
       "langfuse.trace.tags"
     ],
   ).toEqual(["blocked"]);
@@ -324,7 +324,7 @@ it("emits only expected child spans and outcome tags across screening branches",
     "omni-moderation",
   ]);
   expect(
-    attrMap(flaggedPayload.resourceSpans[0].scopeSpans[0].spans[0]!.attributes)[
+    attrMap(flaggedPayload.resourceSpans[0].scopeSpans[0].spans[0].attributes)[
       "langfuse.trace.tags"
     ],
   ).toEqual(["flagged"]);
@@ -452,11 +452,11 @@ it("records Omni category_scores on success and ERROR level on failure", async (
     "staging",
   );
   const [rootSpan, omniSpan] = errorPayload.resourceSpans[0].scopeSpans[0].spans;
-  expect(attrMap(rootSpan!.attributes)["langfuse.trace.tags"]).toEqual(["error"]);
-  expect(attrMap(rootSpan!.attributes)["langfuse.observation.level"]).toBe("ERROR");
-  expect(attrMap(omniSpan!.attributes)["langfuse.observation.level"]).toBe("ERROR");
-  expect(attrMap(omniSpan!.attributes)["langfuse.observation.status_message"]).toBe("http_429");
-  expect(omniSpan!.status).toEqual({ code: 2, message: "http_429" });
+  expect(attrMap(rootSpan.attributes)["langfuse.trace.tags"]).toEqual(["error"]);
+  expect(attrMap(rootSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
+  expect(attrMap(omniSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
+  expect(attrMap(omniSpan.attributes)["langfuse.observation.status_message"]).toBe("http_429");
+  expect(omniSpan.status).toEqual({ code: 2, message: "http_429" });
 });
 
 it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () => {
@@ -521,7 +521,7 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
     }),
     "staging",
   );
-  const qwenSpan = errorPayload.resourceSpans[0].scopeSpans[0].spans[2]!;
+  const qwenSpan = errorPayload.resourceSpans[0].scopeSpans[0].spans[2];
   expect(attrMap(qwenSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
   expect(attrMap(qwenSpan.attributes)["langfuse.observation.status_message"]).toBe(
     "invalid_decision",

@@ -1,6 +1,6 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ReactFlow, useReactFlow, useStore } from "@xyflow/react";
-import type { Edge, Node, ReactFlowProps, Viewport, XYPosition } from "@xyflow/react";
+import type { Edge, Node, ReactFlowProps, Viewport } from "@xyflow/react";
 import { ConnectionPaths, GraphOrigin } from "./graph-context";
 import { getConnectionRoutes, routingRequest } from "./routing-cache";
 import type { RoutingNode } from "./connection-routes";
@@ -220,7 +220,7 @@ function useMotionGraphRouting<N extends Node>({
     previous: { selectedId, resetKey, navigation, active },
     cameraMoving: false,
     inFlight: false,
-    offset: { x: 0, y: 0 } as XYPosition,
+    offset: { x: 0, y: 0 },
   });
   const settled = useEffectEvent(() => {
     if (active) onMoveEnd?.(null, getViewport());

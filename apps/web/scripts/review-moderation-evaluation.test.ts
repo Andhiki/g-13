@@ -205,9 +205,9 @@ it("reports field-level uncertainty separately from request and validation failu
     errorCode: "http_503",
   };
   const records = [
-    makeEvaluationRecord(syntheticModerationCases[0]!, uncertain),
-    makeEvaluationRecord(syntheticModerationCases[1]!, failed),
-    makeEvaluationRecord(syntheticModerationCases[2]!, {
+    makeEvaluationRecord(syntheticModerationCases[0], uncertain),
+    makeEvaluationRecord(syntheticModerationCases[1], failed),
+    makeEvaluationRecord(syntheticModerationCases[2], {
       status: "validation_error",
       reviewDecision: null,
       chosenNameDecision: null,
@@ -281,17 +281,17 @@ it("validates malformed provider envelopes and continues with later fixtures", a
 
 it("computes accuracy, precision, and recall across evaluated records", () => {
   const records = [
-    makeEvaluationRecord(syntheticModerationCases[0]!, {
+    makeEvaluationRecord(syntheticModerationCases[0], {
       status: "ok",
       reviewDecision: "flag",
       chosenNameDecision: "clear",
     }),
-    makeEvaluationRecord(syntheticModerationCases[1]!, {
+    makeEvaluationRecord(syntheticModerationCases[1], {
       status: "ok",
       reviewDecision: "clear",
       chosenNameDecision: "flag",
     }),
-    makeEvaluationRecord(syntheticModerationCases[5]!, {
+    makeEvaluationRecord(syntheticModerationCases[5], {
       status: "ok",
       reviewDecision: "clear",
       chosenNameDecision: "clear",

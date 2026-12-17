@@ -47,7 +47,7 @@ function SemesterTrack({
   const semesters = Array.from({ length: lastSemester }, (_, i) => String(i + 1));
   const visibleSemesters = new Set(visible);
   const firstVisible = (visible[0] ?? 1) - 1;
-  const visibleSpan = visible.length ? visible.at(-1)! - visible[0]! + 1 : 0;
+  const visibleSpan = visible.length ? visible.at(-1)! - visible[0] + 1 : 0;
   const trailingColumns = visible.length
     ? lastSemester - (firstVisible + visibleSpan)
     : lastSemester;

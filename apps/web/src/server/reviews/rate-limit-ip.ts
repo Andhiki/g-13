@@ -14,8 +14,8 @@ export function reviewRateLimitIp(ip: string): string {
 
   // Mapped addresses share the existing IPv4 bucket.
   if (segments.slice(0, 6).join(":") === "0:0:0:0:0:ffff") {
-    const high = Number.parseInt(segments[6]!, 16);
-    const low = Number.parseInt(segments[7]!, 16);
+    const high = Number.parseInt(segments[6], 16);
+    const low = Number.parseInt(segments[7], 16);
     return [high >> 8, high & 255, low >> 8, low & 255].join(".");
   }
 

@@ -92,7 +92,7 @@ const Content = React.forwardRef<HTMLDivElement, TooltipContentProps>(
         className={content({ class: className })}
         {...rest}
       >
-        {children as React.ReactNode}
+        {children}
         <TooltipArrow className={arrow()} />
       </TooltipContentPrimitive>
     );

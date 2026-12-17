@@ -101,18 +101,18 @@ test("coalesces rapid toggles on the same review and preserves final intent", as
   queue.toggle(intent("r1", false));
 
   expect(sent).toHaveLength(1);
-  expect(sent[0]!.liked).toBe(true);
+  expect(sent[0].liked).toBe(true);
   expect(pending).toEqual({ r1: false });
 
-  sent[0]!.request.resolve(true);
+  sent[0].request.resolve(true);
   await flush();
 
   // Second request fires sequentially for the latest desired state
   expect(sent).toHaveLength(2);
-  expect(sent[1]!.liked).toBe(false);
+  expect(sent[1].liked).toBe(false);
   expect(pending).toEqual({ r1: false });
 
-  sent[1]!.request.resolve(false);
+  sent[1].request.resolve(false);
   await flush();
 
   expect(committed).toEqual([true, false]);
@@ -146,7 +146,7 @@ test("skips redundant network write when rapid toggles return to the in-flight s
   expect(sent).toHaveLength(1);
   expect(pending).toEqual({ r1: true });
 
-  sent[0]!.request.resolve(true);
+  sent[0].request.resolve(true);
   await flush();
 
   expect(sent).toHaveLength(1);
