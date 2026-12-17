@@ -19,7 +19,9 @@ function deferred<T>(): Deferred<T> {
 }
 
 async function flush() {
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 }
 
 const intent = (reviewId: string, liked: boolean): ReviewLikeIntent => ({
