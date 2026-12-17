@@ -40,13 +40,15 @@ export default defineConfig({
     // unknown returns here mean the caller ignores the result (callbacks, span
     // setters), not unparsed data.
     "quality/no-unknown-returns": "off",
+    // The arrays are small; iterator-helper chains would cost readability for no
+    // measurable gain.
+    "quality/no-array-filter-map": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
     "max-depth": "error",
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
-    "quality/no-array-filter-map": "off",
     "quality/no-chained-type-assertions": "off",
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
