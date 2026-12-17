@@ -6,7 +6,8 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
-import { useId, useState, type ComponentProps } from "react";
+import { useId, useState } from "react";
+import type { ComponentProps } from "react";
 import { RiArrowLeftLine, RiStarFill } from "@remixicon/react";
 import { Meter, MeterIndicator, MeterTrack } from "@ui-sdk/react/meter";
 import { CourseChip } from "@/ui/course-chip";
@@ -26,7 +27,8 @@ import { ReviewSortMenu } from "./ReviewSortMenu";
 import { RatingStars } from "./LecturerReviewCard";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import { updateReviewLike } from "@/server/reviews/handler";
-import { defaultReviewOrder, type ReviewOrder } from "@/server/reviews/schemas";
+import { defaultReviewOrder } from "@/server/reviews/schemas";
+import type { ReviewOrder } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,

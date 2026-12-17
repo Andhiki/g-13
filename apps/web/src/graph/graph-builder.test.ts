@@ -1,4 +1,5 @@
-import { CurriculumCourseId, type PrerequisiteRelation } from "@g13/domain/curricula";
+import { CurriculumCourseId } from "@g13/domain/curricula";
+import type { PrerequisiteRelation } from "@g13/domain/curricula";
 import { seededEdition } from "@/test/curricula";
 import { describe, expect, it } from "bun:test";
 import {

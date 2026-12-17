@@ -1,5 +1,6 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import { forwardRef, type ComponentProps } from "react";
+import { forwardRef } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "cn";
 
 const Root = forwardRef<HTMLTableElement, ComponentProps<"table">>(

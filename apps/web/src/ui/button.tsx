@@ -1,9 +1,11 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
-import { isValidElement, type ComponentProps, type MouseEvent } from "react";
+import { isValidElement } from "react";
+import type { ComponentProps, MouseEvent } from "react";
 import type { VariantProps } from "tailwind-variants";
 import { tv } from "./tv";
-import { ButtonContent, type ButtonContentProps } from "./button-spinner";
+import { ButtonContent } from "./button-spinner";
+import type { ButtonContentProps } from "./button-spinner";
 
 export const buttonVariants = tv({
   base: [

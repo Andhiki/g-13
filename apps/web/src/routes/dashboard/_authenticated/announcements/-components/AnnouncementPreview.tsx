@@ -10,7 +10,8 @@ import {
 import { AnnouncementBannerRow } from "@/ui/announcement-banner";
 import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
-import { dateTimePartsToTimestamp, type DateTimeParts } from "@/ui/date-time-value";
+import { dateTimePartsToTimestamp } from "@/ui/date-time-value";
+import type { DateTimeParts } from "@/ui/date-time-value";
 import { toast } from "@/ui/toast";
 import { useTranslation } from "react-i18next";
 import { resolveAnnouncementStatus } from "@/server/announcements/schedule";

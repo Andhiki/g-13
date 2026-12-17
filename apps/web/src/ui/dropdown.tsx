@@ -12,7 +12,8 @@ import {
 } from "@ui-sdk/react/menu";
 import { RiCheckLine } from "@remixicon/react";
 import { cn } from "cn";
-import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
+import { Children, isValidElement } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const Root = Menu;
 

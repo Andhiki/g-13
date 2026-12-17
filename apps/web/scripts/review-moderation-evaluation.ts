@@ -1,12 +1,10 @@
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
-import {
-  classifyWithGroq,
-  GROQ_ENDPOINT,
-  GROQ_MODEL,
-  type ModelClassification,
-  type ModelStatus,
-  type ModerationDecision,
+import { classifyWithGroq, GROQ_ENDPOINT, GROQ_MODEL } from "@/server/reviews/contextual";
+import type {
+  ModelClassification,
+  ModelStatus,
+  ModerationDecision,
 } from "@/server/reviews/contextual";
 import { hasReviewProfanity } from "@/server/reviews/screening";
 import type { SyntheticModerationCase } from "./review-moderation-evaluation-fixtures";

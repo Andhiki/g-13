@@ -3,7 +3,8 @@ import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
 import { validateAdminListSearch } from "@/server/admin/schemas";
 import { RiMegaphoneLine } from "@remixicon/react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { formatAbsoluteTime } from "@/date-format";
@@ -21,7 +22,8 @@ import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
 import { announcementTableColumns } from "./-components/AdminAnnouncementRow";
 import { adminAnnouncementsQuery } from "./-client/queries";
-import { AdminAnnouncementRow, type AdminAnnouncement } from "./-components/AdminAnnouncementRow";
+import { AdminAnnouncementRow } from "./-components/AdminAnnouncementRow";
+import type { AdminAnnouncement } from "./-components/AdminAnnouncementRow";
 import { AnnouncementFormModal } from "./-components/AnnouncementFormModal";
 import { AnnouncementInspector } from "./-components/AnnouncementInspector";
 import {
@@ -29,11 +31,11 @@ import {
   createAdminAnnouncement,
   updateAdminAnnouncement,
 } from "@/server/announcements/handler";
-import {
-  announcementStatuses,
-  type AnnouncementFields,
-  type AnnouncementLifecycleInput,
-  type AnnouncementStatus,
+import { announcementStatuses } from "@/server/announcements/schemas";
+import type {
+  AnnouncementFields,
+  AnnouncementLifecycleInput,
+  AnnouncementStatus,
 } from "@/server/announcements/schemas";
 import type { AnnouncementConflict } from "@/server/announcements/errors";
 import { announcementStatusLabel } from "./-shared/status";

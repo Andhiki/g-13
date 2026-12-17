@@ -1,10 +1,7 @@
 import { Cause, Clock, Context, Effect, Layer } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-import {
-  truncateTraceText,
-  type QwenModerationObservation,
-  type TokenUsageDetails,
-} from "./langfuse";
+import { truncateTraceText } from "./langfuse";
+import type { QwenModerationObservation, TokenUsageDetails } from "./langfuse";
 import type { ReviewScreeningInput } from "./screening";
 
 export const GROQ_MODEL = "qwen/qwen3.8-27b";

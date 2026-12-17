@@ -1,4 +1,5 @@
-import { CurriculumCourseId, type CurriculumCourse, type Placement } from "@g13/domain/curricula";
+import { CurriculumCourseId } from "@g13/domain/curricula";
+import type { CurriculumCourse, Placement } from "@g13/domain/curricula";
 import { seededCurriculumCatalog } from "@/test/curricula";
 import { describe, expect, test } from "bun:test";
 import { groupCoursesForList } from "./list-groups";

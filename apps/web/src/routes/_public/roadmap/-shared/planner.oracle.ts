@@ -73,14 +73,19 @@ seven-semester table places proposal, seminar, and thesis in one semester.
 */
 import fc from "fast-check";
 import { Option, Schema } from "effect";
-import { differs, pass, oracleProperty, type Observation } from "@tanstack/oracles";
+import { differs, pass, oracleProperty } from "@tanstack/oracles";
+import type { Observation } from "@tanstack/oracles";
 import { inject } from "vitest";
-import { CurriculumEdition, type CurriculumCourse } from "@g13/domain/curricula";
-import { buildRoadmap, type Roadmap } from "./planner";
+import { CurriculumEdition } from "@g13/domain/curricula";
+import type { CurriculumCourse } from "@g13/domain/curricula";
+import { buildRoadmap } from "./planner";
+import type { Roadmap } from "./planner";
 import { planningInput } from "./planning-input";
-import { validateRoadmapSearch, type RoadmapSearch } from "./search";
+import { validateRoadmapSearch } from "./search";
+import type { RoadmapSearch } from "./search";
 import { replacementOptions } from "./options";
-import { exposureValues, type Exposure } from "./exposure";
+import { exposureValues } from "./exposure";
+import type { Exposure } from "./exposure";
 
 // The editions the migrations seed, loaded once per run by oracle-catalog.setup.ts.
 const catalog = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(CurriculumEdition)))(

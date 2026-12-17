@@ -1,6 +1,7 @@
 import type { CurriculumEdition } from "@g13/domain/curricula";
 import { editionFor } from "@/curriculum/edition";
-import { exposureOptions, interests, type Choice } from "./options";
+import { exposureOptions, interests } from "./options";
+import type { Choice } from "./options";
 import type { RoadmapSearch } from "./search";
 
 type AnswerKey = "kurikulum" | "minat" | "iup" | "paparan" | "magang" | "durasi";

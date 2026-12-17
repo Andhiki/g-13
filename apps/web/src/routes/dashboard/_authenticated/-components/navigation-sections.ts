@@ -1,6 +1,5 @@
 import type { AbsoluteToPath, RegisteredRouter } from "@tanstack/react-router";
 import {
-  type RemixiconComponentType,
   RiBookOpenLine,
   RiChatCheckLine,
   RiGroupLine,
@@ -10,7 +9,9 @@ import {
   RiNodeTree,
   RiUserVoiceLine,
 } from "@remixicon/react";
-import { hasPermission, type Permission } from "@g13/auth";
+import type { RemixiconComponentType } from "@remixicon/react";
+import { hasPermission } from "@g13/auth";
+import type { Permission } from "@g13/auth";
 import type { UserRole } from "@g13/domain/users";
 
 export type ModerationSection = {

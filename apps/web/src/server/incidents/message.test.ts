@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { IncidentFingerprint, type ServerIncident } from "@g13/domain/incidents";
+import { IncidentFingerprint } from "@g13/domain/incidents";
+import type { ServerIncident } from "@g13/domain/incidents";
 import type { Incident } from "./capture";
 import { incidentMessage, noticeFor } from "./message";
 

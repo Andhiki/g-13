@@ -1,7 +1,8 @@
 import { Cause, Clock, Effect, Exit } from "effect";
 import type { createDatabase } from "@g13/db/client";
 import { Database } from "./database";
-import { failureResponse, type HttpFailure } from "./http-failure";
+import { failureResponse } from "./http-failure";
+import type { HttpFailure } from "./http-failure";
 
 type TestDatabase = ReturnType<typeof createDatabase>;
 

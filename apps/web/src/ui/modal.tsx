@@ -9,8 +9,8 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-  type DialogContentState,
 } from "@ui-sdk/react/dialog";
+import type { DialogContentState } from "@ui-sdk/react/dialog";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { createCn } from "cn/config";
 import { useLocale } from "../useLocale";

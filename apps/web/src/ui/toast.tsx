@@ -6,9 +6,8 @@ import {
   ToastDescription,
   ToastRegion,
   ToastTitle,
-  type ToastOptions,
-  type ToastRegionProps,
 } from "@ui-sdk/react/toast";
+import type { ToastOptions, ToastRegionProps } from "@ui-sdk/react/toast";
 import { RiCheckboxCircleFill } from "@remixicon/react";
 import type { ReactElement, ReactNode } from "react";
 

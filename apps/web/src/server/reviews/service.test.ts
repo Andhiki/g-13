@@ -13,7 +13,8 @@ import { lecturers } from "@g13/db/schema/lecturers";
 import { notificationEvents } from "@g13/db/schema/notifications";
 import { Effect, Exit, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { stubFetch, type FetchStub } from "@/test/http";
+import { stubFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
@@ -21,26 +22,21 @@ import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
 import { setReviewLike as setReviewLikeEffect } from "./likes.service";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
-import {
-  getBrowserReviewLikes,
-  getCoursePickerPage,
-  getOwnPendingReviews,
-  type CoursePickerPage,
-} from "./repository";
-import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
+import { getBrowserReviewLikes, getCoursePickerPage, getOwnPendingReviews } from "./repository";
+import type { CoursePickerPage } from "./repository";
+import { LecturerReviewsInput, reviewOrders } from "./schemas";
+import type { CoursePickerCursor } from "./schemas";
 import { submitReview as submitReviewEffect } from "./submission.service";
 import { runDatabase, runDatabaseResult } from "../database.test-support";
 import { ClientIp } from "../request-identity";
 import { ReviewContextualScreening } from "./contextual";
-import {
-  ModerationTracing,
-  type LangfuseConfig,
-  type OtlpExportTraceServiceRequest,
-} from "./langfuse";
+import { ModerationTracing } from "./langfuse";
+import type { LangfuseConfig, OtlpExportTraceServiceRequest } from "./langfuse";
 import { ReviewRateLimit } from "./rate-limit";
 import { OmniModeration } from "./screening";
 import { Captcha } from "./turnstile";
-import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
+import { runReviewProgram } from "./review.test-support";
+import type { ReviewTestContext } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
 type SubmissionContext = ReviewTestContext & { browserId?: string | null };

@@ -1,6 +1,7 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { courseLayout } from "@/courses/layout";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { CurriculumVersionFilter } from "./CourseFilters";

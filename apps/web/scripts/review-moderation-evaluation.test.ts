@@ -1,6 +1,7 @@
 import { expect, it, mock } from "bun:test";
 import { Schema } from "effect";
-import { runWithFetch, stubFetch, type FetchStub } from "@/test/http";
+import { runWithFetch, stubFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import { runEvaluationCli } from "./evaluate-review-moderation";
 import { syntheticModerationCases } from "./review-moderation-evaluation-fixtures";
 import {
@@ -12,8 +13,8 @@ import {
   localChecks,
   makeEvaluationRecord,
   summarizeEvaluation,
-  type ModelClassification,
 } from "./review-moderation-evaluation";
+import type { ModelClassification } from "./review-moderation-evaluation";
 
 function classify(
   input: Parameters<typeof classifyWithGroq>[0],

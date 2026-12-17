@@ -11,11 +11,13 @@ import {
   DrawerHandle,
   DrawerTitle,
   DrawerTrigger,
-  type DrawerContentState,
-  type DrawerHandleState,
-  type DrawerProps,
-  type DrawerSide,
-  type SnapPoint,
+} from "@ui-sdk/react/drawer";
+import type {
+  DrawerContentState,
+  DrawerHandleState,
+  DrawerProps,
+  DrawerSide,
+  SnapPoint,
 } from "@ui-sdk/react/drawer";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { cn } from "cn";

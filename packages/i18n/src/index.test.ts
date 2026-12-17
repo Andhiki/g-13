@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { createInstance } from "i18next";
 import { courseTitle, i18nOptions, resolveLanguage } from "./index";
-import { loadMessages, type MessageNamespace } from "./messages";
+import { loadMessages } from "./messages";
+import type { MessageNamespace } from "./messages";
 
 const namespaces: MessageNamespace[] = [
   "common",

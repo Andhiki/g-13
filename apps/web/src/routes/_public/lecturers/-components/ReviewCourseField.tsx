@@ -13,7 +13,8 @@ import { RiCheckLine, RiSearchLine } from "@remixicon/react";
 import { Typography } from "@/ui/typography";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocale } from "@/useLocale";
-import { courseDisplayName, type ReviewCourseOption } from "@/server/reviews/course-search";
+import { courseDisplayName } from "@/server/reviews/course-search";
+import type { ReviewCourseOption } from "@/server/reviews/course-search";
 import { coursePickerQueryOptions } from "../-client/queries";
 
 const searchDebounceMs = 250;

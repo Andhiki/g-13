@@ -1,14 +1,12 @@
 import { and, eq, inArray, lt, notExists } from "drizzle-orm";
 import { Clock, Effect } from "effect";
-import {
-  NotificationEventId,
-  NotificationId,
-  type NotificationPayload,
-} from "@g13/domain/notifications";
+import { NotificationEventId, NotificationId } from "@g13/domain/notifications";
+import type { NotificationPayload } from "@g13/domain/notifications";
 import type { UserId, UserRole } from "@g13/domain/users";
 import { authUser } from "@g13/db/schema/auth";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
-import { Database, type DrizzleDatabase } from "../database";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 
 type NotificationRecipients = {
   userIds?: readonly UserId[];

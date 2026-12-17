@@ -18,11 +18,8 @@ import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
 import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
 import { adminLecturersQuery } from "./-client/queries";
-import {
-  AdminLecturerRow,
-  lecturerTableColumns,
-  type AdminLecturer,
-} from "./-components/AdminLecturerRow";
+import { AdminLecturerRow, lecturerTableColumns } from "./-components/AdminLecturerRow";
+import type { AdminLecturer } from "./-components/AdminLecturerRow";
 import { LecturerFormModal } from "./-components/LecturerFormModal";
 import { LecturerInspector } from "./-components/LecturerInspector";
 import {
@@ -30,11 +27,11 @@ import {
   createAdminLecturer,
   updateAdminLecturer,
 } from "@/server/lecturers/handler";
-import {
-  lecturerStatuses,
-  type LecturerFields,
-  type LecturerLifecycleInput,
-  type LecturerStatus,
+import { lecturerStatuses } from "@/server/lecturers/schemas";
+import type {
+  LecturerFields,
+  LecturerLifecycleInput,
+  LecturerStatus,
 } from "@/server/lecturers/schemas";
 import { failureCode } from "@/server/http-failure";
 

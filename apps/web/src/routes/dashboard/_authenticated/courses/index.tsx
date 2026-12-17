@@ -18,7 +18,8 @@ import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
 import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
 import { adminCoursesQuery } from "./-client/queries";
-import { AdminCourseRow, courseTableColumns, type AdminCourse } from "./-components/AdminCourseRow";
+import { AdminCourseRow, courseTableColumns } from "./-components/AdminCourseRow";
+import type { AdminCourse } from "./-components/AdminCourseRow";
 import { CourseFormModal } from "./-components/CourseFormModal";
 import { CourseInspector } from "./-components/CourseInspector";
 import {
@@ -26,12 +27,8 @@ import {
   createAdminCourse,
   updateAdminCourse,
 } from "@/server/courses/handler";
-import {
-  courseStatuses,
-  type CourseFields,
-  type CourseLifecycleInput,
-  type CourseStatus,
-} from "@/server/courses/schemas";
+import { courseStatuses } from "@/server/courses/schemas";
+import type { CourseFields, CourseLifecycleInput, CourseStatus } from "@/server/courses/schemas";
 import { failureCode } from "@/server/http-failure";
 
 export const Route = createFileRoute("/dashboard/_authenticated/courses/")({

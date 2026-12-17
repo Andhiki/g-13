@@ -1,7 +1,8 @@
 import type { CourseCategory, Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
 import { categoryAppearance } from "@/curriculum/category-appearance";
-import { courseDetailsQuery, type CourseLecturer } from "@/curriculum/queries";
+import { courseDetailsQuery } from "@/curriculum/queries";
+import type { CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";

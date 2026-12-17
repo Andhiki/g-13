@@ -1,5 +1,6 @@
 import { Schema } from "effect";
-import { ReviewId, type ReviewPendingReason } from "@g13/domain/reviews";
+import { ReviewId } from "@g13/domain/reviews";
+import type { ReviewPendingReason } from "@g13/domain/reviews";
 
 /** A review as moderators see it. Deletion is final, so it outranks the stored status. */
 export const reviewStates = ["pending", "published", "hidden", "deleted"] as const;

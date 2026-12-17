@@ -2,11 +2,8 @@ import { Cause, Clock, Context, Effect, Exit, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
 import * as indonesianBadwords from "indonesian-badwords";
-import {
-  truncateTraceText,
-  type OmniModerationObservation,
-  type OmniResultDetail,
-} from "./langfuse";
+import { truncateTraceText } from "./langfuse";
+import type { OmniModerationObservation, OmniResultDetail } from "./langfuse";
 
 export const OMNI_MODEL = "omni-moderation-latest";
 const OMNI_ENDPOINT = "https://api.openai.com/v1/moderations";

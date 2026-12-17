@@ -1,4 +1,5 @@
-import { sql, type SQL } from "drizzle-orm";
+import { sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { announcements } from "@g13/db/schema/announcements";
 
 // The announcement schedule rules, each in the TypeScript form (for rows the

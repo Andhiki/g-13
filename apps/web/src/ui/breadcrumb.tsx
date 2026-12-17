@@ -1,12 +1,6 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { Children, cloneElement, isValidElement } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 
 type BreadcrumbProps = ComponentProps<"div"> & { asChild?: boolean };

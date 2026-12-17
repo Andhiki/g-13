@@ -1,14 +1,6 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {
-  ReactFlow,
-  useReactFlow,
-  useStore,
-  type Edge,
-  type Node,
-  type ReactFlowProps,
-  type Viewport,
-  type XYPosition,
-} from "@xyflow/react";
+import { ReactFlow, useReactFlow, useStore } from "@xyflow/react";
+import type { Edge, Node, ReactFlowProps, Viewport, XYPosition } from "@xyflow/react";
 import { ConnectionPaths, GraphOrigin } from "./graph-context";
 import { getConnectionRoutes, routingRequest } from "./routing-cache";
 import type { RoutingNode } from "./connection-routes";

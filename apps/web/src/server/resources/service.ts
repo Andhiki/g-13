@@ -14,8 +14,8 @@ import {
   selectAdminResourceRows,
   setResourceDeletedState,
   updateResourceRecord,
-  type ResourceSortUpdate,
 } from "./repository";
+import type { ResourceSortUpdate } from "./repository";
 import type {
   CreateResourceInput,
   ReorderResourcesInput,

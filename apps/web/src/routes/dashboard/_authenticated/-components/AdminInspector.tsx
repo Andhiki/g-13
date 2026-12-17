@@ -1,5 +1,7 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { RiCloseLine, type RemixiconComponentType } from "@remixicon/react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { RiCloseLine } from "@remixicon/react";
+import type { RemixiconComponentType } from "@remixicon/react";
 import { Button } from "@/ui/button";
 import { CompactButton } from "@/ui/compact-button";
 import { Drawer } from "@/ui/drawer";

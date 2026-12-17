@@ -7,11 +7,13 @@ import {
   SegmentedControl as SegmentedControlPrimitive,
   SegmentedControlIndicator as SegmentedControlIndicatorPrimitive,
   SegmentedControlItem as SegmentedControlItemPrimitive,
-  type SegmentedControlItemProps,
-  type SegmentedControlItemState,
-  type SegmentedControlIndicatorState,
-  type SegmentedControlOptions,
-  type SegmentedControlState,
+} from "@ui-sdk/react/segmented-control";
+import type {
+  SegmentedControlItemProps,
+  SegmentedControlItemState,
+  SegmentedControlIndicatorState,
+  SegmentedControlOptions,
+  SegmentedControlState,
 } from "@ui-sdk/react/segmented-control";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { clsx as cn } from "cn/lite";

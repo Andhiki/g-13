@@ -1,5 +1,7 @@
-import { getBezierPath, Position, type Edge, type XYPosition } from "@xyflow/react";
-import { routeSmartEdgeBatch, type SmartEdgeBatchItem } from "@tisoap/react-flow-smart-edge";
+import { getBezierPath, Position } from "@xyflow/react";
+import type { Edge, XYPosition } from "@xyflow/react";
+import { routeSmartEdgeBatch } from "@tisoap/react-flow-smart-edge";
+import type { SmartEdgeBatchItem } from "@tisoap/react-flow-smart-edge";
 import { connectionCorners, connectionPath } from "./connection-path";
 
 export type RoutingNode = {

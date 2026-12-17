@@ -6,7 +6,8 @@ import { listPublicResources } from "./repository";
 import { createTestPlatformProxy } from "@/test/database";
 import { databaseRunners } from "../database.test-support";
 import { validateInput } from "../validation";
-import { ReorderResourcesInput, ResourceFields, type CreateResourceInput } from "./schemas";
+import { ReorderResourcesInput, ResourceFields } from "./schemas";
+import type { CreateResourceInput } from "./schemas";
 import {
   changeResourceLifecycle,
   createResource,

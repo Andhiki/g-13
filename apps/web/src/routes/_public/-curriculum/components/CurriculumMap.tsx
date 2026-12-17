@@ -1,15 +1,8 @@
 import type { CurriculumId } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Background,
@@ -18,9 +11,8 @@ import {
   useReactFlow,
   useStore,
   useOnViewportChange,
-  type Edge,
-  type NodeTypes,
 } from "@xyflow/react";
+import type { Edge, NodeTypes } from "@xyflow/react";
 import { FancyButton } from "@/ui/fancy-button";
 import { EdgeRouting } from "@/graph/EdgeRouting";
 import { routedEdgeTypes } from "@/graph/edge-types";
@@ -29,7 +21,8 @@ import { GraphOrigin } from "@/graph/graph-context";
 import { MotionGraph } from "@/graph/MotionGraph";
 import { GraphFocus } from "@/graph/GraphFocus";
 import { ZoomControls } from "@/graph/ZoomControls";
-import { LANE_X, LANE_STEP, LANE_WIDTH, type MapNode } from "@/graph/model";
+import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
+import type { MapNode } from "@/graph/model";
 import { courseLayout } from "@/courses/layout";
 import { isCore } from "@/courses/course-utils";
 import { mapConnections } from "@/graph/map-connections";

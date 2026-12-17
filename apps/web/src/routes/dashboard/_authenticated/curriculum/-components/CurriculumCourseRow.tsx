@@ -11,8 +11,8 @@ import {
   curriculumTableColumns,
   placementSummary,
   textOnly,
-  type AdminCurriculumCourse,
 } from "../-client/curriculum-course";
+import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { textOnlyAppearance } from "../-client/curriculum-enums";
 import { EnumBadge } from "./EnumBadge";
 

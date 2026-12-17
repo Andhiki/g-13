@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { createReviewLikeQueue, type ReviewLikeIntent } from "./review-like-queue";
+import { createReviewLikeQueue } from "./review-like-queue";
+import type { ReviewLikeIntent } from "./review-like-queue";
 
 type Deferred<T> = {
   promise: Promise<T>;

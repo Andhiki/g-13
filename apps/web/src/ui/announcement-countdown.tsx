@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { motion as m, useReducedMotion, type Variants } from "motion/react";
-import {
-  resolveAnnouncementCountdown,
-  type AnnouncementCountdownUnit,
-} from "./announcement-countdown-reading";
+import { motion as m, useReducedMotion } from "motion/react";
+import type { Variants } from "motion/react";
+import { resolveAnnouncementCountdown } from "./announcement-countdown-reading";
+import type { AnnouncementCountdownUnit } from "./announcement-countdown-reading";
 
 export function useAnnouncementClock(latestTarget: number | null): number | null {
   const [now, setNow] = useState<number | null>(null);

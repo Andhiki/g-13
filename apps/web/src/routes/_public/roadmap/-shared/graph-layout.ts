@@ -1,12 +1,9 @@
 import type { Language } from "@g13/i18n";
 import type { Node } from "@xyflow/react";
-import {
-  buildCourseGraph,
-  createLaneNode,
-  crossSemesterRelations,
-  type CoursePlacement,
-} from "@/graph/graph-builder";
-import { LANE_X, LANE_STEP, type MapNode } from "@/graph/model";
+import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
+import type { CoursePlacement } from "@/graph/graph-builder";
+import { LANE_X, LANE_STEP } from "@/graph/model";
+import type { MapNode } from "@/graph/model";
 import { lastPlanningSemester, semesterCredits } from "./schedule";
 import type { Activity, Roadmap } from "./planner";
 

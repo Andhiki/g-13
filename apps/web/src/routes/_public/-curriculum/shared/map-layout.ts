@@ -1,7 +1,8 @@
 import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
 import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
-import { LANE_X, LANE_STEP, LANE_WIDTH, type MapNode } from "@/graph/model";
+import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
+import type { MapNode } from "@/graph/model";
 const CHOICE_COLUMNS = 8;
 const CHOICE_ROWS = 6;
 const ROW_STEP = 120;

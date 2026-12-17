@@ -20,15 +20,15 @@ import { useLocale } from "@/useLocale";
 import { StarRatingField } from "./StarRatingField";
 import { ReviewCourseField } from "./ReviewCourseField";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
-import { TurnstileField, type TurnstileFieldHandle } from "./TurnstileField";
+import { TurnstileField } from "./TurnstileField";
+import type { TurnstileFieldHandle } from "./TurnstileField";
 import { submissionErrorMessage } from "../-client/submission-error-message";
-import {
-  REVIEW_BODY_MAX_LENGTH,
-  REVIEW_BODY_MIN_LENGTH,
-  type ReviewSubmissionInput,
-} from "@/server/reviews/schemas";
-import { getSubmissionErrors, type SubmissionErrors } from "../-shared/submission-errors";
-import { publishLecturerReviewMutationOptions, type SubmittedReview } from "../-client/mutations";
+import { REVIEW_BODY_MAX_LENGTH, REVIEW_BODY_MIN_LENGTH } from "@/server/reviews/schemas";
+import type { ReviewSubmissionInput } from "@/server/reviews/schemas";
+import { getSubmissionErrors } from "../-shared/submission-errors";
+import type { SubmissionErrors } from "../-shared/submission-errors";
+import { publishLecturerReviewMutationOptions } from "../-client/mutations";
+import type { SubmittedReview } from "../-client/mutations";
 import { turnstileSiteKeyQueryOptions } from "../-client/queries";
 
 const row = "grid min-w-0 gap-2 sm:grid-cols-[240px_minmax(0,1fr)] sm:gap-6";

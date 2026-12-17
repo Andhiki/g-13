@@ -11,16 +11,10 @@ import {
   useMemo,
   useRef,
   useState,
-  type RefObject,
-  type ReactNode,
 } from "react";
-import {
-  Background,
-  BackgroundVariant,
-  useOnViewportChange,
-  useReactFlow,
-  type NodeProps,
-} from "@xyflow/react";
+import type { RefObject, ReactNode } from "react";
+import { Background, BackgroundVariant, useOnViewportChange, useReactFlow } from "@xyflow/react";
+import type { NodeProps } from "@xyflow/react";
 import { ZoomControls } from "@/graph/ZoomControls";
 import { MotionGraph } from "@/graph/MotionGraph";
 import { GraphFocus } from "@/graph/GraphFocus";
@@ -31,12 +25,8 @@ import { mapConnections } from "@/graph/map-connections";
 import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
 import { courseLayout } from "@/courses/layout";
 import type { Roadmap } from "../-shared/planner";
-import {
-  getRoadmapGraph,
-  type ActivityNode,
-  type TitleNode,
-  type RoadmapNode,
-} from "../-shared/graph-layout";
+import { getRoadmapGraph } from "../-shared/graph-layout";
+import type { ActivityNode, TitleNode, RoadmapNode } from "../-shared/graph-layout";
 
 const RoadmapTitleContext = createContext<{
   heading: RefObject<HTMLHeadingElement | null>;

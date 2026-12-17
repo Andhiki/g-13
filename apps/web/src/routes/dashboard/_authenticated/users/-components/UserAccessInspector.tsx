@@ -15,7 +15,8 @@ import { formatMonthYear } from "@/date-format";
 import { Typography } from "@/ui/typography";
 import type { loadAdminUsers } from "@/server/users/handler";
 import type { AssignRoleInput } from "@/server/users/schemas";
-import { roleOptions, type AssignableRole } from "./role-options";
+import { roleOptions } from "./role-options";
+import type { AssignableRole } from "./role-options";
 import { AccountAvatar } from "./AccountAvatar";
 
 type User = Awaited<ReturnType<typeof loadAdminUsers>>["rows"][number];

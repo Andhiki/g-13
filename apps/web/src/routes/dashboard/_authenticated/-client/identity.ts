@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { skipToken, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { isMatch, useMatches } from "@tanstack/react-router";
 import { isRole } from "@g13/auth";
 import type { UserRole } from "@g13/domain/users";

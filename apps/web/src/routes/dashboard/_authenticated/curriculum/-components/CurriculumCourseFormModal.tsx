@@ -9,11 +9,8 @@ import {
 import { CurriculumCourseDetails } from "@/server/curricula/schemas";
 import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
-import {
-  emptyPlacement,
-  placementFromDraft,
-  type PlacementErrors,
-} from "../-client/placement-draft";
+import { emptyPlacement, placementFromDraft } from "../-client/placement-draft";
+import type { PlacementErrors } from "../-client/placement-draft";
 import { PlacementFields } from "./PlacementFields";
 
 type DetailErrors = Partial<Record<keyof CurriculumCourseDetails, string>>;

@@ -1,6 +1,7 @@
 import { AnnouncementId } from "@g13/domain/announcements";
 import { UserId } from "@g13/domain/users";
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { expect, it } from "bun:test";
 import { createDatabase } from "@g13/db/client";
 import { announcements } from "@g13/db/schema/announcements";

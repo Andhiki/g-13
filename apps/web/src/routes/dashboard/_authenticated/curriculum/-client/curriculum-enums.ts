@@ -1,5 +1,6 @@
 import type { GroupKind, PlacementSection, PrerequisiteTiming } from "@g13/domain/curricula";
-import { categoryAppearance, type EnumAppearance } from "@/curriculum/category-appearance";
+import { categoryAppearance } from "@/curriculum/category-appearance";
+import type { EnumAppearance } from "@/curriculum/category-appearance";
 
 export { categoryAppearance, type EnumAppearance };
 

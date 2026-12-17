@@ -18,16 +18,11 @@ import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardRoutePending } from "../-components/DashboardPending";
 import { adminCurriculumQuery, curriculumEditInvalidation } from "./-client/queries";
 import { curriculumEditError } from "./-client/curriculum-edit-error";
-import {
-  CurriculumCourseFormModal,
-  type CurriculumCourseFormValues,
-} from "./-components/CurriculumCourseFormModal";
+import { CurriculumCourseFormModal } from "./-components/CurriculumCourseFormModal";
+import type { CurriculumCourseFormValues } from "./-components/CurriculumCourseFormModal";
 import { CurriculumCourseInspector } from "./-components/CurriculumCourseInspector";
-import {
-  curriculumTableColumns,
-  textOnly,
-  type AdminCurriculumCourse,
-} from "./-client/curriculum-course";
+import { curriculumTableColumns, textOnly } from "./-client/curriculum-course";
+import type { AdminCurriculumCourse } from "./-client/curriculum-course";
 import { CurriculumCourseRow } from "./-components/CurriculumCourseRow";
 
 export const Route = createFileRoute("/dashboard/_authenticated/curriculum/")({

@@ -9,16 +9,19 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-  type CommandInputState,
-  type CommandItemProps,
-  type CommandItemState,
-  type CommandListState,
-  type CommandProps,
-  type CommandShortcutState,
+} from "@ui-sdk/react/command";
+import type {
+  CommandInputState,
+  CommandItemProps,
+  CommandItemState,
+  CommandListState,
+  CommandProps,
+  CommandShortcutState,
 } from "@ui-sdk/react/command";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { cn } from "cn";
-import { tv, type VariantProps } from "tailwind-variants";
+import { tv } from "tailwind-variants";
+import type { VariantProps } from "tailwind-variants";
 import { Modal } from "./modal";
 
 // The wrappers merge static classes, so callers pass class strings, not render functions.

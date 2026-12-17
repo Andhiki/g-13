@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { RiSettings3Line } from "@remixicon/react";
 import { useTranslation } from "react-i18next";
 import { usePreference } from "@ui-sdk/react/preferences";

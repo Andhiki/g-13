@@ -1,15 +1,8 @@
 import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { Loading } from "../ui/loading";
 import { useLocale } from "../useLocale";
-import {
-  lazy,
-  useEffect,
-  useSyncExternalStore,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { lazy, useEffect, useSyncExternalStore, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { DeferredContent } from "../ui/deferred-content";
 import { Drawer } from "../ui/drawer";
 import { CompactButton } from "../ui/compact-button";

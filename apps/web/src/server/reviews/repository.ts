@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gt, inArray, isNull, sql, or, type SQL, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql, or, isNotNull } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { Effect } from "effect";
 import { courses } from "@g13/db/schema/courses";
 import { lecturers } from "@g13/db/schema/lecturers";
@@ -13,9 +14,11 @@ import type {
 } from "./schemas";
 import type { ReviewCourseOption } from "./course-search";
 import { adminSearchColumns } from "../admin/search";
-import { Database, type DrizzleDatabase } from "../database";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 import { reviewSearchFields } from "./schemas";
-import { reviewTransitions, type ModerateReviewInput } from "./moderation";
+import { reviewTransitions } from "./moderation";
+import type { ModerateReviewInput } from "./moderation";
 
 export const visibleReview = and(eq(reviews.status, "published"), isNull(reviews.deletedAt));
 const activeCourse = isNull(courses.deletedAt);

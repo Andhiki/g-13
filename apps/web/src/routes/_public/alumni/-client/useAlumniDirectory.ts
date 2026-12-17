@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { parseAlumniDirectory, type AlumniDirectoryData } from "@/server/alumni/directory";
+import { parseAlumniDirectory } from "@/server/alumni/directory";
+import type { AlumniDirectoryData } from "@/server/alumni/directory";
 
 export type AlumniDirectoryState =
   | { status: "loading" }

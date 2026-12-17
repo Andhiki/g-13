@@ -11,8 +11,8 @@ import {
   recordIncidentUser,
   recordUnexpectedFailure,
   routeTemplate,
-  type Incident,
 } from "./capture";
+import type { Incident } from "./capture";
 
 const request = (path: string, init?: RequestInit) =>
   new Request(`https://example.test${path}`, init);

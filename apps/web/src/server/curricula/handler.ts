@@ -6,7 +6,8 @@ import { curriculumCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
 import type { Actor } from "@g13/domain/users";
 import type { HttpFailure } from "../http-failure";
-import { runHandler, validateRequest, type AppServices } from "../runtime";
+import { runHandler, validateRequest } from "../runtime";
+import type { AppServices } from "../runtime";
 import {
   CourseCurriculaInput,
   CourseSyllabusInput,

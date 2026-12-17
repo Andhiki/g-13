@@ -1,6 +1,7 @@
 import { usePreference } from "@ui-sdk/react/preferences";
 import { RiComputerLine, RiMoonLine, RiSunLine } from "@remixicon/react";
-import { useThemePreference, type ThemeMode } from "./theme-preference";
+import { useThemePreference } from "./theme-preference";
+import type { ThemeMode } from "./theme-preference";
 import { themeMode } from "./theme-preferences";
 import { Typography } from "./typography";
 import { useTranslation } from "react-i18next";

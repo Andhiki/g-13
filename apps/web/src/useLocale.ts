@@ -2,7 +2,8 @@ import type { CurriculumCourse } from "@g13/domain/curricula";
 import { useContext } from "react";
 import { I18nContext } from "react-i18next";
 import type { i18n } from "i18next";
-import { courseTitle, type Language } from "@g13/i18n";
+import { courseTitle } from "@g13/i18n";
+import type { Language } from "@g13/i18n";
 import type { MessageNamespace } from "@g13/i18n/messages";
 
 type Text = (key: string, values?: Record<string, unknown>) => string;

@@ -4,7 +4,8 @@ import { Children, isValidElement } from "react";
 import { Button } from "@ui-sdk/react/button";
 import type { VariantProps } from "tailwind-variants";
 import { tv } from "./tv";
-import { ButtonContent, type ButtonContentProps } from "./button-spinner";
+import { ButtonContent } from "./button-spinner";
+import type { ButtonContentProps } from "./button-spinner";
 
 const fancyButton = tv({
   base: [

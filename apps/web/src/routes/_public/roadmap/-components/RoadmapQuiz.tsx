@@ -1,14 +1,16 @@
 import { useLocale } from "@/useLocale";
 import { RiArrowLeftLine, RiCornerDownLeftLine } from "@remixicon/react";
 import { Typography } from "@/ui/typography";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { motion as m, useReducedMotion } from "motion/react";
 import { Kbd } from "@/ui/kbd";
 import { Button } from "@/ui/button";
 import { useCurriculumCatalog } from "@/curriculum/queries";
 import { answerQuestion, questionIndex, quizQuestions } from "../-shared/quiz";
-import { validateRoadmapSearch, type RoadmapSearch } from "../-shared/search";
+import { validateRoadmapSearch } from "../-shared/search";
+import type { RoadmapSearch } from "../-shared/search";
 import { noteRoadmapCreated } from "@/ui/star-nudge";
 import { showStarNudgeToast } from "@/ui/star-nudge-toast";
 

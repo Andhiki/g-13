@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect } from "react";
-import { shortcuts, useShortcutHint, type ShortcutHandler } from "@ui-sdk/react/shortcuts";
+import { shortcuts, useShortcutHint } from "@ui-sdk/react/shortcuts";
+import type { ShortcutHandler } from "@ui-sdk/react/shortcuts";
 
 /**
  * One shortcut registration. A bare function registers plain keys; the object

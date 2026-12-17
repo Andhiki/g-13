@@ -5,7 +5,8 @@ import { useCurriculumCatalog } from "@/curriculum/queries";
 import { planningInput } from "../-shared/planning-input";
 import { RoadmapQuiz } from "./RoadmapQuiz";
 import { Loading } from "@/ui/loading";
-import { validateRoadmapSearch, type RoadmapSearch } from "../-shared/search";
+import { validateRoadmapSearch } from "../-shared/search";
+import type { RoadmapSearch } from "../-shared/search";
 
 const RoadmapResult = lazy(() =>
   import("./RoadmapResult").then((module) => ({ default: module.RoadmapResult })),

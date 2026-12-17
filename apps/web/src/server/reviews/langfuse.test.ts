@@ -1,6 +1,7 @@
 import { expect, it } from "bun:test";
 import { Effect } from "effect";
-import { runWithFetch, type FetchStub } from "@/test/http";
+import { runWithFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import {
   classifyWithGroqDetailed,
   GROQ_ENDPOINT,
@@ -14,10 +15,12 @@ import {
   redactSensitiveText,
   resolveLangfuseConfig,
   resolveLangfuseEnvironment,
-  type LangfuseConfig,
-  type ModerationTraceRecord,
-  type OtlpAttribute,
-  type OtlpExportTraceServiceRequest,
+} from "./langfuse";
+import type {
+  LangfuseConfig,
+  ModerationTraceRecord,
+  OtlpAttribute,
+  OtlpExportTraceServiceRequest,
 } from "./langfuse";
 import { classifyWithOmniDetailed, OMNI_MODEL } from "./screening";
 
