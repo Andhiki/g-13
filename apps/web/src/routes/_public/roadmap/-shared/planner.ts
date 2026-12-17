@@ -58,11 +58,11 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   }
   const preferred = new Set(rules.preferredElectives[answers.minat] ?? []);
   const eligibleElectives = electiveOptions(answers.edition);
+  const rank = (course: CurriculumCourse) =>
+    rules.interestMode === "specialization"
+      ? Number(!preferred.has(course.id))
+      : Number(!course.placements.some((p) => p.group === answers.minat));
   const candidates = [...eligibleElectives].sort((a, b) => {
-    const rank = (course: CurriculumCourse) =>
-      rules.interestMode === "specialization"
-        ? Number(!preferred.has(course.id))
-        : Number(!course.placements.some((p) => p.group === answers.minat));
     return (
       rank(a) - rank(b) ||
       Math.min(...a.placements.map((p) => p.semester ?? 5)) -

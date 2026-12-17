@@ -625,12 +625,13 @@ const electiveOptionsOf = (k: CurriculumId) =>
       c.code && c.placements.some((p) => p.groupKind === "interest" || p.groupKind === "elective"),
   );
 
+const first = (c: Course) => Math.min(...c.placements.map((p) => p.semester ?? 5));
+
 // Law 6. Ranked candidates, each taken when its prerequisites are planned, until the minimum.
 function owedElectives(f: Facts, s: Snapshot): string[] {
   const rules = getAcademicRules(f.kurikulum);
   const fixed = owedShape(f, s).fixed.map((x) => x.slice(x.indexOf(":") + 1));
   const preferred = new Set(rules.preferredElectives[f.minat] ?? []);
-  const first = (c: Course) => Math.min(...c.placements.map((p) => p.semester ?? 5));
   const rank = (c: Course) =>
     rules.interestMode === "specialization"
       ? Number(!preferred.has(c.id))

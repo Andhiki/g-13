@@ -24,8 +24,9 @@ export const emptyPlacement: PlacementDraft = {
   pdfPage: "",
 };
 
+const text = (value: number | null) => (value === null ? "" : String(value));
+
 export function placementDraft(placement: Placement): PlacementDraft {
-  const text = (value: number | null) => (value === null ? "" : String(value));
   return {
     ...placement,
     semester: text(placement.semester),

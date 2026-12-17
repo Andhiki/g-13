@@ -55,7 +55,6 @@ export default defineConfig({
     "typescript/no-unsafe-member-access": "off",
     "typescript/no-unsafe-return": "off",
     "typescript/no-unsafe-type-assertion": "off",
-    "unicorn/consistent-function-scoping": "off",
   },
   overrides: [
     {
@@ -121,6 +120,11 @@ export default defineConfig({
       // CLI scripts print results, and server logs go to Workers Logs.
       files: ["apps/web/scripts/**", "apps/web/src/server/**", "apps/web/src/worker.ts"],
       rules: { "no-console": "off" },
+    },
+    {
+      // Test helpers stay next to the one test that uses them.
+      files: ["**/*.test.{ts,tsx}"],
+      rules: { "unicorn/consistent-function-scoping": "off" },
     },
   ],
 });
