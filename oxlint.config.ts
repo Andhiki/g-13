@@ -31,13 +31,15 @@ export default defineConfig({
     // DOM element and Error narrowing use instanceof, and no value here crosses
     // realms.
     "@nkzw/no-instanceof": "off",
+    // Compound UI primitives (Accordion.Root), CommonJS interop and test spies
+    // use namespace imports.
+    "import/no-namespace": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
     "max-depth": "error",
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
-    "import/no-namespace": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-chained-type-assertions": "off",
     "quality/no-conditional-empty-object-spread": "off",
