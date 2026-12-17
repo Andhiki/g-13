@@ -29,6 +29,7 @@ export function CompactButton({
 }: ComponentProps<"button"> & VariantProps<typeof compactButton>) {
   return (
     <Button
+      // oxlint-disable-next-line react/button-has-type -- Button merges `type` below onto this element
       render={<button onClick={onClick} />}
       type={type}
       className={compactButton({ size, className })}

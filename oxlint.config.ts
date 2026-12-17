@@ -39,7 +39,6 @@ export default defineConfig({
     "quality/no-conditional-empty-object-spread": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
-    "react/button-has-type": "off",
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
