@@ -48,7 +48,7 @@ export async function parseCourses(html: string): Promise<SourceCourse[]> {
       .replaceAll(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, entity: string) =>
         entity.startsWith("#")
           ? String.fromCodePoint(
-              parseInt(
+              Number.parseInt(
                 entity.slice(entity[1].toLowerCase() === "x" ? 2 : 1),
                 entity[1].toLowerCase() === "x" ? 16 : 10,
               ),
@@ -68,7 +68,9 @@ export function parseFolder(html: string): SourceFile[] {
   const encoded = html.match(/window\['_DRIVE_ivd'\]\s*=\s*'((?:\\.|[^'\\])*)';/)?.[1];
   if (!encoded) throw new Error("Drive listing missing (restricted folder or changed page format)");
   const decoded = encoded
-    .replaceAll(/\\x([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replaceAll(/\\x([0-9a-f]{2})/gi, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    )
     .replaceAll(String.raw`\'`, "'");
   const data: unknown = JSON.parse(decoded);
   if (

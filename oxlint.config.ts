@@ -70,7 +70,6 @@ export default defineConfig({
     "unicorn/no-abusive-eslint-disable": "off",
     "unicorn/prefer-array-index-of": "off",
     "unicorn/prefer-dom-node-append": "off",
-    "unicorn/prefer-number-properties": "off",
     "unicorn/prefer-set-has": "off",
     "unicorn/prefer-single-call": "off",
     "unicorn/prefer-structured-clone": "off",
