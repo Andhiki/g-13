@@ -28,13 +28,15 @@ export default defineConfig({
     // The remaining findIndex calls compare against wider types (dnd-kit ids,
     // document.activeElement) that indexOf would not accept without assertions.
     "unicorn/prefer-array-index-of": "off",
+    // DOM element and Error narrowing use instanceof, and no value here crosses
+    // realms.
+    "@nkzw/no-instanceof": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
     "max-depth": "error",
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
-    "@nkzw/no-instanceof": "off",
     "import/no-namespace": "off",
     "no-console": "off",
     "quality/no-array-filter-map": "off",
