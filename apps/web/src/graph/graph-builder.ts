@@ -28,7 +28,13 @@ export function crossSemesterRelations(
   return relations.filter(({ source, target }) => {
     const sourceSemester = semesters.get(source);
     const targetSemester = semesters.get(target);
-    return sourceSemester == null || targetSemester == null || sourceSemester !== targetSemester;
+    return (
+      sourceSemester === undefined ||
+      sourceSemester === null ||
+      targetSemester === undefined ||
+      targetSemester === null ||
+      sourceSemester !== targetSemester
+    );
   });
 }
 

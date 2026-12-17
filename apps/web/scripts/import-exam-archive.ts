@@ -77,8 +77,8 @@ export function parseFolder(html: string): SourceFile[] {
     !Array.isArray(data) ||
     data.length < 4 ||
     ![undefined, null].includes(data[1]) ||
-    data[2] != null ||
-    data[3] != null
+    ![undefined, null].includes(data[2]) ||
+    ![undefined, null].includes(data[3])
   ) {
     throw new Error("Incomplete or paginated Drive listing; manual review required");
   }

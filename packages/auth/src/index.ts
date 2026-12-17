@@ -21,7 +21,7 @@ const permissionChecks: Record<Permission, (role: UserRole) => boolean> = {
 };
 
 export function hasPermission(role: UserRole | null | undefined, permission: Permission): boolean {
-  return role != null && permissionChecks[permission](role);
+  return role !== null && role !== undefined && permissionChecks[permission](role);
 }
 
 /**
