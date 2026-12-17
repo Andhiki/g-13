@@ -44,7 +44,6 @@ export default defineConfig({
     "react/preserve-manual-memoization": "off",
     "react/rules-of-hooks": "off",
     "react/set-state-in-effect": "off",
-    "typescript/await-thenable": "off",
     "typescript/no-misused-promises": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-argument": "off",
@@ -102,6 +101,12 @@ export default defineConfig({
       rules: {
         "typescript/only-throw-error": "off",
       },
+    },
+    {
+      // bun-types declares `.rejects`/`.resolves` matchers as void, but they return
+      // promises that must be awaited.
+      files: ["**/*.test.{ts,tsx}"],
+      rules: { "typescript/await-thenable": "off" },
     },
   ],
 });
