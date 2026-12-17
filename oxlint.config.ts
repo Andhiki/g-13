@@ -43,7 +43,6 @@ export default defineConfig({
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
     "react/set-state-in-effect": "off",
-    "typescript/no-misused-promises": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-argument": "off",
     "typescript/no-unsafe-assignment": "off",
@@ -110,6 +109,13 @@ export default defineConfig({
       // Server code has no React; Effect services expose a static `use`.
       files: ["apps/web/src/server/**"],
       rules: { "react/rules-of-hooks": "off" },
+    },
+    {
+      // React event handlers may be async; they catch their own rejections.
+      files: ["**/*.tsx"],
+      rules: {
+        "typescript/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
+      },
     },
   ],
 });
