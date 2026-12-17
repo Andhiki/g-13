@@ -38,7 +38,6 @@ export default defineConfig({
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
     "import/no-namespace": "off",
-    "no-console": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-chained-type-assertions": "off",
     "quality/no-conditional-empty-object-spread": "off",
@@ -116,6 +115,11 @@ export default defineConfig({
       rules: {
         "typescript/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
       },
+    },
+    {
+      // CLI scripts print results, and server logs go to Workers Logs.
+      files: ["apps/web/scripts/**", "apps/web/src/server/**", "apps/web/src/worker.ts"],
+      rules: { "no-console": "off" },
     },
   ],
 });
