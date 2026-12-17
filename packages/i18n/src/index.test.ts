@@ -37,7 +37,7 @@ for (const namespace of namespaces) {
         );
         const translated = instance.t(key, { ...values, ns: namespace, keySeparator: false });
         expect(String(translated), `${language}/${namespace}: ${key}`).toBe(
-          value.replace(/\{\{\w+\}\}/g, "2"),
+          value.replaceAll(/\{\{\w+\}\}/g, "2"),
         );
       }
     }

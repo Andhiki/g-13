@@ -38,7 +38,7 @@ export type AdminSearchSegment = { text: string; match: boolean };
 // Mirrors SQLite's lower(): ASCII-only folding keeps highlights in step with
 // the server's instr(lower(...)) match and preserves string length.
 function foldAscii(value: string) {
-  return value.replace(/[A-Z]/g, (char) => char.toLowerCase());
+  return value.replaceAll(/[A-Z]/g, (char) => char.toLowerCase());
 }
 
 export function adminSearchSegments(text: string, needle: string): AdminSearchSegment[] {

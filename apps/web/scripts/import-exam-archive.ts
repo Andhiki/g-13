@@ -45,7 +45,7 @@ export async function parseCourses(html: string): Promise<SourceCourse[]> {
       nbsp: " ",
     };
     course.name = course.name
-      .replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, entity: string) =>
+      .replaceAll(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, entity: string) =>
         entity.startsWith("#")
           ? String.fromCodePoint(
               parseInt(
@@ -55,7 +55,7 @@ export async function parseCourses(html: string): Promise<SourceCourse[]> {
             )
           : entities[entity.toLowerCase()],
       )
-      .replace(/\s+/g, " ")
+      .replaceAll(/\s+/g, " ")
       .trim();
     if (!course.name) throw new Error("A source course has no name");
     unique.set(`${course.folderId}:${course.name}`, course);
@@ -68,8 +68,8 @@ export function parseFolder(html: string): SourceFile[] {
   const encoded = html.match(/window\['_DRIVE_ivd'\]\s*=\s*'((?:\\.|[^'\\])*)';/)?.[1];
   if (!encoded) throw new Error("Drive listing missing (restricted folder or changed page format)");
   const decoded = encoded
-    .replace(/\\x([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(/\\'/g, "'");
+    .replaceAll(/\\x([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replaceAll("\\'", "'");
   const data: unknown = JSON.parse(decoded);
   if (
     !Array.isArray(data) ||
@@ -241,10 +241,10 @@ function courseFileName(name: string, used: Set<string>) {
   const base =
     name
       .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
+      .replaceAll(/[\u0300-\u036f]/g, "")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "course";
+      .replaceAll(/[^a-z0-9]+/g, "-")
+      .replaceAll(/^-|-$/g, "") || "course";
   let fileName = base;
   for (let suffix = 2; used.has(fileName); suffix++) fileName = `${base}-${suffix}`;
   used.add(fileName);

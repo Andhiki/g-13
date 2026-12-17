@@ -68,7 +68,7 @@ function hasContactDetails({ body, displayName }: ReviewScreeningInput): boolean
   return [body, displayName ?? ""].some(
     (text) =>
       urlOrEmail.test(text) ||
-      bareDomain.test(text.replace(standaloneComputingDegree, " ")) ||
+      bareDomain.test(text.replaceAll(standaloneComputingDegree, " ")) ||
       indonesianPhone.test(text),
   );
 }

@@ -70,7 +70,7 @@ export type StrapiAlumniResponse = {
 };
 
 const text = (value: unknown): string =>
-  typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  typeof value === "string" ? value.replaceAll(/\s+/g, " ").trim() : "";
 
 /**
  * Restores the canonical profile URL from the many shapes stored in Strapi:
@@ -185,7 +185,7 @@ function isAcademicTitle(word: string): boolean {
  */
 export function alumniInitials(name: string): string {
   const words = text(name)
-    .replace(/,/g, " ")
+    .replaceAll(",", " ")
     .split(/\s+/)
     .filter((word) => /^[\p{L}\p{N}]/u.test(word) && !isAcademicTitle(word));
   if (words.length === 0) return "?";

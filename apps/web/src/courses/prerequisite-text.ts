@@ -3,13 +3,13 @@ import type { CurriculumCourse } from "@g13/domain/curricula";
 function normalizeCourseTitle(value: string): string {
   return value
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/\s*\(\s*\d+\s*\)\s*/g, " ")
-    .replace(/\*/g, "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s*\(\s*\d+\s*\)\s*/g, " ")
+    .replaceAll("*", "")
+    .replaceAll(/\s+/g, " ")
     .trim()
-    .replace(/[.,;:]+$/g, "");
+    .replaceAll(/[.,;:]+$/g, "");
 }
 
 /**

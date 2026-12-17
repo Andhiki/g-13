@@ -188,18 +188,18 @@ export function truncateTraceText(text: string, maxChars = MAX_TRACE_TEXT_CHARS)
 /** Scrubs sensitive headers, auth tokens, API keys, emails, phones, and IPs from trace text. */
 export function redactSensitiveText(text: string): string {
   return text
-    .replace(SENSITIVE_HEADER_PATTERN, (_match, header: string) => `${header}: [REDACTED]`)
-    .replace(BEARER_AUTH_PATTERN, "[REDACTED_AUTH]")
-    .replace(BASIC_AUTH_PATTERN, "[REDACTED_AUTH]")
-    .replace(LANGFUSE_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(OPENAI_PROJECT_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(OPENAI_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(GROQ_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(EMAIL_PATTERN, "[REDACTED_EMAIL]")
-    .replace(INDONESIAN_PHONE_PATTERN, "[REDACTED_PHONE]")
-    .replace(INTERNATIONAL_PHONE_PATTERN, "[REDACTED_PHONE]")
-    .replace(IPV6_PATTERN, "[REDACTED_IP]")
-    .replace(IPV4_PATTERN, "[REDACTED_IP]");
+    .replaceAll(SENSITIVE_HEADER_PATTERN, (_match, header: string) => `${header}: [REDACTED]`)
+    .replaceAll(BEARER_AUTH_PATTERN, "[REDACTED_AUTH]")
+    .replaceAll(BASIC_AUTH_PATTERN, "[REDACTED_AUTH]")
+    .replaceAll(LANGFUSE_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(OPENAI_PROJECT_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(OPENAI_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(GROQ_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(EMAIL_PATTERN, "[REDACTED_EMAIL]")
+    .replaceAll(INDONESIAN_PHONE_PATTERN, "[REDACTED_PHONE]")
+    .replaceAll(INTERNATIONAL_PHONE_PATTERN, "[REDACTED_PHONE]")
+    .replaceAll(IPV6_PATTERN, "[REDACTED_IP]")
+    .replaceAll(IPV4_PATTERN, "[REDACTED_IP]");
 }
 
 function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {

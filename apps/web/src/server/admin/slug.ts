@@ -1,10 +1,10 @@
 function slugifyCatalogText(text: string, fallbackPrefix: string): string {
   const slug = text
     .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");
   return slug || `${fallbackPrefix}-${crypto.randomUUID().slice(0, 8)}`;
 }
 

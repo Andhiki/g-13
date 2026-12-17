@@ -76,7 +76,6 @@ export default defineConfig({
     "unicorn/prefer-set-has": "off",
     "unicorn/prefer-single-call": "off",
     "unicorn/prefer-string-raw": "off",
-    "unicorn/prefer-string-replace-all": "off",
     "unicorn/prefer-structured-clone": "off",
     "unicorn/text-encoding-identifier-case": "off",
   },
