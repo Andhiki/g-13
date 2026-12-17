@@ -37,6 +37,9 @@ export default defineConfig({
     // Record<string, unknown> marks values that really are open: i18n
     // interpolation values, router search input before validation, and prop bags.
     "quality/no-unsafe-dictionary-type": "off",
+    // unknown returns here mean the caller ignores the result (callbacks, span
+    // setters), not unparsed data.
+    "quality/no-unknown-returns": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
@@ -45,7 +48,6 @@ export default defineConfig({
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
     "quality/no-array-filter-map": "off",
     "quality/no-chained-type-assertions": "off",
-    "quality/no-unknown-returns": "off",
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
