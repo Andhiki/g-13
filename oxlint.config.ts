@@ -4,7 +4,7 @@ import { defineConfig } from "oxlint";
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
-  ignorePatterns: cloudflare.ignorePatterns,
+  ignorePatterns: [...cloudflare.ignorePatterns, "**/routeTree.gen.ts"],
   // effect-tsgo runs the type check with Effect diagnostics.
   options: { reportUnusedDisableDirectives: "off", typeAware: true, typeCheck: false },
   jsPlugins: ["@shadcn/lint", "./apps/web/scripts/design-system-lint.mjs"],
@@ -54,7 +54,6 @@ export default defineConfig({
     "typescript/only-throw-error": "off",
     "typescript/unbound-method": "off",
     "unicorn/consistent-function-scoping": "off",
-    "unicorn/no-abusive-eslint-disable": "off",
     "unicorn/prefer-array-index-of": "off",
   },
   overrides: [
