@@ -45,7 +45,6 @@ export default defineConfig({
     "react/rules-of-hooks": "off",
     "react/set-state-in-effect": "off",
     "typescript/await-thenable": "off",
-    "typescript/no-floating-promises": "off",
     "typescript/no-misused-promises": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-argument": "off",
@@ -101,7 +100,6 @@ export default defineConfig({
       // The preset's TypeScript override re-enables these.
       files: ["**/*.{ts,tsx,mts,cts}"],
       rules: {
-        "typescript/no-floating-promises": "off",
         "typescript/only-throw-error": "off",
       },
     },
