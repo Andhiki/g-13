@@ -58,7 +58,8 @@ const englishWords = englishEntries
 // require. Vite's dev runner has no require, so everything else uses the import.
 const indonesian: typeof indonesianBadwords = indonesianBadwords.Badwords
   ? indonesianBadwords
-  : require("indonesian-badwords");
+  : // oxlint-disable-next-line typescript/no-require-imports -- see the comment above
+    require("indonesian-badwords");
 const profanity = new indonesian.Badwords({
   dictionary: [...indonesian.dictionary, ...englishWords],
   mode: "word",
