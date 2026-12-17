@@ -32,7 +32,6 @@ export default defineConfig({
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
     "@nkzw/no-instanceof": "off",
-    "@nkzw/require-use-effect-arguments": "off",
     "import/no-namespace": "off",
     "no-console": "off",
     "no-empty": "off",
