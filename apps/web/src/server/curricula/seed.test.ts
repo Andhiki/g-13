@@ -5,7 +5,7 @@ import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { CourseId } from "@g13/domain/courses";
 import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
-import { LecturerId } from "@g13/domain/lecturers";
+import type { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
 import { and, eq } from "drizzle-orm";
 import { applyMigrations, createEmptyTestPlatform, migrationTags } from "@/test/database";

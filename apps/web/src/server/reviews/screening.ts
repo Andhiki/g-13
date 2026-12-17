@@ -56,7 +56,7 @@ const englishWords = englishEntries
 
 // Bun's CommonJS interop leaves this package's ESM facade empty, so Bun falls back to
 // require. Vite's dev runner has no require, so everything else uses the import.
-const indonesian: typeof import("indonesian-badwords") = indonesianBadwords.Badwords
+const indonesian: typeof indonesianBadwords = indonesianBadwords.Badwords
   ? indonesianBadwords
   : require("indonesian-badwords");
 const profanity = new indonesian.Badwords({

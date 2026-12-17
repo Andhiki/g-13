@@ -38,10 +38,10 @@ import { AdminResourceRow, resourceTableColumns } from "./-components/AdminResou
 import type { AdminResource } from "./-components/AdminResourceRow";
 import { ResourceFormModal } from "./-components/ResourceFormModal";
 import { ResourceInspector } from "./-components/ResourceInspector";
+import type { loadAdminResources } from "@/server/resources/handler";
 import {
   changeAdminResourceLifecycle,
   createAdminResource,
-  loadAdminResources,
   reorderAdminResources,
   updateAdminResource,
 } from "@/server/resources/handler";

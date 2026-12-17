@@ -50,7 +50,6 @@ export default defineConfig({
     "react/rules-of-hooks": "off",
     "react/set-state-in-effect": "off",
     "typescript/await-thenable": "off",
-    "typescript/consistent-type-imports": "off",
     "typescript/no-floating-promises": "off",
     "typescript/no-misused-promises": "off",
     "typescript/no-misused-spread": "off",
