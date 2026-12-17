@@ -22,6 +22,9 @@ export default defineConfig({
     curly: "off",
     // T[] is the codebase style; Array<T> would only churn 474 annotations.
     "typescript/array-type": "off",
+    // Cloudflare workers types redeclare Element.append for HTMLRewriter, so the
+    // DOM append() this rule asks for does not type-check in apps/web.
+    "unicorn/prefer-dom-node-append": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
@@ -67,7 +70,6 @@ export default defineConfig({
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-abusive-eslint-disable": "off",
     "unicorn/prefer-array-index-of": "off",
-    "unicorn/prefer-dom-node-append": "off",
     "unicorn/prefer-structured-clone": "off",
   },
   overrides: [
