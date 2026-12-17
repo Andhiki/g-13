@@ -6,7 +6,7 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: [...cloudflare.ignorePatterns, "**/routeTree.gen.ts"],
   // effect-tsgo runs the type check with Effect diagnostics.
-  options: { reportUnusedDisableDirectives: "off", typeAware: true, typeCheck: false },
+  options: { typeAware: true, typeCheck: false },
   jsPlugins: ["@shadcn/lint", "./apps/web/scripts/design-system-lint.mjs"],
   settings: {
     shadcn: {
