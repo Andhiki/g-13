@@ -442,6 +442,7 @@ export function ReviewSubmissionForm({
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- terms depend on today's date, which only the client knows
     setTerms(reviewTerms(new Date()));
     requestAnimationFrame(() => {
       form.current?.querySelector<HTMLElement>("#review-anonymous")?.focus({ preventScroll: true });

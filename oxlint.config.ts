@@ -51,7 +51,6 @@ export default defineConfig({
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
-    "react/set-state-in-effect": "off",
     "typescript/no-unsafe-argument": "off",
     "typescript/no-unsafe-assignment": "off",
     "typescript/no-unsafe-call": "off",

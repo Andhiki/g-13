@@ -43,6 +43,7 @@ export function AdminInspectorLayout({
   const [entered, setEntered] = useState(false);
   // The drawer must first render closed so it can slide in.
   // react-doctor-disable-next-line react-doctor/no-initialize-state
+  // oxlint-disable-next-line react/set-state-in-effect -- see above
   useEffect(() => setEntered(true), []);
 
   return (

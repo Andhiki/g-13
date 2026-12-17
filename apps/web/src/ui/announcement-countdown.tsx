@@ -10,6 +10,7 @@ export function useAnnouncementClock(latestTarget: number | null): number | null
   useEffect(() => {
     if (latestTarget === null) return;
     const current = Date.now();
+    // oxlint-disable-next-line react/set-state-in-effect -- the clock starts after hydration so server and client markup match
     setNow(current);
     if (latestTarget <= current) return;
 
