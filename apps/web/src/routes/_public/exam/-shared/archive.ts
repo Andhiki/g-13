@@ -9,8 +9,8 @@ import type {
 import type { ArchiveSearch } from "./search";
 
 function oneTypoApart(query: string, title: string) {
-  const left = [...query];
-  const right = [...title];
+  const left = Array.from(query);
+  const right = Array.from(title);
   if (Math.abs(left.length - right.length) > 1) return false;
 
   let i = 0;

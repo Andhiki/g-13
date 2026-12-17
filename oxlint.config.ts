@@ -47,7 +47,6 @@ export default defineConfig({
     "typescript/await-thenable": "off",
     "typescript/no-floating-promises": "off",
     "typescript/no-misused-promises": "off",
-    "typescript/no-misused-spread": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-require-imports": "off",
     "typescript/no-unsafe-argument": "off",
