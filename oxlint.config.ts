@@ -69,7 +69,6 @@ export default defineConfig({
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-abusive-eslint-disable": "off",
     "unicorn/prefer-array-index-of": "off",
-    "unicorn/prefer-at": "off",
     "unicorn/prefer-dom-node-append": "off",
     "unicorn/prefer-number-properties": "off",
     "unicorn/prefer-set-has": "off",

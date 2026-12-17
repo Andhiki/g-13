@@ -604,7 +604,7 @@ function owedPlacement(f: Facts, s: Snapshot) {
             if (source === undefined) return true;
             return r.timing === "concurrent" ? source <= t : source < t;
           });
-      const semester = pattern.find(valid) ?? pattern[pattern.length - 1];
+      const semester = pattern.find(valid) ?? pattern.at(-1);
       return [{ id: c.id, semester, room: pattern.some(valid) }];
     });
 }
