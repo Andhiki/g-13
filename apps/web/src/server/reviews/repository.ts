@@ -28,7 +28,7 @@ const COURSE_PICKER_PAGE_SIZE = 20;
 // Substring search over code and both names; %, _ and \ are taken literally.
 function courseSearchCondition(query: string): SQL | undefined {
   if (!query) return undefined;
-  const pattern = `%${query.replaceAll(/[\\%_]/gu, "\\$&")}%`;
+  const pattern = `%${query.replaceAll(/[\\%_]/gu, String.raw`\$&`)}%`;
   return or(
     sql`${courses.code} like ${pattern} escape '\\'`,
     sql`${courses.nameId} like ${pattern} escape '\\'`,

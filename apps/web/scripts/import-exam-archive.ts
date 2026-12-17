@@ -69,7 +69,7 @@ export function parseFolder(html: string): SourceFile[] {
   if (!encoded) throw new Error("Drive listing missing (restricted folder or changed page format)");
   const decoded = encoded
     .replaceAll(/\\x([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
-    .replaceAll("\\'", "'");
+    .replaceAll(String.raw`\'`, "'");
   const data: unknown = JSON.parse(decoded);
   if (
     !Array.isArray(data) ||

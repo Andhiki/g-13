@@ -9,7 +9,7 @@ const course: ExamCourseDetail = {
       papers: [
         {
           id: "1J5ciqz1DxYowZsbhcrNwLfp3GNCJn80G",
-          name: "LOGI - UAS - 2022 - REG \\u0026 IUP B.pdf",
+          name: String.raw`LOGI - UAS - 2022 - REG \u0026 IUP B.pdf`,
           mimeType: "application/pdf",
           createdAt: "2026-08-19T02:31:36.000Z",
           exam: "UAS",
