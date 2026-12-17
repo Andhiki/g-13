@@ -46,13 +46,15 @@ export default defineConfig({
     // React Compiler is not in use; this flags ref and DOM writes inside event
     // handlers and effects, which are fine without it.
     "react/immutability": "off",
+    // React Compiler is not in use, so there is no compiler memoization to
+    // preserve.
+    "react/preserve-manual-memoization": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
     "max-depth": "error",
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
-    "react/preserve-manual-memoization": "off",
     "typescript/no-unsafe-argument": "off",
     "typescript/no-unsafe-assignment": "off",
     "typescript/no-unsafe-call": "off",
