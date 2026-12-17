@@ -20,10 +20,13 @@
     "test": {
       "dependsOn": ["^build"]
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["^build"]
+    },
     "lint:fix": {
+      "dependsOn": ["^build"],
       "cache": false
     }
   },
-  "globalDependencies": ["bunfig.toml", ".oxlintrc.json"]
+  "globalDependencies": ["bunfig.toml", "oxlint.config.ts"]
 }
