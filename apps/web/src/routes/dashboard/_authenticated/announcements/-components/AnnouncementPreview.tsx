@@ -67,6 +67,7 @@ export function AnnouncementPreview({
   const startsAtMs = dateTimePartsToTimestamp(startsAt);
   const endsAtMs = dateTimePartsToTimestamp(endsAt);
   const latestTarget = Math.max(countdownAtMs ?? 0, startsAtMs ?? 0, endsAtMs ?? 0);
+  // oxlint-disable-next-line react/purity -- the preview re-renders on every edit, so reading the clock here keeps its status current
   const now = Math.max(useAnnouncementClock(latestTarget) ?? 0, Date.now());
   const scheduleStatus = resolveAnnouncementStatus(
     {

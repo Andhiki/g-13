@@ -42,7 +42,6 @@ export default defineConfig({
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
-    "react/purity": "off",
     "react/rules-of-hooks": "off",
     "react/set-state-in-effect": "off",
     "typescript/await-thenable": "off",
