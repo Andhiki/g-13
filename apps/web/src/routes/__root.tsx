@@ -38,7 +38,7 @@ export const Route = createRootRouteWithContext<{
   shouldReload: true,
   head: ({ loaderData }) => ({
     meta: [
-      { charSet: "utf-8" },
+      { charSet: "utf8" },
       {
         name: "viewport",
         content:
