@@ -100,6 +100,7 @@ export function loadAdminList<
     );
     // One round trip: the page and every tab probe share a batch. `statuses` is
     // never empty, so the spread never leaves the batch empty.
+    // oxlint-disable-next-line quality/no-chained-type-assertions -- drizzle's batch() cannot type a tuple of generic list queries
     const [fetched, ...probeResults] = (await db.batch([pageQuery, ...probeQueries] as unknown as [
       AdminQuery,
       ...AdminQuery[],

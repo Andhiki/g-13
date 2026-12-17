@@ -49,7 +49,6 @@ export default defineConfig({
     "max-depth": "error",
     "max-lines-per-function": ["error", { max: 200 }],
     // Preset rules that still fail. Each one gets enabled or justified in its own commit.
-    "quality/no-chained-type-assertions": "off",
     "react/exhaustive-deps": "off",
     "react/immutability": "off",
     "react/preserve-manual-memoization": "off",
@@ -130,6 +129,11 @@ export default defineConfig({
       // Test helpers stay next to the one test that uses them.
       files: ["**/*.test.{ts,tsx}"],
       rules: { "unicorn/consistent-function-scoping": "off" },
+    },
+    {
+      // Test doubles stand in for platform types they cannot construct.
+      files: ["apps/web/src/test/**"],
+      rules: { "quality/no-chained-type-assertions": "off" },
     },
   ],
 });
