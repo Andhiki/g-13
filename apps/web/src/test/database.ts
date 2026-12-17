@@ -136,7 +136,7 @@ export async function createTestPlatformProxy(): Promise<{
     sharedLeaseHeld = true;
     try {
       if (!sharedPlatformPromise) {
-        sharedPlatformPromise = bootPlatform().catch((error) => {
+        sharedPlatformPromise = bootPlatform().catch((error: unknown) => {
           sharedPlatformPromise = undefined;
           throw error;
         });

@@ -345,8 +345,8 @@ function useMotionGraphRouting<N extends Node>({
         if (animate) frame = requestAnimationFrame(render);
         else render(performance.now());
       },
-      (error: Error) => {
-        if (!cancelled) setRoutingError(error);
+      (error: unknown) => {
+        if (!cancelled) setRoutingError(error instanceof Error ? error : new Error(String(error)));
       },
     );
     return () => {
