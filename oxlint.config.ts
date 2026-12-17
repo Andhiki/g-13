@@ -20,6 +20,8 @@ export default defineConfig({
     // One-line guard clauses are this codebase's style, and the formatter keeps
     // their indentation honest.
     curly: "off",
+    // T[] is the codebase style; Array<T> would only churn 474 annotations.
+    "typescript/array-type": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
@@ -48,7 +50,6 @@ export default defineConfig({
     "react/purity": "off",
     "react/rules-of-hooks": "off",
     "react/set-state-in-effect": "off",
-    "typescript/array-type": "off",
     "typescript/await-thenable": "off",
     "typescript/consistent-type-imports": "off",
     "typescript/no-floating-promises": "off",
