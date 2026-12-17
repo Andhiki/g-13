@@ -7,8 +7,8 @@ import type {
   ReviewScreeningResult,
 } from "./screening";
 
-const LANGFUSE_TIMEOUT_MS = 5_000;
-const MAX_TRACE_TEXT_CHARS = 4_000;
+const LANGFUSE_TIMEOUT_MS = 5000;
+const MAX_TRACE_TEXT_CHARS = 4000;
 
 export type LangfuseEnvironment = "production" | "staging" | "development";
 

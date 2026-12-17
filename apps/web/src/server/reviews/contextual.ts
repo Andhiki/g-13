@@ -362,7 +362,7 @@ function parseGroqEnvelope(envelope: unknown, input: ModerationInput): ModelClas
   return { status: "ok", reviewDecision: review, chosenNameDecision: chosenName };
 }
 
-const SUBMISSION_TIMEOUT_MS = 5_000;
+const SUBMISSION_TIMEOUT_MS = 5000;
 
 /** Fails closed: only an explicit clear decision lets a review publish. */
 function contextualResult(classification: ModelClassification): ReviewContextualResult {

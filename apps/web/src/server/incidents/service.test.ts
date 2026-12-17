@@ -88,7 +88,7 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
       inline: true,
     });
 
-    for (let second = 63; second < 68; second++) await report(start + second * 1_000);
+    for (let second = 63; second < 68; second++) await report(start + second * 1000);
     expect(calls.filter((call) => call.kind === "post")).toHaveLength(1);
     await report(start + 68_000);
     expect(calls.at(-1)).toMatchObject({

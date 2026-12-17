@@ -30,10 +30,10 @@ export type WebhookMessage = {
 
 // Discord caps: title 256, field value 1,024, description 4,096, total embed 6,000.
 const MAX_TITLE_LENGTH = 256;
-const MAX_FIELD_LENGTH = 1_024;
+const MAX_FIELD_LENGTH = 1024;
 const MAX_INLINE_BLOCK_LENGTH = 512;
-const MAX_DESCRIPTION_LENGTH = 3_900;
-const MAX_EMBED_TOTAL_LENGTH = 5_900;
+const MAX_DESCRIPTION_LENGTH = 3900;
+const MAX_EMBED_TOTAL_LENGTH = 5900;
 
 const worker = import.meta.env.MODE === "staging" ? "g-13-staging" : "g-13";
 const logsUrl = `https://dash.cloudflare.com/?to=/:account/workers/services/view/${worker}/production/observability/logs`;
@@ -188,7 +188,7 @@ export function incidentMessage(
         title,
         url: logsUrl,
         ...(description ? { description } : {}),
-        color: 0xe5484d,
+        color: 0xe5_48_4d,
         fields,
         footer: { text: footer },
       },

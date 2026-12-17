@@ -36,7 +36,7 @@ export class ReviewRateLimited extends Schema.TaggedError<ReviewRateLimited>()(
     return { resetAt: this.resetAt };
   }
   get headers() {
-    return { "Retry-After": String(Math.max(0, Math.ceil((this.resetAt - Date.now()) / 1_000))) };
+    return { "Retry-After": String(Math.max(0, Math.ceil((this.resetAt - Date.now()) / 1000))) };
   }
 }
 

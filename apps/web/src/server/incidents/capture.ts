@@ -5,11 +5,11 @@ import { IncidentFingerprint } from "@g13/domain/incidents";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import { logUnexpectedFailure } from "../http-failure";
 
-const MAX_MESSAGE_LENGTH = 2_048;
-const MAX_STACK_LENGTH = 8_192;
-const MAX_CAUSE_LENGTH = 1_024;
-const MAX_URL_LENGTH = 1_024;
-const MAX_BODY_LENGTH = 1_024;
+const MAX_MESSAGE_LENGTH = 2048;
+const MAX_STACK_LENGTH = 8192;
+const MAX_CAUSE_LENGTH = 1024;
+const MAX_URL_LENGTH = 1024;
+const MAX_BODY_LENGTH = 1024;
 const MAX_REQUEST_BODY_BYTES = 32_768;
 const MAX_USER_AGENT_LENGTH = 512;
 const MAX_CAUSE_DEPTH = 4;

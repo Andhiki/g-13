@@ -40,7 +40,7 @@ const fields = [
 
 const alumniUpstream = {
   maxPages: 5,
-  timeoutMs: 8_000,
+  timeoutMs: 8000,
   pageUrl: (requestedPageNumber: number) =>
     `${strapiOrigin()}/api/alumnis?${fields}&pagination[page]=${requestedPageNumber}`,
 };

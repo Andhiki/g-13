@@ -66,12 +66,12 @@ test("maps a path to the route that serves it, never its raw segments", () => {
 
 test("caps the message and stack of a recorded error and unwraps cause chains", () => {
   const root = new Error("D1_ERROR: disk full");
-  const error = new TypeError("x".repeat(3_000), { cause: root });
-  error.stack = "s".repeat(9_000);
+  const error = new TypeError("x".repeat(3000), { cause: root });
+  error.stack = "s".repeat(9000);
   const described = describeError(error);
   expect(described.name).toBe("TypeError");
-  expect(described.message).toHaveLength(2_048);
-  expect(described.stack).toHaveLength(8_192);
+  expect(described.message).toHaveLength(2048);
+  expect(described.stack).toHaveLength(8192);
   expect(described.message.endsWith("...[truncated]")).toBe(true);
   expect(described.cause).toBe("Error: D1_ERROR: disk full");
   expect(describeError("plain string")).toEqual({

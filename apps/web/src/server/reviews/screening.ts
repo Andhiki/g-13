@@ -7,7 +7,7 @@ import type { OmniModerationObservation, OmniResultDetail } from "./langfuse";
 
 export const OMNI_MODEL = "omni-moderation-latest";
 const OMNI_ENDPOINT = "https://api.openai.com/v1/moderations";
-const OMNI_TIMEOUT_MS = 5_000;
+const OMNI_TIMEOUT_MS = 5000;
 
 export type ReviewScreeningResult = "clear" | "flagged" | "unscorable";
 

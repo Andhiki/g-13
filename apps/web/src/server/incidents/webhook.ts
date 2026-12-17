@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { WebhookMessage } from "./message";
 
-const timeoutMs = 5_000;
+const timeoutMs = 5000;
 
 const PostedMessage = Schema.Struct({ id: Schema.String });
 

@@ -69,7 +69,6 @@ export default defineConfig({
     "typescript/use-unknown-in-catch-callback-variable": "off",
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-abusive-eslint-disable": "off",
-    "unicorn/numeric-separators-style": "off",
     "unicorn/prefer-array-index-of": "off",
     "unicorn/prefer-at": "off",
     "unicorn/prefer-dom-node-append": "off",

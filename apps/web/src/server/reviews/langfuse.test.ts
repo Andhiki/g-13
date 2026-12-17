@@ -462,7 +462,7 @@ it("records Omni category_scores on success and ERROR level on failure", async (
 it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () => {
   const okRun = await runWithFetch(
     classifyWithGroqDetailed({ body: "Materi jelas.", displayName: "Budi" }, "gsk-test", {
-      timeoutMs: 5_000,
+      timeoutMs: 5000,
     }),
     async (request) => {
       expect(request.url).toBe(GROQ_ENDPOINT);
@@ -486,7 +486,7 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
   });
 
   const badSchemaRun = await runWithFetch(
-    classifyWithGroqDetailed({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5_000 }),
+    classifyWithGroqDetailed({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5000 }),
     async () =>
       new Response(
         JSON.stringify({

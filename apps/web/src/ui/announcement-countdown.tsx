@@ -17,7 +17,7 @@ export function useAnnouncementClock(latestTarget: number | null): number | null
       const tick = Date.now();
       setNow(tick);
       if (latestTarget <= tick) window.clearInterval(timer);
-    }, 1_000);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [latestTarget]);
 
