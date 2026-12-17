@@ -69,7 +69,7 @@ export function useAdminList<
     searchPending,
     status,
     /** Switches tab and returns to the first page. */
-    setStatus(next: Status) {
+    setStatus: (next: Status) => {
       setStatusState(next);
       setOffset(0);
     },

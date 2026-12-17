@@ -62,7 +62,7 @@ export function usePendingReviews(lecturerId: string, publishedIds: ReadonlySet<
   return {
     pendingReviews: (pendingQuery.data ?? []).filter((review) => !publishedIds.has(review.id)),
     /** Remembers a submitted review; returns false when browser storage is unavailable. */
-    trackPendingReview(reviewId: ReviewId) {
+    trackPendingReview: (reviewId: ReviewId) => {
       try {
         writePendingReviewIds(storageKey, [...readPendingReviewIds(storageKey), reviewId]);
         return true;

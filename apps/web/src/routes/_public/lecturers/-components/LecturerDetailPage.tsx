@@ -349,7 +349,7 @@ function useReviewLikes(lecturerId: string) {
     likedReviews: likesQuery.data ?? [],
     pendingLikes,
     canLike: browserId !== null && !likesQuery.isPending && !likesQuery.isError,
-    toggle(reviewId: string, liked: boolean) {
+    toggle: (reviewId: string, liked: boolean) => {
       if (!browserId) return;
       setLikeError(null);
       likeQueue.toggle({ reviewId, browserId, lecturerId, liked });
