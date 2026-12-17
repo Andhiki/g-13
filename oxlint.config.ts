@@ -59,7 +59,6 @@ export default defineConfig({
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-abusive-eslint-disable": "off",
     "unicorn/prefer-array-index-of": "off",
-    "unicorn/prefer-structured-clone": "off",
   },
   overrides: [
     {
