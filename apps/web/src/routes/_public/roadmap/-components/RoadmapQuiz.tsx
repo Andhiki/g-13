@@ -226,8 +226,8 @@ export function RoadmapQuiz({
         () => choose(choice.value),
       ]),
     ),
-    ...(index > 0 ? { arrowleft: back } : {}),
-    ...(canAdvance ? { arrowright: advance, enter: advance } : {}),
+    ...(index > 0 ? { arrowleft: back } : null),
+    ...(canAdvance ? { arrowright: advance, enter: advance } : null),
   });
   return (
     <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col px-5 pt-6 pb-28 sm:px-10 sm:py-10">

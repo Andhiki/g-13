@@ -105,9 +105,9 @@ function extractOmniResults(parsed: unknown): OmniResultDetail[] {
       if (Object.keys(scores).length > 0) categoryScores = scores;
     }
     details.push({
-      ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : {}),
+      ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : null),
       categories,
-      ...(categoryScores ? { category_scores: categoryScores } : {}),
+      ...(categoryScores ? { category_scores: categoryScores } : null),
     });
   }
   return details;

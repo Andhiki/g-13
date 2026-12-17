@@ -167,7 +167,7 @@ export function describeError(error: unknown): IncidentError {
       name,
       message: truncate(rawMessage, MAX_MESSAGE_LENGTH),
       stack: truncate(error.stack ?? "", MAX_STACK_LENGTH),
-      ...(cause ? { cause } : {}),
+      ...(cause ? { cause } : null),
     };
   }
   return {

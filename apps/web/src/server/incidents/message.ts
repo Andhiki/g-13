@@ -182,12 +182,12 @@ export function incidentMessage(
       : undefined;
 
   return {
-    ...(notice ? { content: headline(notice, row.occurrences) } : {}),
+    ...(notice ? { content: headline(notice, row.occurrences) } : null),
     embeds: [
       {
         title,
         url: logsUrl,
-        ...(description ? { description } : {}),
+        ...(description ? { description } : null),
         color: 0xe5_48_4d,
         fields,
         footer: { text: footer },

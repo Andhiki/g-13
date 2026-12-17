@@ -100,9 +100,9 @@ function extractUsageDetails(envelope: unknown): TokenUsageDetails | undefined {
     rawTotal ?? (input !== undefined && output !== undefined ? input + output : undefined);
   if (input === undefined && output === undefined && total === undefined) return undefined;
   return {
-    ...(input !== undefined ? { input } : {}),
-    ...(output !== undefined ? { output } : {}),
-    ...(total !== undefined ? { total } : {}),
+    ...(input !== undefined ? { input } : null),
+    ...(output !== undefined ? { output } : null),
+    ...(total !== undefined ? { total } : null),
   };
 }
 
@@ -175,14 +175,14 @@ function buildGroqRunFromBody(
       modelParameters: GROQ_MODEL_PARAMETERS,
       input: messages,
       output,
-      ...(usageDetails ? { usageDetails } : {}),
+      ...(usageDetails ? { usageDetails } : null),
       classification,
       verdict,
       startedAtMs,
       endedAtMs,
       latencyMs,
       httpStatus,
-      ...(classification.status === "ok" ? {} : { error: classification.errorCode }),
+      ...(classification.status === "ok" ? null : { error: classification.errorCode }),
     },
   };
 }

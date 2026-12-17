@@ -276,7 +276,7 @@ function buildRootSpan(
       "langfuse.observation.input",
       redactJson({
         body: trace.input.body,
-        ...(trace.input.displayName ? { displayName: trace.input.displayName } : {}),
+        ...(trace.input.displayName ? { displayName: trace.input.displayName } : null),
       }),
     ),
     stringAttr(

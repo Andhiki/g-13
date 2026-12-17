@@ -69,7 +69,7 @@ export function makeEvaluationRecord(
         }
       : null,
     modelStatus: model.status,
-    ...(model.errorCode ? { errorCode: model.errorCode } : {}),
+    ...(model.errorCode ? { errorCode: model.errorCode } : null),
   };
 }
 
@@ -200,7 +200,7 @@ export async function evaluateSyntheticCases(
           classifyWithGroq(
             {
               body: testCase.review.text,
-              ...(testCase.chosenName ? { displayName: testCase.chosenName.text } : {}),
+              ...(testCase.chosenName ? { displayName: testCase.chosenName.text } : null),
             },
             options.apiKey ?? "",
             { timeoutMs: EVALUATION_TIMEOUT_MS },
