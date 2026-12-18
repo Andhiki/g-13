@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "deploy": "cf deploy --prebuilt --force",
     "deploy:staging": "cf deploy --prebuilt --mode staging --force",
+    "types": "cf workers types",
     "typecheck": "effect-tsgo tsrs -p tsconfig.json",
     "lint": "oxlint --deny-warnings src scripts vite.config.ts vitest.oracle.config.ts",
     "lint:fix": "oxlint --fix src scripts vite.config.ts vitest.oracle.config.ts",
@@ -54,7 +55,6 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0-rc.0",
-    "@cloudflare/workers-types": "catalog:",
     "@effect/tsgo": "catalog:",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/oracles": "^0.0.1",

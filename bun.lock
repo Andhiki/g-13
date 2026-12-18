@@ -55,7 +55,6 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "^2.0.0-rc.0",
-        "@cloudflare/workers-types": "catalog:",
         "@effect/tsgo": "catalog:",
         "@tailwindcss/vite": "^4.3.3",
         "@tanstack/oracles": "^0.0.1",
