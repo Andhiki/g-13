@@ -1,19 +1,15 @@
-import {
-  RiShieldStarLine,
-  RiShieldCheckLine,
-  RiShieldCrossLine,
-  type RemixiconComponentType,
-} from "@remixicon/react";
+import { RiShieldStarLine, RiShieldCheckLine, RiShieldCrossLine } from "@remixicon/react";
+import type { RemixiconComponentType } from "@remixicon/react";
 import type { AssignRoleInput } from "@/server/users/schemas";
 
 export type AssignableRole = AssignRoleInput["role"];
 
-export const roleOptions: Array<{
+export const roleOptions: {
   value: AssignableRole;
   label: string;
   description: string;
   Icon: RemixiconComponentType;
-}> = [
+}[] = [
   {
     value: "admin",
     Icon: RiShieldStarLine,

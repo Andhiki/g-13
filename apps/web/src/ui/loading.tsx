@@ -19,7 +19,7 @@ const messages = [
 
 export function Loading({ tone = "accent" }: { tone?: "accent" | "neutral" }) {
   const { text } = useLocale();
-  const [message] = useState(() => messages[Math.floor(Math.random() * messages.length)]!);
+  const [message] = useState(() => messages[Math.floor(Math.random() * messages.length)]);
 
   return (
     <div

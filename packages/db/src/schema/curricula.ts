@@ -4,10 +4,12 @@ import {
   groupKinds,
   placementSections,
   prerequisiteTimings,
-  type AcademicRules,
-  type CurriculumCourseId,
-  type CurriculumId,
-  type Syllabus,
+} from "@g13/domain/curricula";
+import type {
+  AcademicRules,
+  CurriculumCourseId,
+  CurriculumId,
+  Syllabus,
 } from "@g13/domain/curricula";
 import type { LecturerId } from "@g13/domain/lecturers";
 import { sql } from "drizzle-orm";

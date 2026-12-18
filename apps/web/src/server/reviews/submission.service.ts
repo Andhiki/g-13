@@ -1,5 +1,6 @@
 import { Cause, Clock, Effect, Exit } from "effect";
-import { ReviewId, type ReviewPendingReason } from "@g13/domain/reviews";
+import { ReviewId } from "@g13/domain/reviews";
+import type { ReviewPendingReason } from "@g13/domain/reviews";
 import { dispatchNotification } from "../notifications/dispatch";
 import { ClientIp } from "../request-identity";
 import {
@@ -8,17 +9,19 @@ import {
   ReviewRateLimited,
   ReviewReferenceNotFound,
 } from "./errors";
-import {
-  ModerationTracing,
-  type ModerationTraceRecord,
-  type OmniModerationObservation,
-  type QwenModerationObservation,
+import { ModerationTracing } from "./langfuse";
+import type {
+  ModerationTraceRecord,
+  OmniModerationObservation,
+  QwenModerationObservation,
 } from "./langfuse";
 import { ReviewRateLimit, reviewRateLimitResetAt } from "./rate-limit";
 import { createReview, getReviewReferences } from "./repository";
 import type { ReviewSubmission } from "./schemas";
-import { ReviewContextualScreening, type ContextualScreeningRun } from "./contextual";
-import { screenReviewTextDetailed, type ReviewScreeningOutcome } from "./screening";
+import { ReviewContextualScreening } from "./contextual";
+import type { ContextualScreeningRun } from "./contextual";
+import { screenReviewTextDetailed } from "./screening";
+import type { ReviewScreeningOutcome } from "./screening";
 import { Captcha } from "./turnstile";
 
 /**
@@ -90,8 +93,8 @@ export const submitReview = Effect.fn("submitReview")(function* (
               screening: exit.value.screening,
               contextual: exit.value.screening === "clear" ? exit.value.contextual : "skipped",
               status: exit.value.status,
-              ...(omniObservation ? { omni: omniObservation } : {}),
-              ...(qwenObservation ? { qwen: qwenObservation } : {}),
+              ...(omniObservation ? { omni: omniObservation } : null),
+              ...(qwenObservation ? { qwen: qwenObservation } : null),
             }
           : {
               route: "publishLecturerReview",
@@ -102,8 +105,8 @@ export const submitReview = Effect.fn("submitReview")(function* (
               screening: observedScreening ?? "unscorable",
               contextual: qwenObservation?.verdict ?? "skipped",
               status: "pending",
-              ...(omniObservation ? { omni: omniObservation } : {}),
-              ...(qwenObservation ? { qwen: qwenObservation } : {}),
+              ...(omniObservation ? { omni: omniObservation } : null),
+              ...(qwenObservation ? { qwen: qwenObservation } : null),
               error: String(Cause.squash(exit.cause)),
             };
         yield* Effect.ignoreCause(tracing.record(record));

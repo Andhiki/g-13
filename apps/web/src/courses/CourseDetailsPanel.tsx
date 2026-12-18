@@ -1,11 +1,12 @@
 import type { CourseCategory, Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
 import { categoryAppearance } from "@/curriculum/category-appearance";
-import { courseDetailsQuery, type CourseLecturer } from "@/curriculum/queries";
+import { courseDetailsQuery } from "@/curriculum/queries";
+import type { CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import {
   RiArrowDownSLine,
@@ -18,7 +19,7 @@ import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
 import { Skeleton } from "../ui/skeleton";
 import { syllabusPoints } from "./syllabus-format";
-import * as Accordion from "../ui/accordion";
+import { Accordion } from "../ui/accordion";
 import { courseLabels, creditsFor, placementSemesters, semesterLabel } from "./course-utils";
 import { LecturerReviewsDialog } from "./LecturerReviewsDialog";
 import { SemesterIndicator } from "./SemesterIndicator";
@@ -271,7 +272,7 @@ export function CourseDetailsPanel({
   const [selectedLecturer, setSelectedLecturer] = useState<CourseLecturer | null>(null);
   const detailsQuery = useQuery(courseDetailsQuery(data.id, course.id));
   const lecturers = detailsQuery.data?.lecturers ?? [];
-  const byId = useMemo(() => new Map(data.all.map((item) => [item.id, item])), [data]);
+  const byId = new Map(data.all.map((item) => [item.id, item]));
   const prereqs = relations
     .filter((item) => item.target === course.id)
     .map((item) => byId.get(item.source))
@@ -373,12 +374,13 @@ function CourseSyllabus({
 }) {
   const { text } = useLocale();
   if (isPending) return <SyllabusSkeleton />;
-  if (isError)
+  if (isError) {
     return (
       <Typography as="p" variant="paragraph" role="alert">
         {text("Could not load the syllabus. Close and reopen the course to try again.")}
       </Typography>
     );
+  }
   const versions = syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [];
   return (
     <>

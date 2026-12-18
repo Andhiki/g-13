@@ -16,7 +16,7 @@ export function mapConnections(edges: Edge[], selectedId: string | null, hovered
           : edge.data?.optional
             ? 0.4
             : 1,
-        ...(emphasized ? { stroke: "var(--color-primary-base)", strokeWidth: 2.4 } : {}),
+        ...(emphasized ? { stroke: "var(--color-primary-base)", strokeWidth: 2.4 } : null),
       },
       data: {
         ...edge.data,

@@ -21,11 +21,8 @@ import { notificationsQuery } from "./-client/queries";
 import { useNotificationActions } from "./-client/useNotificationActions";
 import { usePendingNotificationReadIds } from "./-client/usePendingNotificationReads";
 import type { NotificationItem } from "@/server/notifications/repository";
-import {
-  getNotificationPresentation,
-  notificationFilters,
-  type NotificationFilter,
-} from "@/server/notifications/schemas";
+import { getNotificationPresentation, notificationFilters } from "@/server/notifications/schemas";
+import type { NotificationFilter } from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { failureCode } from "@/server/http-failure";
 

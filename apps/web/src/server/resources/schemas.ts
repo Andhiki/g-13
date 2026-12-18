@@ -125,13 +125,13 @@ export const ReorderResourcesInput = Schema.toStandardSchemaV1(
     orderedIds: Schema.Array(ResourceId).check(
       Schema.isMinLength(1, { message: "Send at least one resource." }),
       Schema.isMaxLength(100, { message: "Reorder at most 100 resources at once." }),
-      Schema.makeFilter((ids: ReadonlyArray<ResourceId>) =>
+      Schema.makeFilter((ids: readonly ResourceId[]) =>
         new Set(ids).size === ids.length ? undefined : "Resource ids must be unique.",
       ),
     ),
   }).check(
     Schema.makeFilter(
-      ({ movedId, orderedIds }: { movedId: ResourceId; orderedIds: ReadonlyArray<ResourceId> }) =>
+      ({ movedId, orderedIds }: { movedId: ResourceId; orderedIds: readonly ResourceId[] }) =>
         orderedIds.includes(movedId)
           ? undefined
           : { path: ["movedId"], issue: "The moved resource must be part of the ordered list." },

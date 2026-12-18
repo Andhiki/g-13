@@ -12,8 +12,8 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  type DragEndEvent,
 } from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
@@ -34,27 +34,24 @@ import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
 import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
 import { adminResourcesQuery } from "./-client/queries";
-import {
-  AdminResourceRow,
-  resourceTableColumns,
-  type AdminResource,
-} from "./-components/AdminResourceRow";
+import { AdminResourceRow, resourceTableColumns } from "./-components/AdminResourceRow";
+import type { AdminResource } from "./-components/AdminResourceRow";
 import { ResourceFormModal } from "./-components/ResourceFormModal";
 import { ResourceInspector } from "./-components/ResourceInspector";
+import type { loadAdminResources } from "@/server/resources/handler";
 import {
   changeAdminResourceLifecycle,
   createAdminResource,
-  loadAdminResources,
   reorderAdminResources,
   updateAdminResource,
 } from "@/server/resources/handler";
 import { failureCode, invalidInputMessage } from "@/server/http-failure";
-import {
-  resourceStatuses,
-  type ReorderResourcesInput,
-  type ResourceFields,
-  type ResourceLifecycleInput,
-  type ResourceStatus,
+import { resourceStatuses } from "@/server/resources/schemas";
+import type {
+  ReorderResourcesInput,
+  ResourceFields,
+  ResourceLifecycleInput,
+  ResourceStatus,
 } from "@/server/resources/schemas";
 
 export const Route = createFileRoute("/dashboard/_authenticated/resources/")({
@@ -63,8 +60,9 @@ export const Route = createFileRoute("/dashboard/_authenticated/resources/")({
     try {
       return await context.queryClient.fetchQuery(adminResourcesQuery());
     } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN")
+      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
         throw redirect({ to: "/dashboard/login" });
+      }
       throw error;
     }
   },
@@ -171,10 +169,9 @@ function ResourcesListBody({
     if (!over || active.id === over.id) return;
     const ids = visibleRows.map((resource) => resource.id);
     const movedId = ids.find((id) => id === active.id);
-    const oldIndex = ids.findIndex((id) => id === active.id);
-    const newIndex = ids.findIndex((id) => id === over.id);
-    if (movedId === undefined || newIndex < 0) return;
-    onReorder(movedId, arrayMove(ids, oldIndex, newIndex));
+    const overId = ids.find((id) => id === over.id);
+    if (movedId === undefined || overId === undefined) return;
+    onReorder(movedId, arrayMove(ids, ids.indexOf(movedId), ids.indexOf(overId)));
   };
 
   return (

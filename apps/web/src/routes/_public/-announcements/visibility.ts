@@ -1,5 +1,6 @@
 import { isAnnouncementWindowActive } from "@/server/announcements/schedule";
-import { filterAnnouncementsNotDismissed, type DismissedAnnouncements } from "./dismissals";
+import { filterAnnouncementsNotDismissed } from "./dismissals";
+import type { DismissedAnnouncements } from "./dismissals";
 
 type ScheduledRow = { id: string; startsAt: Date; endsAt: Date | null };
 

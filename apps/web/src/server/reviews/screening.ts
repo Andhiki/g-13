@@ -1,16 +1,14 @@
 import { Cause, Clock, Context, Effect, Exit, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
+// oxlint-disable-next-line import/no-namespace -- the CommonJS fallback below needs the whole module object
 import * as indonesianBadwords from "indonesian-badwords";
-import {
-  truncateTraceText,
-  type OmniModerationObservation,
-  type OmniResultDetail,
-} from "./langfuse";
+import { truncateTraceText } from "./langfuse";
+import type { OmniModerationObservation, OmniResultDetail } from "./langfuse";
 
 export const OMNI_MODEL = "omni-moderation-latest";
 const OMNI_ENDPOINT = "https://api.openai.com/v1/moderations";
-const OMNI_TIMEOUT_MS = 5_000;
+const OMNI_TIMEOUT_MS = 5000;
 
 export type ReviewScreeningResult = "clear" | "flagged" | "unscorable";
 
@@ -59,9 +57,11 @@ const englishWords = englishEntries
 
 // Bun's CommonJS interop leaves this package's ESM facade empty, so Bun falls back to
 // require. Vite's dev runner has no require, so everything else uses the import.
-const indonesian: typeof import("indonesian-badwords") = indonesianBadwords.Badwords
+// oxlint-disable-next-line typescript/no-unsafe-assignment -- require() returns any; it loads the package the import types
+const indonesian: typeof indonesianBadwords = indonesianBadwords.Badwords
   ? indonesianBadwords
-  : require("indonesian-badwords");
+  : // oxlint-disable-next-line typescript/no-require-imports -- see the comment above
+    require("indonesian-badwords");
 const profanity = new indonesian.Badwords({
   dictionary: [...indonesian.dictionary, ...englishWords],
   mode: "word",
@@ -71,7 +71,7 @@ function hasContactDetails({ body, displayName }: ReviewScreeningInput): boolean
   return [body, displayName ?? ""].some(
     (text) =>
       urlOrEmail.test(text) ||
-      bareDomain.test(text.replace(standaloneComputingDegree, " ")) ||
+      bareDomain.test(text.replaceAll(standaloneComputingDegree, " ")) ||
       indonesianPhone.test(text),
   );
 }
@@ -107,9 +107,9 @@ function extractOmniResults(parsed: unknown): OmniResultDetail[] {
       if (Object.keys(scores).length > 0) categoryScores = scores;
     }
     details.push({
-      ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : {}),
+      ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : null),
       categories,
-      ...(categoryScores ? { category_scores: categoryScores } : {}),
+      ...(categoryScores ? { category_scores: categoryScores } : null),
     });
   }
   return details;

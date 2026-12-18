@@ -1,9 +1,11 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
-import { isValidElement, type ComponentProps, type MouseEvent } from "react";
+import { isValidElement } from "react";
+import type { ComponentProps, MouseEvent, MouseEventHandler } from "react";
 import type { VariantProps } from "tailwind-variants";
 import { tv } from "./tv";
-import { ButtonContent, type ButtonContentProps } from "./button-spinner";
+import { ButtonContent } from "./button-spinner";
+import type { ButtonContentProps } from "./button-spinner";
 
 export const buttonVariants = tv({
   base: [
@@ -181,9 +183,14 @@ export const buttonVariants = tv({
   defaultVariants: { variant: "primary", mode: "filled", size: "medium" },
 });
 
-type ButtonProps = ComponentProps<"button"> &
+// With asChild the click lands on the child element, not necessarily a button.
+type ButtonProps = Omit<ComponentProps<"button">, "onClick"> &
   VariantProps<typeof buttonVariants> &
-  ButtonContentProps & { asChild?: boolean; isLoading?: boolean };
+  ButtonContentProps & {
+    asChild?: boolean;
+    isLoading?: boolean;
+    onClick?: MouseEventHandler<HTMLElement>;
+  };
 
 function Root({
   asChild,
@@ -219,7 +226,7 @@ function Root({
   // Keep loading controlled by isLoading, even if a caller returns a promise.
   const handleClick = onClick
     ? (event: MouseEvent<HTMLElement>) => {
-        onClick(event as MouseEvent<HTMLButtonElement>);
+        onClick(event);
       }
     : undefined;
   if (asChild) {

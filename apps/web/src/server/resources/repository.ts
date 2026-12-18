@@ -1,11 +1,14 @@
 import { adminSearchColumns } from "../admin/search";
 import { resourceSearchFields } from "./schemas";
-import { and, asc, eq, inArray, isNotNull, isNull, like, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { learningResources } from "@g13/db/schema/learning-resources";
 import { allocateCatalogId } from "../admin/slug";
-import { Database, type DrizzleDatabase } from "../database";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 import type { CreateResourceInput, ResourceLifecycleInput, UpdateResourceInput } from "./schemas";
-import { ResourceId, type Resource } from "@g13/domain/resources";
+import { ResourceId } from "@g13/domain/resources";
+import type { Resource } from "@g13/domain/resources";
 
 /** A sort slot to write; only the dragged row gets a new timestamp. */
 export type ResourceSortUpdate = Pick<Resource, "id" | "sortOrder"> & { touch?: boolean };

@@ -12,7 +12,7 @@ const decodeRedirect = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.Stri
 
 it("creates only unprivileged GitHub accounts and rejects forged OAuth state", async () => {
   const platform = await createTestPlatformProxy();
-  let githubId = 12345;
+  let githubId = 12_345;
   let githubEmail = "github@example.test";
   const realFetch = globalThis.fetch;
   const fetchFixture = Object.assign(
@@ -129,7 +129,7 @@ it("creates only unprivileged GitHub accounts and rejects forged OAuth state", a
       createdAt: now,
       updatedAt: now,
     });
-    githubId = 54321;
+    githubId = 54_321;
     githubEmail = "existing@example.test";
     const linkingAttempt = await auth.handler(
       new Request("http://localhost:3000/api/auth/sign-in/social", {
@@ -244,7 +244,7 @@ it("completes sign-in on the browser host when a proxy only forwards Origin and 
       }
       if (url === "https://api.github.com/user") {
         return Response.json({
-          id: 77001,
+          id: 77_001,
           login: "proxy-user",
           name: "Proxy User",
           email: "proxy@example.test",
@@ -345,7 +345,7 @@ it("promotes allowlisted bootstrap emails at sign-in", async () => {
       }
       if (url === "https://api.github.com/user") {
         return Response.json({
-          id: 90001,
+          id: 90_001,
           login: "bootstrap",
           name: "Bootstrap Admin",
           email: "bootstrap@example.test",

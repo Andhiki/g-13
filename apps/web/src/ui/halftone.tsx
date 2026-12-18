@@ -102,7 +102,7 @@ export function HalftoneIllustration({
   height?: number;
   className?: string;
 }) {
-  const id = useId().replace(/[^\w-]/g, "");
+  const id = useId().replaceAll(/[^\w-]/g, "");
   return (
     <svg viewBox={`0 0 ${width} ${height}`} fill="none" aria-hidden="true" className={className}>
       <defs>

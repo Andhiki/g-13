@@ -1,5 +1,7 @@
-import { useContext, type ReactNode } from "react";
-import { BaseEdge, ReactFlowProvider, type Edge, type EdgeProps } from "@xyflow/react";
+import { useContext } from "react";
+import type { ReactNode } from "react";
+import { BaseEdge, ReactFlowProvider } from "@xyflow/react";
+import type { Edge, EdgeProps } from "@xyflow/react";
 import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import { ConnectionPaths } from "./graph-context";
 

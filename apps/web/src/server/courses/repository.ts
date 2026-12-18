@@ -1,11 +1,14 @@
 import { adminSearchColumns } from "../admin/search";
 import { courseSearchFields } from "./schemas";
-import { and, asc, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import type { CourseLifecycleInput, CreateCourseInput, UpdateCourseInput } from "./schemas";
-import { Database, type DrizzleDatabase } from "../database";
-import { CourseId, type Course } from "@g13/domain/courses";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
+import { CourseId } from "@g13/domain/courses";
+import type { Course } from "@g13/domain/courses";
 
 export const adminCourseSearchColumns = adminSearchColumns(courseSearchFields, {
   code: courses.code,

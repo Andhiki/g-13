@@ -10,13 +10,8 @@ import {
 import { Button } from "@/ui/button";
 import { RatingStars } from "@/ui/rating-stars";
 import { Typography } from "@/ui/typography";
-import {
-  pendingReasonLabels,
-  reviewActions,
-  reviewState,
-  type ModerateReviewInput,
-  type ReviewState,
-} from "@/server/reviews/moderation";
+import { pendingReasonLabels, reviewActions, reviewState } from "@/server/reviews/moderation";
+import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderation";
 import { formatAbsoluteTime, formatAge, formatDate } from "@/date-format";
 import { useLocale } from "@/useLocale";
 import type { loadModerationReviews } from "@/server/reviews/handler";

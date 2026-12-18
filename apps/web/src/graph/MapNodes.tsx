@@ -1,7 +1,8 @@
 import { useLocale } from "../useLocale";
 import { memo } from "react";
 import { Typography } from "../ui/typography";
-import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { Handle, Position } from "@xyflow/react";
+import type { Node, NodeProps } from "@xyflow/react";
 import { tv } from "tailwind-variants";
 import { courseLayout } from "../courses/layout";
 import { creditsFor, isCore } from "../courses/course-utils";

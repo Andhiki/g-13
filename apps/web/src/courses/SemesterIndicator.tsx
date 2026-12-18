@@ -11,12 +11,13 @@ export function SemesterIndicator({
   semesters: readonly number[];
 }) {
   const { text } = useLocale();
-  if (semesters.length === 0)
+  if (semesters.length === 0) {
     return (
       <Typography variant="label" color="strong" className="m-0 mt-2">
         {text(label)}
       </Typography>
     );
+  }
   const recommended = new Set(semesters);
   const anchor = semesters[0];
   const semesterText = semesters.join(" / ");

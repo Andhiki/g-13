@@ -1,6 +1,6 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import * as SegmentedControl from "@/ui/segmented-control";
+import { SegmentedControl } from "@/ui/segmented-control";
 import { Select } from "@/ui/select";
 import type { RoadmapSearch } from "../-shared/search";
 

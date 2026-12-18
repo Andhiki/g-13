@@ -103,7 +103,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
       ),
     );
     expect(created.id).toBeTruthy();
-    const live = await run(getActiveAnnouncements, { now: now });
+    const live = await run(getActiveAnnouncements, { now });
     expect(live.map((row) => row.id)).toEqual([created.id]);
     expect(live[0]?.variant).toBe("error");
     expect(live[0]?.ctaOpenInNewTab).toBe(true);
@@ -126,7 +126,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
         }),
       ),
     ).toEqual({ data: { announcementId: created.id }, error: null });
-    const afterEdit = await run(getActiveAnnouncements, { now: now });
+    const afterEdit = await run(getActiveAnnouncements, { now });
     expect(afterEdit[0]).toMatchObject({
       titleId: "Jadwal UTS diperbarui",
       variant: "neutral",
@@ -146,7 +146,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
       data: { announcementId: created.id, action: "disable" },
       error: null,
     });
-    expect(await run(getActiveAnnouncements, { now: now })).toEqual([]);
+    expect(await run(getActiveAnnouncements, { now })).toEqual([]);
     const disabledList = await run(inspectAnnouncements(admin, 0, "disabled"));
     expect(disabledList.rows.map((row) => row.id)).toEqual([created.id]);
     expect((await run(inspectAnnouncements(admin, 0, "live"))).rows).toEqual([]);
@@ -165,7 +165,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
         }),
       ),
     ).toEqual({ data: { announcementId: created.id, action: "enable" }, error: null });
-    expect((await run(getActiveAnnouncements, { now: now })).length).toBe(1);
+    expect((await run(getActiveAnnouncements, { now })).length).toBe(1);
 
     // The CTA is optional: an empty link is stored as null and the banner renders without one.
     const withoutCta = written(
@@ -184,7 +184,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
         ),
       ),
     );
-    const rowsWithNoCta = await run(getActiveAnnouncements, { now: now });
+    const rowsWithNoCta = await run(getActiveAnnouncements, { now });
     expect(rowsWithNoCta.find((row) => row.id === withoutCta.id)?.ctaOpenInNewTab).toBe(false);
     expect(rowsWithNoCta.find((row) => row.id === withoutCta.id)?.ctaHref).toBeNull();
 
@@ -243,7 +243,7 @@ it("enforces RBAC, CRUD, countdown behavior, toggles, and public visibility for 
         }),
       ),
     ).toEqual({ data: { announcementId: created.id, action: "delete" }, error: null });
-    expect(await run(getActiveAnnouncements, { now: now })).toEqual([]);
+    expect(await run(getActiveAnnouncements, { now })).toEqual([]);
     const { hasRows } = await run(inspectAnnouncements(admin));
     expect(hasRows).toEqual({ live: false, scheduled: false, expired: false, disabled: false });
   } finally {
@@ -277,7 +277,7 @@ it("schedules announcements by start and expiry windows", async () => {
     );
 
     // Nothing is public at its scheduled slot beyond the future one or ended ones.
-    expect((await run(getActiveAnnouncements, { now: now })).map((row) => row.id)).toEqual([
+    expect((await run(getActiveAnnouncements, { now })).map((row) => row.id)).toEqual([
       expiring.id,
     ]);
 
@@ -312,7 +312,7 @@ it("uses the same inclusive-start and exclusive-end instant for public and dashb
       await run(createAnnouncement(admin, createBulletin({ startsAt: now - day, endsAt: now }))),
     );
 
-    const publicRows = await run(getActiveAnnouncements, { now: now });
+    const publicRows = await run(getActiveAnnouncements, { now });
     const liveRows = (await run(inspectAnnouncements(admin, 0, "live", ""), { now })).rows;
     const expiredRows = (await run(inspectAnnouncements(admin, 0, "expired", ""), { now })).rows;
     const { hasRows } = await run(inspectAnnouncements(admin, 0, "live", ""), { now });
@@ -393,9 +393,7 @@ it("requires confirmation for every overlapping enabled window before replacing 
         }),
       ),
     ).toEqual(blocked);
-    expect((await run(getActiveAnnouncements, { now: now })).map(({ id }) => id)).toEqual([
-      first.id,
-    ]);
+    expect((await run(getActiveAnnouncements, { now })).map(({ id }) => id)).toEqual([first.id]);
     expect((await run(getActiveAnnouncements, { now: now + day })).map(({ id }) => id)).toEqual([
       second.id,
     ]);
@@ -408,9 +406,7 @@ it("requires confirmation for every overlapping enabled window before replacing 
         }),
       ),
     );
-    expect((await run(getActiveAnnouncements, { now: now })).map(({ id }) => id)).toEqual([
-      draft.id,
-    ]);
+    expect((await run(getActiveAnnouncements, { now })).map(({ id }) => id)).toEqual([draft.id]);
     expect((await run(getActiveAnnouncements, { now: now + day })).map(({ id }) => id)).toEqual([
       draft.id,
     ]);
@@ -431,9 +427,7 @@ it("requires confirmation for every overlapping enabled window before replacing 
         }),
       ),
     );
-    expect((await run(getActiveAnnouncements, { now: now })).map(({ id }) => id)).toEqual([
-      draft.id,
-    ]);
+    expect((await run(getActiveAnnouncements, { now })).map(({ id }) => id)).toEqual([draft.id]);
   } finally {
     await platform.dispose();
   }

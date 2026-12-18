@@ -1,6 +1,7 @@
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import { motion as m, useReducedMotion } from "motion/react";
 import { RiCloseLine, RiStackLine } from "@remixicon/react";
 import { Button } from "../ui/button";

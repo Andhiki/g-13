@@ -33,10 +33,10 @@ const incident: Incident = {
 
 /** Records what the service sends to Discord; every post gets the next message ID unless `failPosts`. */
 function fakeWebhook(state = { failPosts: false }) {
-  const calls: Array<
+  const calls: (
     | { kind: "post"; message: WebhookMessage }
     | { kind: "edit"; id: string; message: WebhookMessage }
-  > = [];
+  )[] = [];
   const service = ErrorWebhook.of({
     enabled: () => true,
     post: (message) =>
@@ -88,7 +88,7 @@ test("posts once per episode, edits at most once a minute, and posts again at 10
       inline: true,
     });
 
-    for (let second = 63; second < 68; second++) await report(start + second * 1_000);
+    for (let second = 63; second < 68; second++) await report(start + second * 1000);
     expect(calls.filter((call) => call.kind === "post")).toHaveLength(1);
     await report(start + 68_000);
     expect(calls.at(-1)).toMatchObject({

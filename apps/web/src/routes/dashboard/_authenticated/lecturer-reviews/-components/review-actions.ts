@@ -1,10 +1,5 @@
-import {
-  RiCheckLine,
-  RiDeleteBinLine,
-  RiEyeLine,
-  RiEyeOffLine,
-  type RemixiconComponentType,
-} from "@remixicon/react";
+import { RiCheckLine, RiDeleteBinLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
+import type { RemixiconComponentType } from "@remixicon/react";
 import type { ReviewAction } from "@/server/reviews/moderation";
 
 /** How the row and the inspector draw each moderation action. */

@@ -111,7 +111,7 @@ function CourseTableRow({
     <Table.Row
       className="cursor-[var(--interactive-cursor)] max-[640px]:border-b max-[640px]:border-stroke-soft-200"
       onClick={(event) => {
-        if ((event.target as HTMLElement).closest("button")) return;
+        if (event.target instanceof Element && event.target.closest("button")) return;
         onSelect();
       }}
     >

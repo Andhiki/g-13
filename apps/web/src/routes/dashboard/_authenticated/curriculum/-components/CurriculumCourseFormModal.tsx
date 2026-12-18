@@ -9,11 +9,8 @@ import {
 import { CurriculumCourseDetails } from "@/server/curricula/schemas";
 import { fieldMessages, validateInput } from "@/server/validation";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
-import {
-  emptyPlacement,
-  placementFromDraft,
-  type PlacementErrors,
-} from "../-client/placement-draft";
+import { emptyPlacement, placementFromDraft } from "../-client/placement-draft";
+import type { PlacementErrors } from "../-client/placement-draft";
 import { PlacementFields } from "./PlacementFields";
 
 type DetailErrors = Partial<Record<keyof CurriculumCourseDetails, string>>;
@@ -97,8 +94,9 @@ function CourseFormBody({
       onSubmit={() => {
         const parsed = validateInput(CurriculumCourseDetails, details);
         const listed = editing ? null : placementFromDraft(placement);
-        if (!parsed.success)
+        if (!parsed.success) {
           setErrors(fieldMessages(parsed.issues, ["id", "code", "title", "englishTitle"]));
+        }
         if (listed && "errors" in listed) setPlacementErrors(listed.errors);
         if (!parsed.success || (listed && "errors" in listed)) return false;
         onSubmit({ ...parsed.value, placement: listed ? listed.placement : null });

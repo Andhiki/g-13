@@ -1,12 +1,10 @@
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
-import {
-  classifyWithGroq,
-  GROQ_ENDPOINT,
-  GROQ_MODEL,
-  type ModelClassification,
-  type ModelStatus,
-  type ModerationDecision,
+import { classifyWithGroq, GROQ_ENDPOINT, GROQ_MODEL } from "@/server/reviews/contextual";
+import type {
+  ModelClassification,
+  ModelStatus,
+  ModerationDecision,
 } from "@/server/reviews/contextual";
 import { hasReviewProfanity } from "@/server/reviews/screening";
 import type { SyntheticModerationCase } from "./review-moderation-evaluation-fixtures";
@@ -71,7 +69,7 @@ export function makeEvaluationRecord(
         }
       : null,
     modelStatus: model.status,
-    ...(model.errorCode ? { errorCode: model.errorCode } : {}),
+    ...(model.errorCode ? { errorCode: model.errorCode } : null),
   };
 }
 
@@ -159,10 +157,13 @@ export function summarizeEvaluation(records: EvaluationRecord[]) {
   const fields = ["review", "chosenName"] as const;
   const summary = Object.fromEntries(
     fields.map((field) => {
-      const counts = Object.fromEntries(sources.map((source) => [source, emptyCounts()])) as Record<
-        (typeof sources)[number],
-        Counts
-      >;
+      const counts: Record<(typeof sources)[number], Counts> = {
+        model: emptyCounts(),
+        dictionary: emptyCounts(),
+        typo: emptyCounts(),
+        abbreviation: emptyCounts(),
+        combined: emptyCounts(),
+      };
       for (const record of records) {
         const evaluatedField = record[field];
         if (!evaluatedField) continue;
@@ -202,7 +203,7 @@ export async function evaluateSyntheticCases(
           classifyWithGroq(
             {
               body: testCase.review.text,
-              ...(testCase.chosenName ? { displayName: testCase.chosenName.text } : {}),
+              ...(testCase.chosenName ? { displayName: testCase.chosenName.text } : null),
             },
             options.apiKey ?? "",
             { timeoutMs: EVALUATION_TIMEOUT_MS },

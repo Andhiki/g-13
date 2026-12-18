@@ -1,7 +1,7 @@
 import type { Curriculum, CurriculumCourse } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
@@ -162,10 +162,9 @@ export function CourseSearch({
     "/": { run: () => setOpen(true), description: "Search courses" },
   });
   const searchHint = useShortcutHint("/");
-  const results = useMemo(
-    () => (query.trim() ? data.all.filter((course) => matches(course, query)).slice(0, 8) : []),
-    [data, query],
-  );
+  const results = query.trim()
+    ? data.all.filter((course) => matches(course, query)).slice(0, 8)
+    : [];
 
   return (
     <div className="relative flex min-w-0 flex-col gap-[5px]">

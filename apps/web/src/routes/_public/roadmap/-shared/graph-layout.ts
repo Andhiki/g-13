@@ -1,12 +1,9 @@
 import type { Language } from "@g13/i18n";
 import type { Node } from "@xyflow/react";
-import {
-  buildCourseGraph,
-  createLaneNode,
-  crossSemesterRelations,
-  type CoursePlacement,
-} from "@/graph/graph-builder";
-import { LANE_X, LANE_STEP, type MapNode } from "@/graph/model";
+import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
+import type { CoursePlacement } from "@/graph/graph-builder";
+import { LANE_X, LANE_STEP } from "@/graph/model";
+import type { MapNode } from "@/graph/model";
 import { lastPlanningSemester, semesterCredits } from "./schedule";
 import type { Activity, Roadmap } from "./planner";
 
@@ -78,7 +75,7 @@ export function buildRoadmapGraph({
     const activities = plan.activities.filter(
       (a) => a.semester === semester || (semester > a.semester && semester <= a.endSemester),
     );
-    if (semester === target)
+    if (semester === target) {
       activities.push({
         recommendedCredits: 0,
         id: "graduation",
@@ -88,8 +85,9 @@ export function buildRoadmapGraph({
         detail: text("Complete all requirements and review the plan notes."),
         fullSemester: false,
       });
+    }
     // One node per semester so the cards stack by their real heights.
-    if (activities.length > 0)
+    if (activities.length > 0) {
       activityNodes.push({
         id: `activities-${semester}`,
         type: "activity",
@@ -97,6 +95,7 @@ export function buildRoadmapGraph({
         data: { activities },
         zIndex: 2,
       });
+    }
   }
   const { nodes: courseNodes, edges } = buildCourseGraph({
     placements,

@@ -1,5 +1,6 @@
 import type { AcademicOption, CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
-import { electiveOptions, exposureOptions, interests, type Exposure } from "./options";
+import { electiveOptions, exposureOptions, interests } from "./options";
+import type { Exposure } from "./options";
 import type { RoadmapSearch } from "./search";
 
 type InternshipOption = AcademicOption & { fullSemester: boolean };
@@ -42,8 +43,9 @@ export function planningInput(
       rules.doubleDegreeWithoutInterest &&
       answers.minat === "tanpa-minat"
     )
-  )
+  ) {
     return null;
+  }
   let internship: PlanningInput["internship"] = { kind: "none" };
   if (answers.magang === "ya") {
     if (rules.internship.kind === "credited") {

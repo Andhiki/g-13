@@ -1,10 +1,11 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import type { ComponentProps, MouseEvent } from "react";
+import type { ComponentProps, MouseEvent, MouseEventHandler } from "react";
 import { Children, isValidElement } from "react";
 import { Button } from "@ui-sdk/react/button";
 import type { VariantProps } from "tailwind-variants";
 import { tv } from "./tv";
-import { ButtonContent, type ButtonContentProps } from "./button-spinner";
+import { ButtonContent } from "./button-spinner";
+import type { ButtonContentProps } from "./button-spinner";
 
 const fancyButton = tv({
   base: [
@@ -47,9 +48,14 @@ const fancyButton = tv({
   defaultVariants: { size: "medium" },
 });
 
-type FancyButtonProps = ComponentProps<"button"> &
+// With asChild the click lands on the child element, not necessarily a button.
+type FancyButtonProps = Omit<ComponentProps<"button">, "onClick"> &
   VariantProps<typeof fancyButton> &
-  ButtonContentProps & { asChild?: boolean; isLoading?: boolean };
+  ButtonContentProps & {
+    asChild?: boolean;
+    isLoading?: boolean;
+    onClick?: MouseEventHandler<HTMLElement>;
+  };
 
 function Root({
   asChild = false,
@@ -66,9 +72,7 @@ function Root({
   ...props
 }: FancyButtonProps) {
   const classes = fancyButton({ size, compact, className });
-  const handleClick = onClick
-    ? (event: MouseEvent<HTMLElement>) => onClick(event as MouseEvent<HTMLButtonElement>)
-    : undefined;
+  const handleClick = onClick ? (event: MouseEvent<HTMLElement>) => onClick(event) : undefined;
   if (asChild) {
     const child = Children.toArray(children);
     if (child.length !== 1 || !isValidElement(child[0])) {

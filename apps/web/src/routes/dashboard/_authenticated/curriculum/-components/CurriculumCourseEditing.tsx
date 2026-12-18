@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import type { CurriculumId, Placement } from "@g13/domain/curricula";

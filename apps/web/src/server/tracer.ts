@@ -2,9 +2,9 @@ import { Cause, Context, Exit, Layer, Option, Result, Tracer } from "effect";
 
 /** The part of a Workers span the bridge writes to. */
 type WorkersSpanHandle = {
-  setAttribute(key: string, value: boolean | number | string): unknown;
+  setAttribute(key: string, value: boolean | number | string): void;
   recordException(exception: Parameters<Span["recordException"]>[0]): void;
-  setStatus(status: TracingSpanStatus): unknown;
+  setStatus(status: TracingSpanStatus): void;
   end(): void;
 };
 

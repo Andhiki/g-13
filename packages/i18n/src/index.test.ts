@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { createInstance } from "i18next";
 import { courseTitle, i18nOptions, resolveLanguage } from "./index";
-import { loadMessages, type MessageNamespace } from "./messages";
+import { loadMessages } from "./messages";
+import type { MessageNamespace } from "./messages";
 
 const namespaces: MessageNamespace[] = [
   "common",
@@ -36,7 +37,7 @@ for (const namespace of namespaces) {
         );
         const translated = instance.t(key, { ...values, ns: namespace, keySeparator: false });
         expect(String(translated), `${language}/${namespace}: ${key}`).toBe(
-          value.replace(/\{\{\w+\}\}/g, "2"),
+          value.replaceAll(/\{\{\w+\}\}/g, "2"),
         );
       }
     }

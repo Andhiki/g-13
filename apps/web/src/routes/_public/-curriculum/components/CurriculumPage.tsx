@@ -1,6 +1,6 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import { courseLayout } from "@/courses/layout";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { CurriculumVersionFilter } from "./CourseFilters";
@@ -155,12 +155,10 @@ function CurriculumMain({
   const { data, relations, selected, view } = explorer;
   return (
     <main
-      style={
-        {
-          "--course-sheet-height": `${detailsHeight}dvh`,
-          "--course-details-width": `${courseLayout.detailsWidth}px`,
-        } as CSSProperties
-      }
+      style={{
+        "--course-sheet-height": `${detailsHeight}dvh`,
+        "--course-details-width": `${courseLayout.detailsWidth}px`,
+      }}
       className={
         view === "map"
           ? "fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden bg-bg-weak-25 text-text-strong-950"
@@ -206,9 +204,9 @@ export function CurriculumPage() {
   const [detailsHeight, setDetailsHeight] = useState(courseLayout.sheetHeights[0]);
   const stage = useRef<HTMLDivElement>(null);
   const [semesterNavigation, setSemesterNavigation] = useState<{ semester: number } | null>(null);
-  const reportSemesters = useCallback((next: number[]) => {
+  const reportSemesters = (next: number[]) => {
     setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
-  }, []);
+  };
   const navigateToSemester = (semester: number) => {
     if (semester > map.lastSemester) return;
     explorer.closeDetails();

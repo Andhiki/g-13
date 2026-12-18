@@ -62,6 +62,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
       script.src = SCRIPT_SRC;
       script.async = true;
       script.defer = true;
+      // oxlint-disable-next-line unicorn/prefer-dom-node-append -- Cloudflare Workers types declare Element.append for HTMLRewriter
       document.head.appendChild(script);
     }
   });

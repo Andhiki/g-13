@@ -7,11 +7,12 @@ import {
   SelectItemIndicator,
   SelectTrigger as SelectTriggerPrimitive,
   SelectValue as SelectValuePrimitive,
-  type SelectProps,
 } from "@ui-sdk/react/select";
+import type { SelectProps } from "@ui-sdk/react/select";
 import { RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
 import { createCn } from "cn/config";
-import { createContext, forwardRef, useContext, type ComponentProps, type ReactNode } from "react";
+import { createContext, forwardRef, useContext } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const cn = createCn({
   extend: { classGroups: { "font-size": ["text-paragraph-sm", "text-paragraph-xs"] } },
@@ -45,27 +46,28 @@ function Root({ variant = "default", onValueChange, ...props }: SelectRootProps)
 
 const Value = SelectValuePrimitive;
 
-const Trigger = forwardRef<HTMLButtonElement, ComponentProps<typeof SelectTriggerPrimitive>>(
-  function Trigger({ children, className, ...props }, forwardedRef) {
-    const variant = useContext(SelectContext);
-    return (
-      <SelectTriggerPrimitive
-        ref={forwardedRef}
-        className={cn(
-          "group/trigger flex h-10 min-h-10 min-w-0 shrink-0 items-center rounded-10 bg-bg-white-0 text-left text-paragraph-sm text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none transition duration-200 ease-out hover:bg-bg-weak-50 hover:ring-transparent focus:outline-none focus-visible:ring-stroke-strong-950 focus-visible:text-text-strong-950 data-placeholder:text-text-sub-600 data-disabled:pointer-events-none data-disabled:bg-bg-weak-50 data-disabled:text-text-disabled-300 data-disabled:shadow-none data-disabled:ring-transparent",
-          variant === "compact"
-            ? "w-auto gap-1 pl-3 pr-2.5 focus-visible:outline-[1.5px] focus-visible:outline-offset-1"
-            : "w-full gap-2 pl-3 pr-2.5 focus-visible:outline-2 focus-visible:outline-offset-1",
-          typeof className === "string" ? className : undefined,
-        )}
-        {...props}
-      >
-        {children as ReactNode}
-        <RiArrowDownSLine className="ml-auto size-5 shrink-0 text-text-sub-600 transition duration-200 ease-out group-data-open/trigger:rotate-180" />
-      </SelectTriggerPrimitive>
-    );
-  },
-);
+const Trigger = forwardRef<
+  HTMLButtonElement,
+  Omit<ComponentProps<typeof SelectTriggerPrimitive>, "children"> & { children?: ReactNode }
+>(function Trigger({ children, className, ...props }, forwardedRef) {
+  const variant = useContext(SelectContext);
+  return (
+    <SelectTriggerPrimitive
+      ref={forwardedRef}
+      className={cn(
+        "group/trigger flex h-10 min-h-10 min-w-0 shrink-0 items-center rounded-10 bg-bg-white-0 text-left text-paragraph-sm text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none transition duration-200 ease-out hover:bg-bg-weak-50 hover:ring-transparent focus:outline-none focus-visible:ring-stroke-strong-950 focus-visible:text-text-strong-950 data-placeholder:text-text-sub-600 data-disabled:pointer-events-none data-disabled:bg-bg-weak-50 data-disabled:text-text-disabled-300 data-disabled:shadow-none data-disabled:ring-transparent",
+        variant === "compact"
+          ? "w-auto gap-1 pl-3 pr-2.5 focus-visible:outline-[1.5px] focus-visible:outline-offset-1"
+          : "w-full gap-2 pl-3 pr-2.5 focus-visible:outline-2 focus-visible:outline-offset-1",
+        typeof className === "string" ? className : undefined,
+      )}
+      {...props}
+    >
+      {children}
+      <RiArrowDownSLine className="ml-auto size-5 shrink-0 text-text-sub-600 transition duration-200 ease-out group-data-open/trigger:rotate-180" />
+    </SelectTriggerPrimitive>
+  );
+});
 Trigger.displayName = "SelectTrigger";
 
 function Content({
@@ -73,7 +75,10 @@ function Content({
   children,
   viewportClassName,
   ...props
-}: ComponentProps<typeof SelectContentPrimitive> & { viewportClassName?: string }) {
+}: Omit<ComponentProps<typeof SelectContentPrimitive>, "children"> & {
+  children?: ReactNode;
+  viewportClassName?: string;
+}) {
   return (
     <SelectContentPrimitive
       className={cn(
@@ -87,13 +92,17 @@ function Content({
       <div
         className={cn("max-h-[196px] w-full scroll-py-2 overflow-y-auto p-2", viewportClassName)}
       >
-        {children as ReactNode}
+        {children}
       </div>
     </SelectContentPrimitive>
   );
 }
 
-function Item({ className, children, ...props }: ComponentProps<typeof SelectItemPrimitive>) {
+function Item({
+  className,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof SelectItemPrimitive>, "children"> & { children?: ReactNode }) {
   return (
     <SelectItemPrimitive
       className={cn(
@@ -103,11 +112,7 @@ function Item({ className, children, ...props }: ComponentProps<typeof SelectIte
       {...props}
     >
       <span className="flex flex-1 items-center gap-2">
-        {typeof children === "string" ? (
-          <span className="line-clamp-1">{children}</span>
-        ) : (
-          (children as ReactNode)
-        )}
+        {typeof children === "string" ? <span className="line-clamp-1">{children}</span> : children}
       </span>
       <SelectItemIndicator render={<span />}>
         <RiCheckLine className="absolute right-2 top-1/2 size-5 shrink-0 -translate-y-1/2 text-text-sub-600" />

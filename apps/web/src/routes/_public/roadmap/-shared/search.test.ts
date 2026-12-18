@@ -116,8 +116,8 @@ test("shared elective replacements update the planned course and restore identic
     plan.courses.find((x) => x.originalId === "PACS262422")?.course.id,
   ).toBe("PACS262501");
   // The JSON round trip is what the test checks: answers survive serialization.
-  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
-  const restored = validateRoadmapSearch(JSON.parse(JSON.stringify(answers)));
+  const serialized = JSON.stringify(answers);
+  const restored = validateRoadmapSearch(JSON.parse(serialized));
   expect(buildRoadmap(restored)).toEqual(plan);
 });
 
@@ -178,6 +178,7 @@ test("incomplete or incompatible answers never reach the planner", () => {
     { ...baseline, iup: "ya", paparan: "invalid" },
     { ...baseline, magang: "ya" },
     { ...baseline, minat: "unknown" },
-  ])
+  ]) {
     expect(planningInput(validateRoadmapSearch(answers), catalog)).toBeNull();
+  }
 });

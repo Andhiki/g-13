@@ -1,7 +1,8 @@
 import { CourseId } from "@g13/domain/courses";
 import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
-import { UserId, type UserRole } from "@g13/domain/users";
+import { UserId } from "@g13/domain/users";
+import type { UserRole } from "@g13/domain/users";
 import { expect, it } from "bun:test";
 import { Effect } from "effect";
 import { createDatabase } from "@g13/db/client";

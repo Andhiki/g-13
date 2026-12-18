@@ -11,7 +11,7 @@ The web app's visual language. Read this before changing UI in `apps/web`.
   `Typography`, `Modal`, form inputs, toasts), built on ui-sdk primitives. Dashboard building
   blocks (inspector, table rows, filter bar, form modal, relation fields) are in
   `apps/web/src/routes/dashboard/_authenticated/-components/`.
-- **Rules:** `.oxlintrc.json` with `apps/web/scripts/design-system-lint.mjs` enforces them. A
+- **Rules:** `oxlint.config.ts` with `apps/web/scripts/design-system-lint.mjs` enforces them. A
   component owns its spacing, colour and type: pass a variant, not a class that restyles it. Use
   the shared controls instead of raw `<button>`, `<label>` or `<input>`.
 - **Behavior comes from ui-sdk.** When a ui-sdk primitive covers a behavior (opening and closing,

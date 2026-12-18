@@ -5,8 +5,10 @@ import {
   TooltipContent as TooltipContentPrimitive,
   TooltipTrigger as TooltipTriggerPrimitive,
 } from "@ui-sdk/react/tooltip";
-import * as React from "react";
-import { tv, type VariantProps } from "tailwind-variants";
+import { Children, forwardRef, isValidElement } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { tv } from "tailwind-variants";
+import type { VariantProps } from "tailwind-variants";
 
 const tooltipVariants = tv(
   {
@@ -45,31 +47,31 @@ const tooltipVariants = tv(
   { twMerge: false },
 );
 
-function Provider({ children }: { children?: React.ReactNode }) {
+function Provider({ children }: { children?: ReactNode }) {
   return <>{children}</>;
 }
 
-type AsChildProps = { asChild?: boolean; children?: React.ReactNode };
+type AsChildProps = { asChild?: boolean; children?: ReactNode };
 type TooltipContentProps = Omit<
-  React.ComponentPropsWithoutRef<typeof TooltipContentPrimitive>,
+  ComponentPropsWithoutRef<typeof TooltipContentPrimitive>,
   "className" | "children"
 > &
   VariantProps<typeof tooltipVariants> & {
     className?: string;
-    children?: React.ReactNode;
+    children?: ReactNode;
   };
 
-function childElementOf(children: React.ReactNode, name: string) {
-  const nodes = React.Children.toArray(children);
-  if (nodes.length !== 1 || !React.isValidElement(nodes[0])) {
+function childElementOf(children: ReactNode, name: string) {
+  const nodes = Children.toArray(children);
+  if (nodes.length !== 1 || !isValidElement(nodes[0])) {
     throw new Error(`${name} with asChild takes exactly one child element.`);
   }
   return nodes[0];
 }
 
-const Trigger = React.forwardRef<
+const Trigger = forwardRef<
   HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof TooltipTriggerPrimitive> & AsChildProps
+  ComponentPropsWithoutRef<typeof TooltipTriggerPrimitive> & AsChildProps
 >(({ asChild, children, ...props }, forwardedRef) => (
   <TooltipTriggerPrimitive
     ref={forwardedRef}
@@ -81,7 +83,7 @@ const Trigger = React.forwardRef<
 ));
 Trigger.displayName = "TooltipTrigger";
 
-const Content = React.forwardRef<HTMLDivElement, TooltipContentProps>(
+const Content = forwardRef<HTMLDivElement, TooltipContentProps>(
   ({ size, variant, className, children, sideOffset = 4, ...rest }, forwardedRef) => {
     const { content, arrow } = tooltipVariants({ size, variant });
     return (
@@ -91,7 +93,7 @@ const Content = React.forwardRef<HTMLDivElement, TooltipContentProps>(
         className={content({ class: className })}
         {...rest}
       >
-        {children as React.ReactNode}
+        {children}
         <TooltipArrow className={arrow()} />
       </TooltipContentPrimitive>
     );

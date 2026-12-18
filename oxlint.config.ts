@@ -1,0 +1,117 @@
+import cloudflare from "@cloudflare/oxlint-config";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [cloudflare],
+  env: cloudflare.env,
+  ignorePatterns: [...cloudflare.ignorePatterns, "**/routeTree.gen.ts"],
+  // effect-tsgo runs the type check with Effect diagnostics.
+  options: { typeAware: true, typeCheck: false },
+  jsPlugins: ["@shadcn/lint", "./apps/web/scripts/design-system-lint.mjs"],
+  settings: {
+    shadcn: {
+      componentImports: ["^@/ui(/|$)"],
+      themeImports: ["^@/ui/"],
+      mergeFunctions: ["clsx", "cn", "twMerge"],
+      variantFunctions: ["tv", "createTV"],
+    },
+  },
+  rules: {
+    // One-line guard clauses are this codebase's style; a body that spans
+    // lines needs braces.
+    curly: ["error", "multi-line"],
+    // T[] is the codebase style, so the stray Array<T> and ReadonlyArray<T>
+    // annotations follow it too.
+    "typescript/array-type": ["error", { default: "array" }],
+    // DOM element and Error narrowing use instanceof, and no value here crosses
+    // realms.
+    "@nkzw/no-instanceof": "off",
+    // Record<string, unknown> marks values that really are open: i18n
+    // interpolation values, router search input before validation, and prop bags.
+    "quality/no-unsafe-dictionary-type": "off",
+    "no-dupe-else-if": "error",
+    "no-new": "error",
+    "max-nested-callbacks": "error",
+    "max-depth": "error",
+    "max-lines-per-function": ["error", { max: 200 }],
+  },
+  overrides: [
+    {
+      files: ["apps/web/src/**/*.{ts,tsx}"],
+      rules: {
+        "design-system/respect-cursor-preference": "error",
+        "design-system/require-typography": "error",
+        "design-system/require-shared-controls": "error",
+        "design-system/no-loading-text": "error",
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-unknown-classes": [
+          "error",
+          { allow: ["cursor-interactive", "nodrag", "nopan"] },
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            allow: ["layout", "spacing", "typography", "color", "shape", "motion", "appearance"],
+            contracts: [
+              {
+                pattern: "^Typography$",
+                allow: ["layout", "truncate", "tabular-nums", "break-words", "line-clamp"],
+              },
+              { pattern: "^(ButtonRoot|FancyButtonRoot)$", allow: ["layout"] },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ["apps/web/src/ui/**"],
+      rules: {
+        "shadcn/no-restyle": "off",
+        "design-system/require-typography": "off",
+        "design-system/require-shared-controls": "off",
+      },
+    },
+    {
+      // TanStack Router control flow throws redirect() and notFound() results.
+      files: ["apps/web/src/routes/**"],
+      rules: { "typescript/only-throw-error": "off" },
+    },
+    {
+      // bun-types declares `.rejects`/`.resolves` matchers as void, but they return
+      // promises that must be awaited.
+      files: ["**/*.test.{ts,tsx}"],
+      rules: { "typescript/await-thenable": "off" },
+    },
+    {
+      // Server code has no React; Effect services expose a static `use`.
+      files: ["apps/web/src/server/**"],
+      rules: { "react/rules-of-hooks": "off" },
+    },
+    {
+      // React event handlers may be async; they catch their own rejections.
+      files: ["**/*.tsx"],
+      rules: {
+        "typescript/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
+      },
+    },
+    {
+      // CLI scripts print results, and server logs go to Workers Logs.
+      files: ["apps/web/scripts/**", "apps/web/src/server/**", "apps/web/src/worker.ts"],
+      rules: { "no-console": "off" },
+    },
+    {
+      // Test helpers stay next to the one test that uses them.
+      files: ["**/*.test.{ts,tsx}"],
+      rules: { "unicorn/consistent-function-scoping": "off" },
+    },
+    {
+      // Test doubles stand in for platform types they cannot construct.
+      files: ["apps/web/src/test/**"],
+      rules: {
+        "quality/no-chained-type-assertions": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+      },
+    },
+  ],
+});

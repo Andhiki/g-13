@@ -1,5 +1,7 @@
-import { getBezierPath, Position, type Edge, type XYPosition } from "@xyflow/react";
-import { routeSmartEdgeBatch, type SmartEdgeBatchItem } from "@tisoap/react-flow-smart-edge";
+import { getBezierPath, Position } from "@xyflow/react";
+import type { Edge, XYPosition } from "@xyflow/react";
+import { routeSmartEdgeBatch } from "@tisoap/react-flow-smart-edge";
+import type { SmartEdgeBatchItem } from "@tisoap/react-flow-smart-edge";
 import { connectionCorners, connectionPath } from "./connection-path";
 
 export type RoutingNode = {
@@ -128,8 +130,9 @@ export function connectionRoutes(
         if (
           node.position.y - clearance >= bottom ||
           node.position.y + node.measured.height + clearance <= top
-        )
+        ) {
           continue;
+        }
         const nodeRight = node.position.x + node.measured.width + clearance;
         const nodeLeft = node.position.x - clearance;
         if (nodeRight <= a[0]) left = Math.max(left, nodeRight);
@@ -158,8 +161,9 @@ export function connectionRoutes(
               run.top < bottom + clearance &&
               run.bottom > top - clearance,
           )
-        )
+        ) {
           return false;
+        }
         const start = [candidate, a[1]];
         const end = [candidate, b[1]];
         return (
