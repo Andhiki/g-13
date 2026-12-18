@@ -7,23 +7,24 @@ import {
   PopoverContent as PopoverContentPrimitive,
   PopoverTrigger as PopoverTriggerPrimitive,
 } from "@ui-sdk/react/popover";
-import * as React from "react";
+import { Children, forwardRef, isValidElement } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "cn";
 
-type AsChildProps = { asChild?: boolean; children?: React.ReactNode };
+type AsChildProps = { asChild?: boolean; children?: ReactNode };
 
-function childElementOf(children: React.ReactNode, name: string) {
-  const nodes = React.Children.toArray(children);
+function childElementOf(children: ReactNode, name: string) {
+  const nodes = Children.toArray(children);
   const [node] = nodes;
-  if (nodes.length !== 1 || !React.isValidElement<Record<string, unknown>>(node)) {
+  if (nodes.length !== 1 || !isValidElement<Record<string, unknown>>(node)) {
     throw new Error(`${name} with asChild takes exactly one child element.`);
   }
   return node;
 }
 
-const PopoverTrigger = React.forwardRef<
+const PopoverTrigger = forwardRef<
   HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof PopoverTriggerPrimitive> & AsChildProps
+  ComponentPropsWithoutRef<typeof PopoverTriggerPrimitive> & AsChildProps
 >(({ asChild, children, ...props }, forwardedRef) => (
   <PopoverTriggerPrimitive
     ref={forwardedRef}
@@ -35,10 +36,10 @@ const PopoverTrigger = React.forwardRef<
 ));
 PopoverTrigger.displayName = "PopoverTrigger";
 
-const PopoverContent = React.forwardRef<
+const PopoverContent = forwardRef<
   HTMLDivElement,
-  Omit<React.ComponentPropsWithoutRef<typeof PopoverContentPrimitive>, "children"> & {
-    children?: React.ReactNode;
+  Omit<ComponentPropsWithoutRef<typeof PopoverContentPrimitive>, "children"> & {
+    children?: ReactNode;
     showArrow?: boolean;
     unstyled?: boolean;
   }
@@ -83,9 +84,9 @@ const PopoverContent = React.forwardRef<
 );
 PopoverContent.displayName = "PopoverContent";
 
-const PopoverClose = React.forwardRef<
+const PopoverClose = forwardRef<
   HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof PopoverClosePrimitive> & {
+  ComponentPropsWithoutRef<typeof PopoverClosePrimitive> & {
     unstyled?: boolean;
   }
 >(({ className, unstyled, ...rest }, forwardedRef) => (

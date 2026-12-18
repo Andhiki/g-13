@@ -1,5 +1,5 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import * as React from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   Command,
   CommandEmpty,
@@ -26,7 +26,7 @@ import { Modal } from "./modal";
 
 // The wrappers merge static classes, so callers pass class strings, not render functions.
 type ClassProps<State> = Omit<PartProps<"div", State>, "className" | "children"> & {
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 type InputProps = Omit<PartProps<"input", CommandInputState>, "className"> & {
@@ -39,10 +39,10 @@ type ItemProps = Omit<
   CommandItemProps;
 
 type DialogProps = CommandProps & {
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
   overlayClassName?: string;
-  onCloseAutoFocus?: React.ComponentProps<typeof Modal.Content>["onCloseAutoFocus"];
+  onCloseAutoFocus?: ComponentProps<typeof Modal.Content>["onCloseAutoFocus"];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };

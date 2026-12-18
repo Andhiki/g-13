@@ -2,7 +2,14 @@
 
 "use client";
 
-import * as React from "react";
+import { forwardRef } from "react";
+import type {
+  ComponentProps,
+  ComponentPropsWithoutRef,
+  ElementType,
+  HTMLAttributes,
+  ReactNode,
+} from "react";
 import {
   Accordion as AccordionPrimitive,
   AccordionHeader as AccordionHeaderPrimitive,
@@ -15,7 +22,7 @@ import { RiAddLine, RiSubtractLine } from "@remixicon/react";
 // Keep custom typography and color tokens: cn treats both as text colors.
 const cn = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(" ");
 
-type AccordionSdkProps = React.ComponentProps<typeof AccordionPrimitive>;
+type AccordionSdkProps = ComponentProps<typeof AccordionPrimitive>;
 type AccordionChangeDetails = Parameters<NonNullable<AccordionSdkProps["onValueChange"]>>[1];
 type AccordionRootProps = Omit<
   AccordionSdkProps,
@@ -57,9 +64,9 @@ function AccordionRoot({
   );
 }
 
-const AccordionItem = React.forwardRef<
+const AccordionItem = forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof AccordionItemPrimitive>
+  ComponentPropsWithoutRef<typeof AccordionItemPrimitive>
 >(({ className, ...rest }, forwardedRef) => {
   return (
     <AccordionItemPrimitive
@@ -74,9 +81,9 @@ const AccordionItem = React.forwardRef<
 });
 AccordionItem.displayName = "AccordionItem";
 
-const AccordionHeader = React.forwardRef<
+const AccordionHeader = forwardRef<
   HTMLHeadingElement,
-  React.ComponentPropsWithoutRef<typeof AccordionHeaderPrimitive>
+  ComponentPropsWithoutRef<typeof AccordionHeaderPrimitive>
 >(({ className, ...rest }, forwardedRef) => (
   <AccordionHeaderPrimitive
     ref={forwardedRef}
@@ -86,10 +93,10 @@ const AccordionHeader = React.forwardRef<
 ));
 AccordionHeader.displayName = "AccordionHeader";
 
-const AccordionTrigger = React.forwardRef<
+const AccordionTrigger = forwardRef<
   HTMLButtonElement,
-  Omit<React.ComponentPropsWithoutRef<typeof AccordionTriggerPrimitive>, "children"> & {
-    children?: React.ReactNode;
+  Omit<ComponentPropsWithoutRef<typeof AccordionTriggerPrimitive>, "children"> & {
+    children?: ReactNode;
   }
 >(({ children, className, ...rest }, forwardedRef) => {
   return (
@@ -108,9 +115,9 @@ const AccordionTrigger = React.forwardRef<
 });
 AccordionTrigger.displayName = "AccordionTrigger";
 
-type AccordionArrowProps = React.HTMLAttributes<HTMLDivElement> & {
-  openIcon?: React.ElementType;
-  closeIcon?: React.ElementType;
+type AccordionArrowProps = HTMLAttributes<HTMLDivElement> & {
+  openIcon?: ElementType;
+  closeIcon?: ElementType;
 };
 
 // open/close
@@ -148,10 +155,10 @@ function AccordionArrow({
 }
 AccordionArrow.displayName = "AccordionArrow";
 
-const AccordionContent = React.forwardRef<
+const AccordionContent = forwardRef<
   HTMLDivElement,
-  Omit<React.ComponentPropsWithoutRef<typeof AccordionPanel>, "children"> & {
-    children?: React.ReactNode;
+  Omit<ComponentPropsWithoutRef<typeof AccordionPanel>, "children"> & {
+    children?: ReactNode;
   }
 >(({ children, className, ...rest }, forwardedRef) => {
   return (

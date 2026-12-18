@@ -1,7 +1,14 @@
 // Built on @ui-sdk/react/drawer. The sheet's translate, backdrop dim, drag, snap points and the
 // reduced-motion fade belong to the library; this wrapper only owns surfaces and the asChild
 // translation the call sites use.
-import * as React from "react";
+import { Children, createContext, forwardRef, isValidElement, useContext } from "react";
+import type {
+  CSSProperties,
+  ComponentProps,
+  ComponentPropsWithoutRef,
+  ReactElement,
+  ReactNode,
+} from "react";
 import {
   Drawer as UixDrawer,
   DrawerBackdrop,
@@ -24,9 +31,9 @@ import { cn } from "cn";
 
 // The asChild part's props land on the single child element. Narrowing with isValidElement keeps
 // the render contract explicit and fails loudly for invalid composition.
-function childElementOf(children: React.ReactNode, name: string): React.ReactElement {
-  const nodes = React.Children.toArray(children);
-  if (nodes.length !== 1 || !React.isValidElement(nodes[0])) {
+function childElementOf(children: ReactNode, name: string): ReactElement {
+  const nodes = Children.toArray(children);
+  if (nodes.length !== 1 || !isValidElement(nodes[0])) {
     throw new Error(`${name} with asChild takes exactly one child element.`);
   }
   return nodes[0];
@@ -46,7 +53,7 @@ function focusTargetAfterCallback(
   };
 }
 
-const DrawerContext = React.createContext<{
+const DrawerContext = createContext<{
   side: DrawerSide;
   modal: boolean | "trap-focus";
 }>({ side: "left", modal: true });
@@ -89,16 +96,16 @@ function Root({
 }
 
 type TriggerProps = Omit<
-  React.ComponentProps<typeof DrawerTrigger>,
+  ComponentProps<typeof DrawerTrigger>,
   "children" | "className" | "render" | "style"
 > & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 };
 
-const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(function Trigger(
+const Trigger = forwardRef<HTMLButtonElement, TriggerProps>(function Trigger(
   { asChild, className, children, ...props },
   ref,
 ) {
@@ -119,17 +126,17 @@ type ContentProps = Omit<
   PartProps<"div", DrawerContentState>,
   "children" | "className" | "render" | "style"
 > & {
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
   onOpenAutoFocus?: (event: Event) => void;
 };
 
-const Content = React.forwardRef<HTMLDivElement, ContentProps>(function Content(
+const Content = forwardRef<HTMLDivElement, ContentProps>(function Content(
   { className, style, onOpenAutoFocus, children, ...props },
   forwardedRef,
 ) {
-  const { side, modal } = React.useContext(DrawerContext);
+  const { side, modal } = useContext(DrawerContext);
   return (
     <>
       {modal === true && (
@@ -163,7 +170,7 @@ Content.displayName = "DrawerContent";
 
 type HandleProps = Omit<PartProps<"button", DrawerHandleState>, "className" | "children"> & {
   className?: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 function Handle({ className, children, ...props }: HandleProps) {
@@ -181,7 +188,7 @@ function Handle({ className, children, ...props }: HandleProps) {
   );
 }
 
-function Grip({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
+function Grip({ className, ...props }: ComponentPropsWithoutRef<"div">) {
   return (
     <div
       aria-hidden="true"
@@ -195,9 +202,9 @@ function Grip({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
 
 type TitleProps = Omit<PartProps<"h2">, "children" | "className" | "render" | "style"> & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 };
 
 function Title({ asChild, className, children, ...props }: TitleProps) {
@@ -214,9 +221,9 @@ function Title({ asChild, className, children, ...props }: TitleProps) {
 
 type DescriptionProps = Omit<PartProps<"p">, "children" | "className" | "render" | "style"> & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 };
 
 function Description({ asChild, className, children, ...props }: DescriptionProps) {
@@ -232,16 +239,16 @@ function Description({ asChild, className, children, ...props }: DescriptionProp
 }
 
 type CloseProps = Omit<
-  React.ComponentProps<typeof DrawerClose>,
+  ComponentProps<typeof DrawerClose>,
   "children" | "className" | "render" | "style"
 > & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 };
 
-const Close = React.forwardRef<HTMLButtonElement, CloseProps>(function Close(
+const Close = forwardRef<HTMLButtonElement, CloseProps>(function Close(
   { asChild, className, children, ...props },
   ref,
 ) {
@@ -258,7 +265,7 @@ const Close = React.forwardRef<HTMLButtonElement, CloseProps>(function Close(
 });
 Close.displayName = "DrawerClose";
 
-function Header({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
+function Header({ className, ...props }: ComponentPropsWithoutRef<"div">) {
   return (
     <div
       className={cn("flex items-center gap-3 border-stroke-soft-200 p-5", className)}
@@ -267,7 +274,7 @@ function Header({ className, ...props }: React.ComponentPropsWithoutRef<"div">) 
   );
 }
 
-function Body({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
+function Body({ className, ...props }: ComponentPropsWithoutRef<"div">) {
   return (
     <div
       className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}

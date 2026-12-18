@@ -1,12 +1,13 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Switch as SwitchPrimitive, SwitchThumb } from "@ui-sdk/react/switch";
-import * as React from "react";
+import { forwardRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "cn";
 
-const Root = React.forwardRef<
+const Root = forwardRef<
   HTMLButtonElement,
-  Omit<React.ComponentPropsWithoutRef<typeof SwitchPrimitive>, "children"> & {
-    children?: React.ReactNode;
+  Omit<ComponentPropsWithoutRef<typeof SwitchPrimitive>, "children"> & {
+    children?: ReactNode;
   }
 >(({ className, disabled, children, ...props }, ref) => (
   <SwitchPrimitive

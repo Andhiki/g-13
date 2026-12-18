@@ -2,7 +2,7 @@
 
 "use client";
 
-import * as React from "react";
+import type { JSX, ReactNode } from "react";
 import {
   SegmentedControl as SegmentedControlPrimitive,
   SegmentedControlIndicator as SegmentedControlIndicatorPrimitive,
@@ -19,11 +19,11 @@ import type { PartProps } from "@ui-sdk/react/primitive";
 import { clsx as cn } from "cn/lite";
 
 // The wrappers merge static classes, so callers pass class strings, not render functions.
-type ClassProps<Tag extends keyof React.JSX.IntrinsicElements, State> = Omit<
+type ClassProps<Tag extends keyof JSX.IntrinsicElements, State> = Omit<
   PartProps<Tag, State>,
   "className" | "children"
 > & {
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 
