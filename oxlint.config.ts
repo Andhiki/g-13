@@ -43,12 +43,6 @@ export default defineConfig({
     // The arrays are small; iterator-helper chains would cost readability for no
     // measurable gain.
     "quality/no-array-filter-map": "off",
-    // React Compiler is not in use; this flags ref and DOM writes inside event
-    // handlers and effects, which are fine without it.
-    "react/immutability": "off",
-    // React Compiler is not in use, so there is no compiler memoization to
-    // preserve.
-    "react/preserve-manual-memoization": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",

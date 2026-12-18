@@ -293,6 +293,14 @@ function collectAlphabetTargets(
   return { targetMap, ordered, offsets };
 }
 
+/** How far the rail follows a drag past its ends, easing toward 24px. */
+function rubberBandOffset(clientY: number, rect: { top: number; bottom: number }): number {
+  let overshoot = 0;
+  if (clientY < rect.top) overshoot = clientY - rect.top;
+  else if (clientY > rect.bottom) overshoot = clientY - rect.bottom;
+  return (overshoot * 24) / (Math.abs(overshoot) + 48);
+}
+
 function useAlphabetScrubber({
   letters,
   listRef,
@@ -389,15 +397,7 @@ function useAlphabetScrubber({
     const rect = railRectRef.current;
     const count = letters.length;
     if (!rect || !count) return;
-    if (clientY < rect.top) {
-      const overshoot = rect.top - clientY;
-      rubberY.set(reducedMotion ? 0 : -((overshoot * 24) / (overshoot + 48)));
-    } else if (clientY > rect.bottom) {
-      const overshoot = clientY - rect.bottom;
-      rubberY.set(reducedMotion ? 0 : (overshoot * 24) / (overshoot + 48));
-    } else {
-      rubberY.set(0);
-    }
+    rubberY.set(reducedMotion ? 0 : rubberBandOffset(clientY, rect));
     const index = Math.min(count - 1, Math.max(0, Math.floor((clientY - rect.top) / rect.step)));
     if (index === lastDragIndexRef.current) return;
     lastDragIndexRef.current = index;
@@ -405,17 +405,21 @@ function useAlphabetScrubber({
     jumpIndex(index);
   };
 
-  const finishDrag = (collapse: boolean) => {
+  const collapse = () => {
+    hoverIndexRef.current = -1;
+    setExpanded(false);
+    paintActive(scrollIndexRef.current, false);
+  };
+
+  const finishDrag = (shouldCollapse: boolean) => {
     draggingRef.current = false;
     lastDragIndexRef.current = -1;
     railRectRef.current = null;
     setTickTransition(true);
     if (reducedMotion) rubberY.set(0);
     else animate(rubberY, 0, { type: "spring", stiffness: 500, damping: 32 });
-    if (collapse) {
-      hoverIndexRef.current = -1;
-      setExpanded(false);
-      paintActive(scrollIndexRef.current, false);
+    if (shouldCollapse) {
+      collapse();
     } else {
       const activeIdx = hoverIndexRef.current >= 0 ? hoverIndexRef.current : scrollIndexRef.current;
       paintActive(activeIdx, hoverIndexRef.current >= 0);
@@ -447,10 +451,7 @@ function useAlphabetScrubber({
       if (event.pointerType === "mouse" && !recentTouch()) setExpanded(true);
     },
     onPointerLeave: () => {
-      if (draggingRef.current) return;
-      hoverIndexRef.current = -1;
-      setExpanded(false);
-      paintActive(scrollIndexRef.current, false);
+      if (!draggingRef.current) collapse();
     },
     onPointerDown: startDrag,
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
@@ -466,75 +467,61 @@ function useAlphabetScrubber({
       if (draggingRef.current) finishDrag(true);
     },
     onBlur: (event: React.FocusEvent<HTMLElement>) => {
-      if (event.currentTarget.contains(event.relatedTarget)) return;
-      hoverIndexRef.current = -1;
-      setExpanded(false);
-      paintActive(scrollIndexRef.current, false);
+      if (!event.currentTarget.contains(event.relatedTarget)) collapse();
     },
   };
 
-  return {
-    navRef,
-    pillRef,
-    buttonRefs,
-    tickRefs,
-    expanded,
-    rubberY,
-    navHandlers,
-    recentTouch,
-    draggingRef,
-    hoverIndexRef,
-    scrollIndexRef,
-    setExpanded,
-    paintActive,
-    jumpIndex,
+  const tick = {
+    setButton: (index: number, el: HTMLButtonElement | null) => {
+      buttonRefs.current[index] = el;
+    },
+    setTick: (index: number, el: HTMLSpanElement | null) => {
+      tickRefs.current[index] = el;
+    },
+    hover: (index: number, event: React.PointerEvent<HTMLElement>) => {
+      if (event.pointerType !== "mouse" || recentTouch() || draggingRef.current) return;
+      hoverIndexRef.current = index;
+      paintActive(index, true);
+    },
+    focus: (index: number) => {
+      setExpanded(true);
+      hoverIndexRef.current = index;
+      paintActive(index, true);
+    },
+    blur: () => {
+      hoverIndexRef.current = -1;
+      paintActive(scrollIndexRef.current, false);
+    },
+    jump: jumpIndex,
   };
+
+  return { navRef, pillRef, expanded, rubberY, navHandlers, tick };
 }
 
 function AlphabetTickButton({
   letter,
   index,
-  scrubber,
+  tick,
   letterLabel,
 }: {
   letter: string;
   index: number;
-  scrubber: ReturnType<typeof useAlphabetScrubber>;
+  tick: ReturnType<typeof useAlphabetScrubber>["tick"];
   letterLabel: (letter: string) => string;
 }) {
   return (
     <ButtonPrimitive
-      ref={(el) => {
-        scrubber.buttonRefs.current[index] = el;
-      }}
+      ref={(el) => tick.setButton(index, el)}
       data-letter={letter}
       aria-label={letterLabel(letter)}
-      onPointerEnter={(event) => {
-        if (
-          event.pointerType === "mouse" &&
-          !scrubber.recentTouch() &&
-          !scrubber.draggingRef.current
-        ) {
-          scrubber.hoverIndexRef.current = index;
-          scrubber.paintActive(index, true);
-        }
-      }}
-      onFocus={() => {
-        scrubber.setExpanded(true);
-        scrubber.hoverIndexRef.current = index;
-        scrubber.paintActive(index, true);
-      }}
-      onBlur={() => {
-        scrubber.hoverIndexRef.current = -1;
-        scrubber.paintActive(scrubber.scrollIndexRef.current, false);
-      }}
-      onClick={() => scrubber.jumpIndex(index)}
+      onPointerEnter={(event) => tick.hover(index, event)}
+      onFocus={() => tick.focus(index)}
+      onBlur={tick.blur}
+      onClick={() => tick.jump(index)}
       className="group relative flex h-3 w-11 items-center justify-start pl-1 focus-visible:outline-2 focus-visible:outline-primary-base"
     >
       <span
-        ref={(el) => {
-          scrubber.tickRefs.current[index] = el;
-        }}
+        ref={(el) => tick.setTick(index, el)}
         className="h-0.5 w-6 origin-left rounded-full bg-text-sub-600 transition-[transform,opacity] duration-150"
       />
     </ButtonPrimitive>
@@ -553,21 +540,25 @@ const AlphabetScrubber = memo(function AlphabetScrubber({
   letterLabel: (letter: string) => string;
 }) {
   const reducedMotion = useReducedMotion();
-  const scrubber = useAlphabetScrubber({ letters, listRef, reducedMotion });
+  const { navRef, pillRef, expanded, rubberY, navHandlers, tick } = useAlphabetScrubber({
+    letters,
+    listRef,
+    reducedMotion,
+  });
 
   return (
     <div className="fixed left-0 top-1/2 z-20 -translate-y-1/2">
-      <m.div style={reducedMotion ? undefined : { y: scrubber.rubberY }}>
+      <m.div style={reducedMotion ? undefined : { y: rubberY }}>
         <nav
-          ref={scrubber.navRef}
+          ref={navRef}
           aria-label={label}
           className={`relative flex touch-none flex-col items-start py-2 transition-transform duration-200 before:absolute before:-inset-y-2 before:left-0 before:w-12 before:content-[''] ${
-            scrubber.expanded ? "translate-x-0" : "-translate-x-1"
+            expanded ? "translate-x-0" : "-translate-x-1"
           }`}
-          {...scrubber.navHandlers}
+          {...navHandlers}
         >
           <span
-            ref={scrubber.pillRef}
+            ref={pillRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
             className="pointer-events-none absolute left-12 top-0 rounded-md bg-bg-strong-950 px-2 py-1 text-label-sm text-text-white-0 transition-opacity duration-100"
@@ -577,7 +568,7 @@ const AlphabetScrubber = memo(function AlphabetScrubber({
               key={letter}
               letter={letter}
               index={index}
-              scrubber={scrubber}
+              tick={tick}
               letterLabel={letterLabel}
             />
           ))}

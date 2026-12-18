@@ -1,6 +1,6 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ReactFlow, useReactFlow, useStore } from "@xyflow/react";
-import type { Edge, Node, ReactFlowProps, Viewport } from "@xyflow/react";
+import type { Edge, Node, ReactFlowProps, Viewport, XYPosition } from "@xyflow/react";
 import { ConnectionPaths, GraphOrigin } from "./graph-context";
 import { getConnectionRoutes, routingRequest } from "./routing-cache";
 import type { RoutingNode } from "./connection-routes";
@@ -175,6 +175,21 @@ function buildTransitionNodes<N extends Node>(targets: N[], leaving: N[], animat
   return next;
 }
 
+/** Marks the graph element while zoomed out, holding the mark still while anything moves. */
+function useCompactNodes(element: HTMLDivElement | null, moving: boolean) {
+  const compact = useStore((state) => state.transform[2] < 0.7);
+  useLayoutEffect(() => {
+    if (!element || moving) return;
+    element.setAttribute("data-compact-nodes", String(compact));
+  }, [element, compact, moving]);
+  useLayoutEffect(
+    () => () => {
+      element?.removeAttribute("data-compact-nodes");
+    },
+    [element],
+  );
+}
+
 function useMotionGraphRouting<N extends Node>({
   nodes,
   edges,
@@ -200,19 +215,10 @@ function useMotionGraphRouting<N extends Node>({
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
   const [displayed, setDisplayed] = useState(nodes);
+  const [origin, setOrigin] = useState<XYPosition>({ x: 0, y: 0 });
   const [moving, setMoving] = useState(false);
   const [viewportMoving, setViewportMoving] = useState(false);
-  const compact = useStore((state) => state.transform[2] < 0.7);
-  useLayoutEffect(() => {
-    if (!element || moving || viewportMoving) return;
-    element.dataset.compactNodes = String(compact);
-  }, [element, compact, moving, viewportMoving]);
-  useLayoutEffect(
-    () => () => {
-      if (element) delete element.dataset.compactNodes;
-    },
-    [element],
-  );
+  useCompactNodes(element, moving || viewportMoving);
   const current = useRef(displayed);
   const measurements = useRef(new Map<string, NodeMeasurement>());
   const [routingError, setRoutingError] = useState<Error>();
@@ -258,6 +264,7 @@ function useMotionGraphRouting<N extends Node>({
         y: anchor.position.y - destination.position.y,
       };
     }
+    setOrigin(motion.current.offset);
     const measure = (node: N) => measureGraphNode(node, getInternalNode, measurements.current);
     const targets = nodes
       .filter((node) => !node.hidden)
@@ -370,7 +377,11 @@ function useMotionGraphRouting<N extends Node>({
   ]);
 
   if (routingError) throw routingError;
-  return { displayed, routes, moving, motion, setViewportMoving };
+  // A user pan or zoom stops the camera from following the selection.
+  const stopCameraFollow = () => {
+    motion.current.cameraMoving = false;
+  };
+  return { displayed, routes, moving, origin, stopCameraFollow, setViewportMoving };
 }
 
 export function MotionGraph<N extends Node>({
@@ -391,22 +402,23 @@ export function MotionGraph<N extends Node>({
   navigation: { semester: number } | null;
   active?: boolean;
 }) {
-  const { displayed, routes, moving, motion, setViewportMoving } = useMotionGraphRouting({
-    nodes,
-    edges,
-    selectedId,
-    resetKey,
-    navigation,
-    active,
-    onMoveEnd,
-  });
+  const { displayed, routes, moving, origin, stopCameraFollow, setViewportMoving } =
+    useMotionGraphRouting({
+      nodes,
+      edges,
+      selectedId,
+      resetKey,
+      navigation,
+      active,
+      onMoveEnd,
+    });
 
   const visibleEdges = useMemo(
     () => edges.map((edge) => ({ ...edge, data: { ...edge.data, moving, active } })),
     [edges, moving, active],
   );
   return (
-    <GraphOrigin.Provider value={motion.current.offset}>
+    <GraphOrigin.Provider value={origin}>
       <ConnectionPaths.Provider value={routes}>
         <ReactFlow<N, Edge>
           {...props}
@@ -417,7 +429,7 @@ export function MotionGraph<N extends Node>({
           }}
           onMoveStart={(event, viewport) => {
             setViewportMoving(true);
-            if (event) motion.current.cameraMoving = false;
+            if (event) stopCameraFollow();
             onMoveStart?.(event, viewport);
           }}
           nodes={displayed}

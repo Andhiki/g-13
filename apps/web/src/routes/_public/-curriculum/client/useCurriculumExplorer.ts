@@ -1,6 +1,6 @@
 import { editionFor } from "@/curriculum/edition";
 import { useCurriculumCatalog } from "@/curriculum/queries";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { getRouteApi, useSearch } from "@tanstack/react-router";
 import { getPreparedMap } from "../shared/prepared-maps";
 
@@ -20,43 +20,32 @@ export function useCurriculumExplorer() {
   const navigate = route.useNavigate();
   const [view, setView] = useState<"map" | "list">("map");
 
-  const updateUrl = useCallback(
-    (version: string, id: string | null) => {
-      void navigate({
-        search: { kurikulum: version, mk: id ?? undefined },
-        replace: true,
-        resetScroll: false,
-      });
-    },
-    [navigate],
-  );
+  const updateUrl = (version: string, id: string | null) => {
+    void navigate({
+      search: { kurikulum: version, mk: id ?? undefined },
+      replace: true,
+      resetScroll: false,
+    });
+  };
 
   const data = edition.curriculum;
   const relations = edition.relations;
-  const selectCourse = useCallback(
-    (id: string) => {
-      updateUrl(curriculum, id);
-    },
-    [curriculum, updateUrl],
-  );
+  const selectCourse = (id: string) => {
+    updateUrl(curriculum, id);
+  };
   const selected = data.all.find((course) => course.id === courseId) ?? null;
-  const changeVersion = useCallback(
-    (value: string) => {
-      if (!catalog.some((item) => item.curriculum.id === value)) return;
-      updateUrl(value, null);
-    },
-    [catalog, updateUrl],
-  );
-  const closeDetails = useCallback(() => updateUrl(curriculum, null), [curriculum, updateUrl]);
-  const map = useMemo(() => {
-    const prepared = getPreparedMap(edition, selected?.id ?? null);
-    return {
-      ...prepared,
-      nodes: prepared.nodes.map((node) =>
-        node.type === "course" ? { ...node, data: { ...node.data, choose: selectCourse } } : node,
-      ),
-    };
-  }, [edition, selected?.id, selectCourse]);
+  const changeVersion = (value: string) => {
+    if (!catalog.some((item) => item.curriculum.id === value)) return;
+    updateUrl(value, null);
+  };
+  const closeDetails = () => updateUrl(curriculum, null);
+  const prepared = getPreparedMap(edition, selected?.id ?? null);
+  const map = {
+    ...prepared,
+    nodes: prepared.nodes.map((node) =>
+      node.type === "course" ? { ...node, data: { ...node.data, choose: selectCourse } } : node,
+    ),
+  };
 
   return {
     curriculum,
