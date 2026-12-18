@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { RiArrowLeftLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
@@ -199,24 +199,14 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
   const items = directory.status === "ready" ? directory.data.items : undefined;
   const batches = directory.status === "ready" ? directory.data.batches : [];
 
-  const filtered = useMemo(
-    () =>
-      filterAlumni(items ?? [], {
-        batch: batch === allBatches ? undefined : Number(batch),
-        query: deferredQuery,
-      }),
-    [items, batch, deferredQuery],
-  );
+  const filtered = filterAlumni(items ?? [], {
+    batch: batch === allBatches ? undefined : Number(batch),
+    query: deferredQuery,
+  });
 
   const listRef = useRef<HTMLUListElement>(null);
-  const letters = useMemo(
-    () => [...new Set(filtered.map((item) => letterOf(item.name)))],
-    [filtered],
-  );
-  const letterLabel = useCallback(
-    (letter: string) => text("Go to letter {{v0}}", { v0: letter }),
-    [text],
-  );
+  const letters = [...new Set(filtered.map((item) => letterOf(item.name)))];
+  const letterLabel = (letter: string) => text("Go to letter {{v0}}", { v0: letter });
 
   const results = (
     <AlumniResultsContent
@@ -528,7 +518,7 @@ function AlphabetTickButton({
   );
 }
 
-const AlphabetScrubber = memo(function AlphabetScrubber({
+function AlphabetScrubber({
   letters,
   listRef,
   label,
@@ -576,4 +566,4 @@ const AlphabetScrubber = memo(function AlphabetScrubber({
       </m.div>
     </div>
   );
-});
+}

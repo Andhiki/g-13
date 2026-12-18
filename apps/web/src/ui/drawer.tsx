@@ -72,7 +72,7 @@ function Root({
   onSnapPointChange,
   ...props
 }: RootProps) {
-  const context = React.useMemo(() => ({ side, modal }), [side, modal]);
+  const context = { side, modal };
   return (
     <UixDrawer
       {...props}

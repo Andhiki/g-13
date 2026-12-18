@@ -6,7 +6,7 @@ import type { CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import {
   RiArrowDownSLine,
@@ -272,7 +272,7 @@ export function CourseDetailsPanel({
   const [selectedLecturer, setSelectedLecturer] = useState<CourseLecturer | null>(null);
   const detailsQuery = useQuery(courseDetailsQuery(data.id, course.id));
   const lecturers = detailsQuery.data?.lecturers ?? [];
-  const byId = useMemo(() => new Map(data.all.map((item) => [item.id, item])), [data]);
+  const byId = new Map(data.all.map((item) => [item.id, item]));
   const prereqs = relations
     .filter((item) => item.target === course.id)
     .map((item) => byId.get(item.source))

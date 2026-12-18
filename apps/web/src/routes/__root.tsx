@@ -2,7 +2,7 @@ import { StatusPage } from "./-StatusPage";
 import { Toaster } from "../ui/toast";
 import { PublicFrame } from "./_public/-PublicFrame";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { AppPreferences } from "../ui/theme-preference";
 import { darkModeScript } from "../ui/theme-preferences";
@@ -167,13 +167,16 @@ function RootDocument({ children }: { children: ReactNode }) {
  */
 function AppI18n({ children }: { children: ReactNode }) {
   const { language, namespace, messages, common } = Route.useLoaderData() ?? fallbackLocale;
-  const i18n = useMemo(
-    () => createI18n({ language, namespace, messages, common }),
-    // Only a language change needs a new instance; namespaces are added below.
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps
-    // oxlint-disable-next-line react/exhaustive-deps -- see above
-    [language],
-  );
+  // Only a language change needs a new instance; namespaces are added below.
+  const [instance, setInstance] = useState(() => ({
+    language,
+    i18n: createI18n({ language, namespace, messages, common }),
+  }));
+  let { i18n } = instance;
+  if (instance.language !== language) {
+    i18n = createI18n({ language, namespace, messages, common });
+    setInstance({ language, i18n });
+  }
   ensureNamespace(i18n, language, namespace, messages);
   return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 }

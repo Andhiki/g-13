@@ -1,4 +1,4 @@
-import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ReactFlow, useReactFlow, useStore } from "@xyflow/react";
 import type { Edge, Node, ReactFlowProps, Viewport, XYPosition } from "@xyflow/react";
 import { ConnectionPaths, GraphOrigin } from "./graph-context";
@@ -413,10 +413,7 @@ export function MotionGraph<N extends Node>({
       onMoveEnd,
     });
 
-  const visibleEdges = useMemo(
-    () => edges.map((edge) => ({ ...edge, data: { ...edge.data, moving, active } })),
-    [edges, moving, active],
-  );
+  const visibleEdges = edges.map((edge) => ({ ...edge, data: { ...edge.data, moving, active } }));
   return (
     <GraphOrigin.Provider value={origin}>
       <ConnectionPaths.Provider value={routes}>

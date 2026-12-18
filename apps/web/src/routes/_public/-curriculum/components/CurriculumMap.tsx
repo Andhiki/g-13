@@ -1,7 +1,7 @@
 import type { CurriculumId } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -77,6 +77,29 @@ function ViewportFocus({
   );
 }
 
+/** Where each semester lane sits, and how far down its core courses reach. */
+function semesterBoundsOf(nodes: MapNode[]) {
+  const bounds: { semester: number; x: number; bottom: number }[] = [];
+  for (let semester = 1; semester <= 8; semester++) {
+    if (!nodes.some((node) => node.id === `lane-semester-${semester}`)) continue;
+    const x = LANE_X + (semester - 1) * LANE_STEP;
+    const bottom = Math.max(
+      140,
+      ...nodes
+        .filter(
+          (node) =>
+            node.type === "course" &&
+            isCore(node.data.course) &&
+            node.position.x >= x &&
+            node.position.x < x + LANE_WIDTH,
+        )
+        .map((node) => node.position.y + courseLayout.cardHeight),
+    );
+    bounds.push({ semester, x, bottom });
+  }
+  return bounds;
+}
+
 function SemesterViewport({
   enabled,
   nodes,
@@ -90,27 +113,7 @@ function SemesterViewport({
   const origin = useContext(GraphOrigin);
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
-  const semesterBounds = useMemo(() => {
-    const bounds: { semester: number; x: number; bottom: number }[] = [];
-    for (let semester = 1; semester <= 8; semester++) {
-      if (!nodes.some((node) => node.id === `lane-semester-${semester}`)) continue;
-      const x = LANE_X + (semester - 1) * LANE_STEP;
-      const bottom = Math.max(
-        140,
-        ...nodes
-          .filter(
-            (node) =>
-              node.type === "course" &&
-              isCore(node.data.course) &&
-              node.position.x >= x &&
-              node.position.x < x + LANE_WIDTH,
-          )
-          .map((node) => node.position.y + courseLayout.cardHeight),
-      );
-      bounds.push({ semester, x, bottom });
-    }
-    return bounds;
-  }, [nodes]);
+  const semesterBounds = semesterBoundsOf(nodes);
   const lastVisible = useRef<string | null>(null);
   const update = useCallback(() => {
     const viewport = flow.getViewport();
@@ -206,10 +209,7 @@ export function CurriculumMap({
   const { text } = useLocale();
   const title = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const revealedEdges = useMemo(
-    () => mapConnections(edges, selectedId, hoveredId),
-    [edges, selectedId, hoveredId],
-  );
+  const revealedEdges = mapConnections(edges, selectedId, hoveredId);
   return (
     <EdgeRouting>
       <MotionGraph<MapNode>

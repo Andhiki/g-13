@@ -29,12 +29,12 @@ function HoldConfirmButton({
     }
   }, []);
 
-  const cancelHold = useCallback(() => {
+  const cancelHold = () => {
     clearTimer();
     setHolding(false);
-  }, [clearTimer]);
+  };
 
-  const startHold = useCallback(() => {
+  const startHold = () => {
     if (pending || !open) return;
     clearTimer();
     setHolding(true);
@@ -43,7 +43,7 @@ function HoldConfirmButton({
       setHolding(false);
       onConfirm();
     }, HOLD_DURATION_MS);
-  }, [clearTimer, onConfirm, open, pending]);
+  };
 
   // A hold ends when the modal closes or the action starts.
   if (holding && (!open || pending)) setHolding(false);

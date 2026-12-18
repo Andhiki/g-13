@@ -1,6 +1,6 @@
 import type { ReviewId } from "@g13/domain/reviews";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   forgetPendingReviewIds,
   pendingReviewIdsFrom,
@@ -27,7 +27,7 @@ export function usePendingReviews(lecturerId: string, publishedIds: ReadonlySet<
     () => readStoredPendingReviewIds(storageKey),
     () => null,
   );
-  const pendingIds = useMemo(() => pendingReviewIdsFrom(stored), [stored]);
+  const pendingIds = pendingReviewIdsFrom(stored);
   const pendingQuery = useQuery(ownPendingReviewsQueryOptions(lecturerId, pendingIds));
 
   useEffect(() => {

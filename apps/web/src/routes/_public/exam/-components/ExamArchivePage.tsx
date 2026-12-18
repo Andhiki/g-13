@@ -1,7 +1,7 @@
 import { PaperPreview } from "./PaperPreview";
 import { formatAge } from "@/date-format";
 import { useLocale } from "@/useLocale";
-import { Fragment, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { RiFilePdf2Line, RiFileTextLine, RiFolder3Line, RiArrowRightSLine } from "@remixicon/react";
 import { Breadcrumb } from "@/ui/breadcrumb";
@@ -371,15 +371,11 @@ function ExamArchiveExplorer({
 
 export function ExamArchivePage() {
   const { text, language } = useLocale("exam");
-  const archiveUpdatedLabel = useMemo(
-    () =>
-      new Intl.DateTimeFormat(language, {
-        dateStyle: "long",
-        timeStyle: "short",
-        timeZone: "Asia/Jakarta",
-      }).format(new Date(archiveUpdatedAt)),
-    [language],
-  );
+  const archiveUpdatedLabel = new Intl.DateTimeFormat(language, {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(archiveUpdatedAt));
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const course = Route.useLoaderData();
@@ -465,10 +461,7 @@ export function ExamArchivePage() {
     }
   });
   useLayoutEffect(() => restoreFocus(), [locationKey]);
-  const searchIndex = useMemo(
-    () => prepareCourseSearch(examCourses, (course) => text(course.name), language),
-    [text, language],
-  );
+  const searchIndex = prepareCourseSearch(examCourses, (course) => text(course.name), language);
   const folder = browseArchive({
     location,
     query,

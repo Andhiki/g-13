@@ -3,15 +3,7 @@ import { withCourseFocus } from "@/graph/graph-builder";
 import { useLocale } from "@/useLocale";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { RefObject, ReactNode } from "react";
 import { Background, BackgroundVariant, useOnViewportChange, useReactFlow } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
@@ -258,7 +250,7 @@ function RoadmapFlowCanvas({
         navigation={navigation}
       />
       <RoadmapSemesterViewport
-        stage={stage}
+        stageRef={stage}
         semesters={semesters}
         enabled={selectedId === null}
         onVisibleSemesters={onVisibleSemesters}
@@ -304,58 +296,38 @@ export function RoadmapGraph({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const stage = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const graph = useMemo(
-    () => getRoadmapGraph({ plan, target, summary, text }, language),
-    [plan, target, summary, text, language],
-  );
+  const graph = getRoadmapGraph({ plan, target, summary, text }, language);
   const { semesters } = graph;
-  const { focusIds, focusPositions } = useMemo(
-    () => computeFocusLayout(graph.nodes, selectedId),
-    [graph, selectedId],
-  );
-  const nodes = useMemo(
-    () =>
-      graph.nodes.map((node): RoadmapNode => {
-        if (selectedId !== null && (node.type !== "course" || !focusIds.has(node.id)))
-          return { ...node, hidden: true };
-        if (node.type !== "course") return node;
-        return withCourseFocus(
-          node,
-          selectedId,
-          choose,
-          selectedId !== null ? focusPositions.get(node.id) : undefined,
-        );
-      }),
-    [graph, selectedId, choose, focusIds, focusPositions],
-  );
-  const edges = useMemo(
-    () =>
-      graph.edges
-        .filter(
-          (edge) => selectedId === null || (focusIds.has(edge.source) && focusIds.has(edge.target)),
-        )
-        .map((edge) => {
-          const focused = selectedId === edge.source || selectedId === edge.target;
-          return {
-            ...edge,
-            style: {
-              ...edge.style,
-              stroke: focused ? "var(--color-primary-base)" : "var(--color-text-soft-400)",
-              strokeWidth: focused ? 2.2 : 1.2,
-            },
-            zIndex: focused ? 3 : 0,
-          };
-        }),
-    [graph, selectedId, focusIds],
-  );
-  const revealedEdges = useMemo(
-    () => mapConnections(edges, selectedId, hoveredId),
-    [edges, selectedId, hoveredId],
-  );
-  const titleContext = useMemo(
-    () => ({ heading, restart, shareLink }),
-    [heading, restart, shareLink],
-  );
+  const { focusIds, focusPositions } = computeFocusLayout(graph.nodes, selectedId);
+  const nodes = graph.nodes.map((node): RoadmapNode => {
+    if (selectedId !== null && (node.type !== "course" || !focusIds.has(node.id)))
+      return { ...node, hidden: true };
+    if (node.type !== "course") return node;
+    return withCourseFocus(
+      node,
+      selectedId,
+      choose,
+      selectedId !== null ? focusPositions.get(node.id) : undefined,
+    );
+  });
+  const edges = graph.edges
+    .filter(
+      (edge) => selectedId === null || (focusIds.has(edge.source) && focusIds.has(edge.target)),
+    )
+    .map((edge) => {
+      const focused = selectedId === edge.source || selectedId === edge.target;
+      return {
+        ...edge,
+        style: {
+          ...edge.style,
+          stroke: focused ? "var(--color-primary-base)" : "var(--color-text-soft-400)",
+          strokeWidth: focused ? 2.2 : 1.2,
+        },
+        zIndex: focused ? 3 : 0,
+      };
+    });
+  const revealedEdges = mapConnections(edges, selectedId, hoveredId);
+  const titleContext = { heading, restart, shareLink };
   return (
     <section
       ref={stage}
@@ -390,19 +362,19 @@ export function RoadmapGraph({
 }
 
 function RoadmapSemesterViewport({
-  stage,
+  stageRef,
   semesters,
   enabled,
   onVisibleSemesters,
 }: {
-  stage: RefObject<HTMLElement | null>;
+  stageRef: RefObject<HTMLElement | null>;
   semesters: number[];
   enabled: boolean;
   onVisibleSemesters: (semesters: number[]) => void;
 }) {
   const lastVisible = useRef<string | null>(null);
   const update = useCallback(() => {
-    const root = stage.current;
+    const root = stageRef.current;
     if (!root) return;
     const bounds = root.getBoundingClientRect();
     const next = semesters.filter((term) => {
@@ -416,7 +388,7 @@ function RoadmapSemesterViewport({
       lastVisible.current = key;
       onVisibleSemesters(next);
     }
-  }, [onVisibleSemesters, semesters, stage]);
+  }, [onVisibleSemesters, semesters, stageRef]);
 
   useOnViewportChange({ onChange: enabled ? update : undefined });
 

@@ -1,6 +1,6 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { courseLayout } from "@/courses/layout";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { CurriculumVersionFilter } from "./CourseFilters";
@@ -204,9 +204,9 @@ export function CurriculumPage() {
   const [detailsHeight, setDetailsHeight] = useState(courseLayout.sheetHeights[0]);
   const stage = useRef<HTMLDivElement>(null);
   const [semesterNavigation, setSemesterNavigation] = useState<{ semester: number } | null>(null);
-  const reportSemesters = useCallback((next: number[]) => {
+  const reportSemesters = (next: number[]) => {
     setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
-  }, []);
+  };
   const navigateToSemester = (semester: number) => {
     if (semester > map.lastSemester) return;
     explorer.closeDetails();

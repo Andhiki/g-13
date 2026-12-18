@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { parseAlumniDirectory } from "@/server/alumni/directory";
 import type { AlumniDirectoryData } from "@/server/alumni/directory";
@@ -28,7 +28,7 @@ export function useAlumniDirectory(
     retry: false,
     staleTime: Infinity,
   });
-  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  const reload = () => setAttempt((value) => value + 1);
 
   if (attempt === 0)
     return initialData

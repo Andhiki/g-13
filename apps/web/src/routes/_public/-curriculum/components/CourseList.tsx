@@ -1,7 +1,7 @@
 import type { CurriculumCourse } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { groupCoursesForList } from "../shared/list-groups";
 import { CourseTable } from "./CourseTable";
 
@@ -19,7 +19,7 @@ export function CourseList({
   select: (id: string) => void;
 }) {
   const { text, language } = useLocale();
-  const sections = useMemo(() => groupCoursesForList(courses, language), [courses, language]);
+  const sections = groupCoursesForList(courses, language);
 
   useEffect(() => {
     const elements = [...document.querySelectorAll<HTMLElement>("[data-semester]")];
