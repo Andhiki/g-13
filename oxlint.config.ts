@@ -22,9 +22,6 @@ export default defineConfig({
     curly: "off",
     // T[] is the codebase style; Array<T> would only churn 474 annotations.
     "typescript/array-type": "off",
-    // Cloudflare workers types redeclare Element.append for HTMLRewriter, so the
-    // DOM append() this rule asks for does not type-check in apps/web.
-    "unicorn/prefer-dom-node-append": "off",
     // The remaining findIndex calls compare against wider types (dnd-kit ids,
     // document.activeElement) that indexOf would not accept without assertions.
     "unicorn/prefer-array-index-of": "off",
