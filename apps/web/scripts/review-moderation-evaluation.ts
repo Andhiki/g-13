@@ -157,10 +157,13 @@ export function summarizeEvaluation(records: EvaluationRecord[]) {
   const fields = ["review", "chosenName"] as const;
   const summary = Object.fromEntries(
     fields.map((field) => {
-      const counts = Object.fromEntries(sources.map((source) => [source, emptyCounts()])) as Record<
-        (typeof sources)[number],
-        Counts
-      >;
+      const counts: Record<(typeof sources)[number], Counts> = {
+        model: emptyCounts(),
+        dictionary: emptyCounts(),
+        typo: emptyCounts(),
+        abbreviation: emptyCounts(),
+        combined: emptyCounts(),
+      };
       for (const record of records) {
         const evaluatedField = record[field];
         if (!evaluatedField) continue;

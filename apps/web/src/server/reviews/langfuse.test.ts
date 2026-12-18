@@ -229,11 +229,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
 
   const spans = resourceSpan.scopeSpans[0].spans;
   expect(spans).toHaveLength(3);
-  const [rootSpan, omniSpan, qwenSpan] = spans as [
-    (typeof spans)[number],
-    (typeof spans)[number],
-    (typeof spans)[number],
-  ];
+  const [rootSpan, omniSpan, qwenSpan] = spans;
 
   expect(rootSpan.traceId).toMatch(/^[0-9a-f]{32}$/);
   expect(rootSpan.spanId).toMatch(/^[0-9a-f]{16}$/);

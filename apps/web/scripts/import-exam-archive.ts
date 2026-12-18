@@ -64,6 +64,10 @@ export async function parseCourses(html: string): Promise<SourceCourse[]> {
   return [...unique.values()];
 }
 
+function isNullish(value: unknown): value is null | undefined {
+  return value === null || value === undefined;
+}
+
 export function parseFolder(html: string): SourceFile[] {
   const encoded = html.match(/window\['_DRIVE_ivd'\]\s*=\s*'((?:\\.|[^'\\])*)';/)?.[1];
   if (!encoded) throw new Error("Drive listing missing (restricted folder or changed page format)");
@@ -76,9 +80,9 @@ export function parseFolder(html: string): SourceFile[] {
   if (
     !Array.isArray(data) ||
     data.length < 4 ||
-    ![undefined, null].includes(data[1]) ||
-    ![undefined, null].includes(data[2]) ||
-    ![undefined, null].includes(data[3])
+    !isNullish(data[1]) ||
+    !isNullish(data[2]) ||
+    !isNullish(data[3])
   ) {
     throw new Error("Incomplete or paginated Drive listing; manual review required");
   }

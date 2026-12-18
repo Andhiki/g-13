@@ -8,7 +8,7 @@ import {
 } from "./directory";
 
 test("private contact fields never survive sanitisation", () => {
-  const card = sanitizeAlumni({
+  const upstream = {
     id: 31,
     name: "  Haris   Setyawan ",
     batch: 2001,
@@ -17,7 +17,8 @@ test("private contact fields never survive sanitisation", () => {
     // Present in the upstream payload, must not be forwarded.
     phone: "081328677433",
     email: "nggo.haris@gmail.com",
-  } as never);
+  };
+  const card = sanitizeAlumni(upstream);
   expect(card).toEqual({
     id: 31,
     name: "Haris Setyawan",

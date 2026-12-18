@@ -26,9 +26,9 @@ import type {
 
 export const inspectResources = Effect.fn("inspectResources")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: ResourceStatus = "active",
-  query = "",
+  query: string = "",
 ) {
   const data = yield* loadAdminList(
     {

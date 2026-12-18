@@ -5,7 +5,9 @@ import { cn } from "cn";
 
 const Root = React.forwardRef<
   HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof SwitchPrimitive>
+  Omit<React.ComponentPropsWithoutRef<typeof SwitchPrimitive>, "children"> & {
+    children?: React.ReactNode;
+  }
 >(({ className, disabled, children, ...props }, ref) => (
   <SwitchPrimitive
     ref={ref}
@@ -31,7 +33,7 @@ const Root = React.forwardRef<
         )}
       />
     </div>
-    {children as React.ReactNode}
+    {children}
   </SwitchPrimitive>
 ));
 Root.displayName = "Switch";

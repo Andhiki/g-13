@@ -24,9 +24,9 @@ import type {
 
 export const inspectCourses = Effect.fn("inspectCourses")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: CourseStatus = "active",
-  query = "",
+  query: string = "",
 ) {
   const data = yield* loadAdminList(
     {

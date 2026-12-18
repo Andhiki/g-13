@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { and, isNotNull, isNull } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
+import type { RunnableQuery } from "drizzle-orm/runnable-query";
 import { ADMIN_PAGE_SIZE } from "./pagination";
 import { adminSearchCondition } from "./search";
 import { Database } from "../database";
@@ -10,19 +10,10 @@ import type { DrizzleDatabase } from "../database";
 type Role = string | null | undefined;
 
 /** A list query kept as a statement, so a page's reads share one D1 round trip. */
-type AdminQuery = BatchItem<"sqlite">;
-
-/** The row a query builder returns, read from the builder's own result type. */
-type QueryRows<Query> = Query extends { readonly _: { readonly result: readonly (infer Row)[] } }
-  ? Row
-  : never;
+type AdminQuery<Row> = RunnableQuery<Row[], "sqlite">;
 
 /** What a dashboard feature tells the list module about its table. */
-export type AdminListSpec<
-  Status extends string,
-  RowsQuery extends AdminQuery,
-  HasRowsQuery extends AdminQuery,
-> = {
+export type AdminListSpec<Status extends string, Row> = {
   /** Who may read this list. Checked here even behind the route middleware. */
   canView: (role: Role) => boolean;
   statuses: readonly Status[];
@@ -38,13 +29,13 @@ export type AdminListSpec<
     db: DrizzleDatabase,
     where: SQL | undefined,
     page: { limit: number; offset: number },
-  ) => RowsQuery;
+  ) => AdminQuery<Row>;
   /**
    * Whether a tab holds anything, as `limit 1` over the same joins. Never
    * aggregates: counting a tab scans it, and a dot only needs to know it is
    * non-empty.
    */
-  hasRows: (db: DrizzleDatabase, where: SQL | undefined) => HasRowsQuery;
+  hasRows: (db: DrizzleDatabase, where: SQL | undefined) => AdminQuery<unknown>;
 };
 
 export type AdminListPage<Status extends string> = {
@@ -77,15 +68,11 @@ export function softDeleteCondition(deletedAt: SQLWrapper) {
  * Nothing here counts. Tabs are `limit 1` probes and paging reads one extra
  * row, so neither statement aggregates a table.
  */
-export function loadAdminList<
-  Status extends string,
-  RowsQuery extends AdminQuery,
-  HasRowsQuery extends AdminQuery,
->(
-  spec: AdminListSpec<Status, RowsQuery, HasRowsQuery>,
+export function loadAdminList<Status extends string, Row>(
+  spec: AdminListSpec<Status, Row>,
   actor: { role?: Role },
   page: AdminListPage<Status>,
-): Effect.Effect<AdminListData<Status, QueryRows<RowsQuery>> | null, never, Database> {
+): Effect.Effect<AdminListData<Status, Row> | null, never, Database> {
   if (!spec.canView(actor.role)) return Effect.succeed(null);
   const search = adminSearchCondition(page.query ?? "", spec.searchColumns);
 
@@ -100,15 +87,12 @@ export function loadAdminList<
     );
     // One round trip: the page and every tab probe share a batch. `statuses` is
     // never empty, so the spread never leaves the batch empty.
-    // oxlint-disable-next-line quality/no-chained-type-assertions -- drizzle's batch() cannot type a tuple of generic list queries
-    const [fetched, ...probeResults] = (await db.batch([pageQuery, ...probeQueries] as unknown as [
-      AdminQuery,
-      ...AdminQuery[],
-    ])) as unknown as [unknown[], ...unknown[][]];
+    const [fetched, ...probeResults] = await db.batch([pageQuery, ...probeQueries]);
 
     return {
-      rows: fetched.slice(0, ADMIN_PAGE_SIZE) as QueryRows<RowsQuery>[],
+      rows: fetched.slice(0, ADMIN_PAGE_SIZE),
       hasNext: fetched.length > ADMIN_PAGE_SIZE,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `statuses` lists every Status, so the record is complete; TypeScript cannot prove that for entries built from a key list
       hasRows: Object.fromEntries(
         spec.statuses.map((status, index) => [status, (probeResults[index]?.length ?? 0) > 0]),
       ) as Record<Status, boolean>,

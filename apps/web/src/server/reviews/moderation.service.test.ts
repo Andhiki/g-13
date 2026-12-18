@@ -280,26 +280,24 @@ it("accepts only legal moderation moves", async () => {
       .insert(courses)
       .values({ id: CourseId.make("course"), code: "CS", nameId: "Data", nameEn: "Data" });
     const admin = testActor("admin", "admin");
-    const states = ["pending", "published", "hidden"] as const;
-    const legal: Record<string, (typeof states)[number] | "deleted" | null> = {
-      "pending:approve": "published",
-      "pending:hide": "hidden",
-      "pending:restore": null,
-      "pending:delete": "deleted",
-      "published:approve": null,
-      "published:hide": "hidden",
-      "published:restore": null,
-      "published:delete": "deleted",
-      "hidden:approve": null,
-      "hidden:hide": null,
-      "hidden:restore": "published",
-      "hidden:delete": "deleted",
-    };
-    for (const [move, expected] of Object.entries(legal)) {
-      const [from, action] = move.split(":") as [
-        (typeof states)[number],
-        "approve" | "hide" | "restore" | "delete",
-      ];
+    type State = "pending" | "published" | "hidden";
+    type Action = "approve" | "hide" | "restore" | "delete";
+    const legal: [from: State, action: Action, expected: State | "deleted" | null][] = [
+      ["pending", "approve", "published"],
+      ["pending", "hide", "hidden"],
+      ["pending", "restore", null],
+      ["pending", "delete", "deleted"],
+      ["published", "approve", null],
+      ["published", "hide", "hidden"],
+      ["published", "restore", null],
+      ["published", "delete", "deleted"],
+      ["hidden", "approve", null],
+      ["hidden", "hide", null],
+      ["hidden", "restore", "published"],
+      ["hidden", "delete", "deleted"],
+    ];
+    for (const [from, action, expected] of legal) {
+      const move = `${from}:${action}`;
       const reviewId = ReviewId.make(`review-${move}`);
       await db.insert(reviews).values({
         id: reviewId,

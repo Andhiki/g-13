@@ -110,7 +110,7 @@ function extractRawContent(envelope: unknown): string | undefined {
   if (!isRecord(envelope) || !Array.isArray(envelope.choices) || envelope.choices.length === 0) {
     return undefined;
   }
-  const firstChoice = envelope.choices[0];
+  const firstChoice: unknown = envelope.choices[0];
   if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) return undefined;
   return typeof firstChoice.message.content === "string" ? firstChoice.message.content : undefined;
 }
@@ -323,7 +323,7 @@ function parseGroqEnvelope(envelope: unknown, input: ModerationInput): ModelClas
   if (!Array.isArray(choices) || choices.length === 0) {
     return invalidModelOutput(null, "invalid_provider_choices");
   }
-  const firstChoice = choices[0];
+  const firstChoice: unknown = choices[0];
   if (!isRecord(firstChoice)) return invalidModelOutput(null, "invalid_provider_choice");
   const message = firstChoice.message;
   if (!isRecord(message)) return invalidModelOutput(null, "invalid_provider_message");

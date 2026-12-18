@@ -86,9 +86,9 @@ export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lectu
 
 export const inspectLecturers = Effect.fn("inspectLecturers")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: LecturerStatus = "active",
-  query = "",
+  query: string = "",
 ) {
   const data = yield* loadAdminList(
     {

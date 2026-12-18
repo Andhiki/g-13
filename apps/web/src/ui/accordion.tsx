@@ -88,7 +88,9 @@ AccordionHeader.displayName = "AccordionHeader";
 
 const AccordionTrigger = React.forwardRef<
   HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof AccordionTriggerPrimitive>
+  Omit<React.ComponentPropsWithoutRef<typeof AccordionTriggerPrimitive>, "children"> & {
+    children?: React.ReactNode;
+  }
 >(({ children, className, ...rest }, forwardedRef) => {
   return (
     <AccordionTriggerPrimitive
@@ -100,7 +102,7 @@ const AccordionTrigger = React.forwardRef<
       )}
       {...rest}
     >
-      {children as React.ReactNode}
+      {children}
     </AccordionTriggerPrimitive>
   );
 });
@@ -148,7 +150,9 @@ AccordionArrow.displayName = "AccordionArrow";
 
 const AccordionContent = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof AccordionPanel>
+  Omit<React.ComponentPropsWithoutRef<typeof AccordionPanel>, "children"> & {
+    children?: React.ReactNode;
+  }
 >(({ children, className, ...rest }, forwardedRef) => {
   return (
     <AccordionPanel
@@ -162,7 +166,7 @@ const AccordionContent = React.forwardRef<
           typeof className === "string" ? className : undefined,
         )}
       >
-        {children as React.ReactNode}
+        {children}
       </div>
     </AccordionPanel>
   );

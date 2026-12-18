@@ -45,7 +45,7 @@ async function capture(req: Request, handle: (request: Request) => Response | Pr
   const logged = spyOn(console, "error").mockImplementation(() => {});
   try {
     const response = await captureIncidents(req, handle, (incident) => incidents.push(incident));
-    return { response, incidents, logged: logged.mock.calls.map(([first]) => first) };
+    return { response, incidents, logged: logged.mock.calls.map(([first]): unknown => first) };
   } finally {
     logged.mockRestore();
   }

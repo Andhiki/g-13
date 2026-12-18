@@ -97,7 +97,7 @@ function RadioItem({
   className,
   children,
   ...props
-}: ComponentProps<typeof MenuRadioItemPrimitive>) {
+}: Omit<ComponentProps<typeof MenuRadioItemPrimitive>, "children"> & { children?: ReactNode }) {
   return (
     <MenuRadioItemPrimitive
       className={cn(
@@ -106,7 +106,7 @@ function RadioItem({
       )}
       {...props}
     >
-      {children as ReactNode}
+      {children}
       <span className="ml-auto flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
         <MenuItemIndicator render={<span />}>
           <RiCheckLine className="size-5 text-text-sub-600" />

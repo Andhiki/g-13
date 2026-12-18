@@ -49,15 +49,6 @@ export default defineConfig({
     // React Compiler is not in use, so there is no compiler memoization to
     // preserve.
     "react/preserve-manual-memoization": "off",
-    // Off until apps/web's type setup is fixed: @cloudflare/workers-types declares
-    // `var process: any`, which shadows Node's types, so every process.env read is
-    // any. The remaining assertions are in UI primitives and test doubles.
-    "typescript/no-unsafe-argument": "off",
-    "typescript/no-unsafe-assignment": "off",
-    "typescript/no-unsafe-call": "off",
-    "typescript/no-unsafe-member-access": "off",
-    "typescript/no-unsafe-return": "off",
-    "typescript/no-unsafe-type-assertion": "off",
     "no-dupe-else-if": "error",
     "no-new": "error",
     "max-nested-callbacks": "error",
@@ -137,7 +128,10 @@ export default defineConfig({
     {
       // Test doubles stand in for platform types they cannot construct.
       files: ["apps/web/src/test/**"],
-      rules: { "quality/no-chained-type-assertions": "off" },
+      rules: {
+        "quality/no-chained-type-assertions": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+      },
     },
   ],
 });

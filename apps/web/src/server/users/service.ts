@@ -10,7 +10,7 @@ import type { AssignRoleInput, UserStatus } from "./schemas";
 
 export const inspectUsers = Effect.fn("inspectUsers")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: UserStatus = "all",
 ) {
   if (!canManageUsers(actor.role)) return yield* new Forbidden();

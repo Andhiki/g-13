@@ -29,10 +29,11 @@ function PopoverRoot({ children, ...props }: React.ComponentProps<typeof Popover
 
 function childElementOf(children: React.ReactNode, name: string) {
   const nodes = React.Children.toArray(children);
-  if (nodes.length !== 1 || !React.isValidElement(nodes[0])) {
+  const [node] = nodes;
+  if (nodes.length !== 1 || !React.isValidElement<Record<string, unknown>>(node)) {
     throw new Error(`${name} with asChild takes exactly one child element.`);
   }
-  return nodes[0];
+  return node;
 }
 
 const PopoverTrigger = React.forwardRef<
@@ -61,13 +62,10 @@ const PopoverAnchor = React.forwardRef<HTMLElement, React.ComponentProps<"span">
       [forwardedRef, setAnchor],
     );
     if (asChild) {
-      const child = childElementOf(children, "Popover.Anchor") as React.ReactElement<
-        Record<string, unknown>
-      >;
-      return React.cloneElement(child, {
+      return React.cloneElement(childElementOf(children, "Popover.Anchor"), {
         ...props,
         ref: anchorRef,
-      } as Partial<typeof child.props>);
+      });
     }
     return (
       <span ref={anchorRef} {...props}>
@@ -80,7 +78,8 @@ PopoverAnchor.displayName = "PopoverAnchor";
 
 const PopoverContent = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof PopoverContentPrimitive> & {
+  Omit<React.ComponentPropsWithoutRef<typeof PopoverContentPrimitive>, "children"> & {
+    children?: React.ReactNode;
     showArrow?: boolean;
     unstyled?: boolean;
   }
@@ -118,7 +117,7 @@ const PopoverContent = React.forwardRef<
         )}
         {...contentProps}
       >
-        {children as React.ReactNode}
+        {children}
         {showArrow && (
           <PopoverArrow className="size-[11px] -translate-y-[calc(50%+1px)] -rotate-45 rounded-bl-[3px] border border-stroke-soft-200 bg-bg-white-0 [clip-path:polygon(0_100%,0_0,100%_100%)]" />
         )}

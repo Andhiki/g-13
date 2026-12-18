@@ -56,6 +56,7 @@ const englishWords = englishEntries
 
 // Bun's CommonJS interop leaves this package's ESM facade empty, so Bun falls back to
 // require. Vite's dev runner has no require, so everything else uses the import.
+// oxlint-disable-next-line typescript/no-unsafe-assignment -- require() returns any; it loads the package the import types
 const indonesian: typeof indonesianBadwords = indonesianBadwords.Badwords
   ? indonesianBadwords
   : // oxlint-disable-next-line typescript/no-require-imports -- see the comment above

@@ -21,8 +21,8 @@ function textFor(instance: i18n, namespace: MessageNamespace): Text {
   let byNamespace = texts.get(instance);
   let cache = results.get(instance);
   if (!byNamespace || !cache) {
-    texts.set(instance, (byNamespace = new Map()));
-    results.set(instance, (cache = new Map()));
+    texts.set(instance, (byNamespace = new Map<MessageNamespace, Text>()));
+    results.set(instance, (cache = new Map<string, string>()));
     const clear = cache;
     instance.store.on("added", () => clear.clear());
   }

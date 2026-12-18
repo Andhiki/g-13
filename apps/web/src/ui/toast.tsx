@@ -50,19 +50,20 @@ function normalizeOptions(options?: LegacyToastOptions): ToastOptions<ReactNode>
   };
 }
 
-function normalizeMessage(
-  message: ReactNode | LegacyToastOptions,
-): ReactNode | ToastOptions<ReactNode> {
-  if (
-    message &&
+function isToastOptions(message: ReactNode | LegacyToastOptions): message is LegacyToastOptions {
+  return (
     typeof message === "object" &&
+    message !== null &&
     !Array.isArray(message) &&
     !("$$typeof" in message) &&
     ("title" in message || "description" in message || "action" in message || "type" in message)
-  ) {
-    return normalizeOptions(message as LegacyToastOptions) ?? {};
-  }
-  return message;
+  );
+}
+
+function normalizeMessage(
+  message: ReactNode | LegacyToastOptions,
+): ReactNode | ToastOptions<ReactNode> {
+  return isToastOptions(message) ? (normalizeOptions(message) ?? {}) : message;
 }
 
 function addToast(message: ReactNode | LegacyToastOptions, options?: LegacyToastOptions) {
@@ -126,14 +127,25 @@ type ToasterProps = Omit<ToastRegionProps, "side" | "align" | "children"> & {
   swipeDirections?: string[];
 };
 
-const toastPositionClasses = {
-  "top-center": "inset-x-4 top-4 bottom-auto mx-auto",
-  "top-left": "start-4 top-4 bottom-auto",
-  "top-right": "end-4 top-4 bottom-auto",
-  "bottom-left": "start-4 bottom-4 top-auto",
-  "bottom-right": "end-4 bottom-4 top-auto",
-  "bottom-center": "inset-x-4 bottom-4 top-auto mx-auto",
-} satisfies Record<NonNullable<ToasterProps["position"]>, string>;
+const toastPlacements = {
+  "top-center": { side: "top", align: "center", className: "inset-x-4 top-4 bottom-auto mx-auto" },
+  "top-left": { side: "top", align: "start", className: "start-4 top-4 bottom-auto" },
+  "top-right": { side: "top", align: "end", className: "end-4 top-4 bottom-auto" },
+  "bottom-left": { side: "bottom", align: "start", className: "start-4 bottom-4 top-auto" },
+  "bottom-right": { side: "bottom", align: "end", className: "end-4 bottom-4 top-auto" },
+  "bottom-center": {
+    side: "bottom",
+    align: "center",
+    className: "inset-x-4 bottom-4 top-auto mx-auto",
+  },
+} as const satisfies Record<
+  NonNullable<ToasterProps["position"]>,
+  {
+    side: NonNullable<ToastRegionProps["side"]>;
+    align: NonNullable<ToastRegionProps["align"]>;
+    className: string;
+  }
+>;
 
 function Toaster({
   position = "bottom-center",
@@ -141,18 +153,12 @@ function Toaster({
   className,
   ...props
 }: ToasterProps) {
-  const [rawSide, rawAlign] = position.split("-") as [
-    "top" | "bottom",
-    "center" | "left" | "right",
-  ];
-  const side = rawSide;
-  const normalizedAlign = rawAlign === "left" ? "start" : rawAlign === "right" ? "end" : "center";
-  const positionClass = toastPositionClasses[position] ?? toastPositionClasses["bottom-center"];
+  const placement = toastPlacements[position];
   return (
     <ToastRegion
-      side={side}
-      align={normalizedAlign}
-      className={`pointer-events-none fixed z-50 h-[var(--toast-front-height)] w-[min(356px,calc(100vw-2rem))] data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*12px)] ${positionClass} ${className ?? ""}`}
+      side={placement.side}
+      align={placement.align}
+      className={`pointer-events-none fixed z-50 h-[var(--toast-front-height)] w-[min(356px,calc(100vw-2rem))] data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*12px)] ${placement.className} ${className ?? ""}`}
       {...props}
     >
       {(data) => <ToastContent data={data.data} />}
@@ -162,8 +168,11 @@ function Toaster({
 
 function ToastContent({ data }: { data: unknown }) {
   const customData =
-    data && typeof data === "object" && "custom" in data
-      ? (data as { custom?: boolean; className?: string })
+    typeof data === "object" && data !== null && "custom" in data
+      ? {
+          className:
+            "className" in data && typeof data.className === "string" ? data.className : "",
+        }
       : undefined;
   return (
     <ToastPrimitive

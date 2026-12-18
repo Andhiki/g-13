@@ -10,7 +10,7 @@ export function reviewRateLimitIp(ip: string): string {
   const segments =
     trailing === undefined
       ? head
-      : [...head, ...Array(8 - head.length - tail.length).fill("0"), ...tail];
+      : [...head, ...Array.from({ length: 8 - head.length - tail.length }, () => "0"), ...tail];
 
   // Mapped addresses share the existing IPv4 bucket.
   if (segments.slice(0, 6).join(":") === "0:0:0:0:0:ffff") {

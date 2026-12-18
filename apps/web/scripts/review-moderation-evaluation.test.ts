@@ -31,6 +31,12 @@ const GroqRequestMessages = Schema.Struct({
 const GroqUserContent = Schema.fromJsonString(
   Schema.Struct({ chosen_display_name: Schema.NullOr(Schema.String) }),
 );
+const EvaluationReport = Schema.fromJsonString(
+  Schema.Struct({
+    mode: Schema.String,
+    cases: Schema.Array(Schema.Struct({ modelStatus: Schema.String })),
+  }),
+);
 
 function providerResponse(envelope: unknown) {
   return new Response(JSON.stringify(envelope), { status: 200 });
@@ -342,10 +348,7 @@ it("keeps CLI offline unless --live is passed even when GROQ_API_KEY is set", as
   expect(offlineCode).toBe(0);
   expect(calls).toBe(0);
   expect(stderrText).toBe("");
-  const offlineReport = JSON.parse(stdoutText) as {
-    mode: string;
-    cases: { modelStatus: string }[];
-  };
+  const offlineReport = Schema.decodeSync(EvaluationReport)(stdoutText);
   expect(offlineReport.mode).toBe("synthetic_local_only");
   expect(offlineReport.cases.every((c) => c.modelStatus === "not_run")).toBe(true);
 
@@ -377,6 +380,6 @@ it("keeps CLI offline unless --live is passed even when GROQ_API_KEY is set", as
     },
   });
   expect(liveCode).toBe(0);
-  const liveReport = JSON.parse(liveStdout) as { mode: string };
+  const liveReport = Schema.decodeSync(EvaluationReport)(liveStdout);
   expect(liveReport.mode).toBe("synthetic_with_groq");
 });

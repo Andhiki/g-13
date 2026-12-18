@@ -138,7 +138,7 @@ function completeSnapshotError(pages: StrapiAlumniResponse[]): string | undefine
   let rowCount = 0;
   let expectedTotal: number | undefined;
   for (const page of pages) {
-    const records = Array.isArray(page.data) ? page.data : [];
+    const records: unknown[] = Array.isArray(page.data) ? page.data : [];
     rowCount += records.length;
     for (const record of records) {
       if (!record || typeof record !== "object" || !("id" in record)) continue;

@@ -17,7 +17,7 @@ export function countingDatabase(db: D1Database): {
 
   const wrapStatement = (statement: D1PreparedStatement): D1PreparedStatement => {
     const proxy = {
-      bind: (...values: unknown[]) => wrapStatement(statement.bind(...(values as never[]))),
+      bind: (...values: unknown[]) => wrapStatement(statement.bind(...values)),
       first: (colName?: string) => {
         stats.roundTrips++;
         stats.statements++;
@@ -49,9 +49,7 @@ export function countingDatabase(db: D1Database): {
       stats.roundTrips++;
       stats.statements += statements.length;
       // Miniflare serialises its statements, so hand back the real ones.
-      const real = statements.map(
-        (statement) => realByProxy.get(statement as unknown as object) ?? statement,
-      );
+      const real = statements.map((statement) => realByProxy.get(statement) ?? statement);
       return db.batch(real);
     },
     exec: (query: string) => db.exec(query),
