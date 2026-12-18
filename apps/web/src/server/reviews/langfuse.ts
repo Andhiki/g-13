@@ -52,7 +52,7 @@ export type QwenModerationObservation = {
     max_completion_tokens: number;
     response_format: string;
   };
-  input: Array<{ role: string; content: string }>;
+  input: { role: string; content: string }[];
   output: unknown;
   usageDetails?: TokenUsageDetails;
   classification: ModelClassification;
@@ -82,7 +82,7 @@ type OtlpAttributeValue =
   | { stringValue: string }
   | { intValue: string }
   | { boolValue: boolean }
-  | { arrayValue: { values: Array<{ stringValue: string }> } };
+  | { arrayValue: { values: { stringValue: string }[] } };
 
 export type OtlpAttribute = {
   key: string;

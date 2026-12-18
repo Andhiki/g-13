@@ -81,7 +81,7 @@ export const announcementFieldNames = [
   "endsAt",
   "countdownAt",
   "enabled",
-] as const satisfies ReadonlyArray<keyof typeof announcementFields>;
+] as const satisfies readonly (keyof typeof announcementFields)[];
 
 /** An announcement may run forever, but it may not expire before it starts. */
 export const AnnouncementFields = Schema.toStandardSchemaV1(

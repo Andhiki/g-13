@@ -4,12 +4,12 @@ import type { AssignRoleInput } from "@/server/users/schemas";
 
 export type AssignableRole = AssignRoleInput["role"];
 
-export const roleOptions: Array<{
+export const roleOptions: {
   value: AssignableRole;
   label: string;
   description: string;
   Icon: RemixiconComponentType;
-}> = [
+}[] = [
   {
     value: "admin",
     Icon: RiShieldStarLine,

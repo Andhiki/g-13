@@ -17,14 +17,14 @@ type EmbedField = { name: string; value: string; inline: boolean };
 /** https://discord.com/developers/docs/resources/webhook#execute-webhook */
 export type WebhookMessage = {
   content?: string;
-  embeds: Array<{
+  embeds: {
     title: string;
     url: string;
     description?: string;
     color: number;
-    fields: Array<EmbedField>;
+    fields: EmbedField[];
     footer: { text: string };
-  }>;
+  }[];
   allowed_mentions: { parse: [] };
 };
 

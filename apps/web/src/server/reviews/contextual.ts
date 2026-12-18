@@ -118,7 +118,7 @@ function extractRawContent(envelope: unknown): string | undefined {
 function buildGroqRunFromBody(
   rawText: string,
   input: ModerationInput,
-  messages: Array<{ role: string; content: string }>,
+  messages: { role: string; content: string }[],
   httpStatus: number,
   startedAtMs: number,
   endedAtMs: number,

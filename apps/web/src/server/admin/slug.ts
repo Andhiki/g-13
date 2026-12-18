@@ -11,7 +11,7 @@ function slugifyCatalogText(text: string, fallbackPrefix: string): string {
 export async function allocateCatalogId(
   sourceText: string,
   fallbackPrefix: string,
-  findByPrefix: (prefixPattern: string) => Promise<Array<{ id: string }>>,
+  findByPrefix: (prefixPattern: string) => Promise<{ id: string }[]>,
 ): Promise<string> {
   const base = slugifyCatalogText(sourceText, fallbackPrefix);
   const existing = await findByPrefix(`${base}%`);

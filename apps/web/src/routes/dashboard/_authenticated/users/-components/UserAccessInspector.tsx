@@ -195,7 +195,7 @@ export function UserAccessInspector({
   const choosing = step === "choose-role";
   const ownAccount = user.id === identityId;
   const previewRole = ownAccount || step === "idle" ? user.role : role;
-  const permissions: Array<[string, boolean]> = [
+  const permissions: [string, boolean][] = [
     ["Moderate reviews", canModerate(previewRole)],
     ["Manage user access", canManageUsers(previewRole)],
   ];

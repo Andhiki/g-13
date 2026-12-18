@@ -33,10 +33,10 @@ const incident: Incident = {
 
 /** Records what the service sends to Discord; every post gets the next message ID unless `failPosts`. */
 function fakeWebhook(state = { failPosts: false }) {
-  const calls: Array<
+  const calls: (
     | { kind: "post"; message: WebhookMessage }
     | { kind: "edit"; id: string; message: WebhookMessage }
-  > = [];
+  )[] = [];
   const service = ErrorWebhook.of({
     enabled: () => true,
     post: (message) =>

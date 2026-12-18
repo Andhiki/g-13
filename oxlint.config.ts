@@ -20,8 +20,9 @@ export default defineConfig({
     // One-line guard clauses are this codebase's style, and the formatter keeps
     // their indentation honest.
     curly: "off",
-    // T[] is the codebase style; Array<T> would only churn 474 annotations.
-    "typescript/array-type": "off",
+    // T[] is the codebase style, so the stray Array<T> and ReadonlyArray<T>
+    // annotations follow it too.
+    "typescript/array-type": ["error", { default: "array" }],
     // DOM element and Error narrowing use instanceof, and no value here crosses
     // realms.
     "@nkzw/no-instanceof": "off",

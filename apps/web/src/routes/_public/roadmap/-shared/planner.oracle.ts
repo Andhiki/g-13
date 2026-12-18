@@ -335,7 +335,7 @@ const keys = {
   order: "{{v0}}: check the prerequisite sequence for {{v1}} in semester {{v2}}.",
 };
 const ruleKeys = new Set<string>(Object.values(keys));
-const warning = (key: string, ...values: Array<string | number | string[]>) =>
+const warning = (key: string, ...values: (string | number | string[])[]) =>
   JSON.stringify([key, ...values]);
 const warningKey = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.TupleWithRest(Schema.Tuple([Schema.String]), [Schema.Unknown])),
@@ -419,10 +419,10 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
 // Everything below reads the curriculum data and the recorded plans only.
 
 // Laws 2–5 judge well-formed plans; law 1 rejects a plan that is not.
-const plans = (trace: ReadonlyArray<Observation>) =>
+const plans = (trace: readonly Observation[]) =>
   trace.flatMap((o) => (o.checkpoint === "plan" ? [decodeSnapshot(o.value)] : []));
-const snapshots = (trace: ReadonlyArray<Observation>) => plans(trace).flatMap(Option.toArray);
-const errors = (trace: ReadonlyArray<Observation>) => [
+const snapshots = (trace: readonly Observation[]) => plans(trace).flatMap(Option.toArray);
+const errors = (trace: readonly Observation[]) => [
   ...trace.flatMap((o) => (o.checkpoint === "error" ? [String(o.value)] : [])),
   ...plans(trace).flatMap((p, step) =>
     Option.isNone(p) ? [`malformed plan at step ${step}`] : [],
@@ -431,7 +431,7 @@ const errors = (trace: ReadonlyArray<Observation>) => [
 
 const Offer = Schema.Struct({ replaced: Schema.String, offered: Schema.Array(Schema.String) });
 const decodeOffer = Schema.decodeUnknownOption(Offer);
-const offers = (trace: ReadonlyArray<Observation>) =>
+const offers = (trace: readonly Observation[]) =>
   trace.flatMap((o) => (o.checkpoint === "offer" ? [decodeOffer(o.value)] : []));
 
 type Facts = {
@@ -683,7 +683,7 @@ function owedActivityCredits(f: Facts, s: Snapshot) {
 
 // --- Reach -----------------------------------------------------------------
 
-function reached(plan: Plan, trace: ReadonlyArray<Observation>): string[] {
+function reached(plan: Plan, trace: readonly Observation[]): string[] {
   const f = facts(plan);
   const seen = snapshots(trace);
   const out = new Set<string>();
@@ -754,11 +754,7 @@ const histories = {
 const shared = { histories, resolve, driver, reached, timeout: 300_000 };
 const decision = "Decision by sultandevin (GitHub sultandevin), 2026-12-07";
 
-const replace = (
-  trace: ReadonlyArray<Observation>,
-  step: number,
-  edit: (s: Snapshot) => Snapshot,
-) => {
+const replace = (trace: readonly Observation[], step: number, edit: (s: Snapshot) => Snapshot) => {
   let index = -1;
   return trace.map((o) => {
     if (o.checkpoint !== "plan") return o;
