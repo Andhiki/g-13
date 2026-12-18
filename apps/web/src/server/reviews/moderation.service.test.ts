@@ -11,20 +11,24 @@ import { runDatabase } from "../database.test-support";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { createTestPlatformProxy } from "@/test/database";
-import * as moderation from "./moderation.service";
+import {
+  inspectReview as inspectReviewEffect,
+  inspectReviews as inspectReviewsEffect,
+  moderateLecturerReview as moderateLecturerReviewEffect,
+} from "./moderation.service";
 import type { TestResult } from "../database.test-support";
 import { runReviewProgram } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
 
-const inspectReviews = (db: Database, ...args: Parameters<typeof moderation.inspectReviews>) =>
-  runReviewProgram(db, moderation.inspectReviews(...args));
-const inspectReview = (db: Database, ...args: Parameters<typeof moderation.inspectReview>) =>
-  runReviewProgram(db, moderation.inspectReview(...args));
+const inspectReviews = (db: Database, ...args: Parameters<typeof inspectReviewsEffect>) =>
+  runReviewProgram(db, inspectReviewsEffect(...args));
+const inspectReview = (db: Database, ...args: Parameters<typeof inspectReviewEffect>) =>
+  runReviewProgram(db, inspectReviewEffect(...args));
 const moderateLecturerReview = (
   db: Database,
-  ...args: Parameters<typeof moderation.moderateLecturerReview>
-) => runReviewProgram(db, moderation.moderateLecturerReview(...args));
+  ...args: Parameters<typeof moderateLecturerReviewEffect>
+) => runReviewProgram(db, moderateLecturerReviewEffect(...args));
 
 async function getLecturerReviewsPage(
   db: Database,

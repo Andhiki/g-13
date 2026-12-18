@@ -25,9 +25,6 @@ export default defineConfig({
     // DOM element and Error narrowing use instanceof, and no value here crosses
     // realms.
     "@nkzw/no-instanceof": "off",
-    // Compound UI primitives (Accordion.Root), CommonJS interop and test spies
-    // use namespace imports.
-    "import/no-namespace": "off",
     // Record<string, unknown> marks values that really are open: i18n
     // interpolation values, router search input before validation, and prop bags.
     "quality/no-unsafe-dictionary-type": "off",

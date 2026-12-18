@@ -1,6 +1,7 @@
 import { Cause, Clock, Context, Effect, Exit, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
+// oxlint-disable-next-line import/no-namespace -- the CommonJS fallback below needs the whole module object
 import * as indonesianBadwords from "indonesian-badwords";
 import { truncateTraceText } from "./langfuse";
 import type { OmniModerationObservation, OmniResultDetail } from "./langfuse";
