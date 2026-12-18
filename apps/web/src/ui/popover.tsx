@@ -12,21 +12,6 @@ import { cn } from "cn";
 
 type AsChildProps = { asChild?: boolean; children?: React.ReactNode };
 
-const PopoverAnchorContext = React.createContext<{
-  anchor: HTMLElement | null;
-  setAnchor: (anchor: HTMLElement | null) => void;
-}>({ anchor: null, setAnchor: () => {} });
-
-function PopoverRoot({ children, ...props }: React.ComponentProps<typeof PopoverPrimitive>) {
-  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
-  const context = { anchor, setAnchor };
-  return (
-    <PopoverPrimitive {...props}>
-      <PopoverAnchorContext.Provider value={context}>{children}</PopoverAnchorContext.Provider>
-    </PopoverPrimitive>
-  );
-}
-
 function childElementOf(children: React.ReactNode, name: string) {
   const nodes = React.Children.toArray(children);
   const [node] = nodes;
@@ -50,32 +35,6 @@ const PopoverTrigger = React.forwardRef<
 ));
 PopoverTrigger.displayName = "PopoverTrigger";
 
-const PopoverAnchor = React.forwardRef<HTMLElement, React.ComponentProps<"span"> & AsChildProps>(
-  ({ asChild, children, ...props }, forwardedRef) => {
-    const { setAnchor } = React.useContext(PopoverAnchorContext);
-    const anchorRef = React.useCallback(
-      (node: HTMLElement | null) => {
-        setAnchor(node);
-        if (typeof forwardedRef === "function") forwardedRef(node);
-        else if (forwardedRef) forwardedRef.current = node;
-      },
-      [forwardedRef, setAnchor],
-    );
-    if (asChild) {
-      return React.cloneElement(childElementOf(children, "Popover.Anchor"), {
-        ...props,
-        ref: anchorRef,
-      });
-    }
-    return (
-      <span ref={anchorRef} {...props}>
-        {children}
-      </span>
-    );
-  },
-);
-PopoverAnchor.displayName = "PopoverAnchor";
-
 const PopoverContent = React.forwardRef<
   HTMLDivElement,
   Omit<React.ComponentPropsWithoutRef<typeof PopoverContentPrimitive>, "children"> & {
@@ -98,12 +57,9 @@ const PopoverContent = React.forwardRef<
     },
     forwardedRef,
   ) => {
-    const { anchor } = React.useContext(PopoverAnchorContext);
-    const { anchor: explicitAnchor, ...contentProps } = rest;
     return (
       <PopoverContentPrimitive
         ref={forwardedRef}
-        anchor={explicitAnchor ?? anchor ?? undefined}
         align={align}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
@@ -115,7 +71,7 @@ const PopoverContent = React.forwardRef<
           "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 motion-reduce:transition-none",
           typeof className === "string" ? className : undefined,
         )}
-        {...contentProps}
+        {...rest}
       >
         {children}
         {showArrow && (
@@ -145,8 +101,7 @@ const PopoverClose = React.forwardRef<
 PopoverClose.displayName = "PopoverClose";
 
 export const Popover = {
-  Root: PopoverRoot,
-  Anchor: PopoverAnchor,
+  Root: PopoverPrimitive,
   Trigger: PopoverTrigger,
   Content: PopoverContent,
   Close: PopoverClose,
