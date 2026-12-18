@@ -116,9 +116,8 @@ test("shared elective replacements update the planned course and restore identic
     plan.courses.find((x) => x.originalId === "PACS262422")?.course.id,
   ).toBe("PACS262501");
   // The JSON round trip is what the test checks: answers survive serialization.
-  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
-  // oxlint-disable-next-line unicorn/prefer-structured-clone -- the JSON round trip mimics search-param serialization
-  const restored = validateRoadmapSearch(JSON.parse(JSON.stringify(answers)));
+  const serialized = JSON.stringify(answers);
+  const restored = validateRoadmapSearch(JSON.parse(serialized));
   expect(buildRoadmap(restored)).toEqual(plan);
 });
 
