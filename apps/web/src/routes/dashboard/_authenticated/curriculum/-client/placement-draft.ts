@@ -59,7 +59,8 @@ export function placementFromDraft(
     printedPage: number("printedPage", 1),
     pdfPage: number("pdfPage", 1),
   };
-  if (placement.semester !== null && placement.semesterLabel === "")
+  if (placement.semester !== null && placement.semesterLabel === "") {
     placement.semesterLabel = String(placement.semester);
+  }
   return Object.keys(errors).length > 0 ? { errors } : { placement };
 }

@@ -300,8 +300,9 @@ export function RoadmapGraph({
   const { semesters } = graph;
   const { focusIds, focusPositions } = computeFocusLayout(graph.nodes, selectedId);
   const nodes = graph.nodes.map((node): RoadmapNode => {
-    if (selectedId !== null && (node.type !== "course" || !focusIds.has(node.id)))
+    if (selectedId !== null && (node.type !== "course" || !focusIds.has(node.id))) {
       return { ...node, hidden: true };
+    }
     if (node.type !== "course") return node;
     return withCourseFocus(
       node,

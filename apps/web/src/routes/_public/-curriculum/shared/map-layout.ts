@@ -41,8 +41,9 @@ function shortenConnections(
   relations: readonly PrerequisiteRelation[],
 ) {
   const rows = new Map<string, number>();
-  for (const courses of semesters.values())
+  for (const courses of semesters.values()) {
     courses.forEach((course, row) => rows.set(course.id, row));
+  }
   const neighbors = new Map<string, string[]>();
   for (const { source, target } of relations) {
     if (!rows.has(source) || !rows.has(target)) continue;

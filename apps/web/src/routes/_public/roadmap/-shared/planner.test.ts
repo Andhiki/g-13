@@ -47,7 +47,7 @@ for (const [tier, code, credits] of [
   ["menengah", "PACS262606", 8],
   ["panjang", "PACS262607", 12],
   ["penuh", "PACS262609", 16],
-] as const)
+] as const) {
   test(`2026 ${tier} Magang counts one tier with Kerja Praktik in the same semester`, () => {
     const plan = buildRoadmap(validateRoadmapSearch({ ...baseline, magang: "ya", durasi: tier }));
     const internship = plan.courses.find((x) => x.course.id === code)!;
@@ -58,6 +58,7 @@ for (const [tier, code, credits] of [
     );
     expect(plan.totalCredits).toBeGreaterThanOrEqual(144);
   });
+}
 
 test("2021 internship recommendations replace elective credits without inventing courses", () => {
   const plan = buildRoadmap(
@@ -102,7 +103,7 @@ for (const durasi of ["singkat", "semester"]) {
   });
 }
 
-for (const semesterPaparan of [6, 7])
+for (const semesterPaparan of [6, 7]) {
   test(`international internship in semester ${semesterPaparan} is one activity and one credit award`, () => {
     const plan = buildRoadmap(
       validateRoadmapSearch({
@@ -119,6 +120,7 @@ for (const semesterPaparan of [6, 7])
     expect(plan.courses.find((x) => x.kind === "internship")?.semester).toBe(semesterPaparan);
     expect(plan.courses.find((x) => x.course.id === "PACS262605")?.semester).toBe(semesterPaparan);
   });
+}
 
 test("short exposure does not reserve a semester; an undecided exposure stays unresolved", () => {
   const short = buildRoadmap(validateRoadmapSearch({ ...baseline, iup: "ya", paparan: "course" }));
@@ -191,9 +193,9 @@ test("a long 2026 internship moves the KKN group to its alternative semester bef
 
 test("both graduation targets retain unique required courses for every minat and exposure semester", async () => {
   const { interests } = await import("./options");
-  for (const kurikulum of ["2021", "2026"] as const)
-    for (const minat of interests(await seededEdition(kurikulum)))
-      for (const lulus of [7, 8])
+  for (const kurikulum of ["2021", "2026"] as const) {
+    for (const minat of interests(await seededEdition(kurikulum))) {
+      for (const lulus of [7, 8]) {
         for (const semesterPaparan of [6, 7]) {
           const plan = buildRoadmap(
             validateRoadmapSearch({
@@ -213,6 +215,9 @@ test("both graduation targets retain unique required courses for every minat and
             kurikulum === "2026" ? 46 : 44,
           );
         }
+      }
+    }
+  }
 });
 
 test("all curriculum and internship scenarios stay within eight semesters", () => {

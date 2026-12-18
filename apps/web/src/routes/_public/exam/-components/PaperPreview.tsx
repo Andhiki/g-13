@@ -172,8 +172,9 @@ export function PaperPreview({
   const previousFocus = useRef<HTMLElement | null>(null);
   const links = paper ? paperLinks(paper) : null;
   async function sharePaper() {
-    if (await copyLink())
+    if (await copyLink()) {
       toast.custom(() => <SuccessToast message={text("Exam archive link copied")} />);
+    }
   }
   return (
     <Modal.Root

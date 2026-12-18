@@ -69,8 +69,9 @@ function wordScore(query: string, word: string) {
     [query.length - 1, query.length, query.length + 1].some(
       (length) => length < word.length && oneTypoApart(query, word.slice(0, length)),
     )
-  )
+  ) {
     return 4;
+  }
   return Infinity;
 }
 

@@ -16,13 +16,15 @@ const curriculumPages = new Set(["/", "/roadmap"]);
 /** The cache headers for a response; endpoints that set their own keep them. */
 export function cachePolicy(request: Request, response: Response): Record<string, string> {
   const path = new URL(request.url).pathname;
-  if (path === "/api/alumni" || path === "/api/curriculum")
+  if (path === "/api/alumni" || path === "/api/curriculum") {
     return { "Cache-Control": response.headers.get("Cache-Control") ?? "no-store" };
+  }
   const cacheable = request.method === "GET" && response.ok;
-  if (cacheable && path === "/alumni/all")
+  if (cacheable && path === "/alumni/all") {
     return {
       "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
     };
+  }
   if (cacheable && curriculumPages.has(path)) return curriculumCacheHeaders;
   return { "Cache-Control": "no-store" };
 }

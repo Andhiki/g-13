@@ -70,8 +70,9 @@ export const changeCourseLifecycle = Effect.fn("changeCourseLifecycle")(function
 ) {
   yield* Effect.annotateCurrentSpan("course.id", input.courseId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setCourseDeletedState(input, yield* Clock.currentTimeMillis)))
+  if (!(yield* setCourseDeletedState(input, yield* Clock.currentTimeMillis))) {
     return yield* new CourseActionUnavailable();
+  }
   return input;
 });
 

@@ -179,6 +179,7 @@ test("incomplete or incompatible answers never reach the planner", () => {
     { ...baseline, iup: "ya", paparan: "invalid" },
     { ...baseline, magang: "ya" },
     { ...baseline, minat: "unknown" },
-  ])
+  ]) {
     expect(planningInput(validateRoadmapSearch(answers), catalog)).toBeNull();
+  }
 });

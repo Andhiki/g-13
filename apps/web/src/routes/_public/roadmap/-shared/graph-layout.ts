@@ -75,7 +75,7 @@ export function buildRoadmapGraph({
     const activities = plan.activities.filter(
       (a) => a.semester === semester || (semester > a.semester && semester <= a.endSemester),
     );
-    if (semester === target)
+    if (semester === target) {
       activities.push({
         recommendedCredits: 0,
         id: "graduation",
@@ -85,8 +85,9 @@ export function buildRoadmapGraph({
         detail: text("Complete all requirements and review the plan notes."),
         fullSemester: false,
       });
+    }
     // One node per semester so the cards stack by their real heights.
-    if (activities.length > 0)
+    if (activities.length > 0) {
       activityNodes.push({
         id: `activities-${semester}`,
         type: "activity",
@@ -94,6 +95,7 @@ export function buildRoadmapGraph({
         data: { activities },
         zIndex: 2,
       });
+    }
   }
   const { nodes: courseNodes, edges } = buildCourseGraph({
     placements,

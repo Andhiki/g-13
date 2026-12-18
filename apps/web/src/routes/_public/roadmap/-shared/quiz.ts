@@ -46,20 +46,22 @@ export function quizQuestions(
       ],
     },
   ];
-  if (answers.iup === "ya")
+  if (answers.iup === "ya") {
     questions.push({
       key: "paparan",
       title: "What kind of exposure would you like?",
       description: "Choose an initial plan. You can compare activity timing in the results.",
       choices: exposureOptions(edition),
     });
+  }
   const choices = interests(edition);
-  if (rules.doubleDegreeWithoutInterest && answers.paparan === "double")
+  if (rules.doubleDegreeWithoutInterest && answers.paparan === "double") {
     choices.push({
       value: "tanpa-minat",
       label: "No specialization",
       detail: "The source allows double degree students to forgo a specialization.",
     });
+  }
   questions.push(
     {
       key: "minat",
@@ -100,7 +102,7 @@ export function quizQuestions(
       ],
     },
   );
-  if (answers.magang === "ya" && rules.internship.kind === "credited")
+  if (answers.magang === "ya" && rules.internship.kind === "credited") {
     questions.push({
       key: "durasi",
       title: "How long is your planned internship?",
@@ -108,6 +110,7 @@ export function quizQuestions(
         "Choose an internship credit tier. Calendar duration follows program guidelines, rather than automatic month-to-credit conversion.",
       choices: rules.internship.options,
     });
+  }
   return questions;
 }
 export function firstUnanswered(answers: RoadmapSearch, catalog: readonly CurriculumEdition[]) {

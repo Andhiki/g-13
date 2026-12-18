@@ -12,8 +12,9 @@ import {
 const { curriculum } = await seededEdition("2021");
 const [coreA, coreB] = curriculum.core;
 const [elective] = curriculum.electives;
-if (!coreA || !coreB || !elective)
+if (!coreA || !coreB || !elective) {
   throw new Error("The 2021 edition has core and elective courses.");
+}
 const id = CurriculumCourseId.make;
 
 describe("crossSemesterRelations", () => {

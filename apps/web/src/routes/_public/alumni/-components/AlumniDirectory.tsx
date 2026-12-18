@@ -182,8 +182,9 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
     const update = () => {
       const marker = stickyMarkerRef.current;
       const section = searchSectionRef.current;
-      if (marker && section)
+      if (marker && section) {
         setIsSticky(marker.getBoundingClientRect().top < section.getBoundingClientRect().top);
+      }
     };
     update();
     window.addEventListener("scroll", update, { passive: true });

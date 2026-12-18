@@ -31,8 +31,9 @@ export function usePendingReviews(lecturerId: string, publishedIds: ReadonlySet<
   const pendingQuery = useQuery(ownPendingReviewsQueryOptions(lecturerId, pendingIds));
 
   useEffect(() => {
-    if (!pendingQuery.isFetchedAfterMount || pendingQuery.isFetching || !pendingQuery.isSuccess)
+    if (!pendingQuery.isFetchedAfterMount || pendingQuery.isFetching || !pendingQuery.isSuccess) {
       return;
+    }
     const activeIds = new Set(pendingQuery.data.map(({ id }) => id));
     const resolvedIds = new Set(pendingIds.filter((id) => !activeIds.has(id)));
     if (!resolvedIds.size) return;

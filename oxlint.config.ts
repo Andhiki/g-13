@@ -17,9 +17,9 @@ export default defineConfig({
     },
   },
   rules: {
-    // One-line guard clauses are this codebase's style, and the formatter keeps
-    // their indentation honest.
-    curly: "off",
+    // One-line guard clauses are this codebase's style; a body that spans
+    // lines needs braces.
+    curly: ["error", "multi-line"],
     // T[] is the codebase style, so the stray Array<T> and ReadonlyArray<T>
     // annotations follow it too.
     "typescript/array-type": ["error", { default: "array" }],

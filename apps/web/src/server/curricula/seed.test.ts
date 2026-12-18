@@ -27,8 +27,9 @@ it("seeds both editions as the curriculum documents list them", async () => {
     const facts = await Promise.all(
       catalog.map(async ({ curriculum, rules, relations }) => {
         let syllabi = 0;
-        for (const course of curriculum.all)
+        for (const course of curriculum.all) {
           if (await runDatabase(db, getCourseSyllabus(curriculum.id, course.id))) syllabi++;
+        }
         return {
           id: curriculum.id,
           all: curriculum.all.length,

@@ -30,10 +30,11 @@ export function useAlumniDirectory(
   });
   const reload = () => setAttempt((value) => value + 1);
 
-  if (attempt === 0)
+  if (attempt === 0) {
     return initialData
       ? { status: "ready", data: initialData, reload }
       : { status: "unavailable", reload };
+  }
   if (retry.isPending) return { status: "loading", reload };
   if (retry.isError) return { status: "unavailable", reload };
   return { status: "ready", data: retry.data, reload };

@@ -41,8 +41,9 @@ export const setCourseLecturers = Effect.fn("setCourseLecturers")(function* (
   if (
     (yield* countActiveCourses([input.courseId])) !== 1 ||
     (yield* countActiveLecturers(lecturerIds)) !== lecturerIds.length
-  )
+  ) {
     return yield* new TeachingRecordUnavailable();
+  }
   yield* replaceCourseLecturers(input.courseId, lecturerIds);
   return { courseId: input.courseId, lecturerIds };
 });
@@ -57,8 +58,9 @@ export const setLecturerCourses = Effect.fn("setLecturerCourses")(function* (
   if (
     (yield* countActiveLecturers([input.lecturerId])) !== 1 ||
     (yield* countActiveCourses(courseIds)) !== courseIds.length
-  )
+  ) {
     return yield* new TeachingRecordUnavailable();
+  }
   yield* replaceLecturerCourses(input.lecturerId, courseIds);
   return { lecturerId: input.lecturerId, courseIds };
 });

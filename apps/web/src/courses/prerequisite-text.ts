@@ -28,7 +28,7 @@ export function uncoveredPrerequisiteText(
     titles.set(key, [...(titles.get(key) ?? []), item]);
   }
   const uncovered = new Set<string>();
-  for (const placement of course.placements)
+  for (const placement of course.placements) {
     for (const part of placement.prerequisiteRaw.split(/[,\n;]+/).map((text) => text.trim())) {
       if (!part || part === "-") continue;
       const matches = part.toLowerCase().includes("sks")
@@ -37,5 +37,6 @@ export function uncoveredPrerequisiteText(
       const [match] = matches;
       if (matches.length !== 1 || !match || !prerequisiteIds.has(match.id)) uncovered.add(part);
     }
+  }
   return [...uncovered];
 }

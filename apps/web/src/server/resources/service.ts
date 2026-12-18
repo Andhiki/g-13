@@ -61,8 +61,9 @@ export const updateResource = Effect.fn("updateResource")(function* (
 ) {
   yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* updateResourceRecord(input, yield* Clock.currentTimeMillis)))
+  if (!(yield* updateResourceRecord(input, yield* Clock.currentTimeMillis))) {
     return yield* new ResourceActionUnavailable();
+  }
   return { resourceId: input.resourceId };
 });
 
@@ -72,8 +73,9 @@ export const changeResourceLifecycle = Effect.fn("changeResourceLifecycle")(func
 ) {
   yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setResourceDeletedState(input, yield* Clock.currentTimeMillis)))
+  if (!(yield* setResourceDeletedState(input, yield* Clock.currentTimeMillis))) {
     return yield* new ResourceActionUnavailable();
+  }
   return input;
 });
 

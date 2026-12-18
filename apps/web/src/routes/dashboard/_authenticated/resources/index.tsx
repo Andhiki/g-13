@@ -60,8 +60,9 @@ export const Route = createFileRoute("/dashboard/_authenticated/resources/")({
     try {
       return await context.queryClient.fetchQuery(adminResourcesQuery());
     } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN")
+      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
         throw redirect({ to: "/dashboard/login" });
+      }
       throw error;
     }
   },

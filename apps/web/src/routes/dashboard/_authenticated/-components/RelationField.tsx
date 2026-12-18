@@ -215,13 +215,14 @@ export function RelationField<Id extends string>({
 }
 
 function SaveStatus({ status }: { status: "saving" | "saved" | null }) {
-  if (status === "saving")
+  if (status === "saving") {
     return (
       <Typography as="span" role="status" variant="caption" color="muted">
         Saving…
       </Typography>
     );
-  if (status === "saved")
+  }
+  if (status === "saved") {
     return (
       <span role="status" className="flex items-center gap-1 text-success-dark">
         <RiCheckboxCircleFill aria-hidden="true" className="size-3.5" />
@@ -230,6 +231,7 @@ function SaveStatus({ status }: { status: "saving" | "saved" | null }) {
         </Typography>
       </span>
     );
+  }
   return null;
 }
 

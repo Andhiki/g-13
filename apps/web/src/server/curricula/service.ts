@@ -64,11 +64,12 @@ type Edge = {
  */
 export function unsatisfiableCycle(edges: readonly Edge[]): CurriculumCourseId[] | null {
   const dependents = new Map<CurriculumCourseId, CurriculumCourseId[]>();
-  for (const edge of edges)
+  for (const edge of edges) {
     dependents.set(edge.prerequisiteId, [
       ...(dependents.get(edge.prerequisiteId) ?? []),
       edge.curriculumCourseId,
     ]);
+  }
   /** The courses from `from` to `to`, each a prerequisite of the next. */
   const pathBetween = (from: CurriculumCourseId, to: CurriculumCourseId) => {
     const previous = new Map<CurriculumCourseId, CurriculumCourseId | null>([[from, null]]);
@@ -76,15 +77,17 @@ export function unsatisfiableCycle(edges: readonly Edge[]): CurriculumCourseId[]
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       if (next === to) {
         const path: CurriculumCourseId[] = [];
-        for (let step: CurriculumCourseId | null = next; step; step = previous.get(step) ?? null)
+        for (let step: CurriculumCourseId | null = next; step; step = previous.get(step) ?? null) {
           path.unshift(step);
+        }
         return path;
       }
-      for (const dependent of dependents.get(next) ?? [])
+      for (const dependent of dependents.get(next) ?? []) {
         if (!previous.has(dependent)) {
           previous.set(dependent, next);
           queue.push(dependent);
         }
+      }
     }
     return null;
   };
@@ -103,10 +106,12 @@ export const createCurriculumCourse = Effect.fn("createCurriculumCourse")(functi
 ) {
   yield* Effect.annotateCurrentSpan("curriculum.course.id", input.id);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if ((yield* getAcademicRules(input.curriculumId)) === null)
+  if ((yield* getAcademicRules(input.curriculumId)) === null) {
     return yield* new CurriculumCourseNotFound();
-  if (yield* curriculumCourseExists(input.curriculumId, input.id))
+  }
+  if (yield* curriculumCourseExists(input.curriculumId, input.id)) {
     return yield* new CurriculumEditRejected({ reason: "id-taken" });
+  }
   const { curriculumId, placement, ...course } = input;
   yield* insertCurriculumCourse(curriculumId, course, placement);
   return { curriculumCourseId: input.id };
@@ -118,8 +123,9 @@ export const editCurriculumCourse = Effect.fn("editCurriculumCourse")(function* 
 ) {
   yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId)))
+  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))) {
     return yield* new CurriculumCourseNotFound();
+  }
   const { curriculumId, curriculumCourseId, ...details } = input;
   yield* updateCurriculumCourse(curriculumId, curriculumCourseId, details);
   return { curriculumCourseId };
@@ -157,10 +163,12 @@ export const removeCurriculumCourse = Effect.fn("removeCurriculumCourse")(functi
   if (
     rules === null ||
     !(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))
-  )
+  ) {
     return yield* new CurriculumCourseNotFound();
-  if (ruleCourseIds(rules).has(input.curriculumCourseId))
+  }
+  if (ruleCourseIds(rules).has(input.curriculumCourseId)) {
     return yield* new CurriculumEditRejected({ reason: "in-rules" });
+  }
   yield* deleteCurriculumCourse(input.curriculumId, input.curriculumCourseId);
   return { curriculumCourseId: input.curriculumCourseId };
 });
@@ -172,8 +180,9 @@ export const saveCoursePlacement = Effect.fn("saveCoursePlacement")(function* (
 ) {
   yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId)))
+  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))) {
     return yield* new CurriculumCourseNotFound();
+  }
   if (input.position === null) {
     yield* insertPlacement(input.curriculumId, input.curriculumCourseId, input.placement);
     return { curriculumCourseId: input.curriculumCourseId };
@@ -198,8 +207,9 @@ export const removeCoursePlacement = Effect.fn("removeCoursePlacement")(function
   if (!canModerate(actor.role)) return yield* new Forbidden();
   const positions = yield* getPlacementPositions(input.curriculumId, input.curriculumCourseId);
   if (!positions.includes(input.position)) return yield* new CurriculumCourseNotFound();
-  if (positions.length === 1)
+  if (positions.length === 1) {
     return yield* new CurriculumEditRejected({ reason: "last-placement" });
+  }
   yield* deletePlacement(input.curriculumId, input.curriculumCourseId, input.position);
   return { curriculumCourseId: input.curriculumCourseId };
 });
@@ -214,8 +224,9 @@ export const inspectCurriculum = Effect.fn("inspectCurriculum")(function* (
     input.curriculumId,
   );
   const curriculumId = input.curriculumId ?? editions.at(-1)?.id;
-  if (!curriculumId || !editions.some((edition) => edition.id === curriculumId))
+  if (!curriculumId || !editions.some((edition) => edition.id === curriculumId)) {
     return yield* new CurriculumCourseNotFound();
+  }
   return {
     editions,
     curriculumId,
@@ -237,10 +248,12 @@ export const linkCatalogCourse = Effect.fn("linkCatalogCourse")(function* (
 ) {
   yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId)))
+  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))) {
     return yield* new CurriculumCourseNotFound();
-  if (input.courseId && !(yield* activeCatalogCourseExists(input.courseId)))
+  }
+  if (input.courseId && !(yield* activeCatalogCourseExists(input.courseId))) {
     return yield* new CatalogCourseUnavailable();
+  }
   yield* setCatalogCourseLink(input.curriculumId, input.curriculumCourseId, input.courseId);
   return input;
 });
@@ -254,10 +267,12 @@ export const setPrerequisites = Effect.fn("setPrerequisites")(function* (
   const { ids, edges } = yield* getPrerequisiteGraph(input.curriculumId);
   if (!ids.has(input.curriculumCourseId)) return yield* new CurriculumCourseNotFound();
   const prerequisiteIds = [...new Set(input.prerequisiteIds)];
-  if (prerequisiteIds.some((id) => !ids.has(id)))
+  if (prerequisiteIds.some((id) => !ids.has(id))) {
     return yield* new PrerequisiteRejected({ reason: "unknown" });
-  if (prerequisiteIds.includes(input.curriculumCourseId))
+  }
+  if (prerequisiteIds.includes(input.curriculumCourseId)) {
     return yield* new PrerequisiteRejected({ reason: "self" });
+  }
   const chosen = new Set(prerequisiteIds);
   // The new edges come first, so a cycle is reported from the course being edited.
   const next = [
@@ -304,8 +319,9 @@ export const inspectCourseCurricula = Effect.fn("inspectCourseCurricula")(functi
   for (const { semesterLabel, ...entry } of rows) {
     const key = `${entry.curriculumId}/${entry.id}`;
     const existing = entries.get(key) ?? { ...entry, semesters: [] };
-    if (semesterLabel && !existing.semesters.includes(semesterLabel))
+    if (semesterLabel && !existing.semesters.includes(semesterLabel)) {
       existing.semesters.push(semesterLabel);
+    }
     entries.set(key, existing);
   }
   return [...entries.values()];
@@ -317,13 +333,14 @@ function groupsFor(electives: readonly CurriculumCourse[]): Curriculum["groups"]
     string,
     { ids: Set<string>; kind: Curriculum["groups"][number]["kind"] }
   >();
-  for (const course of electives)
+  for (const course of electives) {
     for (const placement of course.placements) {
       if (placement.section === "core") continue;
       const group = groups.get(placement.group) ?? { ids: new Set(), kind: placement.groupKind };
       group.ids.add(course.id);
       groups.set(placement.group, group);
     }
+  }
   return [...groups]
     .map(([name, { ids, kind }]) => ({ name, count: ids.size, kind }))
     .sort((a, b) => a.name.localeCompare(b.name, "id"));

@@ -34,10 +34,12 @@ export const Route = createFileRoute("/dashboard/_authenticated/curriculum/")({
         adminCurriculumQuery(deps.edition ? CurriculumId.make(deps.edition) : null),
       );
     } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN")
+      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
         throw redirect({ to: "/dashboard/login" });
-      if (failureCode(error) === "NOT_FOUND" && deps.edition)
+      }
+      if (failureCode(error) === "NOT_FOUND" && deps.edition) {
         throw redirect({ to: "/dashboard/curriculum", search: {} });
+      }
       throw error;
     }
   },

@@ -196,11 +196,12 @@ export function normalizeArchive({
           });
         }
         const yearContents = years.get(year) ?? { createdAt: null, papers: new Map() };
-        if (yearContents.papers.has(file.id))
+        if (yearContents.papers.has(file.id)) {
           diagnostics.push({
             source: file.id,
             message: "Duplicate paper in destination folder ignored",
           });
+        }
         yearContents.papers.set(file.id, { ...file, exam, sourceFolderId: id });
         years.set(year, yearContents);
       }
@@ -306,16 +307,18 @@ async function writeCatalog(target: string, catalog: readonly ExamCourse[]) {
 
 async function main() {
   const output = process.argv[2];
-  if (!output)
+  if (!output) {
     throw new Error(
       "Usage: bun scripts/import-exam-archive.ts <candidate-dir>; review before replacing the human-maintained catalog",
     );
+  }
   const target = resolve(output);
   const liveCatalog = resolve(import.meta.dir, "../src/routes/_public/exam/-shared/catalog");
-  if (target === liveCatalog)
+  if (target === liveCatalog) {
     throw new Error(
       "Write a candidate file; never overwrite the human-maintained catalog directly",
     );
+  }
   const courses = await parseCourses(await fetchHtml(archiveSource));
   const folders = new Map<string, Folder>();
   const queue = [...new Set(courses.map((course) => course.folderId))];
@@ -340,8 +343,9 @@ async function main() {
         }
       }),
     );
-    if (folders.size % 20 === 0 || !queue.length)
+    if (folders.size % 20 === 0 || !queue.length) {
       console.info(`Read ${folders.size} folders; ${queue.length} remaining`);
+    }
   }
   const result = normalizeArchive({ courses, folders, previous: await readCatalog() });
   const report = {
@@ -357,8 +361,9 @@ async function main() {
     diagnostics: result.diagnostics,
   };
   await Bun.write(`${target}.report.json`, JSON.stringify(report, null, 2) + "\n");
-  if (!result.writable)
+  if (!result.writable) {
     throw new Error(`Import incomplete; catalog untouched. See ${target}.report.json`);
+  }
   await writeCatalog(target, result.catalog);
   console.info(
     `Wrote candidate: ${courses.length} courses, ${report.files} files. Review ${target}.report.json before adopting.`,

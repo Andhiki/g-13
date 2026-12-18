@@ -374,12 +374,13 @@ function CourseSyllabus({
 }) {
   const { text } = useLocale();
   if (isPending) return <SyllabusSkeleton />;
-  if (isError)
+  if (isError) {
     return (
       <Typography as="p" variant="paragraph" role="alert">
         {text("Could not load the syllabus. Close and reopen the course to try again.")}
       </Typography>
     );
+  }
   const versions = syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [];
   return (
     <>

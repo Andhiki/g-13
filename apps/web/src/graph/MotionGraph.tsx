@@ -313,17 +313,19 @@ function useMotionGraphRouting<N extends Node>({
       const cssDuration = nodeAnimation?.effect?.getComputedTiming().duration;
       const animationDuration = typeof cssDuration === "number" ? cssDuration : duration;
       let elapsed = time - started;
-      if (movingElement && (nodeAnimation || elapsed < duration))
+      if (movingElement && (nodeAnimation || elapsed < duration)) {
         elapsed = typeof cssTime === "number" ? cssTime : 0;
+      }
       nodeProgress = animate ? Math.max(nodeProgress, Math.min(1, elapsed / animationDuration)) : 1;
       const progress = nodeProgress;
       const t = ease(progress);
-      if (motion.current.cameraMoving)
+      if (motion.current.cameraMoving) {
         void setViewport({
           x: mix(startViewport.x, endViewport.x, t),
           y: mix(startViewport.y, endViewport.y, t),
           zoom: mix(startViewport.zoom, endViewport.zoom, t),
         });
+      }
       // Every frame id is stored in `frame`, which the effect cleanup cancels.
       // react-doctor-disable-next-line react-doctor/effect-raf-loop-needs-cancel
       if (progress < 1) frame = requestAnimationFrame(render);

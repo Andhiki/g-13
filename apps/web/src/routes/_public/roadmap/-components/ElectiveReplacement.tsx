@@ -34,8 +34,9 @@ function dependentPlannedCourses(plan: Roadmap, courseId: string) {
   const seen = new Set<string>();
   const dependents: PlannedCourse["course"][] = [];
   for (const relation of plan.relations) {
-    if (relation.source !== courseId || relation.target === courseId || seen.has(relation.target))
+    if (relation.source !== courseId || relation.target === courseId || seen.has(relation.target)) {
       continue;
+    }
     const target = planned.get(relation.target);
     if (!target) continue;
     seen.add(relation.target);

@@ -29,8 +29,9 @@ export function GraphFocus({
       previous.current.navigation !== navigation ||
       previous.current.resetKey !== resetKey;
     if (selectedId !== null) {
-      if (!previous.current.initialized)
+      if (!previous.current.initialized) {
         previous.current = { navigation, resetKey, initialized: true };
+      }
       return;
     }
     previous.current = { navigation, resetKey, initialized: true };

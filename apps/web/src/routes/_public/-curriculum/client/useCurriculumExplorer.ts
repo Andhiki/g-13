@@ -11,8 +11,9 @@ export function useCurriculumExplorer() {
   // search, so keep the last one instead of throwing.
   const current = useSearch({ from: "/_public/", shouldThrow: false });
   const [last, setLast] = useState(current);
-  if (current && (current.kurikulum !== last?.kurikulum || current.mk !== last?.mk))
+  if (current && (current.kurikulum !== last?.kurikulum || current.mk !== last?.mk)) {
     setLast(current);
+  }
   const { kurikulum, mk: courseId } = current ?? last ?? {};
   const catalog = useCurriculumCatalog();
   const edition = editionFor(catalog, kurikulum);

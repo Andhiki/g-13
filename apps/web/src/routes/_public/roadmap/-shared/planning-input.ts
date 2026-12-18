@@ -43,8 +43,9 @@ export function planningInput(
       rules.doubleDegreeWithoutInterest &&
       answers.minat === "tanpa-minat"
     )
-  )
+  ) {
     return null;
+  }
   let internship: PlanningInput["internship"] = { kind: "none" };
   if (answers.magang === "ya") {
     if (rules.internship.kind === "credited") {

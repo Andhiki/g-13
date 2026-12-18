@@ -58,8 +58,9 @@ export function CurriculumCourseInspector({
   const prerequisiteSaveError = (error: unknown) => {
     const rejection = prerequisiteRejection(error);
     if (!rejection) return relationSaveError(error);
-    if (rejection.reason === "cycle" && rejection.cycle.length > 0)
+    if (rejection.reason === "cycle" && rejection.cycle.length > 0) {
       return `Prerequisite cycle: ${rejection.cycle.map(titleOf).join(" → ")}.`;
+    }
     return prerequisiteErrors[rejection.reason];
   };
   const refresh = () => queryClient.invalidateQueries(curriculumEditInvalidation);

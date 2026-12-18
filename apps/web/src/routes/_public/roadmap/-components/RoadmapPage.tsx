@@ -54,7 +54,7 @@ export function RoadmapPage() {
     void navigate({ search: next, replace: !next.hasil && !answers.hasil, resetScroll: false });
   };
   const restart = () => update(validateRoadmapSearch({}));
-  if (input)
+  if (input) {
     return (
       <DeferredContent
         fallback={
@@ -66,6 +66,7 @@ export function RoadmapPage() {
         <RoadmapResult input={input} answers={answers} update={update} restart={restart} />
       </DeferredContent>
     );
+  }
   return (
     <div className="flex min-h-[calc(100dvh-var(--app-header-height))] flex-col bg-bg-white-0 text-text-strong-950">
       <RoadmapQuiz answers={answers} update={update} />

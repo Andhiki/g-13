@@ -344,8 +344,9 @@ const warningKey = Schema.decodeUnknownSync(
 const courseValue = (value: unknown): string | number | string[] => {
   if (typeof value === "string" || typeof value === "number") return value;
   if (Array.isArray(value)) return value.map(courseValue).map(String).sort();
-  if (value && typeof value === "object" && "id" in value && typeof value.id === "string")
+  if (value && typeof value === "object" && "id" in value && typeof value.id === "string") {
     return value.id;
+  }
   return String(value);
 };
 
@@ -558,12 +559,13 @@ function owedWarnings(f: Facts, s: Snapshot): string[] {
     ).length;
     if (reserved.has(term) && ugm) out.push(warning(keys.reserved, term, ugm));
   }
-  for (const link of brokenLinks(s))
+  for (const link of brokenLinks(s)) {
     out.push(
       link.kind === "missing"
         ? warning(keys.missing, link.source, link.target)
         : warning(keys.order, link.target, link.source, link.semester),
     );
+  }
   return [...new Set(out)].sort();
 }
 
@@ -693,16 +695,19 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
     f.lulus === 7 &&
     search.semesterPaparan === 6 &&
     (search.paparan === "exchange" || search.paparan === "internship")
-  )
+  ) {
     out.add("seven semesters, off campus in 6");
+  }
   if (search.iup === "ya" && search.paparan === "double") out.add("double degree");
   const courses = new Map<string, Course>(getCurriculum(f.kurikulum).all.map((c) => [c.id, c]));
   const requiredByInterest = (id: string) =>
     courses.get(id)?.placements.some((p) => p.section === "interest" && p.group === f.minat);
-  if (Object.values(search.ganti ?? {}).some(requiredByInterest))
+  if (Object.values(search.ganti ?? {}).some(requiredByInterest)) {
     out.add("link swap to an interest course");
-  if (offers(trace).some((o) => Option.isSome(o) && !o.value.offered.length))
+  }
+  if (offers(trace).some((o) => Option.isSome(o) && !o.value.offered.length)) {
     out.add("nothing to offer");
+  }
   if (f.kurikulum === "2021" && f.internship) out.add("2021 internship");
   for (const s of seen) {
     if (owedPlacement(f, s).some((p) => !p.room)) out.add("elective with no valid semester");
