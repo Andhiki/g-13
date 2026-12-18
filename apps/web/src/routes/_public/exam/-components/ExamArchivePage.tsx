@@ -239,7 +239,8 @@ function handleArchiveListKeyDown(
   const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>("a"));
   if (!links.length) return;
   event.preventDefault();
-  const index = links.findIndex((link) => link === document.activeElement);
+  const focused = document.activeElement;
+  const index = focused instanceof HTMLAnchorElement ? links.indexOf(focused) : -1;
   const delta = event.key === "ArrowDown" || event.key === "j" ? 1 : -1;
   const next = index === -1 ? 0 : Math.max(0, Math.min(links.length - 1, index + delta));
   links[next]?.focus();

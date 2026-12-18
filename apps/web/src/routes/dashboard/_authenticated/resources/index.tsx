@@ -168,10 +168,9 @@ function ResourcesListBody({
     if (!over || active.id === over.id) return;
     const ids = visibleRows.map((resource) => resource.id);
     const movedId = ids.find((id) => id === active.id);
-    const oldIndex = ids.findIndex((id) => id === active.id);
-    const newIndex = ids.findIndex((id) => id === over.id);
-    if (movedId === undefined || newIndex < 0) return;
-    onReorder(movedId, arrayMove(ids, oldIndex, newIndex));
+    const overId = ids.find((id) => id === over.id);
+    if (movedId === undefined || overId === undefined) return;
+    onReorder(movedId, arrayMove(ids, ids.indexOf(movedId), ids.indexOf(overId)));
   };
 
   return (
