@@ -85,15 +85,14 @@ function semesterBoundsOf(nodes: MapNode[]) {
     const x = LANE_X + (semester - 1) * LANE_STEP;
     const bottom = Math.max(
       140,
-      ...nodes
-        .filter(
-          (node) =>
-            node.type === "course" &&
-            isCore(node.data.course) &&
-            node.position.x >= x &&
-            node.position.x < x + LANE_WIDTH,
-        )
-        .map((node) => node.position.y + courseLayout.cardHeight),
+      ...nodes.flatMap((node) =>
+        node.type === "course" &&
+        isCore(node.data.course) &&
+        node.position.x >= x &&
+        node.position.x < x + LANE_WIDTH
+          ? [node.position.y + courseLayout.cardHeight]
+          : [],
+      ),
     );
     bounds.push({ semester, x, bottom });
   }

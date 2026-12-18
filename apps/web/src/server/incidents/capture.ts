@@ -97,12 +97,18 @@ const routes = {
 
 // `$name` matches one segment and a trailing `$` matches the rest. A server
 // function's ID changes every build, so it is left out of its template.
-const dynamicRoutes = [...Object.keys(routes), "/_serverFn/$serverFn"]
-  .filter((template) => template.includes("$"))
-  .map((template) => ({
-    template,
-    pattern: new RegExp(`^${template.replaceAll(/\$\w+/g, "[^/]+").replace(/\/\$$/, "/.+")}$`),
-  }));
+const dynamicRoutes = [...Object.keys(routes), "/_serverFn/$serverFn"].flatMap((template) =>
+  template.includes("$")
+    ? [
+        {
+          template,
+          pattern: new RegExp(
+            `^${template.replaceAll(/\$\w+/g, "[^/]+").replace(/\/\$$/, "/.+")}$`,
+          ),
+        },
+      ]
+    : [],
+);
 
 /** The route template a path belongs to, or `/$unmatched` for a path no route serves. */
 export function routeTemplate(pathname: string): string {

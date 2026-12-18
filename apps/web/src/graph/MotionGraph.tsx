@@ -117,18 +117,19 @@ function buildRoutingNodes<N extends Node>(
   targets: N[],
   measure: (node: N) => NodeMeasurement,
 ): RoutingNode[] {
-  return targets
-    .filter((node) => node.type !== "lane")
-    .map((node): RoutingNode => {
-      const { measured, source, target } = measure(node);
-      return {
+  return targets.flatMap((node): RoutingNode[] => {
+    if (node.type === "lane") return [];
+    const { measured, source, target } = measure(node);
+    return [
+      {
         id: node.id,
         position: node.position,
         measured,
         source: { x: node.position.x + source.x, y: node.position.y + source.y },
         target: { x: node.position.x + target.x, y: node.position.y + target.y },
-      };
-    });
+      },
+    ];
+  });
 }
 
 function areNodesInitialized(

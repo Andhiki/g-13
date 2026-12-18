@@ -87,10 +87,8 @@ const sectionGroups = [
 export function getVisibleSectionGroups(
   role: UserRole | null | undefined,
 ): ModerationSectionGroup[] {
-  return sectionGroups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((section) => hasPermission(role, section.permission)),
-    }))
-    .filter((group) => group.items.length > 0);
+  return sectionGroups.flatMap((group) => {
+    const items = group.items.filter((section) => hasPermission(role, section.permission));
+    return items.length > 0 ? [{ ...group, items }] : [];
+  });
 }

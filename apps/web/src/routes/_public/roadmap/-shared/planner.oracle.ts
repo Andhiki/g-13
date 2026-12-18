@@ -372,9 +372,9 @@ function snapshot(roadmap: Roadmap, swap: Snapshot["swap"]): Snapshot {
       .map((conflict) =>
         warning(
           conflict.key,
-          ...["v0", "v1", "v2"]
-            .filter((v) => v in conflict.values)
-            .map((v) => courseValue(conflict.values[v])),
+          ...["v0", "v1", "v2"].flatMap((v) =>
+            v in conflict.values ? [courseValue(conflict.values[v])] : [],
+          ),
         ),
       ),
     swap,
@@ -420,10 +420,10 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
 
 // Laws 2–5 judge well-formed plans; law 1 rejects a plan that is not.
 const plans = (trace: ReadonlyArray<Observation>) =>
-  trace.filter((o) => o.checkpoint === "plan").map((o) => decodeSnapshot(o.value));
+  trace.flatMap((o) => (o.checkpoint === "plan" ? [decodeSnapshot(o.value)] : []));
 const snapshots = (trace: ReadonlyArray<Observation>) => plans(trace).flatMap(Option.toArray);
 const errors = (trace: ReadonlyArray<Observation>) => [
-  ...trace.filter((o) => o.checkpoint === "error").map((o) => String(o.value)),
+  ...trace.flatMap((o) => (o.checkpoint === "error" ? [String(o.value)] : [])),
   ...plans(trace).flatMap((p, step) =>
     Option.isNone(p) ? [`malformed plan at step ${step}`] : [],
   ),
@@ -432,7 +432,7 @@ const errors = (trace: ReadonlyArray<Observation>) => [
 const Offer = Schema.Struct({ replaced: Schema.String, offered: Schema.Array(Schema.String) });
 const decodeOffer = Schema.decodeUnknownOption(Offer);
 const offers = (trace: ReadonlyArray<Observation>) =>
-  trace.filter((o) => o.checkpoint === "offer").map((o) => decodeOffer(o.value));
+  trace.flatMap((o) => (o.checkpoint === "offer" ? [decodeOffer(o.value)] : []));
 
 type Facts = {
   kurikulum: CurriculumId;

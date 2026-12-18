@@ -35,9 +35,9 @@ export function CourseList({
             else visible.delete(entry.target);
           }
           onVisibleSemesters(
-            elements
-              .filter((element) => visible.has(element))
-              .map((element) => Number(element.dataset.semester)),
+            elements.flatMap((element) =>
+              visible.has(element) ? [Number(element.dataset.semester)] : [],
+            ),
           );
         },
         { rootMargin: `-${window.innerHeight * 0.25}px 0px -${window.innerHeight * 0.25}px 0px` },
