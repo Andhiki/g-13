@@ -303,12 +303,14 @@ function useMotionGraphRouting<N extends Node>({
     let nodeAnimation: Animation | undefined;
     const render = (time: number) => {
       // Follow the CSS clock: React may commit card destinations after this loop starts.
-      nodeAnimation ??= movingElement
-        ?.getAnimations()
-        .find(
-          (animation) =>
-            animation instanceof CSSTransition && animation.transitionProperty === "transform",
-        );
+      if (!nodeAnimation) {
+        nodeAnimation = movingElement
+          ?.getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSTransition && animation.transitionProperty === "transform",
+          );
+      }
       const cssTime = nodeAnimation?.currentTime;
       const cssDuration = nodeAnimation?.effect?.getComputedTiming().duration;
       const animationDuration = typeof cssDuration === "number" ? cssDuration : duration;

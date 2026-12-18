@@ -13,17 +13,31 @@ const RoadmapResult = lazy(() =>
 );
 
 function readStoredRoadmap(): RoadmapSearch | null {
-  let stored: unknown;
   try {
-    stored = JSON.parse(localStorage.getItem("cs-courses:roadmap") ?? "null");
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    localStorage.removeItem("cs-courses:roadmap");
+    let stored: unknown;
+    try {
+      stored = JSON.parse(localStorage.getItem("cs-courses:roadmap") ?? "null");
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      localStorage.removeItem("cs-courses:roadmap");
+      return null;
+    }
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
+    const saved = validateRoadmapSearch(Object.fromEntries(Object.entries(stored)));
+    return saved.kurikulum ? saved : null;
+  } catch {
+    // Browsing still works when storage is unavailable or its contents are invalid.
     return null;
   }
-  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
-  const saved = validateRoadmapSearch(Object.fromEntries(Object.entries(stored)));
-  return saved.kurikulum ? saved : null;
+}
+
+function writeStoredRoadmap(answers: RoadmapSearch) {
+  try {
+    if (answers.kurikulum) localStorage.setItem("cs-courses:roadmap", JSON.stringify(answers));
+    else localStorage.removeItem("cs-courses:roadmap");
+  } catch {
+    // Browsing still works when storage is unavailable.
+  }
 }
 
 export function RoadmapPage() {
@@ -32,20 +46,15 @@ export function RoadmapPage() {
   const catalog = useCurriculumCatalog();
   const restored = useRef(false);
   useEffect(() => {
-    try {
-      if (!restored.current) {
-        restored.current = true;
-        const saved = !answers.kurikulum ? readStoredRoadmap() : null;
-        if (saved) {
-          void navigate({ search: saved, replace: true });
-          return;
-        }
+    if (!restored.current) {
+      restored.current = true;
+      const saved = !answers.kurikulum ? readStoredRoadmap() : null;
+      if (saved) {
+        void navigate({ search: saved, replace: true });
+        return;
       }
-      if (answers.kurikulum) localStorage.setItem("cs-courses:roadmap", JSON.stringify(answers));
-      else localStorage.removeItem("cs-courses:roadmap");
-    } catch {
-      // Browsing still works when storage is unavailable or its contents are invalid.
     }
+    writeStoredRoadmap(answers);
   }, [answers, navigate]);
   const input = answers.hasil ? planningInput(answers, catalog) : null;
   const update = (next: RoadmapSearch) => {

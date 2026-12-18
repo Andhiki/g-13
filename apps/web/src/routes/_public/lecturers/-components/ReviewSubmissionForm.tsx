@@ -469,18 +469,21 @@ export function ReviewSubmissionForm({
     }
     setSubmitting(true);
     try {
-      const turnstileToken = siteKey ? await turnstileRef.current?.execute() : "";
+      let turnstileToken: string | null | undefined = "";
+      if (siteKey) {
+        const widget = turnstileRef.current;
+        if (widget) turnstileToken = await widget.execute();
+      }
       if (!turnstileToken) {
         setMessage(text("Complete the security check and try again."));
-        return;
+      } else {
+        const result = await publishMutation.mutateAsync({ ...input, turnstileToken, browserId });
+        onSubmitted(result);
       }
-      const result = await publishMutation.mutateAsync({ ...input, turnstileToken, browserId });
-      onSubmitted(result);
     } catch (error: unknown) {
       setMessage(submissionErrorMessage(error, text));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
   return (
     <form

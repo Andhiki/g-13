@@ -96,9 +96,8 @@ export function RelationField<Id extends string>({
         setFailure(errorMessage(error));
         setStatus(null);
       }
-    } finally {
-      if (change === latest.current) setOptimistic(null);
     }
+    if (change === latest.current) setOptimistic(null);
   }
 
   return (
