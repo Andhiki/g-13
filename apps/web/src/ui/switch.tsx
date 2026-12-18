@@ -4,7 +4,7 @@ import { forwardRef } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "cn";
 
-const Root = forwardRef<
+const SwitchRoot = forwardRef<
   HTMLButtonElement,
   Omit<ComponentPropsWithoutRef<typeof SwitchPrimitive>, "children"> & {
     children?: ReactNode;
@@ -37,6 +37,8 @@ const Root = forwardRef<
     {children}
   </SwitchPrimitive>
 ));
-Root.displayName = "Switch";
+SwitchRoot.displayName = "Switch";
 
-export { Root };
+export const Switch = {
+  Root: SwitchRoot,
+};

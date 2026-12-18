@@ -2,8 +2,8 @@ import { announcementVariants } from "@g13/domain/announcements";
 import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import * as SegmentedControl from "@/ui/segmented-control";
-import * as Switch from "@/ui/switch";
+import { SegmentedControl } from "@/ui/segmented-control";
+import { Switch } from "@/ui/switch";
 import { DateTimeField } from "@/ui/date-time-field";
 import type { DateTimeFieldHandle } from "@/ui/date-time-field";
 import {

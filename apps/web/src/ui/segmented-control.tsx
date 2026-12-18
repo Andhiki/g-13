@@ -38,7 +38,7 @@ type ItemProps = Omit<ClassProps<"button", SegmentedControlItemState>, "value" |
 
 type IndicatorProps = ClassProps<"span", SegmentedControlIndicatorState>;
 
-function Root<T extends string>({ className, ...props }: RootProps<T>) {
+function SegmentedControlRoot<T extends string>({ className, ...props }: RootProps<T>) {
   return (
     <SegmentedControlPrimitive
       className={cn(
@@ -51,7 +51,7 @@ function Root<T extends string>({ className, ...props }: RootProps<T>) {
   );
 }
 
-function Indicator({ className, ...props }: IndicatorProps) {
+function SegmentedControlIndicator({ className, ...props }: IndicatorProps) {
   return (
     <SegmentedControlIndicatorPrimitive
       className={cn(
@@ -69,7 +69,7 @@ function Indicator({ className, ...props }: IndicatorProps) {
   );
 }
 
-function Item({ className, ...props }: ItemProps) {
+function SegmentedControlItem({ className, ...props }: ItemProps) {
   return (
     <SegmentedControlItemPrimitive
       className={cn(
@@ -87,4 +87,8 @@ function Item({ className, ...props }: ItemProps) {
   );
 }
 
-export { Root, Indicator, Item };
+export const SegmentedControl = {
+  Root: SegmentedControlRoot,
+  Indicator: SegmentedControlIndicator,
+  Item: SegmentedControlItem,
+};

@@ -7,7 +7,7 @@ import { LanguageSwitch } from "./language-switch";
 import { LinkButton } from "./link-button";
 import { Modal } from "./modal";
 import { ThemeSwitch } from "./theme-switch";
-import * as Switch from "./switch";
+import { Switch } from "./switch";
 import { useCursorPreference } from "./cursor-preference";
 import { blurPreference } from "./theme-preferences";
 import { Typography } from "./typography";

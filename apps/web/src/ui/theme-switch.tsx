@@ -5,7 +5,7 @@ import type { ThemeMode } from "./theme-preference";
 import { themeMode } from "./theme-preferences";
 import { Typography } from "./typography";
 import { useTranslation } from "react-i18next";
-import * as SegmentedControl from "./segmented-control";
+import { SegmentedControl } from "./segmented-control";
 
 function ColorSchemeSwatch({
   mode,

@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import * as Switch from "@/ui/switch";
+import { Switch } from "@/ui/switch";
 import { FancyButton } from "@/ui/fancy-button";
 import { reviewTerms } from "../-client/review-terms";
 import { Button } from "@/ui/button";

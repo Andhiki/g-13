@@ -4,7 +4,7 @@ import type { Language } from "@g13/i18n";
 import { loadMessages } from "@g13/i18n/messages";
 import { useTranslation } from "react-i18next";
 import { messageNamespace } from "../i18n";
-import * as SegmentedControl from "./segmented-control";
+import { SegmentedControl } from "./segmented-control";
 import { Typography } from "./typography";
 import { toast } from "./toast";
 

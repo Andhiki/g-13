@@ -19,7 +19,7 @@ import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
 import { Skeleton } from "../ui/skeleton";
 import { syllabusPoints } from "./syllabus-format";
-import * as Accordion from "../ui/accordion";
+import { Accordion } from "../ui/accordion";
 import { courseLabels, creditsFor, placementSemesters, semesterLabel } from "./course-utils";
 import { LecturerReviewsDialog } from "./LecturerReviewsDialog";
 import { SemesterIndicator } from "./SemesterIndicator";

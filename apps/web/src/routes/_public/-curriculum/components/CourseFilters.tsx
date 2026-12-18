@@ -2,7 +2,7 @@ import type { CurriculumId } from "@g13/domain/curricula";
 import { useCurriculumCatalog } from "@/curriculum/queries";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import * as SegmentedControl from "@/ui/segmented-control";
+import { SegmentedControl } from "@/ui/segmented-control";
 
 export function CurriculumVersionFilter({
   curriculum,

@@ -180,11 +180,11 @@ const AccordionContent = forwardRef<
 });
 AccordionContent.displayName = "AccordionContent";
 
-export {
-  AccordionRoot as Root,
-  AccordionHeader as Header,
-  AccordionItem as Item,
-  AccordionTrigger as Trigger,
-  AccordionArrow as Arrow,
-  AccordionContent as Content,
+export const Accordion = {
+  Root: AccordionRoot,
+  Header: AccordionHeader,
+  Item: AccordionItem,
+  Trigger: AccordionTrigger,
+  Arrow: AccordionArrow,
+  Content: AccordionContent,
 };
