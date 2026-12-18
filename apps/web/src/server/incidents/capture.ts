@@ -177,13 +177,13 @@ export function describeError(error: unknown): IncidentError {
   };
 }
 
-/** The defect behind a failed program, its undeclared failure, or a description of the cause. */
-function unexpectedError(cause: Cause.Cause<unknown>): unknown {
+/** Describes the defect behind a failed program, its undeclared failure, or the cause itself. */
+function describeUnexpectedError(cause: Cause.Cause<unknown>): IncidentError {
   const defect = Cause.findDefect(cause);
-  if (Result.isSuccess(defect)) return defect.success;
+  if (Result.isSuccess(defect)) return describeError(defect.success);
   const failure = Cause.findErrorOption(cause);
-  if (Option.isSome(failure)) return failure.value;
-  return new Error(Cause.pretty(cause));
+  if (Option.isSome(failure)) return describeError(failure.value);
+  return describeError(new Error(Cause.pretty(cause)));
 }
 
 type IncidentStore = {
@@ -202,7 +202,7 @@ const scope = new AsyncLocalStorage<IncidentStore>();
 export function recordUnexpectedFailure(cause: Cause.Cause<unknown>): void {
   const store = scope.getStore();
   if (!store) return logUnexpectedFailure(cause);
-  store.error ??= describeError(unexpectedError(cause));
+  store.error ??= describeUnexpectedError(cause);
 }
 
 /**

@@ -12,7 +12,7 @@ import { RiCheckboxCircleFill } from "@remixicon/react";
 import type { ReactElement, ReactNode } from "react";
 
 type LegacyToastAction = Omit<NonNullable<ToastOptions<ReactNode>["action"]>, "onAction"> & {
-  onClick?: () => unknown;
+  onClick?: () => void;
   onAction?: NonNullable<ToastOptions<ReactNode>["action"]>["onAction"];
 };
 type LegacyToastOptions = Omit<ToastOptions<ReactNode>, "action"> & {

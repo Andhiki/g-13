@@ -202,13 +202,33 @@ export function redactSensitiveText(text: string): string {
     .replaceAll(IPV4_PATTERN, "[REDACTED_IP]");
 }
 
-function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
+/** A value with its strings redacted, in the shapes `JSON.stringify` serializes. */
+type RedactedValue =
+  | string
+  | number
+  | boolean
+  | bigint
+  | null
+  | undefined
+  | RedactedValue[]
+  | { [key: string]: RedactedValue };
+
+function redactRecursive(value: unknown, seen: WeakSet<object>): RedactedValue {
   if (typeof value === "string") return redactSensitiveText(value);
-  if (value === null || typeof value !== "object") return value;
+  if (
+    value === null ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint"
+  ) {
+    return value;
+  }
+  // JSON.stringify skips functions and symbols the same way it skips undefined.
+  if (typeof value !== "object") return undefined;
   if (seen.has(value)) return "[Circular]";
   seen.add(value);
   if (Array.isArray(value)) return value.map((item) => redactRecursive(item, seen));
-  const result: Record<string, unknown> = {};
+  const result: Record<string, RedactedValue> = {};
   for (const [key, entry] of Object.entries(value)) {
     result[key] = redactRecursive(entry, seen);
   }
@@ -216,7 +236,7 @@ function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
 }
 
 /** Recursively redacts strings inside arrays and plain objects before OTLP serialization. */
-function redactSensitiveValue(value: unknown): unknown {
+function redactSensitiveValue(value: unknown): RedactedValue {
   return redactRecursive(value, new WeakSet<object>());
 }
 

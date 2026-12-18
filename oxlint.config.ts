@@ -31,9 +31,6 @@ export default defineConfig({
     // Record<string, unknown> marks values that really are open: i18n
     // interpolation values, router search input before validation, and prop bags.
     "quality/no-unsafe-dictionary-type": "off",
-    // unknown returns here mean the caller ignores the result (callbacks, span
-    // setters), not unparsed data.
-    "quality/no-unknown-returns": "off",
     // The arrays are small; iterator-helper chains would cost readability for no
     // measurable gain.
     "quality/no-array-filter-map": "off",

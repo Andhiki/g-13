@@ -42,12 +42,15 @@ function makeIncident(overrides: Partial<Incident> = {}): Incident {
 /** Runs `captureIncidents` with console output silenced, collecting what it reports. */
 async function capture(req: Request, handle: (request: Request) => Response | Promise<Response>) {
   const incidents: Incident[] = [];
-  const logged = spyOn(console, "error").mockImplementation(() => {});
+  const logged: unknown[] = [];
+  const consoleError = spyOn(console, "error").mockImplementation((first: unknown) => {
+    logged.push(first);
+  });
   try {
     const response = await captureIncidents(req, handle, (incident) => incidents.push(incident));
-    return { response, incidents, logged: logged.mock.calls.map(([first]): unknown => first) };
+    return { response, incidents, logged };
   } finally {
-    logged.mockRestore();
+    consoleError.mockRestore();
   }
 }
 

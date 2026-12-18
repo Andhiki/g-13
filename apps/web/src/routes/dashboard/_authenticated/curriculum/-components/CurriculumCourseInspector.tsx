@@ -192,7 +192,7 @@ function RequiredByField({
   courses: readonly AdminCurriculumCourse[];
   options: readonly RelationOption<CurriculumCourseId>[];
   errorMessage: (error: unknown) => string;
-  onSaved: () => Promise<unknown>;
+  onSaved: () => Promise<void>;
   onSelect: (id: CurriculumCourseId) => void;
 }) {
   // Each course that needs this one, with the timing of its edge.
