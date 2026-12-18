@@ -22,6 +22,7 @@ export function useCurriculumExplorer() {
   const [view, setView] = useState<"map" | "list">("map");
 
   const updateUrl = (version: string, id: string | null) => {
+    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
     void navigate({
       search: { kurikulum: version, mk: id ?? undefined },
       replace: true,

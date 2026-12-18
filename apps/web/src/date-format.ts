@@ -73,6 +73,15 @@ export function formatMonthYear(date: Date, locale: string): string {
   }).format(date);
 }
 
+/** A full Jakarta date and time, cached per locale. */
+export function formatLongDateTime(date: Date | number | string, locale: string): string {
+  return dateTime(locale, {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(date instanceof Date ? date : new Date(date));
+}
+
 /** How old something is, in whole days, months, or years. */
 export function formatAge(ms: number, locale: string, now = Date.now()): string {
   const rtf = relative(locale === "en" ? "en" : "id");

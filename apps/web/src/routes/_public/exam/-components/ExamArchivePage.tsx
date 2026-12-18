@@ -1,6 +1,7 @@
 import { PaperPreview } from "./PaperPreview";
 import { formatAge } from "@/date-format";
 import { useLocale } from "@/useLocale";
+import { formatLongDateTime } from "@/date-format";
 import { Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { RiFilePdf2Line, RiFileTextLine, RiFolder3Line, RiArrowRightSLine } from "@remixicon/react";
@@ -372,11 +373,7 @@ function ExamArchiveExplorer({
 
 export function ExamArchivePage() {
   const { text, language } = useLocale("exam");
-  const archiveUpdatedLabel = new Intl.DateTimeFormat(language, {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(archiveUpdatedAt));
+  const archiveUpdatedLabel = formatLongDateTime(archiveUpdatedAt, language);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const course = Route.useLoaderData();
