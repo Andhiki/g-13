@@ -10,7 +10,7 @@ import type { AssignRoleInput, UserStatus } from "./schemas";
 
 export const inspectUsers = Effect.fn("inspectUsers")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: UserStatus = "all",
 ) {
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
@@ -39,8 +39,9 @@ export const approveUserRole = Effect.fn("approveUserRole")(function* (
 ) {
   yield* Effect.annotateCurrentSpan("target.user.id", input.userId);
   if (!canManageUsers(actor.role) || input.userId === actor.id) return yield* new Forbidden();
-  if (!(yield* assignUserRole(input, yield* Clock.currentTimeMillis)))
+  if (!(yield* assignUserRole(input, yield* Clock.currentTimeMillis))) {
     return yield* new UserNotFound();
+  }
   // Notification delivery never blocks a role change.
   yield* Effect.exit(
     dispatchNotification({

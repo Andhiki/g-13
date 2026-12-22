@@ -83,8 +83,9 @@ export function RoadmapShare({ selection }: { selection: string }) {
   const reducedMotion = useReducedMotion();
   const copied = share?.status === "copied";
   async function sharePlan() {
-    if (await copyLink())
+    if (await copyLink()) {
       toast.custom(() => <SuccessToast message={text("Roadmap link copied.")} />);
+    }
   }
   return (
     <>

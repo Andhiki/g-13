@@ -4,12 +4,8 @@ import {
   AdminForm,
   AdminFormModal,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
-import {
-  emptyPlacement,
-  placementDraft,
-  placementFromDraft,
-  type PlacementErrors,
-} from "../-client/placement-draft";
+import { emptyPlacement, placementDraft, placementFromDraft } from "../-client/placement-draft";
+import type { PlacementErrors } from "../-client/placement-draft";
 import { PlacementFields } from "./PlacementFields";
 
 /** Adds a placement to a course, or edits one when `placement` is set. */

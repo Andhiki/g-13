@@ -1,6 +1,7 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { RiCloseLine } from "@remixicon/react";
-import * as React from "react";
+import { Children, createContext, forwardRef, isValidElement, useContext, useState } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import {
   Dialog,
   DialogBackdrop,
@@ -9,8 +10,8 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-  type DialogContentState,
 } from "@ui-sdk/react/dialog";
+import type { DialogContentState } from "@ui-sdk/react/dialog";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { createCn } from "cn/config";
 import { useLocale } from "../useLocale";
@@ -33,24 +34,24 @@ const cn = createCn({
 
 // The asChild part's props land on the single child element. Narrowing with isValidElement keeps
 // the render contract explicit and fails loudly for invalid composition.
-function childElementOf(children: React.ReactNode, name: string): React.ReactElement {
-  const nodes = React.Children.toArray(children);
-  if (nodes.length !== 1 || !React.isValidElement(nodes[0])) {
+function childElementOf(children: ReactNode, name: string): ReactElement {
+  const nodes = Children.toArray(children);
+  if (nodes.length !== 1 || !isValidElement(nodes[0])) {
     throw new Error(`${name} with asChild takes exactly one child element.`);
   }
   return nodes[0];
 }
 
 type ModalTitleProps = Omit<
-  React.ComponentProps<typeof DialogTitle>,
+  ComponentProps<typeof DialogTitle>,
   "children" | "className" | "render" | "style"
 > & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 
-const Title = React.forwardRef<HTMLHeadingElement, ModalTitleProps>(
+const Title = forwardRef<HTMLHeadingElement, ModalTitleProps>(
   ({ asChild, className, children, ...props }, ref) => (
     <DialogTitle
       ref={ref}
@@ -63,15 +64,15 @@ const Title = React.forwardRef<HTMLHeadingElement, ModalTitleProps>(
 Title.displayName = "ModalTitle";
 
 type ModalDescriptionProps = Omit<
-  React.ComponentProps<typeof DialogDescription>,
+  ComponentProps<typeof DialogDescription>,
   "children" | "className" | "render" | "style"
 > & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 
-const Description = React.forwardRef<HTMLParagraphElement, ModalDescriptionProps>(
+const Description = forwardRef<HTMLParagraphElement, ModalDescriptionProps>(
   ({ asChild, className, children, ...props }, ref) => (
     <DialogDescription
       ref={ref}
@@ -84,15 +85,15 @@ const Description = React.forwardRef<HTMLParagraphElement, ModalDescriptionProps
 Description.displayName = "ModalDescription";
 
 type ModalTriggerProps = Omit<
-  React.ComponentProps<typeof DialogTrigger>,
+  ComponentProps<typeof DialogTrigger>,
   "children" | "className" | "render" | "style"
 > & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 
-const Trigger = React.forwardRef<HTMLButtonElement, ModalTriggerProps>(
+const Trigger = forwardRef<HTMLButtonElement, ModalTriggerProps>(
   ({ asChild, className, children, ...props }, ref) => (
     <DialogTrigger
       ref={ref}
@@ -105,15 +106,15 @@ const Trigger = React.forwardRef<HTMLButtonElement, ModalTriggerProps>(
 Trigger.displayName = "ModalTrigger";
 
 type ModalCloseProps = Omit<
-  React.ComponentProps<typeof DialogClose>,
+  ComponentProps<typeof DialogClose>,
   "children" | "className" | "render" | "style"
 > & {
   asChild?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 
-const Close = React.forwardRef<HTMLButtonElement, ModalCloseProps>(
+const Close = forwardRef<HTMLButtonElement, ModalCloseProps>(
   ({ asChild, className, children, ...props }, ref) => (
     <DialogClose
       ref={ref}
@@ -129,7 +130,7 @@ type ModalContentProps = Omit<
   PartProps<"div", DialogContentState>,
   "children" | "className" | "render" | "style"
 > & {
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
   overlayClassName?: string;
   showClose?: boolean;
@@ -157,14 +158,14 @@ function focusTargetAfterCallback(
   };
 }
 
-function Root({ presentation = "auto", ...props }: React.ComponentProps<typeof Dialog>) {
+function Root({ presentation = "auto", ...props }: ComponentProps<typeof Dialog>) {
   return <Dialog presentation={presentation} {...props} />;
 }
 
-const ModalContext = React.createContext({ open: false, showClose: true });
+const ModalContext = createContext({ open: false, showClose: true });
 
 export function useModalOpen() {
-  return React.useContext(ModalContext).open;
+  return useContext(ModalContext).open;
 }
 
 function ModalPanel({
@@ -178,13 +179,13 @@ function ModalPanel({
   presentation: DialogContentState["presentation"];
   showClose: boolean;
   closeLabel: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const [lastOpenChildren, setLastOpenChildren] = React.useState(children);
+  const [lastOpenChildren, setLastOpenChildren] = useState(children);
 
   // The SDK keeps the panel visible on exit even if the caller clears its content on close.
   if (open && children !== lastOpenChildren) setLastOpenChildren(children);
-  const context = React.useMemo(() => ({ open, showClose }), [open, showClose]);
+  const context = { open, showClose };
 
   return (
     <ModalContext.Provider value={context}>
@@ -211,8 +212,8 @@ function ModalPanel({
   );
 }
 
-function Header({ className, ...props }: React.ComponentProps<"div">) {
-  const { showClose } = React.useContext(ModalContext);
+function Header({ className, ...props }: ComponentProps<"div">) {
+  const { showClose } = useContext(ModalContext);
   return (
     <div
       data-slot="modal-header"
@@ -226,7 +227,7 @@ function Header({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function Body({ className, ...props }: React.ComponentProps<"div">) {
+function Body({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="modal-body"
@@ -236,7 +237,7 @@ function Body({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function Footer({ className, ...props }: React.ComponentProps<"div">) {
+function Footer({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="modal-footer"
@@ -249,7 +250,7 @@ function Footer({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const Content = React.forwardRef<HTMLDivElement, ModalContentProps>(
+const Content = forwardRef<HTMLDivElement, ModalContentProps>(
   (
     {
       className,

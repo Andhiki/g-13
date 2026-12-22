@@ -1,4 +1,5 @@
 import { createMiddleware } from "@tanstack/react-start";
+import type { requireAdminSession } from "./service";
 
 export const authenticatedMiddleware = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
@@ -19,7 +20,7 @@ export const authenticatedMiddleware = createMiddleware({ type: "function" }).se
   },
 );
 
-type AdminPermission = Parameters<(typeof import("./service"))["requireAdminSession"]>[1];
+type AdminPermission = Parameters<typeof requireAdminSession>[1];
 
 /**
  * Gates a server function behind an admin permission. Resolves the session

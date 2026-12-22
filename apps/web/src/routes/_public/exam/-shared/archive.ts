@@ -9,8 +9,8 @@ import type {
 import type { ArchiveSearch } from "./search";
 
 function oneTypoApart(query: string, title: string) {
-  const left = [...query];
-  const right = [...title];
+  const left = Array.from(query);
+  const right = Array.from(title);
   if (Math.abs(left.length - right.length) > 1) return false;
 
   let i = 0;
@@ -69,8 +69,9 @@ function wordScore(query: string, word: string) {
     [query.length - 1, query.length, query.length + 1].some(
       (length) => length < word.length && oneTypoApart(query, word.slice(0, length)),
     )
-  )
+  ) {
     return 4;
+  }
   return Infinity;
 }
 

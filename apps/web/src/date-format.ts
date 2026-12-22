@@ -1,23 +1,23 @@
 // Intl formatters are slow to create and lists format one date per row, so each
 // configuration is created once and reused.
-const formatters = new Map<string, Intl.RelativeTimeFormat | Intl.DateTimeFormat>();
+const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function relative(lang: "en" | "id"): Intl.RelativeTimeFormat {
-  const key = `relative:${lang}`;
-  let formatter = formatters.get(key) as Intl.RelativeTimeFormat | undefined;
+  let formatter = relativeFormatters.get(lang);
   if (!formatter) {
     formatter = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
-    formatters.set(key, formatter);
+    relativeFormatters.set(lang, formatter);
   }
   return formatter;
 }
 
 function dateTime(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `date:${locale}:${JSON.stringify(options)}`;
-  let formatter = formatters.get(key) as Intl.DateTimeFormat | undefined;
+  const key = `${locale}:${JSON.stringify(options)}`;
+  let formatter = dateTimeFormatters.get(key);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, options);
-    formatters.set(key, formatter);
+    dateTimeFormatters.set(key, formatter);
   }
   return formatter;
 }
@@ -71,6 +71,15 @@ export function formatMonthYear(date: Date, locale: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+}
+
+/** A full Jakarta date and time, cached per locale. */
+export function formatLongDateTime(date: Date | number | string, locale: string): string {
+  return dateTime(locale, {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(date instanceof Date ? date : new Date(date));
 }
 
 /** How old something is, in whole days, months, or years. */

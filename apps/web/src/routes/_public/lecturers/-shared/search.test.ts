@@ -1,5 +1,6 @@
 import { expect, it } from "bun:test";
-import { lecturerOrders, orderLecturers, type LecturerOrder } from "./lecturer-order";
+import { lecturerOrders, orderLecturers } from "./lecturer-order";
+import type { LecturerOrder } from "./lecturer-order";
 import { defaultLecturerOrder, validateLecturerSearch } from "./search";
 
 it("accepts each directory sort and omits the default from the search state", () => {

@@ -1,5 +1,5 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import type { ComponentProps, MouseEvent } from "react";
+import type { ComponentProps, MouseEvent, MouseEventHandler } from "react";
 import { Children, isValidElement } from "react";
 import { Button } from "@ui-sdk/react/button";
 import type { VariantProps } from "tailwind-variants";
@@ -39,11 +39,14 @@ function Root({
   onClick,
   type,
   ...props
-}: ComponentProps<"button"> & VariantProps<typeof linkButtonVariants> & { asChild?: boolean }) {
+}: Omit<ComponentProps<"button">, "onClick"> &
+  VariantProps<typeof linkButtonVariants> & {
+    asChild?: boolean;
+    // With asChild the click lands on the child element, not necessarily a button.
+    onClick?: MouseEventHandler<HTMLElement>;
+  }) {
   const classes = linkButtonVariants({ variant, size, underline, className });
-  const handleClick = onClick
-    ? (event: MouseEvent<HTMLElement>) => onClick(event as MouseEvent<HTMLButtonElement>)
-    : undefined;
+  const handleClick = onClick ? (event: MouseEvent<HTMLElement>) => onClick(event) : undefined;
   if (asChild) {
     const child = Children.toArray(children);
     if (child.length !== 1 || !isValidElement(child[0])) {

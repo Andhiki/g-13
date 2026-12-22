@@ -107,6 +107,7 @@ test("Admin grants and revokes access and can cancel a role change", async ({
   await screen.getByRole("button", { name: "Approve", exact: true }).click();
   let confirmation = screen.getByRole("dialog", { name: "Confirm role change" });
   await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirmation).toBeHidden();
   await expect(account.getByText("Pending", { exact: true })).toBeVisible();
 
   if (!(await roles.isVisible())) await change.click();

@@ -1,6 +1,7 @@
 import type { KeyboardEvent, Ref } from "react";
 import { RiCloseLine, RiSearchLine } from "@remixicon/react";
-import { tv, type VariantProps } from "tailwind-variants";
+import { tv } from "tailwind-variants";
+import type { VariantProps } from "tailwind-variants";
 import { CompactButton } from "./compact-button";
 import { FormInput } from "./form-control";
 import { Kbd } from "./kbd";

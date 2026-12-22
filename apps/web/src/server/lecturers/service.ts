@@ -86,9 +86,9 @@ export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lectu
 
 export const inspectLecturers = Effect.fn("inspectLecturers")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: LecturerStatus = "active",
-  query = "",
+  query: string = "",
 ) {
   const data = yield* loadAdminList(
     {
@@ -131,8 +131,9 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
 ) {
   yield* Effect.annotateCurrentSpan("lecturer.id", input.lecturerId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis)))
+  if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis))) {
     return yield* new LecturerActionUnavailable();
+  }
   return input;
 });
 

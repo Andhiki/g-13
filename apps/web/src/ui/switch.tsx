@@ -1,11 +1,14 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Switch as SwitchPrimitive, SwitchThumb } from "@ui-sdk/react/switch";
-import * as React from "react";
+import { forwardRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "cn";
 
-const Root = React.forwardRef<
+const SwitchRoot = forwardRef<
   HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof SwitchPrimitive>
+  Omit<ComponentPropsWithoutRef<typeof SwitchPrimitive>, "children"> & {
+    children?: ReactNode;
+  }
 >(({ className, disabled, children, ...props }, ref) => (
   <SwitchPrimitive
     ref={ref}
@@ -31,9 +34,11 @@ const Root = React.forwardRef<
         )}
       />
     </div>
-    {children as React.ReactNode}
+    {children}
   </SwitchPrimitive>
 ));
-Root.displayName = "Switch";
+SwitchRoot.displayName = "Switch";
 
-export { Root };
+export const Switch = {
+  Root: SwitchRoot,
+};

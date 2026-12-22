@@ -5,7 +5,7 @@ import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { CourseId } from "@g13/domain/courses";
 import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
-import { LecturerId } from "@g13/domain/lecturers";
+import type { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
 import { and, eq } from "drizzle-orm";
 import { applyMigrations, createEmptyTestPlatform, migrationTags } from "@/test/database";
@@ -27,8 +27,9 @@ it("seeds both editions as the curriculum documents list them", async () => {
     const facts = await Promise.all(
       catalog.map(async ({ curriculum, rules, relations }) => {
         let syllabi = 0;
-        for (const course of curriculum.all)
+        for (const course of curriculum.all) {
           if (await runDatabase(db, getCourseSyllabus(curriculum.id, course.id))) syllabi++;
+        }
         return {
           id: curriculum.id,
           all: curriculum.all.length,

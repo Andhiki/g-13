@@ -17,23 +17,23 @@ type EmbedField = { name: string; value: string; inline: boolean };
 /** https://discord.com/developers/docs/resources/webhook#execute-webhook */
 export type WebhookMessage = {
   content?: string;
-  embeds: Array<{
+  embeds: {
     title: string;
     url: string;
     description?: string;
     color: number;
-    fields: Array<EmbedField>;
+    fields: EmbedField[];
     footer: { text: string };
-  }>;
+  }[];
   allowed_mentions: { parse: [] };
 };
 
 // Discord caps: title 256, field value 1,024, description 4,096, total embed 6,000.
 const MAX_TITLE_LENGTH = 256;
-const MAX_FIELD_LENGTH = 1_024;
+const MAX_FIELD_LENGTH = 1024;
 const MAX_INLINE_BLOCK_LENGTH = 512;
-const MAX_DESCRIPTION_LENGTH = 3_900;
-const MAX_EMBED_TOTAL_LENGTH = 5_900;
+const MAX_DESCRIPTION_LENGTH = 3900;
+const MAX_EMBED_TOTAL_LENGTH = 5900;
 
 const worker = import.meta.env.MODE === "staging" ? "g-13-staging" : "g-13";
 const logsUrl = `https://dash.cloudflare.com/?to=/:account/workers/services/view/${worker}/production/observability/logs`;
@@ -182,13 +182,13 @@ export function incidentMessage(
       : undefined;
 
   return {
-    ...(notice ? { content: headline(notice, row.occurrences) } : {}),
+    ...(notice ? { content: headline(notice, row.occurrences) } : null),
     embeds: [
       {
         title,
         url: logsUrl,
-        ...(description ? { description } : {}),
-        color: 0xe5484d,
+        ...(description ? { description } : null),
+        color: 0xe5_48_4d,
         fields,
         footer: { text: footer },
       },

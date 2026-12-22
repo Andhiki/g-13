@@ -77,8 +77,9 @@ const requireSharedControls = {
       JSXOpeningElement(node) {
         if (node.name.type !== "JSXIdentifier") return;
         const message = sharedControls[node.name.name];
-        if (message)
+        if (message) {
           context.report({ node: node.name, message: `Raw <${node.name.name}>. ${message}` });
+        }
       },
     };
   },
@@ -92,8 +93,9 @@ function classNameOf(element) {
   );
   const value = attribute?.value;
   if (value?.type === "Literal") return String(value.value);
-  if (value?.type === "JSXExpressionContainer" && value.expression.type === "Literal")
+  if (value?.type === "JSXExpressionContainer" && value.expression.type === "Literal") {
     return String(value.expression.value);
+  }
   return "";
 }
 
@@ -104,8 +106,9 @@ function isVisibleText(node) {
   for (let parent = node.parent; parent; child = parent, parent = parent.parent) {
     if (parent.type === "JSXElement") {
       for (let element = parent; element; element = element.parent) {
-        if (element.type === "JSXElement" && /(^|\s)sr-only(\s|$)/.test(classNameOf(element)))
+        if (element.type === "JSXElement" && /(^|\s)sr-only(\s|$)/.test(classNameOf(element))) {
           return false;
+        }
       }
       return true;
     }
@@ -123,12 +126,13 @@ function isVisibleText(node) {
 const noLoadingText = {
   create(context) {
     function check(node, value) {
-      if (loadingText.test(value) && isVisibleText(node))
+      if (loadingText.test(value) && isVisibleText(node)) {
         context.report({
           node,
           message:
             "Do not show loading text. Render Loading, SmallLoading or Skeleton from @/ui, and keep the words for screen readers only.",
         });
+      }
     }
     return {
       Literal(node) {

@@ -1,16 +1,18 @@
-import { announcementVariants, type AnnouncementVariant } from "@g13/domain/announcements";
-import { useRef, useState, type ReactNode } from "react";
-import * as SegmentedControl from "@/ui/segmented-control";
-import * as Switch from "@/ui/switch";
-import { DateTimeField, type DateTimeFieldHandle } from "@/ui/date-time-field";
+import { announcementVariants } from "@g13/domain/announcements";
+import type { AnnouncementVariant } from "@g13/domain/announcements";
+import { useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { SegmentedControl } from "@/ui/segmented-control";
+import { Switch } from "@/ui/switch";
+import { DateTimeField } from "@/ui/date-time-field";
+import type { DateTimeFieldHandle } from "@/ui/date-time-field";
 import {
   dateTimePartsToTimestamp,
   EMPTY_DATE_TIME_PARTS,
   hasPartialDateTime,
   timestampToDateTimeParts,
-  type DateTimeControlIssue,
-  type DateTimeParts,
 } from "@/ui/date-time-value";
+import type { DateTimeControlIssue, DateTimeParts } from "@/ui/date-time-value";
 import {
   AdminForm,
   AdminFormField,

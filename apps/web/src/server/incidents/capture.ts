@@ -5,11 +5,11 @@ import { IncidentFingerprint } from "@g13/domain/incidents";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import { logUnexpectedFailure } from "../http-failure";
 
-const MAX_MESSAGE_LENGTH = 2_048;
-const MAX_STACK_LENGTH = 8_192;
-const MAX_CAUSE_LENGTH = 1_024;
-const MAX_URL_LENGTH = 1_024;
-const MAX_BODY_LENGTH = 1_024;
+const MAX_MESSAGE_LENGTH = 2048;
+const MAX_STACK_LENGTH = 8192;
+const MAX_CAUSE_LENGTH = 1024;
+const MAX_URL_LENGTH = 1024;
+const MAX_BODY_LENGTH = 1024;
 const MAX_REQUEST_BODY_BYTES = 32_768;
 const MAX_USER_AGENT_LENGTH = 512;
 const MAX_CAUSE_DEPTH = 4;
@@ -97,12 +97,18 @@ const routes = {
 
 // `$name` matches one segment and a trailing `$` matches the rest. A server
 // function's ID changes every build, so it is left out of its template.
-const dynamicRoutes = [...Object.keys(routes), "/_serverFn/$serverFn"]
-  .filter((template) => template.includes("$"))
-  .map((template) => ({
-    template,
-    pattern: new RegExp(`^${template.replaceAll(/\$\w+/g, "[^/]+").replace(/\/\$$/, "/.+")}$`),
-  }));
+const dynamicRoutes = [...Object.keys(routes), "/_serverFn/$serverFn"].flatMap((template) =>
+  template.includes("$")
+    ? [
+        {
+          template,
+          pattern: new RegExp(
+            `^${template.replaceAll(/\$\w+/g, "[^/]+").replace(/\/\$$/, "/.+")}$`,
+          ),
+        },
+      ]
+    : [],
+);
 
 /** The route template a path belongs to, or `/$unmatched` for a path no route serves. */
 export function routeTemplate(pathname: string): string {
@@ -167,7 +173,7 @@ export function describeError(error: unknown): IncidentError {
       name,
       message: truncate(rawMessage, MAX_MESSAGE_LENGTH),
       stack: truncate(error.stack ?? "", MAX_STACK_LENGTH),
-      ...(cause ? { cause } : {}),
+      ...(cause ? { cause } : null),
     };
   }
   return {
@@ -177,13 +183,13 @@ export function describeError(error: unknown): IncidentError {
   };
 }
 
-/** The defect behind a failed program, its undeclared failure, or a description of the cause. */
-function unexpectedError(cause: Cause.Cause<unknown>): unknown {
+/** Describes the defect behind a failed program, its undeclared failure, or the cause itself. */
+function describeUnexpectedError(cause: Cause.Cause<unknown>): IncidentError {
   const defect = Cause.findDefect(cause);
-  if (Result.isSuccess(defect)) return defect.success;
+  if (Result.isSuccess(defect)) return describeError(defect.success);
   const failure = Cause.findErrorOption(cause);
-  if (Option.isSome(failure)) return failure.value;
-  return new Error(Cause.pretty(cause));
+  if (Option.isSome(failure)) return describeError(failure.value);
+  return describeError(new Error(Cause.pretty(cause)));
 }
 
 type IncidentStore = {
@@ -202,7 +208,7 @@ const scope = new AsyncLocalStorage<IncidentStore>();
 export function recordUnexpectedFailure(cause: Cause.Cause<unknown>): void {
   const store = scope.getStore();
   if (!store) return logUnexpectedFailure(cause);
-  store.error ??= describeError(unexpectedError(cause));
+  store.error ??= describeUnexpectedError(cause);
 }
 
 /**

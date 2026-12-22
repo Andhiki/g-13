@@ -51,7 +51,7 @@ export function showStarNudgeToast(text: (key: string) => string): void {
     ),
     {
       id: "g13-star-nudge",
-      duration: 12000,
+      duration: 12_000,
       className: "sm:left-1/2 sm:-ml-[300px] sm:!w-[600px]",
     },
   );

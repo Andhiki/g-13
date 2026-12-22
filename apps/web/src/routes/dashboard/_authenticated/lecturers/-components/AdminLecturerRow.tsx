@@ -8,7 +8,8 @@ import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components
 import { Typography } from "@/ui/typography";
 import type { loadAdminLecturers } from "@/server/lecturers/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import { lecturerSearchFields, type LecturerLifecycleInput } from "@/server/lecturers/schemas";
+import { lecturerSearchFields } from "@/server/lecturers/schemas";
+import type { LecturerLifecycleInput } from "@/server/lecturers/schemas";
 
 const Highlight = createSearchHighlight(lecturerSearchFields);
 

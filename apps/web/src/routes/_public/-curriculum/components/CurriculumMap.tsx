@@ -1,15 +1,8 @@
 import type { CurriculumId } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Background,
@@ -18,9 +11,8 @@ import {
   useReactFlow,
   useStore,
   useOnViewportChange,
-  type Edge,
-  type NodeTypes,
 } from "@xyflow/react";
+import type { Edge, NodeTypes } from "@xyflow/react";
 import { FancyButton } from "@/ui/fancy-button";
 import { EdgeRouting } from "@/graph/EdgeRouting";
 import { routedEdgeTypes } from "@/graph/edge-types";
@@ -29,7 +21,8 @@ import { GraphOrigin } from "@/graph/graph-context";
 import { MotionGraph } from "@/graph/MotionGraph";
 import { GraphFocus } from "@/graph/GraphFocus";
 import { ZoomControls } from "@/graph/ZoomControls";
-import { LANE_X, LANE_STEP, LANE_WIDTH, type MapNode } from "@/graph/model";
+import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
+import type { MapNode } from "@/graph/model";
 import { courseLayout } from "@/courses/layout";
 import { isCore } from "@/courses/course-utils";
 import { mapConnections } from "@/graph/map-connections";
@@ -68,9 +61,10 @@ function ViewportFocus({
         });
       }}
       onOverview={() => {
+        const heading = title.current;
+        if (!heading || !stage.current) return;
         const phone = window.matchMedia(courseLayout.phoneQuery).matches;
-        const heading = title.current!;
-        const bounds = stage.current!.getBoundingClientRect();
+        const bounds = stage.current.getBoundingClientRect();
         const left = Math.max(24, bounds.width * 0.075);
         const zoom = Math.min(phone ? 0.8 : 1.2, (bounds.width - left - 24) / heading.offsetWidth);
         void setViewport({
@@ -81,6 +75,28 @@ function ViewportFocus({
       }}
     />
   );
+}
+
+/** Where each semester lane sits, and how far down its core courses reach. */
+function semesterBoundsOf(nodes: MapNode[]) {
+  const bounds: { semester: number; x: number; bottom: number }[] = [];
+  for (let semester = 1; semester <= 8; semester++) {
+    if (!nodes.some((node) => node.id === `lane-semester-${semester}`)) continue;
+    const x = LANE_X + (semester - 1) * LANE_STEP;
+    const bottom = Math.max(
+      140,
+      ...nodes.flatMap((node) =>
+        node.type === "course" &&
+        isCore(node.data.course) &&
+        node.position.x >= x &&
+        node.position.x < x + LANE_WIDTH
+          ? [node.position.y + courseLayout.cardHeight]
+          : [],
+      ),
+    );
+    bounds.push({ semester, x, bottom });
+  }
+  return bounds;
 }
 
 function SemesterViewport({
@@ -96,27 +112,7 @@ function SemesterViewport({
   const origin = useContext(GraphOrigin);
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
-  const semesterBounds = useMemo(() => {
-    const bounds: { semester: number; x: number; bottom: number }[] = [];
-    for (let semester = 1; semester <= 8; semester++) {
-      if (!nodes.some((node) => node.id === `lane-semester-${semester}`)) continue;
-      const x = LANE_X + (semester - 1) * LANE_STEP;
-      const bottom = Math.max(
-        140,
-        ...nodes
-          .filter(
-            (node) =>
-              node.type === "course" &&
-              isCore(node.data.course) &&
-              node.position.x >= x &&
-              node.position.x < x + LANE_WIDTH,
-          )
-          .map((node) => node.position.y + courseLayout.cardHeight),
-      );
-      bounds.push({ semester, x, bottom });
-    }
-    return bounds;
-  }, [nodes]);
+  const semesterBounds = semesterBoundsOf(nodes);
   const lastVisible = useRef<string | null>(null);
   const update = useCallback(() => {
     const viewport = flow.getViewport();
@@ -212,10 +208,7 @@ export function CurriculumMap({
   const { text } = useLocale();
   const title = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const revealedEdges = useMemo(
-    () => mapConnections(edges, selectedId, hoveredId),
-    [edges, selectedId, hoveredId],
-  );
+  const revealedEdges = mapConnections(edges, selectedId, hoveredId);
   return (
     <EdgeRouting>
       <MotionGraph<MapNode>

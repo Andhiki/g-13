@@ -1,7 +1,8 @@
 import { Typography } from "./typography";
 import { useLocale } from "../useLocale";
 import { CatchBoundary } from "@tanstack/react-router";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
+import type { ReactNode } from "react";
 import { Button } from "./button";
 
 function DownloadError() {

@@ -7,8 +7,8 @@ import {
   InvalidInput,
   invalidInputMessage,
   Unauthenticated,
-  type HttpFailure,
 } from "./http-failure";
+import type { HttpFailure } from "./http-failure";
 import { RequesterUnknown, ReviewRateLimited } from "./reviews/errors";
 
 async function responseOf(program: Effect.Effect<unknown, HttpFailure>) {

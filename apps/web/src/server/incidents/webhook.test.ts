@@ -7,7 +7,7 @@ const webhook = "https://discord.com/api/webhooks/123/token";
 const message: WebhookMessage = { content: "New 5xx", embeds: [], allowed_mentions: { parse: [] } };
 
 test("posts the message and returns the ID Discord assigned", async () => {
-  const sent: Array<{ method: string; url: string; body: unknown }> = [];
+  const sent: { method: string; url: string; body: unknown }[] = [];
   const id = await runWithFetch(postIncidentMessage(webhook, message), async (request) => {
     sent.push({ method: request.method, url: request.url, body: await request.json() });
     return Response.json({ id: "message-1", channel_id: "channel" });

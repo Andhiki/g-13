@@ -1,11 +1,5 @@
-import {
-  useImperativeHandle,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type Ref,
-  type RefObject,
-} from "react";
+import { useImperativeHandle, useRef, useState } from "react";
+import type { KeyboardEvent, Ref, RefObject } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine, RiCalendarLine, RiCloseLine } from "@remixicon/react";
 import { datePattern } from "@ui-sdk/react/date";
 import {
@@ -23,24 +17,16 @@ import {
   DatePickerHint,
   DatePickerInput,
   DatePickerTrigger,
-  type DatePickerValue,
 } from "@ui-sdk/react/date-picker";
+import type { DatePickerValue } from "@ui-sdk/react/date-picker";
 import { FieldSet, FieldLegend } from "@ui-sdk/react/field";
-import {
-  createTimeInputController,
-  TimeInput,
-  TimeInputSegment,
-  type TimeInputSegmentData,
-} from "@ui-sdk/react/time-input";
+import { createTimeInputController, TimeInput, TimeInputSegment } from "@ui-sdk/react/time-input";
+import type { TimeInputSegmentData } from "@ui-sdk/react/time-input";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { Button } from "@/ui/button";
-import {
-  EMPTY_DATE_TIME_PARTS,
-  resolveDateTimeControlIssue,
-  type DateTimeControlIssue,
-  type DateTimeParts,
-} from "./date-time-value";
+import { EMPTY_DATE_TIME_PARTS, resolveDateTimeControlIssue } from "./date-time-value";
+import type { DateTimeControlIssue, DateTimeParts } from "./date-time-value";
 
 export type DateTimeFieldHandle = {
   getIssue: () => DateTimeControlIssue | null;

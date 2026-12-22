@@ -1,4 +1,5 @@
-import { lecturerOrders, type LecturerOrder } from "./lecturer-order";
+import { lecturerOrders } from "./lecturer-order";
+import type { LecturerOrder } from "./lecturer-order";
 
 export const defaultLecturerOrder = "name" satisfies LecturerOrder;
 export type LecturerSearch = { sort?: LecturerOrder; q?: string };

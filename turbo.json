@@ -14,16 +14,33 @@
       "persistent": true,
       "cache": false
     },
+    "@g13/web#types": {
+      "inputs": ["cloudflare.config.ts", "$TURBO_ROOT$/e2e/local-worker.ts"],
+      "outputs": [".cloudflare/types/**"]
+    },
     "typecheck": {
       "dependsOn": ["^build"]
+    },
+    "@g13/web#typecheck": {
+      "dependsOn": ["^build", "types"]
     },
     "test": {
       "dependsOn": ["^build"]
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "@g13/web#lint": {
+      "dependsOn": ["^build", "types"]
+    },
     "lint:fix": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "@g13/web#lint:fix": {
+      "dependsOn": ["^build", "types"],
       "cache": false
     }
   },
-  "globalDependencies": ["bunfig.toml", ".oxlintrc.json"]
+  "globalDependencies": ["bunfig.toml", "oxlint.config.ts"]
 }

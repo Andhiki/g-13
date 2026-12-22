@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import * as Switch from "@/ui/switch";
+import { Switch } from "@/ui/switch";
 import { FancyButton } from "@/ui/fancy-button";
 import { reviewTerms } from "../-client/review-terms";
 import { Button } from "@/ui/button";
@@ -20,15 +20,15 @@ import { useLocale } from "@/useLocale";
 import { StarRatingField } from "./StarRatingField";
 import { ReviewCourseField } from "./ReviewCourseField";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
-import { TurnstileField, type TurnstileFieldHandle } from "./TurnstileField";
+import { TurnstileField } from "./TurnstileField";
+import type { TurnstileFieldHandle } from "./TurnstileField";
 import { submissionErrorMessage } from "../-client/submission-error-message";
-import {
-  REVIEW_BODY_MAX_LENGTH,
-  REVIEW_BODY_MIN_LENGTH,
-  type ReviewSubmissionInput,
-} from "@/server/reviews/schemas";
-import { getSubmissionErrors, type SubmissionErrors } from "../-shared/submission-errors";
-import { publishLecturerReviewMutationOptions, type SubmittedReview } from "../-client/mutations";
+import { REVIEW_BODY_MAX_LENGTH, REVIEW_BODY_MIN_LENGTH } from "@/server/reviews/schemas";
+import type { ReviewSubmissionInput } from "@/server/reviews/schemas";
+import { getSubmissionErrors } from "../-shared/submission-errors";
+import type { SubmissionErrors } from "../-shared/submission-errors";
+import { publishLecturerReviewMutationOptions } from "../-client/mutations";
+import type { SubmittedReview } from "../-client/mutations";
 import { turnstileSiteKeyQueryOptions } from "../-client/queries";
 
 const row = "grid min-w-0 gap-2 sm:grid-cols-[240px_minmax(0,1fr)] sm:gap-6";
@@ -442,6 +442,7 @@ export function ReviewSubmissionForm({
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- terms depend on today's date, which only the client knows
     setTerms(reviewTerms(new Date()));
     requestAnimationFrame(() => {
       form.current?.querySelector<HTMLElement>("#review-anonymous")?.focus({ preventScroll: true });
@@ -468,18 +469,21 @@ export function ReviewSubmissionForm({
     }
     setSubmitting(true);
     try {
-      const turnstileToken = siteKey ? await turnstileRef.current?.execute() : "";
+      let turnstileToken: string | null | undefined = "";
+      if (siteKey) {
+        const widget = turnstileRef.current;
+        if (widget) turnstileToken = await widget.execute();
+      }
       if (!turnstileToken) {
         setMessage(text("Complete the security check and try again."));
-        return;
+      } else {
+        const result = await publishMutation.mutateAsync({ ...input, turnstileToken, browserId });
+        onSubmitted(result);
       }
-      const result = await publishMutation.mutateAsync({ ...input, turnstileToken, browserId });
-      onSubmitted(result);
     } catch (error: unknown) {
       setMessage(submissionErrorMessage(error, text));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
   return (
     <form

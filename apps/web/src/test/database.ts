@@ -136,7 +136,7 @@ export async function createTestPlatformProxy(): Promise<{
     sharedLeaseHeld = true;
     try {
       if (!sharedPlatformPromise) {
-        sharedPlatformPromise = bootPlatform().catch((error) => {
+        sharedPlatformPromise = bootPlatform().catch((error: unknown) => {
           sharedPlatformPromise = undefined;
           throw error;
         });
@@ -183,11 +183,13 @@ export async function migrationTags(): Promise<string[]> {
     journal === null ||
     !("entries" in journal) ||
     !Array.isArray(journal.entries)
-  )
+  ) {
     throw new Error("The migration journal has no entries.");
+  }
   return journal.entries.map((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null || !("tag" in entry))
+    if (typeof entry !== "object" || entry === null || !("tag" in entry)) {
       throw new Error("A migration journal entry has no tag.");
+    }
     return String(entry.tag);
   });
 }

@@ -17,7 +17,7 @@
       "drizzle-orm": "^0.45.1",
       "effect": "4.2.0",
       "i18next": "^26.5.11",
-      "oxlint": "^1.90.0",
+      "oxlint": "^1.97.0",
       "react": "19.3.1",
       "react-dom": "19.3.1",
       "tsdown": "^0.23.4",
@@ -58,11 +58,14 @@
   },
   "devDependencies": {
     "@ai-sdk/openai": "4.0.125",
+    "@cloudflare/oxlint-config": "0.3.0",
     "@e2e-dev/web": "0.16.1",
     "@shadcn/lint": "^0.2.5",
     "ai": "7.0.183",
     "cf": "^1.0.0-rc.0",
     "e2e": "0.24.0",
+    "oxlint": "catalog:",
+    "tsrs": "catalog:",
     "turbo": "^2.11.10"
   },
   "packageManager": "bun@1.4.4"

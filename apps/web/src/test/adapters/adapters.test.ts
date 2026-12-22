@@ -4,7 +4,7 @@ import { Captcha } from "@/server/reviews/turnstile";
 import { e2eCaptcha } from ".";
 
 test("non-e2e builds use the live integrations", async () => {
-  mock.module("cloudflare:workers", () => ({
+  await mock.module("cloudflare:workers", () => ({
     env: { REVIEW_RATE_LIMIT_SECRET: "s".repeat(32) },
     // runtime.ts passes `tracing` to the tracer and layer.ts passes `waitUntil`; this test starts neither.
     tracing: {},

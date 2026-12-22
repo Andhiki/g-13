@@ -10,7 +10,8 @@ import {
 import { AnnouncementBannerRow } from "@/ui/announcement-banner";
 import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
-import { dateTimePartsToTimestamp, type DateTimeParts } from "@/ui/date-time-value";
+import { dateTimePartsToTimestamp } from "@/ui/date-time-value";
+import type { DateTimeParts } from "@/ui/date-time-value";
 import { toast } from "@/ui/toast";
 import { useTranslation } from "react-i18next";
 import { resolveAnnouncementStatus } from "@/server/announcements/schedule";
@@ -66,6 +67,7 @@ export function AnnouncementPreview({
   const startsAtMs = dateTimePartsToTimestamp(startsAt);
   const endsAtMs = dateTimePartsToTimestamp(endsAt);
   const latestTarget = Math.max(countdownAtMs ?? 0, startsAtMs ?? 0, endsAtMs ?? 0);
+  // oxlint-disable-next-line react/purity -- the preview re-renders on every edit, so reading the clock here keeps its status current
   const now = Math.max(useAnnouncementClock(latestTarget) ?? 0, Date.now());
   const scheduleStatus = resolveAnnouncementStatus(
     {

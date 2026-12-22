@@ -1,15 +1,8 @@
 import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { Loading } from "../ui/loading";
 import { useLocale } from "../useLocale";
-import {
-  lazy,
-  useEffect,
-  useSyncExternalStore,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { lazy, useEffect, useSyncExternalStore, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { DeferredContent } from "../ui/deferred-content";
 import { Drawer } from "../ui/drawer";
 import { CompactButton } from "../ui/compact-button";
@@ -89,11 +82,7 @@ function CourseDrawerContent({
         event.preventDefault();
         closeButton.current?.focus();
       }}
-      style={
-        {
-          "--course-details-width": `${courseLayout.detailsWidth}px`,
-        } as CSSProperties
-      }
+      style={{ "--course-details-width": `${courseLayout.detailsWidth}px` }}
       className="min-[650px]:mt-[var(--app-header-height)] min-[650px]:max-w-[var(--course-details-width)] pt-0 max-[650px]:h-[75dvh]"
     >
       <Drawer.Handle aria-label={text("Course details height")} className="min-[650px]:hidden" />

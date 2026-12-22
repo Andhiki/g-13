@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
-import { runWithFetch, type FetchStub } from "@/test/http";
+import { runWithFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import { verifyTurnstileToken } from "./turnstile";
 
 function verify(input: Parameters<typeof verifyTurnstileToken>[0], stub: FetchStub) {

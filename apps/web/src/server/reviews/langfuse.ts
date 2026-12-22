@@ -7,8 +7,8 @@ import type {
   ReviewScreeningResult,
 } from "./screening";
 
-const LANGFUSE_TIMEOUT_MS = 5_000;
-const MAX_TRACE_TEXT_CHARS = 4_000;
+const LANGFUSE_TIMEOUT_MS = 5000;
+const MAX_TRACE_TEXT_CHARS = 4000;
 
 export type LangfuseEnvironment = "production" | "staging" | "development";
 
@@ -52,7 +52,7 @@ export type QwenModerationObservation = {
     max_completion_tokens: number;
     response_format: string;
   };
-  input: Array<{ role: string; content: string }>;
+  input: { role: string; content: string }[];
   output: unknown;
   usageDetails?: TokenUsageDetails;
   classification: ModelClassification;
@@ -82,7 +82,7 @@ type OtlpAttributeValue =
   | { stringValue: string }
   | { intValue: string }
   | { boolValue: boolean }
-  | { arrayValue: { values: Array<{ stringValue: string }> } };
+  | { arrayValue: { values: { stringValue: string }[] } };
 
 export type OtlpAttribute = {
   key: string;
@@ -188,27 +188,47 @@ export function truncateTraceText(text: string, maxChars = MAX_TRACE_TEXT_CHARS)
 /** Scrubs sensitive headers, auth tokens, API keys, emails, phones, and IPs from trace text. */
 export function redactSensitiveText(text: string): string {
   return text
-    .replace(SENSITIVE_HEADER_PATTERN, (_match, header: string) => `${header}: [REDACTED]`)
-    .replace(BEARER_AUTH_PATTERN, "[REDACTED_AUTH]")
-    .replace(BASIC_AUTH_PATTERN, "[REDACTED_AUTH]")
-    .replace(LANGFUSE_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(OPENAI_PROJECT_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(OPENAI_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(GROQ_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(EMAIL_PATTERN, "[REDACTED_EMAIL]")
-    .replace(INDONESIAN_PHONE_PATTERN, "[REDACTED_PHONE]")
-    .replace(INTERNATIONAL_PHONE_PATTERN, "[REDACTED_PHONE]")
-    .replace(IPV6_PATTERN, "[REDACTED_IP]")
-    .replace(IPV4_PATTERN, "[REDACTED_IP]");
+    .replaceAll(SENSITIVE_HEADER_PATTERN, (_match, header: string) => `${header}: [REDACTED]`)
+    .replaceAll(BEARER_AUTH_PATTERN, "[REDACTED_AUTH]")
+    .replaceAll(BASIC_AUTH_PATTERN, "[REDACTED_AUTH]")
+    .replaceAll(LANGFUSE_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(OPENAI_PROJECT_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(OPENAI_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(GROQ_KEY_PATTERN, "[REDACTED_KEY]")
+    .replaceAll(EMAIL_PATTERN, "[REDACTED_EMAIL]")
+    .replaceAll(INDONESIAN_PHONE_PATTERN, "[REDACTED_PHONE]")
+    .replaceAll(INTERNATIONAL_PHONE_PATTERN, "[REDACTED_PHONE]")
+    .replaceAll(IPV6_PATTERN, "[REDACTED_IP]")
+    .replaceAll(IPV4_PATTERN, "[REDACTED_IP]");
 }
 
-function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
+/** A value with its strings redacted, in the shapes `JSON.stringify` serializes. */
+type RedactedValue =
+  | string
+  | number
+  | boolean
+  | bigint
+  | null
+  | undefined
+  | RedactedValue[]
+  | { [key: string]: RedactedValue };
+
+function redactRecursive(value: unknown, seen: WeakSet<object>): RedactedValue {
   if (typeof value === "string") return redactSensitiveText(value);
-  if (value === null || typeof value !== "object") return value;
+  if (
+    value === null ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint"
+  ) {
+    return value;
+  }
+  // JSON.stringify skips functions and symbols the same way it skips undefined.
+  if (typeof value !== "object") return undefined;
   if (seen.has(value)) return "[Circular]";
   seen.add(value);
   if (Array.isArray(value)) return value.map((item) => redactRecursive(item, seen));
-  const result: Record<string, unknown> = {};
+  const result: Record<string, RedactedValue> = {};
   for (const [key, entry] of Object.entries(value)) {
     result[key] = redactRecursive(entry, seen);
   }
@@ -216,7 +236,7 @@ function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
 }
 
 /** Recursively redacts strings inside arrays and plain objects before OTLP serialization. */
-function redactSensitiveValue(value: unknown): unknown {
+function redactSensitiveValue(value: unknown): RedactedValue {
   return redactRecursive(value, new WeakSet<object>());
 }
 
@@ -276,7 +296,7 @@ function buildRootSpan(
       "langfuse.observation.input",
       redactJson({
         body: trace.input.body,
-        ...(trace.input.displayName ? { displayName: trace.input.displayName } : {}),
+        ...(trace.input.displayName ? { displayName: trace.input.displayName } : null),
       }),
     ),
     stringAttr(

@@ -1,7 +1,8 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Button } from "@ui-sdk/react/button";
 import type { ComponentProps } from "react";
-import { tv, type VariantProps } from "tailwind-variants";
+import { tv } from "tailwind-variants";
+import type { VariantProps } from "tailwind-variants";
 
 const compactButton = tv({
   base: [
@@ -28,6 +29,7 @@ export function CompactButton({
 }: ComponentProps<"button"> & VariantProps<typeof compactButton>) {
   return (
     <Button
+      // oxlint-disable-next-line react/button-has-type -- Button merges `type` below onto this element
       render={<button onClick={onClick} />}
       type={type}
       className={compactButton({ size, className })}

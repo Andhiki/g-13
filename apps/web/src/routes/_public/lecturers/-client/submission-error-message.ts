@@ -1,4 +1,5 @@
-import { failureCode, type FailureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/http-failure";
+import type { FailureCode } from "@/server/http-failure";
 
 const SUBMISSION_ERROR_MESSAGES: Partial<Record<FailureCode, string>> = {
   CAPTCHA_REJECTED: "Security verification failed. Please try again.",

@@ -9,8 +9,9 @@ export const Route = createFileRoute("/dashboard/_authenticated/")({
     try {
       return await context.queryClient.fetchQuery(dashboardHomeQuery());
     } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN")
+      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
         throw redirect({ to: "/dashboard/login" });
+      }
       throw error;
     }
   },

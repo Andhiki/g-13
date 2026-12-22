@@ -1,6 +1,8 @@
-import { createInstance, type i18n } from "i18next";
+import { createInstance } from "i18next";
+import type { i18n } from "i18next";
 import { initReactI18next } from "react-i18next";
-import { i18nOptions, resources, type Language } from "@g13/i18n";
+import { i18nOptions, resources } from "@g13/i18n";
+import type { Language } from "@g13/i18n";
 import type { MessageNamespace, Messages } from "@g13/i18n/messages";
 
 export function createI18n({

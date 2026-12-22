@@ -8,9 +8,11 @@ import {
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
+import { formatAbsoluteTime, formatDate } from "@/date-format";
 import type { loadModerationReviews } from "@/server/reviews/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import { reviewActions, reviewState, type ModerateReviewInput } from "@/server/reviews/moderation";
+import { reviewActions, reviewState } from "@/server/reviews/moderation";
+import type { ModerateReviewInput } from "@/server/reviews/moderation";
 import { reviewSearchFields } from "@/server/reviews/schemas";
 import { reviewActionDisplay } from "./review-actions";
 import { ReviewStatusBadge } from "./ReviewStatusBadge";
@@ -39,6 +41,9 @@ export function AdminReviewRow({
   const ratingDetails = `Clarity ${review.clarity}/5 · Support ${review.support}/5 · Organization ${review.organization}/5`;
   const courseNameField = language === "en" ? "courseNameEn" : "courseNameId";
   const courseName = review[courseNameField];
+  const createdMs = review.createdAt.getTime();
+  const submittedAt = formatDate(createdMs, language);
+  const submittedTitle = formatAbsoluteTime(createdMs, language);
 
   return (
     <AdminTableRow
@@ -62,6 +67,8 @@ export function AdminReviewRow({
           courseName={courseName}
           overall={overall}
           ratingDetails={ratingDetails}
+          submittedAt={submittedAt}
+          submittedTitle={submittedTitle}
         />
         <div className="hidden lg:contents lg:[&>span]:mb-1">
           <CourseChip
@@ -71,9 +78,24 @@ export function AdminReviewRow({
             codeContent={<Highlight field="courseCode">{review.courseCode}</Highlight>}
             nameContent={<Highlight field={courseNameField}>{courseName}</Highlight>}
           />
-          <Typography variant="caption" color="muted" className="block truncate">
-            <Highlight field="termLabel">{review.termLabel}</Highlight>
-          </Typography>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Typography
+              as="time"
+              variant="caption"
+              color="muted"
+              className="shrink-0 tabular-nums"
+              dateTime={review.createdAt.toISOString()}
+              title={submittedTitle}
+            >
+              {submittedAt}
+            </Typography>
+            <Typography as="span" variant="caption" color="muted" aria-hidden="true">
+              ·
+            </Typography>
+            <Typography as="span" variant="caption" color="muted" className="min-w-0 truncate">
+              <Highlight field="termLabel">{review.termLabel}</Highlight>
+            </Typography>
+          </div>
         </div>
       </div>
 
@@ -130,11 +152,15 @@ function ReviewMobileMeta({
   courseName,
   overall,
   ratingDetails,
+  submittedAt,
+  submittedTitle,
 }: {
   review: Review;
   courseName: string;
   overall: number;
   ratingDetails: string;
+  submittedAt: string;
+  submittedTitle: string;
 }) {
   const excerpt = `${review.authorName} · ${review.body}`;
   return (
@@ -149,6 +175,13 @@ function ReviewMobileMeta({
       <span className="shrink-0 font-mono" title={`${courseName} · ${review.termLabel}`}>
         <Highlight field="courseCode">{review.courseCode}</Highlight>
       </span>
+      <time
+        className="shrink-0 tabular-nums"
+        dateTime={review.createdAt.toISOString()}
+        title={submittedTitle}
+      >
+        {submittedAt}
+      </time>
       <span className="truncate" title={excerpt}>
         · <Highlight field="authorName">{review.authorName}</Highlight> ·{" "}
         <Highlight field="body">{review.body}</Highlight>

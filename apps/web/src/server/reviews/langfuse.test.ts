@@ -1,6 +1,7 @@
 import { expect, it } from "bun:test";
 import { Effect } from "effect";
-import { runWithFetch, type FetchStub } from "@/test/http";
+import { runWithFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import {
   classifyWithGroqDetailed,
   GROQ_ENDPOINT,
@@ -14,10 +15,12 @@ import {
   redactSensitiveText,
   resolveLangfuseConfig,
   resolveLangfuseEnvironment,
-  type LangfuseConfig,
-  type ModerationTraceRecord,
-  type OtlpAttribute,
-  type OtlpExportTraceServiceRequest,
+} from "./langfuse";
+import type {
+  LangfuseConfig,
+  ModerationTraceRecord,
+  OtlpAttribute,
+  OtlpExportTraceServiceRequest,
 } from "./langfuse";
 import { classifyWithOmniDetailed, OMNI_MODEL } from "./screening";
 
@@ -196,7 +199,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
         url: request.url,
         method: request.method,
         headers: request.headers,
-        body: (await request.json()) as OtlpExportTraceServiceRequest,
+        body: await request.json<OtlpExportTraceServiceRequest>(),
       });
       return new Response("{}", { status: 200 });
     },
@@ -209,7 +212,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
   await Promise.all(scheduled);
   expect(captured).toHaveLength(1);
 
-  const req = captured[0]!;
+  const req = captured[0];
   expect(req.url).toBe("https://us.cloud.langfuse.com/api/public/otel/v1/traces");
   expect(req.method).toBe("POST");
   expect(req.headers.get("authorization")).toBe(
@@ -226,11 +229,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
 
   const spans = resourceSpan.scopeSpans[0].spans;
   expect(spans).toHaveLength(3);
-  const [rootSpan, omniSpan, qwenSpan] = spans as [
-    (typeof spans)[number],
-    (typeof spans)[number],
-    (typeof spans)[number],
-  ];
+  const [rootSpan, omniSpan, qwenSpan] = spans;
 
   expect(rootSpan.traceId).toMatch(/^[0-9a-f]{32}$/);
   expect(rootSpan.spanId).toMatch(/^[0-9a-f]{16}$/);
@@ -302,7 +301,7 @@ it("emits only expected child spans and outcome tags across screening branches",
     "lecturer-review-moderation",
   ]);
   expect(
-    attrMap(blockedPayload.resourceSpans[0].scopeSpans[0].spans[0]!.attributes)[
+    attrMap(blockedPayload.resourceSpans[0].scopeSpans[0].spans[0].attributes)[
       "langfuse.trace.tags"
     ],
   ).toEqual(["blocked"]);
@@ -321,7 +320,7 @@ it("emits only expected child spans and outcome tags across screening branches",
     "omni-moderation",
   ]);
   expect(
-    attrMap(flaggedPayload.resourceSpans[0].scopeSpans[0].spans[0]!.attributes)[
+    attrMap(flaggedPayload.resourceSpans[0].scopeSpans[0].spans[0].attributes)[
       "langfuse.trace.tags"
     ],
   ).toEqual(["flagged"]);
@@ -449,17 +448,17 @@ it("records Omni category_scores on success and ERROR level on failure", async (
     "staging",
   );
   const [rootSpan, omniSpan] = errorPayload.resourceSpans[0].scopeSpans[0].spans;
-  expect(attrMap(rootSpan!.attributes)["langfuse.trace.tags"]).toEqual(["error"]);
-  expect(attrMap(rootSpan!.attributes)["langfuse.observation.level"]).toBe("ERROR");
-  expect(attrMap(omniSpan!.attributes)["langfuse.observation.level"]).toBe("ERROR");
-  expect(attrMap(omniSpan!.attributes)["langfuse.observation.status_message"]).toBe("http_429");
-  expect(omniSpan!.status).toEqual({ code: 2, message: "http_429" });
+  expect(attrMap(rootSpan.attributes)["langfuse.trace.tags"]).toEqual(["error"]);
+  expect(attrMap(rootSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
+  expect(attrMap(omniSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
+  expect(attrMap(omniSpan.attributes)["langfuse.observation.status_message"]).toBe("http_429");
+  expect(omniSpan.status).toEqual({ code: 2, message: "http_429" });
 });
 
 it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () => {
   const okRun = await runWithFetch(
     classifyWithGroqDetailed({ body: "Materi jelas.", displayName: "Budi" }, "gsk-test", {
-      timeoutMs: 5_000,
+      timeoutMs: 5000,
     }),
     async (request) => {
       expect(request.url).toBe(GROQ_ENDPOINT);
@@ -483,7 +482,7 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
   });
 
   const badSchemaRun = await runWithFetch(
-    classifyWithGroqDetailed({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5_000 }),
+    classifyWithGroqDetailed({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5000 }),
     async () =>
       new Response(
         JSON.stringify({
@@ -518,7 +517,7 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
     }),
     "staging",
   );
-  const qwenSpan = errorPayload.resourceSpans[0].scopeSpans[0].spans[2]!;
+  const qwenSpan = errorPayload.resourceSpans[0].scopeSpans[0].spans[2];
   expect(attrMap(qwenSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
   expect(attrMap(qwenSpan.attributes)["langfuse.observation.status_message"]).toBe(
     "invalid_decision",

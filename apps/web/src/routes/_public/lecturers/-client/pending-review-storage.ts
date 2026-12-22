@@ -7,8 +7,8 @@ const forgotten = new Set<string>();
 
 function parsePendingReviewIds(raw: string | null): ReviewId[] {
   const stored: unknown = JSON.parse(raw ?? "[]");
-  if (!Array.isArray(stored)) return [];
-  return [...new Set(stored.filter(isPendingReviewId))];
+  const ids: unknown[] = Array.isArray(stored) ? stored : [];
+  return [...new Set(ids.filter(isPendingReviewId))];
 }
 
 export function readPendingReviewIds(key: string): ReviewId[] {

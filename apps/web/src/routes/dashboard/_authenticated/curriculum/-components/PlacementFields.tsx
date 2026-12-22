@@ -8,8 +8,8 @@ import {
   categoryAppearance,
   groupKindAppearance,
   sectionAppearance,
-  type EnumAppearance,
 } from "../-client/curriculum-enums";
+import type { EnumAppearance } from "../-client/curriculum-enums";
 import type { PlacementDraft, PlacementErrors } from "../-client/placement-draft";
 import { EnumBadge } from "./EnumBadge";
 import { Typography } from "@/ui/typography";

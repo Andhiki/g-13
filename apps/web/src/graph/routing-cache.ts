@@ -12,21 +12,22 @@ let requestId = 0;
 
 function routingWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL("./connection-routing.worker.ts", import.meta.url), {
+  const created = new Worker(new URL("./connection-routing.worker.ts", import.meta.url), {
     type: "module",
   });
-  worker.onmessage = ({ data }: MessageEvent<{ id: number; routes: RoutingResult }>) => {
+  worker = created;
+  created.onmessage = ({ data }: MessageEvent<{ id: number; routes: RoutingResult }>) => {
     const request = pending.get(data.id);
     pending.delete(data.id);
     request?.resolve(data.routes);
   };
-  worker.onerror = (event) => {
-    worker!.terminate();
+  created.onerror = (event) => {
+    created.terminate();
     worker = undefined;
     for (const request of pending.values()) request.reject(new Error(event.message));
     pending.clear();
   };
-  return worker;
+  return created;
 }
 
 export function routingRequest(nodes: RoutingNode[], edges: Edge[]): RoutingRequest {

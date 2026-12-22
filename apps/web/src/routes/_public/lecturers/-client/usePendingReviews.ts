@@ -1,6 +1,6 @@
 import type { ReviewId } from "@g13/domain/reviews";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   forgetPendingReviewIds,
   pendingReviewIdsFrom,
@@ -27,12 +27,13 @@ export function usePendingReviews(lecturerId: string, publishedIds: ReadonlySet<
     () => readStoredPendingReviewIds(storageKey),
     () => null,
   );
-  const pendingIds = useMemo(() => pendingReviewIdsFrom(stored), [stored]);
+  const pendingIds = pendingReviewIdsFrom(stored);
   const pendingQuery = useQuery(ownPendingReviewsQueryOptions(lecturerId, pendingIds));
 
   useEffect(() => {
-    if (!pendingQuery.isFetchedAfterMount || pendingQuery.isFetching || !pendingQuery.isSuccess)
+    if (!pendingQuery.isFetchedAfterMount || pendingQuery.isFetching || !pendingQuery.isSuccess) {
       return;
+    }
     const activeIds = new Set(pendingQuery.data.map(({ id }) => id));
     const resolvedIds = new Set(pendingIds.filter((id) => !activeIds.has(id)));
     if (!resolvedIds.size) return;
@@ -62,7 +63,7 @@ export function usePendingReviews(lecturerId: string, publishedIds: ReadonlySet<
   return {
     pendingReviews: (pendingQuery.data ?? []).filter((review) => !publishedIds.has(review.id)),
     /** Remembers a submitted review; returns false when browser storage is unavailable. */
-    trackPendingReview(reviewId: ReviewId) {
+    trackPendingReview: (reviewId: ReviewId) => {
       try {
         writePendingReviewIds(storageKey, [...readPendingReviewIds(storageKey), reviewId]);
         return true;

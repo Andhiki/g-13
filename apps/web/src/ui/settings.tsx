@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { RiSettings3Line } from "@remixicon/react";
 import { useTranslation } from "react-i18next";
 import { usePreference } from "@ui-sdk/react/preferences";
@@ -7,7 +7,7 @@ import { LanguageSwitch } from "./language-switch";
 import { LinkButton } from "./link-button";
 import { Modal } from "./modal";
 import { ThemeSwitch } from "./theme-switch";
-import * as Switch from "./switch";
+import { Switch } from "./switch";
 import { useCursorPreference } from "./cursor-preference";
 import { blurPreference } from "./theme-preferences";
 import { Typography } from "./typography";

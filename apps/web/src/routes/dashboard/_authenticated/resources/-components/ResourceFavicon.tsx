@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RiLinkM } from "@remixicon/react";
 import { resourceHost } from "./resource-host";
 
@@ -14,13 +14,9 @@ export function ResourceFavicon({
   url: string;
   className?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    setFailed(false);
-  }, [url]);
-
-  if (failed) {
+  if (failedUrl === url) {
     return <RiLinkM aria-hidden="true" className={`${className} shrink-0 text-text-sub-600`} />;
   }
 
@@ -34,7 +30,7 @@ export function ResourceFavicon({
       decoding="async"
       referrerPolicy="no-referrer"
       className={`${className} shrink-0 rounded-sm object-contain`}
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(url)}
     />
   );
 }

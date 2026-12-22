@@ -1,9 +1,7 @@
-import { mutationOptions, type InfiniteData, type QueryClient } from "@tanstack/react-query";
-import {
-  publishLecturerReview,
-  updateReviewLike,
-  type loadLecturerReviewsPage,
-} from "@/server/reviews/handler";
+import { mutationOptions } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import { publishLecturerReview } from "@/server/reviews/handler";
+import type { loadLecturerReviewsPage, updateReviewLike } from "@/server/reviews/handler";
 import type { ReviewSubmissionInput } from "@/server/reviews/schemas";
 import {
   lecturerBrowserLikesQueryOptions,

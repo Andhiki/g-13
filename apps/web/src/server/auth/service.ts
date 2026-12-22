@@ -1,5 +1,6 @@
 import { createAuth } from "@g13/auth/server";
-import { hasPermission, type Permission } from "@g13/auth";
+import { hasPermission } from "@g13/auth";
+import type { Permission } from "@g13/auth";
 import { createDatabase } from "@g13/db/client";
 import { parseAuthEnvironment } from "@g13/env";
 import { UserId } from "@g13/domain/users";

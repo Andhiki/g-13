@@ -13,7 +13,8 @@ import { lecturers } from "@g13/db/schema/lecturers";
 import { notificationEvents } from "@g13/db/schema/notifications";
 import { Effect, Exit, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { stubFetch, type FetchStub } from "@/test/http";
+import { stubFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
@@ -21,26 +22,21 @@ import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
 import { setReviewLike as setReviewLikeEffect } from "./likes.service";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
-import {
-  getBrowserReviewLikes,
-  getCoursePickerPage,
-  getOwnPendingReviews,
-  type CoursePickerPage,
-} from "./repository";
-import { LecturerReviewsInput, reviewOrders, type CoursePickerCursor } from "./schemas";
+import { getBrowserReviewLikes, getCoursePickerPage, getOwnPendingReviews } from "./repository";
+import type { CoursePickerPage } from "./repository";
+import { LecturerReviewsInput, reviewOrders } from "./schemas";
+import type { CoursePickerCursor } from "./schemas";
 import { submitReview as submitReviewEffect } from "./submission.service";
 import { runDatabase, runDatabaseResult } from "../database.test-support";
 import { ClientIp } from "../request-identity";
 import { ReviewContextualScreening } from "./contextual";
-import {
-  ModerationTracing,
-  type LangfuseConfig,
-  type OtlpExportTraceServiceRequest,
-} from "./langfuse";
+import { ModerationTracing } from "./langfuse";
+import type { LangfuseConfig, OtlpExportTraceServiceRequest } from "./langfuse";
 import { ReviewRateLimit } from "./rate-limit";
 import { OmniModeration } from "./screening";
 import { Captcha } from "./turnstile";
-import { runReviewProgram, type ReviewTestContext } from "./review.test-support";
+import { runReviewProgram } from "./review.test-support";
+import type { ReviewTestContext } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
 type SubmissionContext = ReviewTestContext & { browserId?: string | null };
@@ -1028,10 +1024,10 @@ it("paginates only published lecturer reviews in every sort order and course fil
     }));
     const [first, ...remaining] = published;
     await db.batch([
-      db.insert(reviews).values(first!),
+      db.insert(reviews).values(first),
       ...remaining.map((review) => db.insert(reviews).values(review)),
-      db.insert(reviews).values({ ...first!, id: ReviewId.make("pending"), status: "pending" }),
-      db.insert(reviews).values({ ...first!, id: ReviewId.make("deleted"), deletedAt: new Date() }),
+      db.insert(reviews).values({ ...first, id: ReviewId.make("pending"), status: "pending" }),
+      db.insert(reviews).values({ ...first, id: ReviewId.make("deleted"), deletedAt: new Date() }),
     ]);
 
     const summary = await runDatabase(db, getLecturerDetail(LecturerId.make("p")));
@@ -1139,7 +1135,7 @@ function liveModerationStub(
 ): FetchStub {
   return async (request) => {
     if (request.url.startsWith("https://api.openai.com/")) {
-      const body = (await request.json()) as { input: string[] };
+      const body = await request.json<{ input: string[] }>();
       return new Response(
         JSON.stringify({
           model: "omni-moderation-latest",
@@ -1168,7 +1164,7 @@ function liveModerationStub(
       );
     }
     if (request.url.endsWith("/api/public/otel/v1/traces")) {
-      langfusePayloads.push((await request.json()) as OtlpExportTraceServiceRequest);
+      langfusePayloads.push(await request.json<OtlpExportTraceServiceRequest>());
       return langfuseResponse();
     }
     throw new Error(`Unexpected URL in test: ${request.url}`);
@@ -1242,7 +1238,7 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
     expect(clearReviewId?.length).toBeGreaterThan(0);
     expect(payloads).toHaveLength(1);
     const clearSerialized = JSON.stringify(payloads[0]);
-    expect(payloads[0]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+    expect(payloads[0].resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
       "lecturer-review-moderation",
       "omni-moderation",
       "qwen",
@@ -1269,7 +1265,7 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
     );
     expect(lowRatingResult).toMatchObject({ data: { status: "published" }, error: null });
     expect(payloads).toHaveLength(2);
-    expect(payloads[1]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+    expect(payloads[1].resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
       "lecturer-review-moderation",
       "omni-moderation",
       "qwen",
@@ -1288,7 +1284,7 @@ it("emits Langfuse traces only after pre-checks pass, excludes PII/IDs, and fail
     );
     expect(contactResult).toMatchObject({ data: { status: "pending" }, error: null });
     expect(payloads).toHaveLength(3);
-    expect(payloads[2]!.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
+    expect(payloads[2].resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
       "lecturer-review-moderation",
     ]);
     const contactSerialized = JSON.stringify(payloads[2]);

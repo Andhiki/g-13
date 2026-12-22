@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
-import { NotificationId, type NotificationPayload } from "@g13/domain/notifications";
+import { NotificationId } from "@g13/domain/notifications";
+import type { NotificationPayload } from "@g13/domain/notifications";
 
 export const notificationFilters = ["all", "unread", "archived"] as const;
 export type NotificationFilter = (typeof notificationFilters)[number];

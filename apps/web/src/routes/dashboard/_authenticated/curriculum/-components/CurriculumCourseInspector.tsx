@@ -7,10 +7,8 @@ import {
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
-import {
-  RelationField,
-  type RelationOption,
-} from "@/routes/dashboard/_authenticated/-components/RelationField";
+import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
+import type { RelationOption } from "@/routes/dashboard/_authenticated/-components/RelationField";
 import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { prerequisiteRejection } from "@/server/curricula/errors";
@@ -18,7 +16,8 @@ import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricul
 import { Typography } from "@/ui/typography";
 import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
 import { notLinkedAppearance, timingChipTint } from "../-client/curriculum-enums";
-import { textOnly, type AdminCurriculumCourse } from "../-client/curriculum-course";
+import { textOnly } from "../-client/curriculum-course";
+import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { curriculumEditInvalidation } from "../-client/queries";
 import { EnumBadge } from "./EnumBadge";
 
@@ -59,8 +58,9 @@ export function CurriculumCourseInspector({
   const prerequisiteSaveError = (error: unknown) => {
     const rejection = prerequisiteRejection(error);
     if (!rejection) return relationSaveError(error);
-    if (rejection.reason === "cycle" && rejection.cycle.length > 0)
+    if (rejection.reason === "cycle" && rejection.cycle.length > 0) {
       return `Prerequisite cycle: ${rejection.cycle.map(titleOf).join(" → ")}.`;
+    }
     return prerequisiteErrors[rejection.reason];
   };
   const refresh = () => queryClient.invalidateQueries(curriculumEditInvalidation);
@@ -193,7 +193,7 @@ function RequiredByField({
   courses: readonly AdminCurriculumCourse[];
   options: readonly RelationOption<CurriculumCourseId>[];
   errorMessage: (error: unknown) => string;
-  onSaved: () => Promise<unknown>;
+  onSaved: () => Promise<void>;
   onSelect: (id: CurriculumCourseId) => void;
 }) {
   // Each course that needs this one, with the timing of its edge.

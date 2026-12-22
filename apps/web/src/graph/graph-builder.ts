@@ -28,7 +28,13 @@ export function crossSemesterRelations(
   return relations.filter(({ source, target }) => {
     const sourceSemester = semesters.get(source);
     const targetSemester = semesters.get(target);
-    return sourceSemester == null || targetSemester == null || sourceSemester !== targetSemester;
+    return (
+      sourceSemester === undefined ||
+      sourceSemester === null ||
+      targetSemester === undefined ||
+      targetSemester === null ||
+      sourceSemester !== targetSemester
+    );
   });
 }
 
@@ -51,12 +57,12 @@ export function createLaneNode(options: {
     id: options.id,
     type: "lane",
     position: options.position,
-    ...(options.style ? { style: options.style } : {}),
-    ...(options.className ? { className: options.className } : {}),
-    ...(options.zIndex !== undefined ? { zIndex: options.zIndex } : {}),
+    ...(options.style ? { style: options.style } : null),
+    ...(options.className ? { className: options.className } : null),
+    ...(options.zIndex !== undefined ? { zIndex: options.zIndex } : null),
     data,
     selectable: false,
-    ...(options.locked ? { draggable: false, connectable: false } : {}),
+    ...(options.locked ? { draggable: false, connectable: false } : null),
   };
 }
 
@@ -69,7 +75,7 @@ export function withCourseFocus(
 ): CourseNode {
   return {
     ...node,
-    ...(position ? { position } : {}),
+    ...(position ? { position } : null),
     data: {
       ...node.data,
       choose,
@@ -147,8 +153,8 @@ export function buildCourseGraph(options: {
     data: {
       optional: !coreIds.has(relation.source) || !coreIds.has(relation.target),
     },
-    ...(options.edgeStyle ? { style: options.edgeStyle(relation) } : {}),
-    ...(options.edgeZIndex ? { zIndex: options.edgeZIndex(relation) } : {}),
+    ...(options.edgeStyle ? { style: options.edgeStyle(relation) } : null),
+    ...(options.edgeZIndex ? { zIndex: options.edgeZIndex(relation) } : null),
   }));
 
   return { nodes, edges };

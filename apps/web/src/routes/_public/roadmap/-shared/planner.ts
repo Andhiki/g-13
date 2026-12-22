@@ -1,10 +1,11 @@
 import type { CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { assignedCoreSemester, creditsFor } from "@/courses/course-utils";
-import { type PlanningInput } from "./planning-input";
+import type { PlanningInput } from "./planning-input";
 import { electiveOptions } from "./options";
 import { planActivities } from "./activities";
 import { scheduleCourses, totalRoadmapCredits } from "./schedule";
-import { findConflicts, type Conflict } from "./conflicts";
+import { findConflicts } from "./conflicts";
+import type { Conflict } from "./conflicts";
 
 export type PlannedCourse = {
   course: CurriculumCourse;
@@ -57,11 +58,11 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   }
   const preferred = new Set(rules.preferredElectives[answers.minat] ?? []);
   const eligibleElectives = electiveOptions(answers.edition);
+  const rank = (course: CurriculumCourse) =>
+    rules.interestMode === "specialization"
+      ? Number(!preferred.has(course.id))
+      : Number(!course.placements.some((p) => p.group === answers.minat));
   const candidates = [...eligibleElectives].sort((a, b) => {
-    const rank = (course: CurriculumCourse) =>
-      rules.interestMode === "specialization"
-        ? Number(!preferred.has(course.id))
-        : Number(!course.placements.some((p) => p.group === answers.minat));
     return (
       rank(a) - rank(b) ||
       Math.min(...a.placements.map((p) => p.semester ?? 5)) -

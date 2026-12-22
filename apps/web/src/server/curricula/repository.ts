@@ -1,4 +1,5 @@
-import { and, asc, eq, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import {
   coursePlacements,
@@ -16,7 +17,8 @@ import type {
   Placement,
   PrerequisiteTiming,
 } from "@g13/domain/curricula";
-import { Database, type DrizzleDatabase } from "../database";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 import { visibleReview } from "../reviews/repository";
 
 function selectPrerequisites(db: DrizzleDatabase, curriculumId: CurriculumId | SQL<CurriculumId>) {

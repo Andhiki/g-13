@@ -1,13 +1,9 @@
 import { expect, it, mock } from "bun:test";
 import { Effect, Layer } from "effect";
-import { runWithFetch, type FetchStub } from "@/test/http";
-import {
-  classifyWithOmni,
-  OmniModeration,
-  screenReviewText,
-  type ReviewScreeningInput,
-  type ReviewScreeningResult,
-} from "./screening";
+import { runWithFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
+import { classifyWithOmni, OmniModeration, screenReviewText } from "./screening";
+import type { ReviewScreeningInput, ReviewScreeningResult } from "./screening";
 
 /** Screens with an Omni double that answers `result`. */
 function screen(

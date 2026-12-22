@@ -1,4 +1,5 @@
-import { announcementVariants, type AnnouncementId } from "@g13/domain/announcements";
+import { announcementVariants } from "@g13/domain/announcements";
+import type { AnnouncementId } from "@g13/domain/announcements";
 import type { UserId } from "@g13/domain/users";
 import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";

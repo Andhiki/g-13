@@ -1,7 +1,8 @@
 import { CourseId } from "@g13/domain/courses";
 import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
-import { asc, type SQL } from "drizzle-orm";
+import { asc } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { expect, it } from "bun:test";
 import { canModerate } from "@g13/auth";
 import { createDatabase } from "@g13/db/client";

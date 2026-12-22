@@ -52,10 +52,12 @@ export function scheduleCourses(
     const early = earlySemesters.get(item.course.id);
     if (early !== undefined && answers.exposure.kind !== "double") item.semester = early;
     if (endIds.has(item.course.id)) item.semester = answers.lulus;
-    if (item.course.id === proposalId && rules.proposalAfterRequirements)
+    if (item.course.id === proposalId && rules.proposalAfterRequirements) {
       item.semester = answers.lulus - 1;
-    if (item.kind === "internship" || item.course.id === rules.practicalWorkId)
+    }
+    if (item.kind === "internship" || item.course.id === rules.practicalWorkId) {
       item.semester = answers.internship.kind !== "none" ? internshipSemester : 6;
+    }
     if (
       item.kind === "required" &&
       !endIds.has(item.course.id) &&
@@ -95,8 +97,9 @@ export function scheduleCourses(
           prereqs.some(({ course, timing }) =>
             timing === "concurrent" ? course.semester > term : course.semester >= term,
           ))
-      )
+      ) {
         term += rules.electiveSemesterStep;
+      }
       item.semester = Math.min(term, lastPlanningSemester);
       placed.push(item);
     }
@@ -115,13 +118,15 @@ export function scheduleCourses(
       lastPlanningSemester - 1,
       Math.max(proposal.semester, ...requirements.map((x) => x.semester)),
     );
-    while (proposal.semester < lastPlanningSemester - 1 && blocked.has(proposal.semester))
+    while (proposal.semester < lastPlanningSemester - 1 && blocked.has(proposal.semester)) {
       proposal.semester++;
-    for (const item of scheduled.filter((x) => endIds.has(x.course.id)))
+    }
+    for (const item of scheduled.filter((x) => endIds.has(x.course.id))) {
       item.semester = Math.min(
         lastPlanningSemester,
         Math.max(item.semester, proposal.semester + 1),
       );
+    }
   }
   for (const item of scheduled.filter((x) => endIds.has(x.course.id))) {
     while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
@@ -141,11 +146,12 @@ function prerequisitesFirst(
   const visit = (item: PlannedCourse) => {
     if (visited.has(item)) return;
     visited.add(item);
-    for (const r of relations)
+    for (const r of relations) {
       if (r.target === item.course.id) {
         const source = byId.get(r.source);
         if (source && source !== item) visit(source);
       }
+    }
     ordered.push(item);
   };
   items.forEach(visit);

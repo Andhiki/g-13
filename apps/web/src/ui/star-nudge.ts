@@ -15,20 +15,17 @@ let fallbackState = emptyState;
 export function parseStarNudgeState(raw: string | null): StarNudgeState {
   if (!raw) return emptyState;
   try {
-    const value = JSON.parse(raw) as {
-      starred?: unknown;
-      courses?: unknown;
-      lastShownAt?: unknown;
-    };
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null) return emptyState;
+    const courses: unknown = "courses" in value ? value.courses : undefined;
+    const lastShownAt: unknown = "lastShownAt" in value ? value.lastShownAt : undefined;
     return {
-      starred: value.starred === true,
-      courses: Array.isArray(value.courses)
-        ? [...new Set(value.courses.filter((id): id is string => typeof id === "string"))]
+      starred: "starred" in value && value.starred === true,
+      courses: Array.isArray(courses)
+        ? [...new Set(courses.filter((id): id is string => typeof id === "string"))]
         : [],
       lastShownAt:
-        typeof value.lastShownAt === "number" && Number.isFinite(value.lastShownAt)
-          ? value.lastShownAt
-          : null,
+        typeof lastShownAt === "number" && Number.isFinite(lastShownAt) ? lastShownAt : null,
     };
   } catch {
     return emptyState;

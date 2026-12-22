@@ -1,9 +1,5 @@
-import {
-  isSubmissionField,
-  ReviewSubmission,
-  type ReviewSubmissionInput,
-  type SubmissionField,
-} from "@/server/reviews/schemas";
+import { isSubmissionField, ReviewSubmission } from "@/server/reviews/schemas";
+import type { ReviewSubmissionInput, SubmissionField } from "@/server/reviews/schemas";
 
 export type SubmissionErrors = Partial<Record<SubmissionField, string>>;
 
