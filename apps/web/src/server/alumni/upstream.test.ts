@@ -1,4 +1,7 @@
 import { expect, mock, test } from "bun:test";
+import { Effect, Fiber } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
+import { TestClock } from "effect/testing";
 import { runWithFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
 import { collectAlumni } from "./directory";
@@ -203,4 +206,31 @@ test("ignores malformed total metadata", async () => {
     }),
   );
   expect(await fetchPages(fetchSpy)).toHaveLength(1);
+});
+
+/** Fetches one page from a Strapi that takes `seconds` to answer, on a simulated clock. */
+function fetchFromSlowStrapi(seconds: number) {
+  const client = HttpClient.make((request) =>
+    Effect.sleep(seconds * 1000).pipe(
+      Effect.as(HttpClientResponse.fromWeb(request, alumniPage(1, 1, 1, [1]))),
+    ),
+  );
+  return Effect.runPromise(
+    Effect.gen(function* () {
+      const fetching = yield* Effect.forkChild(fetchAlumniPages("test-token"));
+      yield* TestClock.adjust(seconds * 1000);
+      return yield* Fiber.join(fetching);
+    }).pipe(
+      Effect.provideService(HttpClient.HttpClient, client),
+      Effect.provide(TestClock.layer()),
+    ),
+  );
+}
+
+test("waits out a Strapi cold start", async () => {
+  expect(await fetchFromSlowStrapi(15)).toHaveLength(1);
+});
+
+test("gives up on a Strapi that stays unreachable", async () => {
+  await expect(fetchFromSlowStrapi(60)).rejects.toThrow("Alumni upstream unreachable");
 });
