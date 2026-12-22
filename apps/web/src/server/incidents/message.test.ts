@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { IncidentFingerprint, type ServerIncident } from "@g13/domain/incidents";
+import { IncidentFingerprint } from "@g13/domain/incidents";
+import type { ServerIncident } from "@g13/domain/incidents";
 import type { Incident } from "./capture";
 import { incidentMessage, noticeFor } from "./message";
 
@@ -128,21 +129,21 @@ test("keeps total embed size under Discord's 6,000-character limit", () => {
     row,
     {
       ...baseIncident,
-      url: `https://example.test/${"a".repeat(2_000)}`,
-      referer: `https://example.test/${"r".repeat(2_000)}`,
+      url: `https://example.test/${"a".repeat(2000)}`,
+      referer: `https://example.test/${"r".repeat(2000)}`,
       client: {
         ip: "203.0.113.5",
         country: "ID",
         city: "Yogyakarta",
         colo: "SIN",
-        userAgent: "u".repeat(2_000),
+        userAgent: "u".repeat(2000),
       },
-      input: "i".repeat(2_000),
-      responseBody: "b".repeat(2_000),
+      input: "i".repeat(2000),
+      responseBody: "b".repeat(2000),
       error: {
         name: "Error",
-        message: "m".repeat(2_000),
-        stack: "s".repeat(8_000),
+        message: "m".repeat(2000),
+        stack: "s".repeat(8000),
       },
     },
     "new",
@@ -155,14 +156,14 @@ test("keeps total embed size under Discord's 6,000-character limit", () => {
     (embed?.description?.length ?? 0) +
     (embed?.footer.text.length ?? 0) +
     (embed?.fields.reduce((sum, f) => sum + f.name.length + f.value.length, 0) ?? 0);
-  expect(total).toBeLessThanOrEqual(6_000);
+  expect(total).toBeLessThanOrEqual(6000);
 });
 
 test("the first failure, a reopen, and each power of ten post; other counts edit", () => {
   const at = (occurrences: number, openedAt = 0) => noticeFor({ ...row, occurrences, openedAt });
   expect(at(1)).toBe("new");
   expect(at(1, 5)).toBe("regressed");
-  expect([10, 100, 1_000].map((count) => at(count))).toEqual(["growing", "growing", "growing"]);
+  expect([10, 100, 1000].map((count) => at(count))).toEqual(["growing", "growing", "growing"]);
   expect([2, 9, 11, 99, 101, 999].map((count) => at(count))).toEqual([
     null,
     null,

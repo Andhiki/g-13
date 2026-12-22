@@ -1,5 +1,5 @@
 import type { AnnouncementVariant } from "@g13/domain/announcements";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import { AnnouncementBannerRow } from "@/ui/announcement-banner";
@@ -29,10 +29,7 @@ export function AnnouncementBanner() {
     readDismissals,
     readServerDismissals,
   );
-  const dismissed = useMemo(
-    () => parseDismissedAnnouncements(storedDismissals),
-    [storedDismissals],
-  );
+  const dismissed = parseDismissedAnnouncements(storedDismissals);
 
   const [now, setNow] = useState(() => Date.now());
   const nextChange = data ? nextVisibilityChange(data, now) : null;

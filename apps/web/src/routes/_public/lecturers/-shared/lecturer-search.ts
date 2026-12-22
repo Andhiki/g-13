@@ -8,7 +8,7 @@ type Lecturer = { name: string; courses: LecturerCourse[] };
 export function searchLecturers<T extends Lecturer>(lecturers: T[], query: string): T[] {
   const words = query
     .toLocaleLowerCase()
-    .replace(/\bmata\s+kuliah\b/gu, " ")
+    .replaceAll(/\bmata\s+kuliah\b/gu, " ")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word && !["di", "pada", "in"].includes(word));
   if (!words.length) return lecturers;

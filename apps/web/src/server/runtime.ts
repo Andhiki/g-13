@@ -1,6 +1,7 @@
 import { env, tracing } from "cloudflare:workers";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
-import { Cause, Effect, Exit, Layer, ManagedRuntime, type StandardSchema } from "effect";
+import { Cause, Effect, Exit, Layer, ManagedRuntime } from "effect";
+import type { StandardSchema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { createDatabase } from "@g13/db/client";
 import type { Actor } from "@g13/domain/users";
@@ -9,12 +10,8 @@ import { AlumniUpstream } from "./alumni/upstream";
 import { Database } from "./database";
 import { recordIncidentUser, recordUnexpectedFailure } from "./incidents/capture";
 import { ErrorWebhook } from "./incidents/webhook";
-import {
-  failureResponse,
-  InvalidInput,
-  type FailureResponse,
-  type HttpFailure,
-} from "./http-failure";
+import { failureResponse, InvalidInput } from "./http-failure";
+import type { FailureResponse, HttpFailure } from "./http-failure";
 import { RequestIdentity } from "./request-identity";
 import { reviewIntegrationsLayer, reviewRateLimitLayer } from "./reviews/layer";
 import { workersTracer } from "./tracer";
@@ -91,6 +88,7 @@ export function rejectRequest(failure: HttpFailure): never {
 function respondWithFailure({ status, body, headers }: FailureResponse): never {
   setResponseStatus(status);
   for (const [name, value] of Object.entries(headers)) setResponseHeader(name, value);
+  // oxlint-disable-next-line typescript/only-throw-error -- TanStack Start sends a thrown body as the response
   throw body;
 }
 

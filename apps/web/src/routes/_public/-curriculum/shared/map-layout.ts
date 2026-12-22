@@ -1,7 +1,8 @@
 import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
 import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
-import { LANE_X, LANE_STEP, LANE_WIDTH, type MapNode } from "@/graph/model";
+import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
+import type { MapNode } from "@/graph/model";
 const CHOICE_COLUMNS = 8;
 const CHOICE_ROWS = 6;
 const ROW_STEP = 120;
@@ -40,8 +41,9 @@ function shortenConnections(
   relations: readonly PrerequisiteRelation[],
 ) {
   const rows = new Map<string, number>();
-  for (const courses of semesters.values())
+  for (const courses of semesters.values()) {
     courses.forEach((course, row) => rows.set(course.id, row));
+  }
   const neighbors = new Map<string, string[]>();
   for (const { source, target } of relations) {
     if (!rows.has(source) || !rows.has(target)) continue;
@@ -58,7 +60,7 @@ function shortenConnections(
   }
   const distance = (id: string, row: number) =>
     (neighbors.get(id) ?? []).reduce(
-      (sum, neighbor) => sum + Math.abs(row - rows.get(neighbor)!),
+      (sum, neighbor) => sum + Math.abs(row - (rows.get(neighbor) ?? row)),
       0,
     );
   let improved = true;

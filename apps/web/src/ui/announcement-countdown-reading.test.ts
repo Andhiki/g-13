@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { resolveAnnouncementCountdown } from "./announcement-countdown-reading";
 
-const second = 1_000;
+const second = 1000;
 const minute = 60 * second;
 const hour = 60 * minute;
 const day = 24 * hour;

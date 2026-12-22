@@ -6,8 +6,8 @@ import {
   parseStarNudgeState,
   STAR_NUDGE_COOLDOWN_MS,
   STAR_NUDGE_THRESHOLD,
-  type StarNudgeState,
 } from "./star-nudge";
+import type { StarNudgeState } from "./star-nudge";
 
 const empty = parseStarNudgeState(null);
 const now = 1_700_000_000_000;

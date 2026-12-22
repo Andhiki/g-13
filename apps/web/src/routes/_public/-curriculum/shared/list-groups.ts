@@ -1,5 +1,6 @@
 import type { CurriculumCourse } from "@g13/domain/curricula";
-import { courseTitle, type Language } from "@g13/i18n";
+import { courseTitle } from "@g13/i18n";
+import type { Language } from "@g13/i18n";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
 
 export type CourseSection = {

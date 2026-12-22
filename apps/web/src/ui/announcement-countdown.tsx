@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { motion as m, useReducedMotion, type Variants } from "motion/react";
-import {
-  resolveAnnouncementCountdown,
-  type AnnouncementCountdownUnit,
-} from "./announcement-countdown-reading";
+import { motion as m, useReducedMotion } from "motion/react";
+import type { Variants } from "motion/react";
+import { resolveAnnouncementCountdown } from "./announcement-countdown-reading";
+import type { AnnouncementCountdownUnit } from "./announcement-countdown-reading";
 
 export function useAnnouncementClock(latestTarget: number | null): number | null {
   const [now, setNow] = useState<number | null>(null);
@@ -11,6 +10,7 @@ export function useAnnouncementClock(latestTarget: number | null): number | null
   useEffect(() => {
     if (latestTarget === null) return;
     const current = Date.now();
+    // oxlint-disable-next-line react/set-state-in-effect -- the clock starts after hydration so server and client markup match
     setNow(current);
     if (latestTarget <= current) return;
 
@@ -18,7 +18,7 @@ export function useAnnouncementClock(latestTarget: number | null): number | null
       const tick = Date.now();
       setNow(tick);
       if (latestTarget <= tick) window.clearInterval(timer);
-    }, 1_000);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [latestTarget]);
 

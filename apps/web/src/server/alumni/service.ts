@@ -1,7 +1,8 @@
 import "@tanstack/react-start/server-only";
 import { Effect } from "effect";
 import { recordIncidentError } from "../incidents/capture";
-import { collectAlumni, type AlumniDirectoryData } from "./directory";
+import { collectAlumni } from "./directory";
+import type { AlumniDirectoryData } from "./directory";
 import { alumniCache, alumniCdnCache, AlumniUpstream } from "./upstream";
 
 export type AlumniDirectoryResult =

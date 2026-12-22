@@ -1,13 +1,16 @@
 import { adminSearchColumns } from "../admin/search";
 import { lecturerSearchFields } from "./schemas";
-import { and, asc, eq, isNotNull, isNull, like, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import { lecturerCourses } from "@g13/db/schema/curricula";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { allocateCatalogId } from "../admin/slug";
-import { Database, type DrizzleDatabase } from "../database";
-import { LecturerId, type Lecturer } from "@g13/domain/lecturers";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
+import { LecturerId } from "@g13/domain/lecturers";
+import type { Lecturer } from "@g13/domain/lecturers";
 import type { CreateLecturerInput, LecturerLifecycleInput, UpdateLecturerInput } from "./schemas";
 
 import { visibleReview } from "../reviews/repository";

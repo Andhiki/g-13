@@ -113,7 +113,7 @@ test("dispatches, deduplicates, isolates, filters, and hides notifications after
     expect((await run(inspectNotifications(testActor("user-1", "user")))).rows).toHaveLength(0);
 
     // Recipient isolation blocks cross-user mutations.
-    const adminNotifId = adminInbox.rows[0]!.id;
+    const adminNotifId = adminInbox.rows[0].id;
     expect((await result(readNotification(testActor("user-1", "user"), adminNotifId))).error).toBe(
       "NOT_FOUND",
     );

@@ -199,7 +199,7 @@ const course: ExamCourseDetail = {
       papers: [
         {
           id: "1Si4zslgN4wxPCMYDe08fk15U-ahbsYBx",
-          name: "Bahasa dan Otomata - UAS - 2023 - CS A \\u0026 KOM A.pdf",
+          name: String.raw`Bahasa dan Otomata - UAS - 2023 - CS A \u0026 KOM A.pdf`,
           mimeType: "application/pdf",
           createdAt: "2026-08-19T02:32:16.000Z",
           exam: "UAS",
@@ -215,7 +215,7 @@ const course: ExamCourseDetail = {
         },
         {
           id: "1kkNcm0C7bkaSwmKf0VwZaHQjOaYO7Z1H",
-          name: "Bahasa dan Otomata - UTS - 2023 - CSA \\u0026 KOM A.pdf",
+          name: String.raw`Bahasa dan Otomata - UTS - 2023 - CSA \u0026 KOM A.pdf`,
           mimeType: "application/pdf",
           createdAt: "2026-08-19T02:32:17.000Z",
           exam: "UTS",
@@ -417,7 +417,7 @@ const course: ExamCourseDetail = {
         },
         {
           id: "1PeYwZzFnosIFDLe13smMt2t7-W_xBRYg",
-          name: "Language\\u0026Automata_UTS_CSB_2026.pdf",
+          name: String.raw`Language\u0026Automata_UTS_CSB_2026.pdf`,
           mimeType: "application/pdf",
           createdAt: "2026-08-19T02:32:17.000Z",
           exam: "UTS",

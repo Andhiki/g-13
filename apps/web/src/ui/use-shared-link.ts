@@ -18,6 +18,7 @@ export function useSharedLink({
 
   useEffect(() => {
     attempt.current = null;
+    // oxlint-disable-next-line react/set-state-in-effect -- drops an earlier selection's result so it cannot reappear if that selection returns
     setResult(null);
     return () => {
       attempt.current = null;

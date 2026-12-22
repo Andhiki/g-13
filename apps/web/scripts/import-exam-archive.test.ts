@@ -35,7 +35,7 @@ test("source links preserve names and aliases but deduplicate identical course l
 
 test("Drive parsing distinguishes empty from unreadable, malformed and paginated listings", () => {
   const html = (data: unknown) =>
-    `window['_DRIVE_ivd'] = '${JSON.stringify(data).replaceAll("'", "\\'")}';`;
+    `window['_DRIVE_ivd'] = '${JSON.stringify(data).replaceAll("'", String.raw`\'`)}';`;
   expect(parseFolder(html([null, null, null, null]))).toEqual([]);
   expect(
     parseFolder(html([[["pdf", [], "It's an exam.pdf", "application/pdf"]], null, null, null])),

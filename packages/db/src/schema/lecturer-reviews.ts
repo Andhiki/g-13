@@ -1,6 +1,7 @@
 import type { CourseId } from "@g13/domain/courses";
 import type { LecturerId } from "@g13/domain/lecturers";
-import { reviewStatuses, type ReviewId, type ReviewPendingReason } from "@g13/domain/reviews";
+import { reviewStatuses } from "@g13/domain/reviews";
+import type { ReviewId, ReviewPendingReason } from "@g13/domain/reviews";
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { courses } from "./courses";

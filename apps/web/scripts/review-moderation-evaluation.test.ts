@@ -1,6 +1,7 @@
 import { expect, it, mock } from "bun:test";
 import { Schema } from "effect";
-import { runWithFetch, stubFetch, type FetchStub } from "@/test/http";
+import { runWithFetch, stubFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import { runEvaluationCli } from "./evaluate-review-moderation";
 import { syntheticModerationCases } from "./review-moderation-evaluation-fixtures";
 import {
@@ -12,8 +13,8 @@ import {
   localChecks,
   makeEvaluationRecord,
   summarizeEvaluation,
-  type ModelClassification,
 } from "./review-moderation-evaluation";
+import type { ModelClassification } from "./review-moderation-evaluation";
 
 function classify(
   input: Parameters<typeof classifyWithGroq>[0],
@@ -29,6 +30,12 @@ const GroqRequestMessages = Schema.Struct({
 });
 const GroqUserContent = Schema.fromJsonString(
   Schema.Struct({ chosen_display_name: Schema.NullOr(Schema.String) }),
+);
+const EvaluationReport = Schema.fromJsonString(
+  Schema.Struct({
+    mode: Schema.String,
+    cases: Schema.Array(Schema.Struct({ modelStatus: Schema.String })),
+  }),
 );
 
 function providerResponse(envelope: unknown) {
@@ -204,9 +211,9 @@ it("reports field-level uncertainty separately from request and validation failu
     errorCode: "http_503",
   };
   const records = [
-    makeEvaluationRecord(syntheticModerationCases[0]!, uncertain),
-    makeEvaluationRecord(syntheticModerationCases[1]!, failed),
-    makeEvaluationRecord(syntheticModerationCases[2]!, {
+    makeEvaluationRecord(syntheticModerationCases[0], uncertain),
+    makeEvaluationRecord(syntheticModerationCases[1], failed),
+    makeEvaluationRecord(syntheticModerationCases[2], {
       status: "validation_error",
       reviewDecision: null,
       chosenNameDecision: null,
@@ -280,17 +287,17 @@ it("validates malformed provider envelopes and continues with later fixtures", a
 
 it("computes accuracy, precision, and recall across evaluated records", () => {
   const records = [
-    makeEvaluationRecord(syntheticModerationCases[0]!, {
+    makeEvaluationRecord(syntheticModerationCases[0], {
       status: "ok",
       reviewDecision: "flag",
       chosenNameDecision: "clear",
     }),
-    makeEvaluationRecord(syntheticModerationCases[1]!, {
+    makeEvaluationRecord(syntheticModerationCases[1], {
       status: "ok",
       reviewDecision: "clear",
       chosenNameDecision: "flag",
     }),
-    makeEvaluationRecord(syntheticModerationCases[5]!, {
+    makeEvaluationRecord(syntheticModerationCases[5], {
       status: "ok",
       reviewDecision: "clear",
       chosenNameDecision: "clear",
@@ -341,10 +348,7 @@ it("keeps CLI offline unless --live is passed even when GROQ_API_KEY is set", as
   expect(offlineCode).toBe(0);
   expect(calls).toBe(0);
   expect(stderrText).toBe("");
-  const offlineReport = JSON.parse(stdoutText) as {
-    mode: string;
-    cases: { modelStatus: string }[];
-  };
+  const offlineReport = Schema.decodeSync(EvaluationReport)(stdoutText);
   expect(offlineReport.mode).toBe("synthetic_local_only");
   expect(offlineReport.cases.every((c) => c.modelStatus === "not_run")).toBe(true);
 
@@ -376,6 +380,6 @@ it("keeps CLI offline unless --live is passed even when GROQ_API_KEY is set", as
     },
   });
   expect(liveCode).toBe(0);
-  const liveReport = JSON.parse(liveStdout) as { mode: string };
+  const liveReport = Schema.decodeSync(EvaluationReport)(liveStdout);
   expect(liveReport.mode).toBe("synthetic_with_groq");
 });

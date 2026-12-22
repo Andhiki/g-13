@@ -14,14 +14,14 @@ import {
   selectAdminAnnouncements,
   setAnnouncementEnabled,
   updateAnnouncementRecord,
-  type AnnouncementWrite,
 } from "./repository";
+import type { AnnouncementWrite } from "./repository";
 import {
   announcementStatusCondition,
   announcementStatuses,
   hasValidScheduleWindow,
-  type AnnouncementStatus,
 } from "./schedule";
+import type { AnnouncementStatus } from "./schedule";
 import type {
   AnnouncementLifecycleInput,
   CreateAnnouncementInput,
@@ -43,9 +43,9 @@ function writeResult<T>(
 
 export const inspectAnnouncements = Effect.fn("inspectAnnouncements")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: AnnouncementStatus = "live",
-  query = "",
+  query: string = "",
 ) {
   const now = yield* Clock.currentTimeMillis;
   const data = yield* loadAdminList(

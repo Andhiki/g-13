@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useQuery, type QueryKey, type UseQueryOptions } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import type { QueryKey, UseQueryOptions } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { adminSearchMaxLength } from "@/server/admin/schemas";
 import { getNextAdminPageOffset, getPreviousAdminPageOffset } from "@/server/admin/pagination";
@@ -68,7 +69,7 @@ export function useAdminList<
     searchPending,
     status,
     /** Switches tab and returns to the first page. */
-    setStatus(next: Status) {
+    setStatus: (next: Status) => {
       setStatusState(next);
       setOffset(0);
     },

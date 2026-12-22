@@ -11,20 +11,24 @@ import { runDatabase } from "../database.test-support";
 import { getLecturerDetail, getLecturerDirectory } from "../lecturers/service";
 import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { createTestPlatformProxy } from "@/test/database";
-import * as moderation from "./moderation.service";
+import {
+  inspectReview as inspectReviewEffect,
+  inspectReviews as inspectReviewsEffect,
+  moderateLecturerReview as moderateLecturerReviewEffect,
+} from "./moderation.service";
 import type { TestResult } from "../database.test-support";
 import { runReviewProgram } from "./review.test-support";
 
 type Database = ReturnType<typeof createDatabase>;
 
-const inspectReviews = (db: Database, ...args: Parameters<typeof moderation.inspectReviews>) =>
-  runReviewProgram(db, moderation.inspectReviews(...args));
-const inspectReview = (db: Database, ...args: Parameters<typeof moderation.inspectReview>) =>
-  runReviewProgram(db, moderation.inspectReview(...args));
+const inspectReviews = (db: Database, ...args: Parameters<typeof inspectReviewsEffect>) =>
+  runReviewProgram(db, inspectReviewsEffect(...args));
+const inspectReview = (db: Database, ...args: Parameters<typeof inspectReviewEffect>) =>
+  runReviewProgram(db, inspectReviewEffect(...args));
 const moderateLecturerReview = (
   db: Database,
-  ...args: Parameters<typeof moderation.moderateLecturerReview>
-) => runReviewProgram(db, moderation.moderateLecturerReview(...args));
+  ...args: Parameters<typeof moderateLecturerReviewEffect>
+) => runReviewProgram(db, moderateLecturerReviewEffect(...args));
 
 async function getLecturerReviewsPage(
   db: Database,
@@ -280,26 +284,24 @@ it("accepts only legal moderation moves", async () => {
       .insert(courses)
       .values({ id: CourseId.make("course"), code: "CS", nameId: "Data", nameEn: "Data" });
     const admin = testActor("admin", "admin");
-    const states = ["pending", "published", "hidden"] as const;
-    const legal: Record<string, (typeof states)[number] | "deleted" | null> = {
-      "pending:approve": "published",
-      "pending:hide": "hidden",
-      "pending:restore": null,
-      "pending:delete": "deleted",
-      "published:approve": null,
-      "published:hide": "hidden",
-      "published:restore": null,
-      "published:delete": "deleted",
-      "hidden:approve": null,
-      "hidden:hide": null,
-      "hidden:restore": "published",
-      "hidden:delete": "deleted",
-    };
-    for (const [move, expected] of Object.entries(legal)) {
-      const [from, action] = move.split(":") as [
-        (typeof states)[number],
-        "approve" | "hide" | "restore" | "delete",
-      ];
+    type State = "pending" | "published" | "hidden";
+    type Action = "approve" | "hide" | "restore" | "delete";
+    const legal: [from: State, action: Action, expected: State | "deleted" | null][] = [
+      ["pending", "approve", "published"],
+      ["pending", "hide", "hidden"],
+      ["pending", "restore", null],
+      ["pending", "delete", "deleted"],
+      ["published", "approve", null],
+      ["published", "hide", "hidden"],
+      ["published", "restore", null],
+      ["published", "delete", "deleted"],
+      ["hidden", "approve", null],
+      ["hidden", "hide", null],
+      ["hidden", "restore", "published"],
+      ["hidden", "delete", "deleted"],
+    ];
+    for (const [from, action, expected] of legal) {
+      const move = `${from}:${action}`;
       const reviewId = ReviewId.make(`review-${move}`);
       await db.insert(reviews).values({
         id: reviewId,

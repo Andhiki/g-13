@@ -23,8 +23,9 @@ export function parseDismissedAnnouncements(
         typeof dismissedAt !== "number" ||
         !Number.isFinite(dismissedAt) ||
         now - dismissedAt >= DISMISSAL_RETENTION_MS
-      )
+      ) {
         continue;
+      }
       dismissals[announcementId] = dismissedAt;
     }
     return dismissals;

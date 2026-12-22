@@ -2,26 +2,28 @@
 
 "use client";
 
-import * as React from "react";
+import type { JSX, ReactNode } from "react";
 import {
   SegmentedControl as SegmentedControlPrimitive,
   SegmentedControlIndicator as SegmentedControlIndicatorPrimitive,
   SegmentedControlItem as SegmentedControlItemPrimitive,
-  type SegmentedControlItemProps,
-  type SegmentedControlItemState,
-  type SegmentedControlIndicatorState,
-  type SegmentedControlOptions,
-  type SegmentedControlState,
+} from "@ui-sdk/react/segmented-control";
+import type {
+  SegmentedControlItemProps,
+  SegmentedControlItemState,
+  SegmentedControlIndicatorState,
+  SegmentedControlOptions,
+  SegmentedControlState,
 } from "@ui-sdk/react/segmented-control";
 import type { PartProps } from "@ui-sdk/react/primitive";
 import { clsx as cn } from "cn/lite";
 
 // The wrappers merge static classes, so callers pass class strings, not render functions.
-type ClassProps<Tag extends keyof React.JSX.IntrinsicElements, State> = Omit<
+type ClassProps<Tag extends keyof JSX.IntrinsicElements, State> = Omit<
   PartProps<Tag, State>,
   "className" | "children"
 > & {
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 
@@ -36,7 +38,7 @@ type ItemProps = Omit<ClassProps<"button", SegmentedControlItemState>, "value" |
 
 type IndicatorProps = ClassProps<"span", SegmentedControlIndicatorState>;
 
-function Root<T extends string>({ className, ...props }: RootProps<T>) {
+function SegmentedControlRoot<T extends string>({ className, ...props }: RootProps<T>) {
   return (
     <SegmentedControlPrimitive
       className={cn(
@@ -49,7 +51,7 @@ function Root<T extends string>({ className, ...props }: RootProps<T>) {
   );
 }
 
-function Indicator({ className, ...props }: IndicatorProps) {
+function SegmentedControlIndicator({ className, ...props }: IndicatorProps) {
   return (
     <SegmentedControlIndicatorPrimitive
       className={cn(
@@ -67,7 +69,7 @@ function Indicator({ className, ...props }: IndicatorProps) {
   );
 }
 
-function Item({ className, ...props }: ItemProps) {
+function SegmentedControlItem({ className, ...props }: ItemProps) {
   return (
     <SegmentedControlItemPrimitive
       className={cn(
@@ -85,4 +87,8 @@ function Item({ className, ...props }: ItemProps) {
   );
 }
 
-export { Root, Indicator, Item };
+export const SegmentedControl = {
+  Root: SegmentedControlRoot,
+  Indicator: SegmentedControlIndicator,
+  Item: SegmentedControlItem,
+};

@@ -10,17 +10,20 @@ import {
   notExists,
   notInArray,
   sql,
-  type SQL,
   asc,
 } from "drizzle-orm";
-import { AnnouncementId, type Announcement } from "@g13/domain/announcements";
+import type { SQL } from "drizzle-orm";
+import { Record } from "effect";
+import { AnnouncementId } from "@g13/domain/announcements";
+import type { Announcement } from "@g13/domain/announcements";
 import type { UserId } from "@g13/domain/users";
 import { announcements } from "@g13/db/schema/announcements";
-import type { BatchItem } from "drizzle-orm/batch";
+import type { RunnableQuery } from "drizzle-orm/runnable-query";
 import type { CreateAnnouncementInput, UpdateAnnouncementInput } from "./schemas";
 import { enabledAnnouncementOverlapCondition, announcementActiveAtCondition } from "./schedule";
 import type { AnnouncementConflict } from "./errors";
-import { Database, type DrizzleDatabase } from "../database";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 
 export type AnnouncementWrite = { id: AnnouncementId } | { conflicts: AnnouncementConflict[] };
 
@@ -81,7 +84,7 @@ async function writeClearOfConflicts(
     /** For an existing target: only act while it still exists. */
     target?: SQL;
   },
-  write: (clear: SQL) => BatchItem<"sqlite">,
+  write: (clear: SQL) => RunnableQuery<{ id: AnnouncementId }[], "sqlite">,
 ): Promise<AnnouncementWrite | undefined> {
   const condition = enabledAnnouncementOverlapCondition(window.id, window.startsAt, window.endsAt);
   const targetExists = window.target
@@ -111,11 +114,11 @@ async function writeClearOfConflicts(
       and(targetExists, condition, inArray(announcements.id, confirmed), notExists(unconfirmed)),
     );
 
-  const [, written, remaining] = (await db.batch([
+  const [, written, remaining] = await db.batch([
     disable,
     write(notExists(conflictIds)),
     conflicts,
-  ])) as [unknown, { id: AnnouncementId }[], AnnouncementConflict[]];
+  ]);
   return written[0] ?? (remaining.length ? { conflicts: remaining } : undefined);
 }
 
@@ -135,9 +138,7 @@ export function createAnnouncementRecord(
     const updatedAt = new Date(now);
     const row: typeof announcements.$inferSelect = { ...values, createdAt: updatedAt, updatedAt };
     const columns = getTableColumns(announcements);
-    const parameters = (Object.keys(columns) as (keyof typeof columns)[]).map((key) =>
-      sql.param(row[key], columns[key]),
-    );
+    const parameters = Record.keys(columns).map((key) => sql.param(row[key], columns[key]));
     return writeClearOfConflicts(
       db,
       {

@@ -1,5 +1,6 @@
 import type { CurriculumEdition } from "@g13/domain/curricula";
-import { buildRoadmap, type Roadmap } from "./planner";
+import { buildRoadmap } from "./planner";
+import type { Roadmap } from "./planner";
 import type { PlanningInput } from "./planning-input";
 
 // Keyed by edition object, so a refetched catalog plans afresh and the old plans are collected.

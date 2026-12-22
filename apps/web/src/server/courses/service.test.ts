@@ -143,7 +143,7 @@ it("filters the entire course catalog before paging and keeps status totals", as
         deletedAt: index === 53 ? new Date() : null,
       });
     });
-    await db.batch([inserts[0]!, ...inserts.slice(1)]);
+    await db.batch([inserts[0], ...inserts.slice(1)]);
     const firstPage = await runDatabase(db, inspectCourses(admin));
     expect(firstPage.rows.slice(0, 50).some((row) => row.id === "CS151")).toBe(false);
     // 53 active courses: a full page still has more behind it.

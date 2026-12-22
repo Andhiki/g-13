@@ -1,5 +1,6 @@
 import { Clock, Effect } from "effect";
-import { fingerprint, type Incident } from "./capture";
+import { fingerprint } from "./capture";
+import type { Incident } from "./capture";
 import { incidentMessage, noticeFor } from "./message";
 import { claimEdit, recordOccurrence, saveMessage } from "./repository";
 import { ErrorWebhook } from "./webhook";

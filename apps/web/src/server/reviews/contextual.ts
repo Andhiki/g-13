@@ -1,10 +1,7 @@
 import { Cause, Clock, Context, Effect, Layer } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-import {
-  truncateTraceText,
-  type QwenModerationObservation,
-  type TokenUsageDetails,
-} from "./langfuse";
+import { truncateTraceText } from "./langfuse";
+import type { QwenModerationObservation, TokenUsageDetails } from "./langfuse";
 import type { ReviewScreeningInput } from "./screening";
 
 export const GROQ_MODEL = "qwen/qwen3.8-27b";
@@ -103,9 +100,9 @@ function extractUsageDetails(envelope: unknown): TokenUsageDetails | undefined {
     rawTotal ?? (input !== undefined && output !== undefined ? input + output : undefined);
   if (input === undefined && output === undefined && total === undefined) return undefined;
   return {
-    ...(input !== undefined ? { input } : {}),
-    ...(output !== undefined ? { output } : {}),
-    ...(total !== undefined ? { total } : {}),
+    ...(input !== undefined ? { input } : null),
+    ...(output !== undefined ? { output } : null),
+    ...(total !== undefined ? { total } : null),
   };
 }
 
@@ -113,7 +110,7 @@ function extractRawContent(envelope: unknown): string | undefined {
   if (!isRecord(envelope) || !Array.isArray(envelope.choices) || envelope.choices.length === 0) {
     return undefined;
   }
-  const firstChoice = envelope.choices[0];
+  const firstChoice: unknown = envelope.choices[0];
   if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) return undefined;
   return typeof firstChoice.message.content === "string" ? firstChoice.message.content : undefined;
 }
@@ -121,7 +118,7 @@ function extractRawContent(envelope: unknown): string | undefined {
 function buildGroqRunFromBody(
   rawText: string,
   input: ModerationInput,
-  messages: Array<{ role: string; content: string }>,
+  messages: { role: string; content: string }[],
   httpStatus: number,
   startedAtMs: number,
   endedAtMs: number,
@@ -178,14 +175,14 @@ function buildGroqRunFromBody(
       modelParameters: GROQ_MODEL_PARAMETERS,
       input: messages,
       output,
-      ...(usageDetails ? { usageDetails } : {}),
+      ...(usageDetails ? { usageDetails } : null),
       classification,
       verdict,
       startedAtMs,
       endedAtMs,
       latencyMs,
       httpStatus,
-      ...(classification.status === "ok" ? {} : { error: classification.errorCode }),
+      ...(classification.status === "ok" ? null : { error: classification.errorCode }),
     },
   };
 }
@@ -326,7 +323,7 @@ function parseGroqEnvelope(envelope: unknown, input: ModerationInput): ModelClas
   if (!Array.isArray(choices) || choices.length === 0) {
     return invalidModelOutput(null, "invalid_provider_choices");
   }
-  const firstChoice = choices[0];
+  const firstChoice: unknown = choices[0];
   if (!isRecord(firstChoice)) return invalidModelOutput(null, "invalid_provider_choice");
   const message = firstChoice.message;
   if (!isRecord(message)) return invalidModelOutput(null, "invalid_provider_message");
@@ -365,7 +362,7 @@ function parseGroqEnvelope(envelope: unknown, input: ModerationInput): ModelClas
   return { status: "ok", reviewDecision: review, chosenNameDecision: chosenName };
 }
 
-const SUBMISSION_TIMEOUT_MS = 5_000;
+const SUBMISSION_TIMEOUT_MS = 5000;
 
 /** Fails closed: only an explicit clear decision lets a review publish. */
 function contextualResult(classification: ModelClassification): ReviewContextualResult {

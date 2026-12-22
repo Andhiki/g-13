@@ -2,7 +2,8 @@ import { Typography } from "@/ui/typography";
 import { RiBriefcaseLine, RiGraduationCapLine, RiLinkedinBoxFill } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
 import { Button } from "@/ui/button";
-import { alumniAvatarTone, alumniInitials, type AlumniCard } from "@/server/alumni/directory";
+import { alumniAvatarTone, alumniInitials } from "@/server/alumni/directory";
+import type { AlumniCard } from "@/server/alumni/directory";
 import { companyLogo } from "../-shared/company-logo";
 
 function AlumniCardHeader({ alumnus }: { alumnus: AlumniCard }) {

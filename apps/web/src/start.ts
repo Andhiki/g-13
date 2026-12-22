@@ -3,8 +3,9 @@ import { cachePolicy } from "./cache-policy";
 
 const cacheHeaders = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
-  for (const [name, value] of Object.entries(cachePolicy(request, result.response)))
+  for (const [name, value] of Object.entries(cachePolicy(request, result.response))) {
     result.response.headers.set(name, value);
+  }
   if (import.meta.env.MODE === "staging" || import.meta.env.MODE === "local-e2e") {
     result.response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }

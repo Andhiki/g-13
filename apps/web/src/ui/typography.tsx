@@ -1,4 +1,5 @@
-import { createElement, type ComponentPropsWithRef } from "react";
+import { createElement } from "react";
+import type { ComponentPropsWithRef } from "react";
 import type { VariantProps } from "tailwind-variants";
 import { typographyVariants } from "./typography-variants";
 

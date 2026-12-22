@@ -70,7 +70,7 @@ export type StrapiAlumniResponse = {
 };
 
 const text = (value: unknown): string =>
-  typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  typeof value === "string" ? value.replaceAll(/\s+/g, " ").trim() : "";
 
 /**
  * Restores the canonical profile URL from the many shapes stored in Strapi:
@@ -91,7 +91,7 @@ export function normalizeLinkedIn(value: unknown): string | null {
   if (host !== "linkedin.com") return null;
   const segments = url.pathname.split("/").filter(Boolean);
   if (segments.length < 2 || segments[0].toLowerCase() !== "in") return null;
-  const slug = segments[1]!;
+  const slug = segments[1];
   if (!/^[\w\-%.]{1,100}$/.test(slug)) return null;
   return `https://www.linkedin.com/in/${slug}`;
 }
@@ -185,12 +185,12 @@ function isAcademicTitle(word: string): boolean {
  */
 export function alumniInitials(name: string): string {
   const words = text(name)
-    .replace(/,/g, " ")
+    .replaceAll(",", " ")
     .split(/\s+/)
     .filter((word) => /^[\p{L}\p{N}]/u.test(word) && !isAcademicTitle(word));
   if (words.length === 0) return "?";
-  const first = words[0]![0] ?? "";
-  const last = words.length > 1 ? (words[words.length - 1]![0] ?? "") : "";
+  const first = words[0][0] ?? "";
+  const last = words.length > 1 ? (words.at(-1)?.[0] ?? "") : "";
   return `${first}${last}`.toUpperCase();
 }
 
@@ -206,5 +206,5 @@ export type AlumniAvatarTone = (typeof avatarTones)[number];
 
 /** Deterministic avatar tone so a person keeps the same colour across visits. */
 export function alumniAvatarTone(id: number): AlumniAvatarTone {
-  return avatarTones[Math.abs(id) % avatarTones.length]!;
+  return avatarTones[Math.abs(id) % avatarTones.length];
 }

@@ -5,7 +5,7 @@ export function editionFor(
   catalog: readonly CurriculumEdition[],
   id: string | undefined,
 ): CurriculumEdition {
-  const edition = catalog.find((item) => item.curriculum.id === id) ?? catalog[catalog.length - 1];
+  const edition = catalog.find((item) => item.curriculum.id === id) ?? catalog.at(-1);
   if (!edition) throw new Error("No curriculum edition is stored.");
   return edition;
 }

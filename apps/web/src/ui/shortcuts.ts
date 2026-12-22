@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect } from "react";
-import { shortcuts, useShortcutHint, type ShortcutHandler } from "@ui-sdk/react/shortcuts";
+import { shortcuts, useShortcutHint } from "@ui-sdk/react/shortcuts";
+import type { ShortcutHandler } from "@ui-sdk/react/shortcuts";
 
 /**
  * One shortcut registration. A bare function registers plain keys; the object
@@ -35,6 +36,7 @@ export const ShortcutScope = ShortcutsActive.Provider;
  */
 export function useKeyboardShortcuts(shortcutsByName: Record<string, ShortcutAction>) {
   const active = useContext(ShortcutsActive);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- re-registers every render so handlers stay current
   useEffect(() => {
     if (!active) return;
     const unregisters = Object.entries(shortcutsByName).map(([keys, action]) => {

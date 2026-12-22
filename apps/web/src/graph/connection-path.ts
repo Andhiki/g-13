@@ -13,8 +13,9 @@ export function connectionCorners(source: XYPosition, target: XYPosition, points
       last &&
       ((previous[0] === last[0] && last[0] === point[0]) ||
         (previous[1] === last[1] && last[1] === point[1]))
-    )
+    ) {
       corners.pop();
+    }
     corners.push(point);
   }
   return corners;

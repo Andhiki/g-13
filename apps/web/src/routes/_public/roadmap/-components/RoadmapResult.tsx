@@ -2,7 +2,7 @@ import type { CurriculumEdition } from "@g13/domain/curricula";
 import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { RiArrowLeftLine, RiFilter3Line } from "@remixicon/react";
 import { Overlay } from "@/graph/Overlay";
@@ -125,14 +125,14 @@ export function RoadmapResult({
   update: (next: RoadmapSearch) => void;
 }) {
   const { text } = useLocale("roadmap");
-  const plan = useMemo(() => getRoadmap(input), [input]);
+  const plan = getRoadmap(input);
   const [navigation, setNavigation] = useState<{ semester: number } | null>(null);
   const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
-  const reportSemesters = useCallback((next: number[]) => {
+  const reportSemesters = (next: number[]) => {
     setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
-  }, []);
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const choose = useCallback((id: string) => setSelectedId(id), []);
+  const choose = (id: string) => setSelectedId(id);
   const lastSemester = Math.max(
     1,
     ...plan.courses.map((x) => x.semester),
@@ -153,18 +153,15 @@ export function RoadmapResult({
   );
   const selected = plan.courses.find((x) => x.course.id === selectedId);
   const data = input.edition.curriculum;
-  const detailsData = useMemo(
-    () => ({
-      ...data,
-      all: [
-        ...data.all,
-        ...plan.courses
-          .filter((x) => !data.all.some((c) => c.id === x.course.id))
-          .map((x) => x.course),
-      ],
-    }),
-    [data, plan],
-  );
+  const detailsData = {
+    ...data,
+    all: [
+      ...data.all,
+      ...plan.courses
+        .filter((x) => !data.all.some((c) => c.id === x.course.id))
+        .map((x) => x.course),
+    ],
+  };
   return (
     <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
       <main className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden">

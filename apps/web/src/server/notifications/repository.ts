@@ -1,15 +1,5 @@
-import {
-  and,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  notInArray,
-  or,
-  type SQL,
-} from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, notInArray, or } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
 import type {
   NotificationEventId,
@@ -19,7 +9,8 @@ import type {
 import type { Actor, UserId } from "@g13/domain/users";
 import { hiddenNotificationTypes } from "./audience";
 import type { NotificationCursor, NotificationFilter } from "./schemas";
-import { Database, type DrizzleDatabase } from "../database";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
 

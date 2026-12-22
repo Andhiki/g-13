@@ -2,11 +2,8 @@ import type { CourseId } from "@g13/domain/courses";
 import { RiArrowRightUpLine, RiStarFill } from "@remixicon/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  courseLecturerReviewsQuery,
-  type CourseLecturer,
-  type CourseLecturerReview,
-} from "@/curriculum/queries";
+import { courseLecturerReviewsQuery } from "@/curriculum/queries";
+import type { CourseLecturer, CourseLecturerReview } from "@/curriculum/queries";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { Loading } from "@/ui/loading";

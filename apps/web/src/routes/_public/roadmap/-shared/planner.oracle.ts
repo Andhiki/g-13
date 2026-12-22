@@ -73,14 +73,19 @@ seven-semester table places proposal, seminar, and thesis in one semester.
 */
 import fc from "fast-check";
 import { Option, Schema } from "effect";
-import { differs, pass, oracleProperty, type Observation } from "@tanstack/oracles";
+import { differs, pass, oracleProperty } from "@tanstack/oracles";
+import type { Observation } from "@tanstack/oracles";
 import { inject } from "vitest";
-import { CurriculumEdition, type CurriculumCourse } from "@g13/domain/curricula";
-import { buildRoadmap, type Roadmap } from "./planner";
+import { CurriculumEdition } from "@g13/domain/curricula";
+import type { CurriculumCourse } from "@g13/domain/curricula";
+import { buildRoadmap } from "./planner";
+import type { Roadmap } from "./planner";
 import { planningInput } from "./planning-input";
-import { validateRoadmapSearch, type RoadmapSearch } from "./search";
+import { validateRoadmapSearch } from "./search";
+import type { RoadmapSearch } from "./search";
 import { replacementOptions } from "./options";
-import { exposureValues, type Exposure } from "./exposure";
+import { exposureValues } from "./exposure";
+import type { Exposure } from "./exposure";
 
 // The editions the migrations seed, loaded once per run by oracle-catalog.setup.ts.
 const catalog = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(CurriculumEdition)))(
@@ -330,7 +335,7 @@ const keys = {
   order: "{{v0}}: check the prerequisite sequence for {{v1}} in semester {{v2}}.",
 };
 const ruleKeys = new Set<string>(Object.values(keys));
-const warning = (key: string, ...values: Array<string | number | string[]>) =>
+const warning = (key: string, ...values: (string | number | string[])[]) =>
   JSON.stringify([key, ...values]);
 const warningKey = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.TupleWithRest(Schema.Tuple([Schema.String]), [Schema.Unknown])),
@@ -339,8 +344,9 @@ const warningKey = Schema.decodeUnknownSync(
 const courseValue = (value: unknown): string | number | string[] => {
   if (typeof value === "string" || typeof value === "number") return value;
   if (Array.isArray(value)) return value.map(courseValue).map(String).sort();
-  if (value && typeof value === "object" && "id" in value && typeof value.id === "string")
+  if (value && typeof value === "object" && "id" in value && typeof value.id === "string") {
     return value.id;
+  }
   return String(value);
 };
 
@@ -367,9 +373,9 @@ function snapshot(roadmap: Roadmap, swap: Snapshot["swap"]): Snapshot {
       .map((conflict) =>
         warning(
           conflict.key,
-          ...["v0", "v1", "v2"]
-            .filter((v) => v in conflict.values)
-            .map((v) => courseValue(conflict.values[v])),
+          ...["v0", "v1", "v2"].flatMap((v) =>
+            v in conflict.values ? [courseValue(conflict.values[v])] : [],
+          ),
         ),
       ),
     swap,
@@ -414,11 +420,11 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
 // Everything below reads the curriculum data and the recorded plans only.
 
 // Laws 2–5 judge well-formed plans; law 1 rejects a plan that is not.
-const plans = (trace: ReadonlyArray<Observation>) =>
-  trace.filter((o) => o.checkpoint === "plan").map((o) => decodeSnapshot(o.value));
-const snapshots = (trace: ReadonlyArray<Observation>) => plans(trace).flatMap(Option.toArray);
-const errors = (trace: ReadonlyArray<Observation>) => [
-  ...trace.filter((o) => o.checkpoint === "error").map((o) => String(o.value)),
+const plans = (trace: readonly Observation[]) =>
+  trace.flatMap((o) => (o.checkpoint === "plan" ? [decodeSnapshot(o.value)] : []));
+const snapshots = (trace: readonly Observation[]) => plans(trace).flatMap(Option.toArray);
+const errors = (trace: readonly Observation[]) => [
+  ...trace.flatMap((o) => (o.checkpoint === "error" ? [String(o.value)] : [])),
   ...plans(trace).flatMap((p, step) =>
     Option.isNone(p) ? [`malformed plan at step ${step}`] : [],
   ),
@@ -426,8 +432,8 @@ const errors = (trace: ReadonlyArray<Observation>) => [
 
 const Offer = Schema.Struct({ replaced: Schema.String, offered: Schema.Array(Schema.String) });
 const decodeOffer = Schema.decodeUnknownOption(Offer);
-const offers = (trace: ReadonlyArray<Observation>) =>
-  trace.filter((o) => o.checkpoint === "offer").map((o) => decodeOffer(o.value));
+const offers = (trace: readonly Observation[]) =>
+  trace.flatMap((o) => (o.checkpoint === "offer" ? [decodeOffer(o.value)] : []));
 
 type Facts = {
   kurikulum: CurriculumId;
@@ -553,12 +559,13 @@ function owedWarnings(f: Facts, s: Snapshot): string[] {
     ).length;
     if (reserved.has(term) && ugm) out.push(warning(keys.reserved, term, ugm));
   }
-  for (const link of brokenLinks(s))
+  for (const link of brokenLinks(s)) {
     out.push(
       link.kind === "missing"
         ? warning(keys.missing, link.source, link.target)
         : warning(keys.order, link.target, link.source, link.semester),
     );
+  }
   return [...new Set(out)].sort();
 }
 
@@ -599,7 +606,7 @@ function owedPlacement(f: Facts, s: Snapshot) {
             if (source === undefined) return true;
             return r.timing === "concurrent" ? source <= t : source < t;
           });
-      const semester = pattern.find(valid) ?? pattern[pattern.length - 1];
+      const semester = pattern.find(valid) ?? pattern.at(-1);
       return [{ id: c.id, semester, room: pattern.some(valid) }];
     });
 }
@@ -620,12 +627,13 @@ const electiveOptionsOf = (k: CurriculumId) =>
       c.code && c.placements.some((p) => p.groupKind === "interest" || p.groupKind === "elective"),
   );
 
+const first = (c: Course) => Math.min(...c.placements.map((p) => p.semester ?? 5));
+
 // Law 6. Ranked candidates, each taken when its prerequisites are planned, until the minimum.
 function owedElectives(f: Facts, s: Snapshot): string[] {
   const rules = getAcademicRules(f.kurikulum);
   const fixed = owedShape(f, s).fixed.map((x) => x.slice(x.indexOf(":") + 1));
   const preferred = new Set(rules.preferredElectives[f.minat] ?? []);
-  const first = (c: Course) => Math.min(...c.placements.map((p) => p.semester ?? 5));
   const rank = (c: Course) =>
     rules.interestMode === "specialization"
       ? Number(!preferred.has(c.id))
@@ -677,7 +685,7 @@ function owedActivityCredits(f: Facts, s: Snapshot) {
 
 // --- Reach -----------------------------------------------------------------
 
-function reached(plan: Plan, trace: ReadonlyArray<Observation>): string[] {
+function reached(plan: Plan, trace: readonly Observation[]): string[] {
   const f = facts(plan);
   const seen = snapshots(trace);
   const out = new Set<string>();
@@ -687,16 +695,19 @@ function reached(plan: Plan, trace: ReadonlyArray<Observation>): string[] {
     f.lulus === 7 &&
     search.semesterPaparan === 6 &&
     (search.paparan === "exchange" || search.paparan === "internship")
-  )
+  ) {
     out.add("seven semesters, off campus in 6");
+  }
   if (search.iup === "ya" && search.paparan === "double") out.add("double degree");
   const courses = new Map<string, Course>(getCurriculum(f.kurikulum).all.map((c) => [c.id, c]));
   const requiredByInterest = (id: string) =>
     courses.get(id)?.placements.some((p) => p.section === "interest" && p.group === f.minat);
-  if (Object.values(search.ganti ?? {}).some(requiredByInterest))
+  if (Object.values(search.ganti ?? {}).some(requiredByInterest)) {
     out.add("link swap to an interest course");
-  if (offers(trace).some((o) => Option.isSome(o) && !o.value.offered.length))
+  }
+  if (offers(trace).some((o) => Option.isSome(o) && !o.value.offered.length)) {
     out.add("nothing to offer");
+  }
   if (f.kurikulum === "2021" && f.internship) out.add("2021 internship");
   for (const s of seen) {
     if (owedPlacement(f, s).some((p) => !p.room)) out.add("elective with no valid semester");
@@ -748,11 +759,7 @@ const histories = {
 const shared = { histories, resolve, driver, reached, timeout: 300_000 };
 const decision = "Decision by sultandevin (GitHub sultandevin), 2026-12-07";
 
-const replace = (
-  trace: ReadonlyArray<Observation>,
-  step: number,
-  edit: (s: Snapshot) => Snapshot,
-) => {
+const replace = (trace: readonly Observation[], step: number, edit: (s: Snapshot) => Snapshot) => {
   let index = -1;
   return trace.map((o) => {
     if (o.checkpoint !== "plan") return o;

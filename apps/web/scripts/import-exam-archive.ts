@@ -45,17 +45,17 @@ export async function parseCourses(html: string): Promise<SourceCourse[]> {
       nbsp: " ",
     };
     course.name = course.name
-      .replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, entity: string) =>
+      .replaceAll(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, entity: string) =>
         entity.startsWith("#")
           ? String.fromCodePoint(
-              parseInt(
+              Number.parseInt(
                 entity.slice(entity[1].toLowerCase() === "x" ? 2 : 1),
                 entity[1].toLowerCase() === "x" ? 16 : 10,
               ),
             )
           : entities[entity.toLowerCase()],
       )
-      .replace(/\s+/g, " ")
+      .replaceAll(/\s+/g, " ")
       .trim();
     if (!course.name) throw new Error("A source course has no name");
     unique.set(`${course.folderId}:${course.name}`, course);
@@ -64,19 +64,25 @@ export async function parseCourses(html: string): Promise<SourceCourse[]> {
   return [...unique.values()];
 }
 
+function isNullish(value: unknown): value is null | undefined {
+  return value === null || value === undefined;
+}
+
 export function parseFolder(html: string): SourceFile[] {
   const encoded = html.match(/window\['_DRIVE_ivd'\]\s*=\s*'((?:\\.|[^'\\])*)';/)?.[1];
   if (!encoded) throw new Error("Drive listing missing (restricted folder or changed page format)");
   const decoded = encoded
-    .replace(/\\x([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(/\\'/g, "'");
+    .replaceAll(/\\x([0-9a-f]{2})/gi, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    )
+    .replaceAll(String.raw`\'`, "'");
   const data: unknown = JSON.parse(decoded);
   if (
     !Array.isArray(data) ||
     data.length < 4 ||
-    ![undefined, null].includes(data[1]) ||
-    data[2] != null ||
-    data[3] != null
+    !isNullish(data[1]) ||
+    !isNullish(data[2]) ||
+    !isNullish(data[3])
   ) {
     throw new Error("Incomplete or paginated Drive listing; manual review required");
   }
@@ -190,11 +196,12 @@ export function normalizeArchive({
           });
         }
         const yearContents = years.get(year) ?? { createdAt: null, papers: new Map() };
-        if (yearContents.papers.has(file.id))
+        if (yearContents.papers.has(file.id)) {
           diagnostics.push({
             source: file.id,
             message: "Duplicate paper in destination folder ignored",
           });
+        }
         yearContents.papers.set(file.id, { ...file, exam, sourceFolderId: id });
         years.set(year, yearContents);
       }
@@ -241,10 +248,10 @@ function courseFileName(name: string, used: Set<string>) {
   const base =
     name
       .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
+      .replaceAll(/[\u0300-\u036f]/g, "")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "course";
+      .replaceAll(/[^a-z0-9]+/g, "-")
+      .replaceAll(/^-|-$/g, "") || "course";
   let fileName = base;
   for (let suffix = 2; used.has(fileName); suffix++) fileName = `${base}-${suffix}`;
   used.add(fileName);
@@ -300,19 +307,21 @@ async function writeCatalog(target: string, catalog: readonly ExamCourse[]) {
 
 async function main() {
   const output = process.argv[2];
-  if (!output)
+  if (!output) {
     throw new Error(
       "Usage: bun scripts/import-exam-archive.ts <candidate-dir>; review before replacing the human-maintained catalog",
     );
+  }
   const target = resolve(output);
   const liveCatalog = resolve(import.meta.dir, "../src/routes/_public/exam/-shared/catalog");
-  if (target === liveCatalog)
+  if (target === liveCatalog) {
     throw new Error(
       "Write a candidate file; never overwrite the human-maintained catalog directly",
     );
+  }
   const courses = await parseCourses(await fetchHtml(archiveSource));
   const folders = new Map<string, Folder>();
-  let queue = [...new Set(courses.map((course) => course.folderId))];
+  const queue = [...new Set(courses.map((course) => course.folderId))];
   const queued = new Set(queue);
   while (queue.length) {
     const batch = queue.splice(0, 4);
@@ -334,8 +343,9 @@ async function main() {
         }
       }),
     );
-    if (folders.size % 20 === 0 || !queue.length)
+    if (folders.size % 20 === 0 || !queue.length) {
       console.info(`Read ${folders.size} folders; ${queue.length} remaining`);
+    }
   }
   const result = normalizeArchive({ courses, folders, previous: await readCatalog() });
   const report = {
@@ -351,8 +361,9 @@ async function main() {
     diagnostics: result.diagnostics,
   };
   await Bun.write(`${target}.report.json`, JSON.stringify(report, null, 2) + "\n");
-  if (!result.writable)
+  if (!result.writable) {
     throw new Error(`Import incomplete; catalog untouched. See ${target}.report.json`);
+  }
   await writeCatalog(target, result.catalog);
   console.info(
     `Wrote candidate: ${courses.length} courses, ${report.files} files. Review ${target}.report.json before adopting.`,

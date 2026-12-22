@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import { memo, useState } from "react";
+import { useState } from "react";
 import { ShortcutScope } from "@/ui/shortcuts";
 import { PublicFrame } from "./-PublicFrame";
 import { CurriculumPage } from "./-curriculum/components/CurriculumPage";
@@ -26,9 +26,9 @@ function PublicLayout() {
   );
 }
 
-// Memoised so that navigating between other pages does not re-render the hidden map: this
-// layout re-renders on every navigation.
-const KeptHome = memo(function KeptHome({ visible }: { visible: boolean }) {
+// This layout re-renders on every navigation; React Compiler keeps this element while
+// `visible` holds, so navigating between other pages does not re-render the hidden map.
+function KeptHome({ visible }: { visible: boolean }) {
   return (
     <div
       className={visible ? "contents" : "pointer-events-none invisible fixed inset-0 -z-10"}
@@ -42,4 +42,4 @@ const KeptHome = memo(function KeptHome({ visible }: { visible: boolean }) {
       </ShortcutScope>
     </div>
   );
-});
+}

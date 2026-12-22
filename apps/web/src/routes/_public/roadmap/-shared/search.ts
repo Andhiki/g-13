@@ -1,5 +1,6 @@
 import { searchText as text } from "@/search";
-import { exposureValues, type Exposure } from "./exposure";
+import { exposureValues } from "./exposure";
+import type { Exposure } from "./exposure";
 
 export type RoadmapSearch = {
   kurikulum?: string;

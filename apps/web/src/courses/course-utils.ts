@@ -66,7 +66,7 @@ export function sourceLocation(
 ) {
   const locations = new Set<string>();
   for (const placement of course.placements) {
-    if (placement.printedPage && placement.pdfPage)
+    if (placement.printedPage && placement.pdfPage) {
       locations.add(
         text("Printed p.") +
           " " +
@@ -76,8 +76,11 @@ export function sourceLocation(
           " " +
           placement.pdfPage,
       );
-    else if (placement.printedPage) locations.add(text("Printed p.") + " " + placement.printedPage);
-    else if (placement.pdfPage) locations.add(text("PDF p.") + " " + placement.pdfPage);
+    } else if (placement.printedPage) {
+      locations.add(text("Printed p.") + " " + placement.printedPage);
+    } else if (placement.pdfPage) {
+      locations.add(text("PDF p.") + " " + placement.pdfPage);
+    }
   }
   return [...locations];
 }

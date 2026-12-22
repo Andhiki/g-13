@@ -1,7 +1,9 @@
-import { asc, desc, eq, inArray, notInArray, sql, type SQL } from "drizzle-orm";
+import { asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { authUser } from "@g13/db/schema/auth";
 import type { AssignRoleInput, UserStatus } from "./schemas";
-import { Database, type DrizzleDatabase } from "../database";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 
 /** What each status tab holds, shared by the page query and its probes. */
 const userStatusConditions: Record<UserStatus, SQL | undefined> = {

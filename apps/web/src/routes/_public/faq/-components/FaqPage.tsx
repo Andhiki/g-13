@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useLocale } from "@/useLocale";
-import * as Accordion from "@/ui/accordion";
+import { Accordion } from "@/ui/accordion";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { LinkButton } from "@/ui/link-button";
 import { EmptyState } from "@/ui/empty-state";

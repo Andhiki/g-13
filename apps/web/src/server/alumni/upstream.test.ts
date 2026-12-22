@@ -1,5 +1,6 @@
 import { expect, mock, test } from "bun:test";
-import { runWithFetch, type FetchStub } from "@/test/http";
+import { runWithFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import { collectAlumni } from "./directory";
 import { fetchAlumniPages, strapiOrigin } from "./upstream";
 

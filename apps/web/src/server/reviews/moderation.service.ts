@@ -14,13 +14,14 @@ import {
   moderationStatusCondition,
   selectModerationReviews,
 } from "./repository";
-import { reviewStatuses, type ReviewStatus } from "./schemas";
+import { reviewStatuses } from "./schemas";
+import type { ReviewStatus } from "./schemas";
 
 export const inspectReviews = Effect.fn("inspectReviews")(function* (
   actor: Actor,
-  offset = 0,
+  offset: number = 0,
   status: ReviewStatus = "all",
-  query = "",
+  query: string = "",
 ) {
   const data = yield* loadAdminList(
     {

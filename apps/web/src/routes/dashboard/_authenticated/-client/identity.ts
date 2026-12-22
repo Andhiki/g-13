@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { skipToken, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { matchQuery, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { isMatch, useMatches } from "@tanstack/react-router";
 import { isRole } from "@g13/auth";
 import type { UserRole } from "@g13/domain/users";
@@ -14,6 +15,7 @@ export type DashboardIdentity = {
 };
 
 const dashboardIdentityQueryKey = ["dashboard", "identity"] as const;
+const identityQueryFilter = { queryKey: dashboardIdentityQueryKey, exact: true };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -41,7 +43,7 @@ export function extractDashboardIdentity(data: unknown): DashboardIdentity | nul
   if (!isRecord(data)) return null;
   if ("identity" in data) return parseDashboardIdentity(data.identity);
   if (Array.isArray(data.pages) && data.pages.length > 0) {
-    const firstPage = data.pages[0];
+    const firstPage: unknown = data.pages[0];
     if (isRecord(firstPage) && "identity" in firstPage) {
       return parseDashboardIdentity(firstPage.identity);
     }
@@ -60,27 +62,20 @@ function identitiesEqual(a: DashboardIdentity | undefined, b: DashboardIdentity)
   );
 }
 
-function isIdentityQueryKey(queryKey: readonly unknown[]): boolean {
-  return (
-    queryKey.length === dashboardIdentityQueryKey.length &&
-    queryKey[0] === dashboardIdentityQueryKey[0] &&
-    queryKey[1] === dashboardIdentityQueryKey[1]
-  );
-}
-
 export function clearDashboardIdentity(queryClient: QueryClient): void {
   queryClient.removeQueries({ queryKey: dashboardIdentityQueryKey });
 }
 
 function readMatchedIdentity(matches: ReturnType<typeof useMatches>): DashboardIdentity | null {
   const match = matches.find((item) => isMatch(item, "loaderData.identity"));
-  return parseDashboardIdentity(match?.loaderData?.identity);
+  const loaderData: unknown = match?.loaderData;
+  return isRecord(loaderData) ? parseDashboardIdentity(loaderData.identity) : null;
 }
 
 function findLatestCachedIdentity(queryClient: QueryClient): DashboardIdentity | null {
   let latest: { updatedAt: number; identity: DashboardIdentity } | null = null;
   for (const query of queryClient.getQueryCache().getAll()) {
-    if (isIdentityQueryKey(query.queryKey)) continue;
+    if (matchQuery(identityQueryFilter, query)) continue;
     const identity = extractDashboardIdentity(query.state.data);
     if (!identity) continue;
     if (!latest || query.state.dataUpdatedAt > latest.updatedAt) {
@@ -105,7 +100,7 @@ export function useSyncDashboardIdentity(): void {
     }
 
     return queryClient.getQueryCache().subscribe((event) => {
-      if (isIdentityQueryKey(event.query.queryKey) || event.type !== "updated") return;
+      if (matchQuery(identityQueryFilter, event.query) || event.type !== "updated") return;
       if (event.action.type === "success") {
         const next = extractDashboardIdentity(event.query.state.data);
         if (!next) return;

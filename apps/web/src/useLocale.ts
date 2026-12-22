@@ -2,7 +2,8 @@ import type { CurriculumCourse } from "@g13/domain/curricula";
 import { useContext } from "react";
 import { I18nContext } from "react-i18next";
 import type { i18n } from "i18next";
-import { courseTitle, type Language } from "@g13/i18n";
+import { courseTitle } from "@g13/i18n";
+import type { Language } from "@g13/i18n";
 import type { MessageNamespace } from "@g13/i18n/messages";
 
 type Text = (key: string, values?: Record<string, unknown>) => string;
@@ -20,8 +21,8 @@ function textFor(instance: i18n, namespace: MessageNamespace): Text {
   let byNamespace = texts.get(instance);
   let cache = results.get(instance);
   if (!byNamespace || !cache) {
-    texts.set(instance, (byNamespace = new Map()));
-    results.set(instance, (cache = new Map()));
+    texts.set(instance, (byNamespace = new Map<MessageNamespace, Text>()));
+    results.set(instance, (cache = new Map<string, string>()));
     const clear = cache;
     instance.store.on("added", () => clear.clear());
   }
@@ -30,11 +31,11 @@ function textFor(instance: i18n, namespace: MessageNamespace): Text {
     const t = instance.getFixedT(null, namespace);
     const known = cache;
     text = (key, values) => {
-      if (values) return t(key, { ...values, keySeparator: false, defaultValue: key }) as string;
+      if (values) return t(key, { ...values, keySeparator: false, defaultValue: key });
       const cacheKey = `${namespace}\u0000${key}`;
       let result = known.get(cacheKey);
       if (result === undefined) {
-        result = t(key, { keySeparator: false, defaultValue: key }) as string;
+        result = t(key, { keySeparator: false, defaultValue: key });
         known.set(cacheKey, result);
       }
       return result;

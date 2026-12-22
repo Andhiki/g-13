@@ -1,22 +1,17 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { Children, cloneElement, isValidElement } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "cn";
 
 type BreadcrumbProps = ComponentProps<"div"> & { asChild?: boolean };
 
 function childElementOf(children: ReactNode, name: string) {
   const nodes = Children.toArray(children);
-  if (nodes.length !== 1 || !isValidElement(nodes[0])) {
+  const [node] = nodes;
+  if (nodes.length !== 1 || !isValidElement<{ className?: unknown }>(node)) {
     throw new Error(`${name} with asChild takes exactly one child element.`);
   }
-  return nodes[0];
+  return node;
 }
 
 function renderChild(
@@ -25,15 +20,14 @@ function renderChild(
   className: string | undefined,
   props: Record<string, unknown>,
 ) {
-  const child = childElementOf(children, name) as ReactElement<{ className?: string }>;
-  const childProps = {
+  const child = childElementOf(children, name);
+  return cloneElement(child, {
     ...props,
     className: cn(
       className,
       typeof child.props.className === "string" ? child.props.className : undefined,
     ),
-  } as Partial<typeof child.props>;
-  return cloneElement(child, childProps);
+  });
 }
 
 function Root({ asChild, className, ...props }: BreadcrumbProps) {

@@ -5,15 +5,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RiChatCheckLine } from "@remixicon/react";
-import {
-  reviewState,
-  reviewTransitions,
-  type ModerateReviewInput,
-  type ReviewState,
-} from "@/server/reviews/moderation";
-import { changeReviewVisibility, type loadModerationReviews } from "@/server/reviews/handler";
+import { reviewState, reviewTransitions } from "@/server/reviews/moderation";
+import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderation";
+import { changeReviewVisibility } from "@/server/reviews/handler";
+import type { loadModerationReviews } from "@/server/reviews/handler";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
-import { reviewStatuses, type ReviewStatus } from "@/server/reviews/schemas";
+import { reviewStatuses } from "@/server/reviews/schemas";
+import type { ReviewStatus } from "@/server/reviews/schemas";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
@@ -37,8 +35,9 @@ export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews
     try {
       return await context.queryClient.fetchQuery(moderationReviewsQuery());
     } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN")
+      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
         throw redirect({ to: "/dashboard/login" });
+      }
       throw error;
     }
   },

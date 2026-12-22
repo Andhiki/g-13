@@ -136,7 +136,7 @@ yang ambigu. Pertahankan provenance di data sumber dan tambahkan tes yang releva
   lint. Lewati sekali dengan `git commit --no-verify`; CI tetap menjalankan lint dan
   `format:check`. Gunakan `bun run format` dan `bun run lint:fix` seperlunya.
   Jangan edit `apps/web/src/routeTree.gen.ts` manual.
-- Aturan design system untuk `apps/web` didefinisikan di `.oxlintrc.json` lewat
+- Aturan design system untuk `apps/web` didefinisikan di `oxlint.config.ts` lewat
   plugin `@shadcn/lint`. Tambahkan aturan baru di berkas itu, bukan sebagai
   argumen CLI tiap paket, lalu pastikan `bun run lint` tetap lolos. Berkas yang
   sama juga dibaca `bun lint` setelah linter bawaan Bun tersedia di rilis stabil.

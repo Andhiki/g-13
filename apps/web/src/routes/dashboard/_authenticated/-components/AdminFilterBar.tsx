@@ -21,7 +21,7 @@ export function AdminFilterBar<T extends string>({
   children,
 }: {
   ariaLabel: string;
-  tabs: ReadonlyArray<AdminFilterTab<T>>;
+  tabs: readonly AdminFilterTab<T>[];
   activeTab: T;
   onTabChange: (value: T) => void;
   tabLabelClassName?: string;

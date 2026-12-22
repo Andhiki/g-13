@@ -61,7 +61,7 @@ export function RelationField<Id extends string>({
   /** Why a save failed; the field returns to the saved links. */
   errorMessage: (error: unknown) => string;
   /** Saves the links and resolves once the inspector has the saved value. */
-  onChange: (next: Id[]) => Promise<unknown>;
+  onChange: (next: Id[]) => Promise<void>;
   onOpen?: (id: Id) => void;
   chipShowsDetail?: boolean;
   /** Tint for a linked record's chip, from the enum value its link carries. */
@@ -96,9 +96,8 @@ export function RelationField<Id extends string>({
         setFailure(errorMessage(error));
         setStatus(null);
       }
-    } finally {
-      if (change === latest.current) setOptimistic(null);
     }
+    if (change === latest.current) setOptimistic(null);
   }
 
   return (
@@ -215,13 +214,14 @@ export function RelationField<Id extends string>({
 }
 
 function SaveStatus({ status }: { status: "saving" | "saved" | null }) {
-  if (status === "saving")
+  if (status === "saving") {
     return (
       <Typography as="span" role="status" variant="caption" color="muted">
         Saving…
       </Typography>
     );
-  if (status === "saved")
+  }
+  if (status === "saved") {
     return (
       <span role="status" className="flex items-center gap-1 text-success-dark">
         <RiCheckboxCircleFill aria-hidden="true" className="size-3.5" />
@@ -230,6 +230,7 @@ function SaveStatus({ status }: { status: "saving" | "saved" | null }) {
         </Typography>
       </span>
     );
+  }
   return null;
 }
 

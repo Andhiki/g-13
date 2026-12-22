@@ -1,5 +1,6 @@
 import { Effect } from "effect";
-import { FetchHttpClient, type HttpClient } from "effect/http";
+import { FetchHttpClient } from "effect/http";
+import type { HttpClient } from "effect/http";
 
 /** Answers one outgoing request in a test. */
 export type FetchStub = (request: Request) => Response | Promise<Response>;

@@ -1,6 +1,7 @@
 import { expect, it, mock } from "bun:test";
 import { Effect } from "effect";
-import { runWithFetch, type FetchStub } from "@/test/http";
+import { runWithFetch } from "@/test/http";
+import type { FetchStub } from "@/test/http";
 import { GROQ_ENDPOINT, GROQ_MODEL, ReviewContextualScreening } from "./contextual";
 import type { ReviewScreeningInput } from "./screening";
 

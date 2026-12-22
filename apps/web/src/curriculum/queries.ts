@@ -8,7 +8,8 @@ import {
   loadCurriculumCatalog,
 } from "@/server/curricula/handler";
 import { loadLecturerReviewsPage } from "@/server/reviews/handler";
-import { defaultReviewOrder, type LecturerReviewCursor } from "@/server/reviews/schemas";
+import { defaultReviewOrder } from "@/server/reviews/schemas";
+import type { LecturerReviewCursor } from "@/server/reviews/schemas";
 
 /** Every edition, oldest first. Moderators edit it rarely, so a visit reuses it for minutes. */
 export const curriculumCatalogQuery = () =>
