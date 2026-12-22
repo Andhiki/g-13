@@ -53,6 +53,8 @@ try {
     localE2eDatabaseId,
     "--dir",
     join(root, "packages/db/migrations"),
+    "--pattern",
+    join(root, "packages/db/migrations/**/*.sql"),
     "--local",
     "--persist-to",
     statePath,

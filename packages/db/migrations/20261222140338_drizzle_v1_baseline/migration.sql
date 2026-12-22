@@ -1,0 +1,2 @@
+-- Intentionally empty. This folder's snapshot.json is where Drizzle v1 starts diffing.
+-- The schema itself is created by the flat 0000-0014 migrations that run before this one.

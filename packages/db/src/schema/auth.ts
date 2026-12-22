@@ -1,22 +1,26 @@
 import type { UserId, UserRole } from "@g13/domain/users";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-export const authUser = sqliteTable("auth_user", {
-  id: text("id").$type<UserId>().primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
-  image: text("image"),
-  role: text("role").$type<UserRole>().notNull().default("user"),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
-});
+export const authUser = sqliteTable(
+  "auth_user",
+  {
+    id: text("id").$type<UserId>().primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+    image: text("image"),
+    role: text("role").$type<UserRole>().notNull().default("user"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [uniqueIndex("auth_user_email_unique").on(table.email)],
+);
 
 export const authSession = sqliteTable(
   "auth_session",
   {
     id: text("id").primaryKey(),
-    token: text("token").notNull().unique(),
+    token: text("token").notNull(),
     userId: text("user_id")
       .$type<UserId>()
       .notNull()
@@ -27,7 +31,10 @@ export const authSession = sqliteTable(
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
   },
-  (table) => [index("auth_session_user_idx").on(table.userId)],
+  (table) => [
+    uniqueIndex("auth_session_token_unique").on(table.token),
+    index("auth_session_user_idx").on(table.userId),
+  ],
 );
 
 export const authAccount = sqliteTable(

@@ -4,6 +4,16 @@ The feature-owned Drizzle schemas in `src/schema/` are canonical. From the
 workspace root, run `bun run db:generate` to generate versioned SQLite
 migrations and Drizzle snapshots in `migrations/`.
 
+New migrations are folders holding `migration.sql` and `snapshot.json`. The flat
+`0000` to `0014` files predate Drizzle v1. D1 records applied migrations by file
+path, so do not rename them, move them, or run `drizzle-kit up`: every existing
+database would try to apply them again. The `drizzle_v1_baseline` folder changes
+nothing in the database; its snapshot is what Drizzle v1 compares the schema to.
+
+Review any generated migration that recreates a table (`__new_*` and `DROP TABLE`).
+D1 ignores `PRAGMA foreign_keys=OFF`, so dropping a table with cascading references
+deletes the rows that point to it.
+
 Migrations are applied automatically by the deploy command in Workers Builds:
 `bun run db:migrate` reads the target database from the `D1_DATABASE_ID`
 environment variable and refuses to run without it. Local development uses

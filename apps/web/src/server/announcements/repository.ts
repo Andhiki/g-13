@@ -5,7 +5,7 @@ import {
   desc,
   eq,
   exists,
-  getTableColumns,
+  getColumns,
   inArray,
   notExists,
   notInArray,
@@ -137,7 +137,7 @@ export function createAnnouncementRecord(
 
     const updatedAt = new Date(now);
     const row: typeof announcements.$inferSelect = { ...values, createdAt: updatedAt, updatedAt };
-    const columns = getTableColumns(announcements);
+    const columns = getColumns(announcements);
     const parameters = Record.keys(columns).map((key) => sql.param(row[key], columns[key]));
     return writeClearOfConflicts(
       db,
