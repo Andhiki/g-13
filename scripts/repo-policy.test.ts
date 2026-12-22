@@ -10,7 +10,18 @@ import { basename, dirname, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
-const readJson = (path: string) => JSON.parse(read(path));
+
+interface Manifest {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  exports: Record<string, unknown>;
+  workspaces: { catalog: Record<string, string> };
+}
+const readManifest = (path: string) => {
+  const manifest: Manifest = JSON.parse(read(path));
+  return manifest;
+};
 const glob = (pattern: string) => [...new Bun.Glob(pattern).scanSync({ cwd: root })];
 const tracked = (pattern: string) =>
   new TextDecoder()
@@ -26,12 +37,12 @@ const workspaceDirs = ["apps", "packages"].flatMap((group) =>
 );
 
 test("a dependency shared by two workspaces takes its version from the catalog", () => {
-  const { catalog } = readJson("package.json").workspaces;
+  const { catalog } = readManifest("package.json").workspaces;
   const uses = new Map<string, { dir: string; version: string }[]>();
   for (const dir of workspaceDirs) {
-    const pkg = readJson(`${dir}/package.json`);
-    for (const section of ["dependencies", "devDependencies", "peerDependencies"]) {
-      for (const [name, version] of Object.entries<string>(pkg[section] ?? {})) {
+    const pkg = readManifest(`${dir}/package.json`);
+    for (const section of ["dependencies", "devDependencies", "peerDependencies"] as const) {
+      for (const [name, version] of Object.entries(pkg[section] ?? {})) {
         uses.set(name, [...(uses.get(name) ?? []), { dir, version }]);
       }
     }
@@ -48,7 +59,7 @@ test("a dependency shared by two workspaces takes its version from the catalog",
 
 test("@g13/domain publishes every source file it builds", () => {
   const dir = "packages/domain";
-  const exposed = Object.keys(readJson(`${dir}/package.json`).exports);
+  const exposed = Object.keys(readManifest(`${dir}/package.json`).exports);
   const built = new Set(
     [...read(`${dir}/tsdown.config.ts`).matchAll(/"src\/([\w-]+)\.ts"/g)].map((match) => match[1]),
   );
@@ -78,7 +89,7 @@ test("a workspace that imports effect declares it as a catalog dependency", () =
   for (const dir of workspaceDirs) {
     const sources = glob(`${dir}/src/**/*.ts`).filter((file) => !file.endsWith(".test.ts"));
     if (!sources.some((file) => /from "effect(\/|")/.test(read(file)))) continue;
-    const deps = readJson(`${dir}/package.json`).dependencies ?? {};
+    const deps = readManifest(`${dir}/package.json`).dependencies ?? {};
     expect(deps.effect, `${dir} imports effect but does not declare it`).toBe("catalog:");
   }
 });
@@ -191,9 +202,11 @@ test("user-facing copy never names the repository", () => {
   const walk = (value: unknown): string[] =>
     typeof value === "string"
       ? [value]
-      : Object.values(value as Record<string, unknown>).flatMap(walk);
+      : typeof value === "object" && value !== null
+        ? Object.values(value).flatMap(walk)
+        : [];
   for (const file of glob("packages/i18n/src/locales/**/*.json")) {
-    for (const value of walk(readJson(file))) {
+    for (const value of walk(JSON.parse(read(file)))) {
       expect(value, `${file} shows the repository name to users`).not.toContain("g-13");
     }
   }
@@ -241,5 +254,21 @@ test("markdown links resolve", () => {
         `${file} links to missing ${path}`,
       ).toBe(true);
     }
+  }
+});
+
+test("every external GitHub Action is pinned to a full commit SHA", () => {
+  const files = [...tracked(".github/workflows/*.yml"), ...tracked(".github/actions/*/action.yml")];
+  const refs = files.flatMap((file) =>
+    [...read(file).matchAll(/^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm)].map((match) => ({
+      file,
+      ref: match[1] ?? "",
+    })),
+  );
+
+  expect(refs.length).toBeGreaterThan(0);
+  for (const { file, ref } of refs) {
+    if (ref.startsWith("./")) continue;
+    expect(ref, `${file} must pin ${ref} to a full commit SHA`).toMatch(/@[0-9a-f]{40}$/);
   }
 });
