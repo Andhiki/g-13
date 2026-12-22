@@ -23,6 +23,8 @@ test("Featured alumni links to the directory, with search and cohort filtering",
   await expect(screen.getByText("Citra Fixture")).toBeVisible();
 });
 
+const errorHeading = /ada yang tidak beres|something went wrong/i;
+
 test("A failed initial alumni load recovers via the real retry endpoint", async ({
   app,
   browser,
@@ -36,6 +38,7 @@ test("A failed initial alumni load recovers via the real retry endpoint", async 
   await app.open("/alumni/all");
   const retry = screen.getByRole("button", { name: /coba lagi|try again/i });
   await expect(retry).toBeVisible();
+  await expect(screen.getByRole("heading", { name: errorHeading })).toBeVisible();
   const response = browser.waitForResponse("**/api/alumni");
   await retry.click();
   expect((await response).status).toBe(200);
@@ -44,4 +47,19 @@ test("A failed initial alumni load recovers via the real retry endpoint", async 
   await screen.getByRole("tab", { name: /2021/ }).click();
   await screen.getByRole("searchbox").fill("citra");
   await expect(screen.getByText("Citra Fixture")).toBeVisible();
+});
+
+test("A failed in-app navigation shows the same error screen and retries the load", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/alumni");
+  let failing = true;
+  await browser.route("**/_serverFn/**", (route) => (failing ? route.abort() : route.continue()));
+  await screen.getByRole("link", { name: /jelajahi semua alumni|explore all alumni/i }).click();
+  await expect(screen.getByRole("heading", { name: errorHeading })).toBeVisible();
+  failing = false;
+  await screen.getByRole("button", { name: /coba lagi|try again/i }).click();
+  await expect(screen.getByText("Alya Fixture")).toBeVisible();
 });

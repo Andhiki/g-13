@@ -5,7 +5,6 @@ import { Link } from "@tanstack/react-router";
 import { Tabs as TabsPrimitive, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { animate, motion as m, useMotionValue, useReducedMotion } from "motion/react";
 import { useLocale } from "@/useLocale";
-import { Button } from "@/ui/button";
 import { Loading } from "@/ui/loading";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { EmptyState } from "@/ui/empty-state";
@@ -15,6 +14,7 @@ import { AlumniDirectoryCard } from "./AlumniDirectoryCard";
 import { filterAlumni } from "@/server/alumni/directory";
 import type { AlumniDirectoryData } from "@/server/alumni/directory";
 import { useAlumniDirectory } from "../-client/useAlumniDirectory";
+import { StatusPage } from "../../../-StatusPage";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const allBatches = "semua";
@@ -81,42 +81,20 @@ function AlumniSearchBar({
 
 function AlumniResultsContent({
   batch,
-  status,
   filtered,
   listRef,
-  onReload,
 }: {
   batch: string;
-  status: "loading" | "unavailable" | "ready";
   filtered: ReturnType<typeof filterAlumni>;
   listRef: RefObject<HTMLUListElement | null>;
-  onReload: () => void;
 }) {
   const { text } = useLocale("alumni");
   return (
     <Tabs.Content value={batch}>
       <Typography as="p" variant="paragraph" color="muted" aria-live="polite" className="mt-6">
-        {status === "ready" && text("Showing {{v0}} alumni", { v0: String(filtered.length) })}
+        {text("Showing {{v0}} alumni", { v0: String(filtered.length) })}
       </Typography>
-      {status === "loading" && (
-        <div className="mt-6 flex min-h-64">
-          <Loading />
-        </div>
-      )}
-      {status === "unavailable" && (
-        <div
-          role="alert"
-          className="mt-6 flex flex-col items-start gap-3 rounded-10 bg-bg-weak-50 p-6"
-        >
-          <Typography variant="label" className="m-0">
-            {text("The alumni directory could not be loaded.")}
-          </Typography>
-          <Button.Root size="small" onClick={onReload}>
-            {text("Try again")}
-          </Button.Root>
-        </div>
-      )}
-      {status === "ready" && filtered.length === 0 && (
+      {filtered.length === 0 && (
         <EmptyState.Root align="center" className="mt-6">
           <EmptyState.Title>{text("No alumni match.")}</EmptyState.Title>
           <EmptyState.Description>
@@ -163,9 +141,25 @@ function AlumniBatchTabs({ batches }: { batches: number[] }) {
   );
 }
 
+export function AlumniDirectoryLoading() {
+  return (
+    <main className="flex min-h-[calc(100dvh-var(--app-header-height))]">
+      <Loading />
+    </main>
+  );
+}
+
 export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryData | null }) {
-  const { text } = useLocale("alumni");
   const directory = useAlumniDirectory(initialData);
+  if (directory.status === "loading") return <AlumniDirectoryLoading />;
+  if (directory.status === "unavailable") {
+    return <StatusPage kind="error" reset={directory.reload} />;
+  }
+  return <AlumniDirectoryResults data={directory.data} />;
+}
+
+function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
+  const { text } = useLocale("alumni");
   const [batch, setBatch] = useState(allBatches);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -197,10 +191,7 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
   // Keystrokes stay responsive on mobile; the heavy list re-renders behind them.
   const deferredQuery = useDeferredValue(query);
 
-  const items = directory.status === "ready" ? directory.data.items : undefined;
-  const batches = directory.status === "ready" ? directory.data.batches : [];
-
-  const filtered = filterAlumni(items ?? [], {
+  const filtered = filterAlumni(data.items, {
     batch: batch === allBatches ? undefined : Number(batch),
     query: deferredQuery,
   });
@@ -209,15 +200,7 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
   const letters = [...new Set(filtered.map((item) => letterOf(item.name)))];
   const letterLabel = (letter: string) => text("Go to letter {{v0}}", { v0: letter });
 
-  const results = (
-    <AlumniResultsContent
-      batch={batch}
-      status={directory.status}
-      filtered={filtered}
-      listRef={listRef}
-      onReload={directory.reload}
-    />
-  );
+  const results = <AlumniResultsContent batch={batch} filtered={filtered} listRef={listRef} />;
 
   return (
     <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-8 text-text-strong-950 sm:px-8 lg:px-12">
@@ -246,7 +229,7 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
             reducedMotion={reducedMotion}
             onQueryChange={setQuery}
           />
-          {directory.status === "ready" && <AlumniBatchTabs batches={batches} />}
+          <AlumniBatchTabs batches={data.batches} />
           {results}
         </Tabs.Root>
       </div>
