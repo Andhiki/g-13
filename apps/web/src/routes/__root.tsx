@@ -1,4 +1,4 @@
-import { StatusPage } from "./-StatusPage";
+import { RouteErrorPage, StatusPage } from "./-StatusPage";
 import { Toaster } from "../ui/toast";
 import { PublicFrame } from "./_public/-PublicFrame";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
@@ -80,7 +80,7 @@ export const Route = createRootRouteWithContext<{
   shellComponent: RootDocument,
   component: Outlet,
   notFoundComponent: NotFound,
-  errorComponent: ErrorPage,
+  errorComponent: RouteErrorPage,
 });
 
 function NotFound() {
@@ -89,10 +89,6 @@ function NotFound() {
       <StatusPage kind="notFound" />
     </PublicFrame>
   );
-}
-
-function ErrorPage({ reset }: { reset: () => void }) {
-  return <StatusPage kind="error" reset={reset} />;
 }
 
 const fallbackLocale = {

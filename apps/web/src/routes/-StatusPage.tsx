@@ -2,14 +2,17 @@ import { HalftoneIllustration } from "../ui/halftone";
 import { Typography } from "../ui/typography";
 import { Button } from "../ui/button";
 import { RiArrowLeftLine, RiRefreshLine } from "@remixicon/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?: () => void }) {
   const { t } = useTranslation();
   return (
     <main className="flex min-h-[70dvh] items-center justify-center px-6 py-16 text-center">
-      <div className="flex w-full max-w-lg flex-col items-center">
+      <div
+        role={kind === "error" ? "alert" : undefined}
+        className="flex w-full max-w-lg flex-col items-center"
+      >
         <HalftoneIllustration
           items={[{ glyph: kind === "error" ? "warning" : "pin" }]}
           className="mb-8 h-36 w-auto"
@@ -41,4 +44,10 @@ export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?
       </div>
     </main>
   );
+}
+
+/** Route error screen. Invalidating reruns failed loaders; the boundary's own `reset` does not. */
+export function RouteErrorPage() {
+  const router = useRouter();
+  return <StatusPage kind="error" reset={() => void router.invalidate()} />;
 }
