@@ -21,6 +21,8 @@ import {
   readAllNotifications,
   readNotification,
 } from "./service";
+import { archiveNotification, markNotificationRead } from "./repository";
+import { countingDatabase } from "@/test/database-round-trips";
 
 async function seedFixtures(db: ReturnType<typeof createDatabase>) {
   const now = new Date("2026-11-19T00:00:00Z");
@@ -143,6 +145,40 @@ test("dispatches, deduplicates, isolates, filters, and hides notifications after
       inspectNotifications(testActor("maintainer-1", "maintainer"), null, "unread"),
     );
     expect(stillUnread.rows.map((row) => row.id)).toEqual([reviewNotif.id]);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+test("reads and archives in one round trip each, keeping the first timestamps", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const { client, stats } = countingDatabase(platform.env.DB);
+    const db = createDatabase(client);
+    const { run } = databaseRunners(db);
+    await seedFixtures(db);
+    await run(
+      dispatchNotification({
+        type: "review.created",
+        resourceType: "lecturer_review",
+        resourceId: "review-1",
+        recipients: { roles: ["admin"] },
+      }),
+    );
+    const admin = testActor("admin-1", "admin");
+    const [created] = (await run(inspectNotifications(admin))).rows;
+    if (!created) throw new Error("The admin received no notification.");
+    const { id } = created;
+
+    stats.roundTrips = 0;
+    expect(await run(markNotificationRead(admin, id, 1000))).toBe(true);
+    expect(await run(archiveNotification(admin, id, 2000))).toBe(true);
+    expect(stats.roundTrips).toBe(2);
+
+    expect(await run(markNotificationRead(admin, id, 3000))).toBe(true);
+    expect(await run(archiveNotification(admin, id, 3000))).toBe(true);
+    const archived = (await run(inspectNotifications(admin, null, "archived"))).rows;
+    expect(archived).toMatchObject([{ id, readAt: 1000, archivedAt: 2000 }]);
   } finally {
     await platform.dispose();
   }

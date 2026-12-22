@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
 
@@ -47,7 +47,7 @@ function splitStatements(sql: string): string[] {
   return sql
     .split(/;\s*(?:\r?\n|$)/)
     .map((statement) => statement.trim())
-    .filter((statement) => statement.length > 0);
+    .filter((statement) => statement.replaceAll(/^\s*--.*$/gm, "").trim().length > 0);
 }
 
 async function bootPlatform(
@@ -173,25 +173,14 @@ export async function createTestPlatformProxy(): Promise<{
   };
 }
 
-/** The tags of `packages/db/migrations`, in the order the deploy applies them. */
+/** The migration files in `packages/db/migrations`, without `.sql`, in the order the deploy applies them. */
 export async function migrationTags(): Promise<string[]> {
-  const journal: unknown = JSON.parse(
-    await readFile(`${dbPackageRoot}/migrations/meta/_journal.json`, "utf8"),
-  );
-  if (
-    typeof journal !== "object" ||
-    journal === null ||
-    !("entries" in journal) ||
-    !Array.isArray(journal.entries)
-  ) {
-    throw new Error("The migration journal has no entries.");
-  }
-  return journal.entries.map((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null || !("tag" in entry)) {
-      throw new Error("A migration journal entry has no tag.");
-    }
-    return String(entry.tag);
-  });
+  // Numbered files predate Drizzle v1; timestamped folders sort after them.
+  const files = await readdir(`${dbPackageRoot}/migrations`, { recursive: true });
+  return files
+    .filter((file) => file.endsWith(".sql"))
+    .map((file) => file.replaceAll("\\", "/").slice(0, -".sql".length))
+    .sort();
 }
 
 /** Applies the named migration files, statement by statement, like the deploy does. */
@@ -199,7 +188,9 @@ export async function applyMigrations(db: D1Database, tags: readonly string[]): 
   for (const tag of tags) {
     const sql = await readFile(`${dbPackageRoot}/migrations/${tag}.sql`, "utf8");
     const statements = sql.split("--> statement-breakpoint").flatMap(splitStatements);
-    await db.batch(statements.map((statement) => db.prepare(statement)));
+    if (statements.length > 0) {
+      await db.batch(statements.map((statement) => db.prepare(statement)));
+    }
   }
 }
 
