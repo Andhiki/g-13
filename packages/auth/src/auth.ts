@@ -66,11 +66,15 @@ export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthCo
   async function promoteAllowlistedAdmin(userId: UserId) {
     if (adminEmails.length === 0) return;
     const [user] = await db
-      .select({ email: authUser.email, role: authUser.role })
+      .select({
+        email: authUser.email,
+        emailVerified: authUser.emailVerified,
+        role: authUser.role,
+      })
       .from(authUser)
       .where(eq(authUser.id, userId))
       .limit(1);
-    if (!user || user.role === "admin" || !isAllowlistedAdmin(user.email, adminEmails)) return;
+    if (!user || user.role === "admin" || !isAllowlistedAdmin(user, adminEmails)) return;
     await db.update(authUser).set({ role: "admin" }).where(eq(authUser.id, userId));
   }
 
@@ -114,7 +118,7 @@ export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthCo
       user: {
         create: {
           before: async (user) =>
-            isAllowlistedAdmin(user.email, adminEmails)
+            isAllowlistedAdmin(user, adminEmails)
               ? { data: { ...user, role: "admin" } }
               : undefined,
           after: async (user) => {

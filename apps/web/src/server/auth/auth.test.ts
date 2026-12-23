@@ -330,9 +330,10 @@ it("completes sign-in on the browser host when a proxy only forwards Origin and 
   }
 }, 30_000);
 
-it("promotes allowlisted bootstrap emails at sign-in", async () => {
+it("promotes allowlisted bootstrap emails at sign-in only once GitHub has verified them", async () => {
   const platform = await createTestPlatformProxy();
   const realFetch = globalThis.fetch;
+  let verified = false;
   const fetchFixture = Object.assign(
     async (...[input, init]: Parameters<typeof fetch>) => {
       const url = input instanceof Request ? input.url : String(input);
@@ -353,7 +354,7 @@ it("promotes allowlisted bootstrap emails at sign-in", async () => {
         });
       }
       if (url === "https://api.github.com/user/emails") {
-        return Response.json([{ email: "bootstrap@example.test", primary: true, verified: true }]);
+        return Response.json([{ email: "bootstrap@example.test", primary: true, verified }]);
       }
       return realFetch(input, init);
     },
@@ -369,34 +370,41 @@ it("promotes allowlisted bootstrap emails at sign-in", async () => {
       githubClientId: "integration-test-only",
       githubClientSecret: "integration-test-only",
     });
-    const signIn = await auth.handler(
-      new Request("http://localhost:3000/api/auth/sign-in/social", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: "http://localhost:3000",
-          "cf-connecting-ip": "192.0.2.20",
-        },
-        body: JSON.stringify({ provider: "github", callbackURL: "/dashboard" }),
-      }),
-    );
-    expect(signIn.status).toBe(200);
-    const { url } = decodeRedirect(await signIn.json());
-    const state = new URL(url).searchParams.get("state");
-    const cookies = signIn.headers
-      .getSetCookie()
-      .map((cookie) => cookie.split(";")[0])
-      .join("; ");
-    const callback = await auth.handler(
-      new Request(
-        `http://localhost:3000/api/auth/callback/github?code=fixture&state=${encodeURIComponent(state ?? "")}`,
-        { headers: { cookie: cookies, "cf-connecting-ip": "192.0.2.20" } },
-      ),
-    );
-    expect(callback.status).toBe(302);
-    const [user] = await db.select().from(authUser);
-    expect(user.email).toBe("bootstrap@example.test");
-    expect(user.role).toBe("admin");
+    const signIn = async () => {
+      const started = await auth.handler(
+        new Request("http://localhost:3000/api/auth/sign-in/social", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "http://localhost:3000",
+            "cf-connecting-ip": "192.0.2.20",
+          },
+          body: JSON.stringify({ provider: "github", callbackURL: "/dashboard" }),
+        }),
+      );
+      expect(started.status).toBe(200);
+      const { url } = decodeRedirect(await started.json());
+      const state = new URL(url).searchParams.get("state");
+      const cookies = started.headers
+        .getSetCookie()
+        .map((cookie) => cookie.split(";")[0])
+        .join("; ");
+      const callback = await auth.handler(
+        new Request(
+          `http://localhost:3000/api/auth/callback/github?code=fixture&state=${encodeURIComponent(state ?? "")}`,
+          { headers: { cookie: cookies, "cf-connecting-ip": "192.0.2.20" } },
+        ),
+      );
+      expect(callback.status).toBe(302);
+      const [user] = await db.select().from(authUser);
+      return { email: user.email, role: user.role };
+    };
+
+    // Neither sign-up nor a later sign-in promotes an address GitHub has not verified.
+    expect(await signIn()).toEqual({ email: "bootstrap@example.test", role: "user" });
+    expect(await signIn()).toEqual({ email: "bootstrap@example.test", role: "user" });
+    verified = true;
+    expect(await signIn()).toEqual({ email: "bootstrap@example.test", role: "admin" });
   } finally {
     mockFetch.mockRestore();
     await platform.dispose();

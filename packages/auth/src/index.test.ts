@@ -32,10 +32,17 @@ it("allows only explicit privileged roles to moderate", () => {
 
 it("elevates only explicitly allowlisted bootstrap emails", () => {
   const allowlist = ["andhikiandre@gmail.com", "second@example.test"];
-  expect(isAllowlistedAdmin("andhikiandre@gmail.com", allowlist)).toBe(true);
-  expect(isAllowlistedAdmin("  AndhikiAndre@Gmail.com ", allowlist)).toBe(true);
-  expect(isAllowlistedAdmin("someone@example.test", allowlist)).toBe(false);
-  expect(isAllowlistedAdmin("", allowlist)).toBe(false);
-  expect(isAllowlistedAdmin(undefined, allowlist)).toBe(false);
-  expect(isAllowlistedAdmin("andhikiandre@gmail.com", [])).toBe(false);
+  const allowed = (email: unknown, list = allowlist, emailVerified: unknown = true) =>
+    isAllowlistedAdmin({ email, emailVerified }, list);
+  expect(allowed("andhikiandre@gmail.com")).toBe(true);
+  expect(allowed("  AndhikiAndre@Gmail.com ")).toBe(true);
+  expect(allowed("someone@example.test")).toBe(false);
+  expect(allowed("")).toBe(false);
+  expect(allowed(undefined)).toBe(false);
+  expect(allowed("andhikiandre@gmail.com", [])).toBe(false);
+  for (const emailVerified of [false, undefined, null]) {
+    expect(isAllowlistedAdmin({ email: "andhikiandre@gmail.com", emailVerified }, allowlist)).toBe(
+      false,
+    );
+  }
 });
