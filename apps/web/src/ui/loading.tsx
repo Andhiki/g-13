@@ -28,7 +28,7 @@ export function Loading({ tone = "accent" }: { tone?: "accent" | "neutral" }) {
     >
       <span
         aria-hidden="true"
-        className="size-24 bg-current [mask:url('/theme/sonic-dancing.gif')_center/contain_no-repeat]"
+        className="size-24 bg-current [mask:url('/theme/sonic-dancing.gif')_center/contain_no-repeat] motion-reduce:hidden"
       />
       <Typography
         variant="subtitle2"

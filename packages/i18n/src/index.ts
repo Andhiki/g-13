@@ -9,6 +9,7 @@ const resourcesData = {
     translation: {
       navigation: {
         label: "Navigasi aplikasi",
+        skip: "Langsung ke konten",
         mobileLabel: "Navigasi seluler",
         curriculum: "Kurikulum",
         examArchive: "Arsip Ujian",
@@ -58,6 +59,7 @@ const resourcesData = {
     translation: {
       navigation: {
         label: "App navigation",
+        skip: "Skip to content",
         mobileLabel: "Mobile navigation",
         curriculum: "Curriculum",
         examArchive: "Exam archive",

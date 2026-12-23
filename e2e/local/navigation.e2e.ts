@@ -126,3 +126,30 @@ test("Settings paints its panel above the backdrop and restores focus on close",
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 });
+
+test("The first Tab offers a way past the header", async ({ app, browser, screen }) => {
+  await app.open("/faq");
+  const skip = screen.getByRole("button", { name: /^(langsung ke konten|skip to content)$/i });
+  await browser.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await browser.keyboard.press("Enter");
+  await browser.keyboard.press("Tab");
+  await expect(screen.getByRole("searchbox")).toBeFocused();
+});
+
+test("Changing the language keeps keyboard focus on the chosen language", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/faq");
+  await screen
+    .getByRole("button", { name: /^(pengaturan|settings)$/i })
+    .first()
+    .click();
+  const english = screen.getByRole("radio", { name: "English" });
+  await english.focus();
+  await browser.keyboard.press("Space");
+  await expect(screen.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expect(english).toBeFocused();
+});
