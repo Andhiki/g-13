@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { browseArchive, loadExamCourse, paperLinks, resolveArchive } from "./archive";
 import { folderSearch, validateArchiveSearch } from "./search";
 import type { ArchiveSearch } from "./search";
+import { examCourses } from "./catalog";
 import type { ArchiveLocation, ExamCourse, ExamCourseEntry } from "./contracts";
 
 const catalog = [
@@ -180,4 +181,21 @@ test("a course's paper metadata loads on demand and an unopened course stays a s
   // A course folder whose metadata has not loaded falls back to the root.
   expect(browseArchive({ catalog, location: ["basis-data"] }).breadcrumbs).toHaveLength(1);
   expect(resolveArchive({ course: "basis-data", year: "2024" }, null).location).toEqual([]);
+});
+
+test("every paper in the live catalog opens from its own link", async () => {
+  let papers = 0;
+  for (const { id } of examCourses) {
+    const course = await loadExamCourse(id);
+    if (!course) throw new Error(`Missing course ${id}`);
+    for (const year of course.years) {
+      for (const paper of year.papers) {
+        const link = validateArchiveSearch({ course: id, year: year.name, file: paper.id });
+        // The same object, so a repeated year or file ID cannot open another paper instead.
+        expect(resolveArchive(link, course).paper, `${course.name} ${year.name}`).toBe(paper);
+        papers++;
+      }
+    }
+  }
+  expect(papers).toBeGreaterThan(0);
 });
