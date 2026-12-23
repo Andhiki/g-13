@@ -39,7 +39,7 @@ function LecturerSearchSection({
             "search_lecturers",
             "Search CS UGM lecturers and their reviewed courses by lecturer name, course title, or course code.",
           )}
-          onSubmit={(event) => event.preventDefault()}
+          action={() => {}}
         >
           <SearchField
             name="query"

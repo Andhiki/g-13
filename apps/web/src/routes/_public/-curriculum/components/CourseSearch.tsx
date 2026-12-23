@@ -66,7 +66,7 @@ function CourseSearchInputRow({ onClose }: { onClose: () => void }) {
           "search_curriculum_courses",
           "Filter UGM Computer Science courses in the active curriculum edition by title, code, specialization group, or prerequisite.",
         )}
-        onSubmit={(event) => event.preventDefault()}
+        action={() => {}}
       >
         <CommandMenu.Input
           autoFocus

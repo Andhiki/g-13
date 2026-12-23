@@ -1,6 +1,29 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
+import type { WebMcpModelContext, WebMcpToolDefinition } from "./webmcp.d";
+
+const loadWebMcpTools = () => import("./webmcp-tools");
+
+async function registerToolSafely(
+  context: WebMcpModelContext,
+  tool: WebMcpToolDefinition,
+  signal: AbortSignal,
+): Promise<string | null> {
+  try {
+    await context.registerTool(tool, { signal });
+    return tool.name;
+  } catch {
+    // Ignore duplicate registration or browser-rejected optional options.
+    try {
+      await context.registerTool(tool);
+      return tool.name;
+    } catch {
+      // Keep page completely free of console errors if registration is unavailable.
+      return null;
+    }
+  }
+}
 
 /**
  * Lazily registers WebMCP tools when the browser exposes `document.modelContext`
@@ -29,26 +52,25 @@ export function WebMcpProvider() {
     let idleId: number | undefined;
 
     const register = () => {
-      void import("./webmcp-tools")
+      void loadWebMcpTools()
         .then(async ({ createWebMcpTools, getWebMcpModelContext }) => {
           if (cancelled) return;
           const context = getWebMcpModelContext();
           if (!context) return;
           const tools = createWebMcpTools({ queryClient, router });
-          for (const tool of tools) {
-            if (cancelled) return;
-            try {
-              await context.registerTool(tool, { signal: controller.signal });
-              registeredNames.push(tool.name);
-            } catch {
-              // Ignore duplicate registration or browser-rejected optional options.
-              try {
-                await context.registerTool(tool);
-                registeredNames.push(tool.name);
-              } catch {
-                // Keep page completely free of console errors if registration is unavailable.
+          const results = await Promise.all(
+            tools.map((tool) => registerToolSafely(context, tool, controller.signal)),
+          );
+          if (cancelled) {
+            if (typeof context.unregisterTool === "function") {
+              for (const name of results) {
+                if (name) void Promise.resolve(context.unregisterTool(name)).catch(() => {});
               }
             }
+            return;
+          }
+          for (const name of results) {
+            if (name) registeredNames.push(name);
           }
         })
         .catch(() => {

@@ -10,11 +10,11 @@ import { buildCollectionPageJsonLd } from "@/seo/structured-data";
 
 export const Route = createFileRoute("/_public/exam")({
   validateSearch: validateArchiveSearch,
+  // Paper metadata is split per course; the root only needs the course index.
+  loaderDeps: ({ search }) => ({ course: search.course }),
   beforeLoad: async ({ context }) => ({
     examMessages: await loadMessages(context.language ?? "id", "exam"),
   }),
-  // Paper metadata is split per course; the root only needs the course index.
-  loaderDeps: ({ search }) => ({ course: search.course }),
   loader: ({ deps }) => loadExamCourse(deps.course),
   head: ({ match, loaderData }) => {
     const common = match.context.common;

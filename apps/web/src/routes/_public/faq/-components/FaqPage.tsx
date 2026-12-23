@@ -129,7 +129,7 @@ function FaqSearchInput({
         "search_faq",
         "Search CS UGM frequently asked questions about graduation credits, specializations, thesis stages, and curriculum transition rules.",
       )}
-      onSubmit={(event) => event.preventDefault()}
+      action={() => {}}
     >
       <SearchField
         inputRef={searchInput}

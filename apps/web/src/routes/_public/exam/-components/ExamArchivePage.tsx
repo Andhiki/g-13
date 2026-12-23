@@ -135,7 +135,7 @@ function ExamFolderSearch({
         "search_exam_courses",
         "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
       )}
-      onSubmit={(event) => event.preventDefault()}
+      action={() => {}}
     >
       <SearchField
         inputRef={searchInput}
