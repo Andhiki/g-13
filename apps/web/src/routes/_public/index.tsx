@@ -6,7 +6,10 @@ import { buildHomeHead } from "@/seo/head";
 
 export const Route = createFileRoute("/_public/")({
   validateSearch: validateCurriculumSearch,
-  loader: async ({ context }) => {
+  loader: async ({ context, location }) => {
+    if (typeof window !== "undefined" && new URLSearchParams(location.searchStr).has("mk")) {
+      void import("@/courses/CourseDetailsPanel");
+    }
     await context.queryClient.ensureQueryData(curriculumCatalogQuery());
   },
   head: ({ match }) => {

@@ -98,7 +98,23 @@ export function rootSeoHead({ language, common }: { language: Language; common?:
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
     ],
-    scripts: [jsonLdScript(buildSiteGraphJsonLd({ siteName: brand, description, language }))],
+    scripts: [
+      jsonLdScript(
+        buildSiteGraphJsonLd({
+          siteName: brand,
+          description,
+          language,
+          navigation: [
+            { name: formatMessage(common, "Personal Roadmap"), url: canonicalUrl("/roadmap") },
+            { name: formatMessage(common, "Exam Archive"), url: canonicalUrl("/exam") },
+            { name: formatMessage(common, "Lecturers & Reviews"), url: canonicalUrl("/lecturers") },
+            { name: formatMessage(common, "Helpful Resources"), url: canonicalUrl("/resources") },
+            { name: formatMessage(common, "Academic FAQ"), url: canonicalUrl("/faq") },
+            { name: formatMessage(common, "Meet Our Alumni"), url: canonicalUrl("/alumni") },
+          ],
+        }),
+      ),
+    ],
   };
 }
 

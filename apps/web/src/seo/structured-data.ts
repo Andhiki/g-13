@@ -26,15 +26,17 @@ export function jsonLdScript(data: unknown) {
   return { type: "application/ld+json", children: serializeJsonLd(data) };
 }
 
-/** Site-wide `WebSite` and `Organization` graph rendered in the root document head. */
+/** Site-wide `WebSite`, `Organization`, and primary navigation graph rendered in the root head. */
 export function buildSiteGraphJsonLd({
   siteName,
   description,
   language,
+  navigation,
 }: {
   siteName: string;
   description: string;
   language: Language;
+  navigation?: readonly BreadcrumbItem[];
 }) {
   return {
     "@context": schemaContext,
@@ -62,6 +64,11 @@ export function buildSiteGraphJsonLd({
         inLanguage: language,
         publisher: { "@id": organizationId },
       },
+      ...(navigation?.map((item) => ({
+        "@type": "SiteNavigationElement",
+        name: item.name,
+        url: item.url,
+      })) ?? []),
     ],
   };
 }

@@ -26,21 +26,31 @@ describe("serializeJsonLd", () => {
 });
 
 describe("buildSiteGraphJsonLd", () => {
-  test("includes Organization and WebSite linked by @id", () => {
+  test("includes Organization, WebSite, and optional SiteNavigationElement entries", () => {
     const graph = buildSiteGraphJsonLd({
       siteName: "Semua tentang Ilkom UGM",
       description: "Panduan kurikulum Ilmu Komputer UGM.",
       language: "id",
+      navigation: [{ name: "Arsip Ujian", url: `${siteOrigin}/exam` }],
     });
     expect(graph["@context"]).toBe("https://schema.org");
-    const [org, site] = graph["@graph"];
-    expect(org["@type"]).toBe("Organization");
-    expect(org.url).toBe(`${siteOrigin}/`);
-    expect(org.sameAs).toContain("https://github.com/Andhiki/g-13");
-    expect(site["@type"]).toBe("WebSite");
-    expect(site.url).toBe(`${siteOrigin}/`);
-    expect(site.inLanguage).toBe("id");
-    expect(site.publisher).toEqual({ "@id": org["@id"] });
+    const [org, site, nav] = graph["@graph"];
+    expect(org).toMatchObject({ "@type": "Organization", url: `${siteOrigin}/` });
+    expect(org).toHaveProperty(
+      "sameAs",
+      expect.arrayContaining(["https://github.com/Andhiki/g-13"]),
+    );
+    expect(site).toMatchObject({
+      "@type": "WebSite",
+      url: `${siteOrigin}/`,
+      inLanguage: "id",
+      publisher: { "@id": `${siteOrigin}/#organization` },
+    });
+    expect(nav).toEqual({
+      "@type": "SiteNavigationElement",
+      name: "Arsip Ujian",
+      url: `${siteOrigin}/exam`,
+    });
   });
 });
 

@@ -138,6 +138,12 @@ describe("rootSeoHead", () => {
     expect(graph.map((node: { "@type": string }) => node["@type"])).toEqual([
       "Organization",
       "WebSite",
+      "SiteNavigationElement",
+      "SiteNavigationElement",
+      "SiteNavigationElement",
+      "SiteNavigationElement",
+      "SiteNavigationElement",
+      "SiteNavigationElement",
     ]);
   });
 
