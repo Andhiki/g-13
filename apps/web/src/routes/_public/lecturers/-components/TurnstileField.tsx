@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useLocale } from "@/useLocale";
 
 type TurnstileRenderOptions = {
   sitekey: string;
@@ -9,6 +10,8 @@ type TurnstileRenderOptions = {
   "error-callback"?: (code?: string) => void;
   "expired-callback"?: () => void;
   "timeout-callback"?: () => void;
+  "before-interactive-callback"?: () => void;
+  "after-interactive-callback"?: () => void;
 };
 
 type TurnstileApi = {
@@ -80,6 +83,8 @@ const CHALLENGE_TIMEOUT_MS = 15_000;
 
 export const TurnstileField = forwardRef<TurnstileFieldHandle, { siteKey: string }>(
   function TurnstileField({ siteKey }, ref) {
+    const { text } = useLocale("lecturers");
+    const [interactive, setInteractive] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const widgetIdRef = useRef<string | null>(null);
     const pendingRef = useRef<{
@@ -92,8 +97,25 @@ export const TurnstileField = forwardRef<TurnstileFieldHandle, { siteKey: string
       if (!pending) return;
       clearTimeout(pending.timer);
       pendingRef.current = null;
+      setInteractive(false);
       pending.resolve(token);
     }
+
+    // Someone has to act on the widget now, so only its own timeout may end the challenge.
+    function startInteraction() {
+      if (pendingRef.current) clearTimeout(pendingRef.current.timer);
+      setInteractive(true);
+    }
+
+    function endInteraction() {
+      const pending = pendingRef.current;
+      if (pending) pending.timer = setTimeout(() => settle(null), CHALLENGE_TIMEOUT_MS);
+      setInteractive(false);
+    }
+
+    useEffect(() => {
+      if (interactive) containerRef.current?.focus();
+    }, [interactive]);
 
     useEffect(() => {
       if (!siteKey) return;
@@ -110,6 +132,8 @@ export const TurnstileField = forwardRef<TurnstileFieldHandle, { siteKey: string
             "error-callback": () => settle(null),
             "expired-callback": () => settle(null),
             "timeout-callback": () => settle(null),
+            "before-interactive-callback": startInteraction,
+            "after-interactive-callback": endInteraction,
           });
         })
         .catch(() => settle(null));
@@ -156,7 +180,14 @@ export const TurnstileField = forwardRef<TurnstileFieldHandle, { siteKey: string
       [siteKey],
     );
 
-    // Invisible widget: the container has no visual footprint.
-    return <div ref={containerRef} aria-hidden="true" />;
+    // The container has no visual footprint until Cloudflare asks for a click.
+    return (
+      <div
+        ref={containerRef}
+        tabIndex={-1}
+        role={interactive ? "group" : undefined}
+        aria-label={interactive ? text("Security check") : undefined}
+      />
+    );
   },
 );
