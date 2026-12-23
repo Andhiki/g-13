@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { lazy, useState } from "react";
+import { DeferredContent } from "@/ui/deferred-content";
 import { ShortcutScope } from "@/ui/shortcuts";
 import { PublicFrame } from "./-PublicFrame";
 
@@ -48,9 +49,9 @@ function KeptHome({ visible }: { visible: boolean }) {
       inert={!visible}
     >
       <ShortcutScope value={visible}>
-        <Suspense fallback={<HomeHeroFallback />}>
+        <DeferredContent fallback={<HomeHeroFallback />}>
           <CurriculumPage />
-        </Suspense>
+        </DeferredContent>
       </ShortcutScope>
     </div>
   );

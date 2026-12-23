@@ -12,7 +12,7 @@ import {
 import { courseDetailsQuery, curriculumCatalogQuery, expandCatalog } from "@/curriculum/queries";
 import { browseArchive, loadExamCourse, paperLinks } from "@/routes/_public/exam/-shared/archive";
 import { examCourses } from "@/routes/_public/exam/-shared/catalog";
-import { validateRoadmapSearch } from "@/routes/_public/roadmap/-shared/search";
+import { buildRoadmapToolUrl } from "./roadmap-url";
 import { canonicalUrl } from "@/seo/site";
 import { webMcpToolSchemas } from "./webmcp-schemas";
 import type { WebMcpModelContext, WebMcpToolDefinition } from "./webmcp.d";
@@ -247,23 +247,14 @@ function buildOpenRoadmapTool(router: AnyRouter): WebMcpToolDefinition {
     inputSchema: schema.inputSchema,
     annotations: { readOnlyHint: schema.readOnlyHint },
     execute: async (input) => {
-      const search = validateRoadmapSearch(input);
+      const { search, url } = buildRoadmapToolUrl(input);
       await router.navigate({
         to: "/roadmap",
         search,
       });
       return {
         navigatedTo: "/roadmap",
-        url: canonicalUrl("/roadmap", {
-          kurikulum: search.kurikulum,
-          minat: search.minat,
-          iup: search.iup,
-          paparan: search.paparan,
-          magang: search.magang,
-          durasi: search.durasi,
-          lulus: String(search.lulus),
-          semesterPaparan: String(search.semesterPaparan),
-        }),
+        url,
       };
     },
   };

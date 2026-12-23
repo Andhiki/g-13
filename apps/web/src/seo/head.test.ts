@@ -190,6 +190,37 @@ describe("buildHomeHead", () => {
     expect(courseJsonLd.numberOfCredits).toBe(3);
     expect(courseJsonLd.coursePrerequisites).toEqual(["Pemrograman"]);
   });
+
+  test("drops unknown mk and unknown kurikulum from canonical URL", () => {
+    const unknownCourse = buildHomeHead({
+      language: "id",
+      common: idMessages,
+      search: { mk: "anything" },
+      edition: sampleEdition,
+      course: undefined,
+    });
+    expect(unknownCourse.links).toEqual([{ rel: "canonical", href: `${siteOrigin}/` }]);
+
+    const unknownEdition = buildHomeHead({
+      language: "id",
+      common: idMessages,
+      search: { kurikulum: "9999", mk: "anything" },
+      edition: sampleEdition,
+      course: undefined,
+    });
+    expect(unknownEdition.links).toEqual([{ rel: "canonical", href: `${siteOrigin}/` }]);
+
+    const validEdition = buildHomeHead({
+      language: "id",
+      common: idMessages,
+      search: { kurikulum: "2026", mk: "unknown" },
+      edition: sampleEdition,
+      course: undefined,
+    });
+    expect(validEdition.links).toEqual([
+      { rel: "canonical", href: `${siteOrigin}/?kurikulum=2026` },
+    ]);
+  });
 });
 
 describe("noIndexPageHead", () => {

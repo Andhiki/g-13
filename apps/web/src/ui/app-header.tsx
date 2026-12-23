@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { RiRouteLine, RiSettings3Line } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
@@ -6,6 +6,7 @@ import { useThemeMode } from "./theme-preference";
 import { themeMode } from "./theme-preferences";
 import { useKeyboardShortcuts } from "./shortcuts";
 import { Button } from "./button";
+import { DeferredContent } from "./deferred-content";
 import { LinkButton } from "./link-button";
 import { useTranslation } from "react-i18next";
 
@@ -154,9 +155,9 @@ function LazySettingsTrigger() {
         <RiSettings3Line aria-hidden="true" className="size-5" />
       </Button.Root>
       {mounted && (
-        <Suspense fallback={null}>
+        <DeferredContent fallback={null}>
           <SettingsModal open={open} onOpenChange={setOpen} />
-        </Suspense>
+        </DeferredContent>
       )}
     </>
   );
@@ -230,7 +231,7 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
         </header>
       </div>
       {drawerMounted && (
-        <Suspense fallback={null}>
+        <DeferredContent fallback={null}>
           <MobileNavDrawer
             menuOpen={menuOpen}
             onOpenChange={setMenuOpen}
@@ -238,7 +239,7 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
             brandLogo={<BrandLogo onClick={() => setMenuOpen(false)} />}
             menuIcon={<MenuIcon open={menuOpen} />}
           />
-        </Suspense>
+        </DeferredContent>
       )}
     </>
   );

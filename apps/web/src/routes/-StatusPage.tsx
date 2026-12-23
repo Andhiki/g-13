@@ -11,7 +11,11 @@ export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?
   const { t } = useTranslation();
   const title = t(`${kind}.title`);
   useEffect(() => {
+    const previousTitle = document.title;
     document.title = title;
+    return () => {
+      document.title = previousTitle;
+    };
   }, [title]);
   return (
     <main className="flex min-h-[70dvh] items-center justify-center px-6 py-16 text-center">

@@ -30,7 +30,7 @@ test("only successful alumni page GETs and the existing API policy are cacheable
 
 test("public pages cache at the edge to minimize Worker invocations", () => {
   const expectedEdge = {
-    "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+    "Cache-Control": "public, max-age=0, must-revalidate",
     "CDN-Cache-Control": "max-age=86400, stale-while-revalidate=604800, stale-if-error=86400",
   };
   for (const path of ["/exam", "/exam?course=basis-data", "/faq", "/alumni"]) {

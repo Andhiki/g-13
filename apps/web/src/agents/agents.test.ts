@@ -4,6 +4,7 @@ import type { CurriculumEdition } from "@g13/domain/curricula";
 import { siteOrigin } from "@/seo/site";
 import { buildArdManifest } from "./ard";
 import { buildLlmsFullTxt, buildLlmsTxt } from "./llms";
+import { buildRoadmapToolUrl } from "./roadmap-url";
 import { webMcpToolSchemas } from "./webmcp-schemas";
 
 const sampleCatalog: CurriculumEdition[] = [
@@ -185,5 +186,20 @@ describe("webMcpToolSchemas", () => {
       expect(tool.inputSchema.type).toBe("object");
       expect(typeof tool.inputSchema.properties).toBe("object");
     }
+  });
+
+  test("buildRoadmapToolUrl preserves roadmap answers and strips empty defaults", () => {
+    expect(
+      buildRoadmapToolUrl({
+        kurikulum: "2026",
+        minat: "Analisis Data",
+        iup: "tidak",
+        magang: "tidak",
+        lulus: 7,
+      }).url,
+    ).toBe(
+      `${siteOrigin}/roadmap?kurikulum=2026&minat=Analisis+Data&iup=tidak&magang=tidak&lulus=7&semesterPaparan=6`,
+    );
+    expect(buildRoadmapToolUrl({}).url).toBe(`${siteOrigin}/roadmap`);
   });
 });

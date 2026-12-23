@@ -35,7 +35,7 @@ const passthroughPaths = new Set([
 const curriculumPages = new Set(["/", "/roadmap", "/sitemap.xml"]);
 const publicEdgePages = new Set(["/exam", "/faq", "/alumni"]);
 const publicEdgeCacheHeaders = {
-  "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+  "Cache-Control": "public, max-age=0, must-revalidate",
   "CDN-Cache-Control": "max-age=86400, stale-while-revalidate=604800, stale-if-error=86400",
 };
 const staticDocumentCacheHeaders = {
