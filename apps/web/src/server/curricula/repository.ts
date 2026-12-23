@@ -303,7 +303,8 @@ export function getCurriculumCourseSyllabus(
 
 /**
  * A curriculum course's syllabus and the active lecturers relevant to its linked catalog course
- * (assigned in `lecturer_courses` or with published reviews for it), in one D1 round trip.
+ * (assigned in `lecturer_courses` or with published reviews for it), rated on their reviews for
+ * that course alone, in one D1 round trip.
  */
 export function getCurriculumCourseDetails(
   curriculumId: CurriculumId,
@@ -338,7 +339,14 @@ export function getCurriculumCourseDetails(
           organizationAverage: sql<number | null>`avg(${reviews.organization})`,
         })
         .from(lecturers)
-        .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
+        .leftJoin(
+          reviews,
+          and(
+            eq(reviews.lecturerId, lecturers.id),
+            eq(reviews.courseId, courseIdSubquery),
+            visibleReview,
+          ),
+        )
         .where(
           and(
             isNull(lecturers.deletedAt),

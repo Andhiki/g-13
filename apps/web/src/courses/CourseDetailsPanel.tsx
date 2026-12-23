@@ -64,7 +64,7 @@ function CourseLecturerRow({
 }) {
   const { text } = useLocale();
   const hasRating = lecturer.reviewCount > 0 && lecturer.overallAverage !== null;
-  const ratingLabel = text("Overall rating: {{rating}}", {
+  const ratingLabel = text("Rating for this course: {{rating}}", {
     rating:
       lecturer.overallAverage === null
         ? text("Not rated")
@@ -72,7 +72,7 @@ function CourseLecturerRow({
   });
   const reviewCountLabel =
     lecturer.reviewCount === 0
-      ? text("No reviews yet")
+      ? text("No reviews for this course")
       : text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
           count: lecturer.reviewCount,
         });

@@ -326,7 +326,7 @@
   "s": "s",
   "Could not load the syllabus. Close and reopen the course to try again.": "Could not load the syllabus. Close and reopen the course to try again.",
   "Lecturers": "Lecturers",
-  "Overall rating: {{rating}}": "Overall rating: {{rating}}",
+  "Rating for this course: {{rating}}": "Rating for this course: {{rating}}",
   "Not rated": "Not rated",
   "No reviews yet": "No reviews yet",
   "{{count}} review": "{{count}} review",
