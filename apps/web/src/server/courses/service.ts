@@ -8,7 +8,6 @@ import { CourseActionUnavailable, CourseCodeTaken } from "./errors";
 import {
   adminCourseSearchColumns,
   hasAdminCourseRows,
-  courseCodeExists,
   createCourseRecord,
   getCourseOptions,
   selectAdminCourseRows,
@@ -49,8 +48,8 @@ export const createCourse = Effect.fn("createCourse")(function* (
   input: CreateCourseInput,
 ) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (yield* courseCodeExists(input.code)) return yield* new CourseCodeTaken();
   const created = yield* createCourseRecord(input);
+  if (!created) return yield* new CourseCodeTaken();
   return { id: created.id };
 });
 
