@@ -1,9 +1,28 @@
+import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
+
 type CurriculumSearch = { kurikulum?: string; mk?: string };
 
 /** A non-empty URL search value as text; TanStack parses `?kurikulum=2026` as a number. */
 export function searchText(value: unknown): string | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/**
+ * Accepts both `?kurikulum=2026` and legacy `?kurikulum=%222026%22` as text so canonical
+ * course deep links match without triggering a quoting redirect.
+ */
+export function parseRouterSearch(searchStr: string): Record<string, unknown> {
+  const parsed = defaultParseSearch(searchStr);
+  if (typeof parsed.kurikulum === "number" && Number.isFinite(parsed.kurikulum)) {
+    parsed.kurikulum = String(parsed.kurikulum);
+  }
+  return parsed;
+}
+
+/** Emits numeric `kurikulum` editions unquoted (`?kurikulum=2026`) to match canonical URLs. */
+export function stringifyRouterSearch(search: Record<string, unknown>): string {
+  return defaultStringifySearch(search).replaceAll(/([?&]kurikulum=)%22(\d+)%22(?=&|$)/g, "$1$2");
 }
 
 /**
