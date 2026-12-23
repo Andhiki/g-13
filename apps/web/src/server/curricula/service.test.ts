@@ -526,6 +526,82 @@ it("refuses every curriculum edit from an account that cannot moderate", async (
   }
 }, 30_000);
 
+it("rates each lecturer on the course's own published reviews", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run } = databaseRunners(db);
+    const ana = LecturerId.make("ana");
+    const budi = LecturerId.make("budi");
+    const citra = LecturerId.make("citra");
+    const dbCourse = CourseId.make("DB");
+    const otherCourse = CourseId.make("OTHER");
+    const review = (
+      id: string,
+      lecturerId: LecturerId,
+      courseId: CourseId,
+      score: number,
+      status: "published" | "hidden" = "published",
+    ) => ({
+      id: ReviewId.make(id),
+      lecturerId,
+      courseId,
+      termLabel: "2025/2026 Ganjil",
+      authorName: "Anonim",
+      clarity: score,
+      support: score,
+      organization: score,
+      body: "Review body that is long enough for the fixture.",
+      status,
+    });
+
+    await db.batch([
+      db
+        .insert(courses)
+        .values({ id: otherCourse, code: "OTHER", nameId: "Lain", nameEn: "Other" }),
+      db.insert(lecturers).values([
+        { id: ana, name: "Ana" },
+        { id: budi, name: "Budi" },
+        { id: citra, name: "Citra" },
+      ]),
+      db.insert(lecturerCourses).values([
+        { lecturerId: ana, courseId: dbCourse },
+        { lecturerId: budi, courseId: dbCourse },
+        { lecturerId: citra, courseId: dbCourse },
+      ]),
+      db.insert(reviews).values([
+        // Ana has reviews in both courses.
+        review("ana-db", ana, dbCourse, 2),
+        review("ana-other", ana, otherCourse, 5),
+        // Budi teaches this course but was only reviewed for the other one, more often than Ana.
+        review("budi-other-1", budi, otherCourse, 5),
+        review("budi-other-2", budi, otherCourse, 5),
+        review("budi-other-3", budi, otherCourse, 5),
+        // Citra has a hidden review for this course beside two published ones.
+        review("citra-db-1", citra, dbCourse, 4),
+        review("citra-db-2", citra, dbCourse, 3),
+        review("citra-db-hidden", citra, dbCourse, 1, "hidden"),
+      ]),
+    ]);
+    await run(
+      linkCatalogCourse(testActor("maintainer", "maintainer"), {
+        curriculumId: newer,
+        curriculumCourseId: entry("B"),
+        courseId: dbCourse,
+      }),
+    );
+
+    expect((await run(getCourseDetails(newer, entry("B")))).lecturers).toEqual([
+      { id: citra, name: "Citra", reviewCount: 2, overallAverage: 3.5 },
+      { id: ana, name: "Ana", reviewCount: 1, overallAverage: 2 },
+      { id: budi, name: "Budi", reviewCount: 0, overallAverage: null },
+    ]);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
 it("returns syllabus and relevant active lecturers for a curriculum course", async () => {
   const platform = await createTestPlatformProxy();
   try {

@@ -144,18 +144,17 @@ function LecturerReviewsDialogInner({
 }) {
   const { text } = useLocale();
   const hasRating = lecturer.reviewCount > 0 && lecturer.overallAverage !== null;
-  const ratingLabel = text("Overall rating: {{rating}}", {
+  const ratingLabel = text("Rating for this course: {{rating}}", {
     rating:
       lecturer.overallAverage === null
         ? text("Not rated")
         : `${lecturer.overallAverage.toFixed(1)}/5`,
   });
-  const reviewCountLabel =
-    lecturer.reviewCount === 0
-      ? text("No reviews yet")
-      : text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
-          count: lecturer.reviewCount,
-        });
+  // The body says when there are none, so the header can count zero like any other number.
+  const reviewCountLabel = text(
+    lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews",
+    { count: lecturer.reviewCount },
+  );
 
   return (
     <>
