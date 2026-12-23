@@ -1,3 +1,4 @@
+import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { PaperPreview } from "./PaperPreview";
 import { formatAge } from "@/date-format";
 import { useLocale } from "@/useLocale";
@@ -127,22 +128,33 @@ function ExamFolderSearch({
 }) {
   const { text } = useLocale("exam");
   return (
-    <SearchField
+    <form
+      role="search"
       className="ml-auto sm:w-72"
-      inputRef={searchInput}
-      label={text("Search courses")}
-      placeholder={text("Courses")}
-      clearLabel={text("Clear search")}
-      hint={hintText}
-      value={query}
-      onValueChange={onChange}
-      onKeyDown={(event) => {
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          event.preventDefault();
-          onFocusList();
-        }
-      }}
-    />
+      {...webMcpFormProps(
+        "search_exam_courses",
+        "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
+      )}
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <SearchField
+        inputRef={searchInput}
+        name="query"
+        toolParamDescription="Course name or alias (for example Basis Data or basdat)."
+        label={text("Search courses")}
+        placeholder={text("Courses")}
+        clearLabel={text("Clear search")}
+        hint={hintText}
+        value={query}
+        onValueChange={onChange}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            onFocusList();
+          }
+        }}
+      />
+    </form>
   );
 }
 

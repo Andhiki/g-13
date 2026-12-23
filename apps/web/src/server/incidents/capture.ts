@@ -72,6 +72,8 @@ export type Incident = {
 // Typed against the generated route tree: a route missing here fails typecheck.
 const routes = {
   "/": null,
+  "/.well-known/ai-catalog.json": null,
+  "/.well-known/ard.json": null,
   "/alumni": null,
   "/alumni/all": null,
   "/api/alumni": null,
@@ -91,6 +93,8 @@ const routes = {
   "/faq": null,
   "/lecturers": null,
   "/lecturers/$lecturerId": null,
+  "/llms-full.txt": null,
+  "/llms.txt": null,
   "/resources": null,
   "/roadmap": null,
 } satisfies Record<FileRouteTypes["to"], null>;

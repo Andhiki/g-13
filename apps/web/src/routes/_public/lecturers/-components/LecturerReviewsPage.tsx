@@ -1,3 +1,4 @@
+import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useLocale } from "@/useLocale";
@@ -31,14 +32,25 @@ function LecturerSearchSection({
   return (
     <section aria-label={text("Search and sort")}>
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField
+        <form
+          role="search"
           className="min-w-32 flex-1"
-          label={text("Search lecturers or courses")}
-          placeholder={text("Lecturer or course")}
-          clearLabel={text("Clear search")}
-          value={query}
-          onValueChange={onQueryChange}
-        />
+          {...webMcpFormProps(
+            "search_lecturers",
+            "Search CS UGM lecturers and their reviewed courses by lecturer name, course title, or course code.",
+          )}
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <SearchField
+            name="query"
+            toolParamDescription="Lecturer name, course title, or course code."
+            label={text("Search lecturers or courses")}
+            placeholder={text("Lecturer or course")}
+            clearLabel={text("Clear search")}
+            value={query}
+            onValueChange={onQueryChange}
+          />
+        </form>
         <ReviewSortMenu kind="lecturer" value={lecturerOrder} onValueChange={onOrderChange} />
       </div>
       {query.trim() && (

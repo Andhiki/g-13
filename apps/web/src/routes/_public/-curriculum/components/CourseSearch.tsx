@@ -6,6 +6,7 @@ import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
 import { Kbd } from "@/ui/kbd";
+import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { matches, semesterLabel } from "@/courses/course-utils";
 
 function CourseSearchResultItem({
@@ -58,13 +59,23 @@ function CourseSearchInputRow({ onClose }: { onClose: () => void }) {
   const { text } = useLocale();
   return (
     <div className="flex items-center gap-3 px-5 py-4">
-      <div className="min-w-0 flex-1">
+      <form
+        role="search"
+        className="min-w-0 flex-1"
+        {...webMcpFormProps(
+          "search_curriculum_courses",
+          "Filter UGM Computer Science courses in the active curriculum edition by title, code, specialization group, or prerequisite.",
+        )}
+        onSubmit={(event) => event.preventDefault()}
+      >
         <CommandMenu.Input
           autoFocus
+          name="query"
+          toolparamdescription="Course title, English title, course code, specialization group, or prerequisite keyword."
           aria-label={text("Search courses")}
           placeholder={text("Name, code, prerequisite…")}
         />
-      </div>
+      </form>
       <div className="shrink-0 min-[650px]:hidden">
         <Button.Root
           variant="neutral"
