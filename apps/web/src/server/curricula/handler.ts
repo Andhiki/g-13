@@ -24,7 +24,6 @@ import {
   createCurriculumCourse,
   editCurriculumCourse,
   getCourseDetails,
-  getCourseSyllabus,
   inspectCourseCurricula,
   inspectCurriculum,
   linkCatalogCourse,
@@ -72,10 +71,6 @@ async function runAndPurge<A, E extends HttpFailure>(
   await purgeCurriculumCache();
   return result;
 }
-
-export const loadCourseSyllabus = createServerFn({ method: "GET" })
-  .validator(validateRequest(CourseSyllabusInput))
-  .handler(({ data }) => runHandler(getCourseSyllabus(data.curriculumId, data.curriculumCourseId)));
 
 export const loadCourseDetails = createServerFn({ method: "GET" })
   .validator(validateRequest(CourseSyllabusInput))

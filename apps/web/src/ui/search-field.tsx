@@ -15,7 +15,7 @@ const searchField = tv({
     ],
     icon: "pointer-events-none shrink-0",
     input:
-      "h-full min-w-0 flex-1 appearance-none bg-transparent text-text-strong-950 outline-none placeholder:text-text-soft-400 [&::-webkit-search-cancel-button]:appearance-none",
+      "h-full min-w-0 flex-1 appearance-none bg-transparent text-text-strong-950 outline-none placeholder:text-text-sub-600 [&::-webkit-search-cancel-button]:appearance-none",
   },
   variants: {
     size: {

@@ -27,10 +27,13 @@ export function hasPermission(role: UserRole | null | undefined, permission: Per
 /**
  * Bootstrap policy: only emails listed in the server-only ADMIN_EMAILS
  * configuration may be elevated to admin automatically. The list is checked
- * against the verified GitHub email so a public visitor cannot claim it.
+ * against an email GitHub has verified so a public visitor cannot claim it.
  */
-export function isAllowlistedAdmin(email: unknown, allowlist: readonly string[]): boolean {
-  if (typeof email !== "string") return false;
-  const normalized = email.trim().toLowerCase();
+export function isAllowlistedAdmin(
+  user: { email?: unknown; emailVerified?: unknown },
+  allowlist: readonly string[],
+): boolean {
+  if (user.emailVerified !== true || typeof user.email !== "string") return false;
+  const normalized = user.email.trim().toLowerCase();
   return normalized.length > 0 && allowlist.some((entry) => entry === normalized);
 }

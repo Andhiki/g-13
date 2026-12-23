@@ -17,7 +17,7 @@ import type {
   Placement,
   PrerequisiteTiming,
 } from "@g13/domain/curricula";
-import { Database } from "../database";
+import { Database, listTable, listValues } from "../database";
 import type { DrizzleDatabase } from "../database";
 import { visibleReview } from "../reviews/repository";
 
@@ -164,7 +164,7 @@ export function replacePrerequisites(
           eq(curriculumPrerequisites.curriculumId, curriculumId),
           eq(curriculumPrerequisites.curriculumCourseId, curriculumCourseId),
           eq(curriculumPrerequisites.timing, timing),
-          notInArray(curriculumPrerequisites.prerequisiteId, [...prerequisiteIds]),
+          notInArray(curriculumPrerequisites.prerequisiteId, listValues(prerequisiteIds)),
         ),
       );
     if (prerequisiteIds.length === 0) {
@@ -175,14 +175,9 @@ export function replacePrerequisites(
       removeDropped,
       db
         .insert(curriculumPrerequisites)
-        .values(
-          prerequisiteIds.map((prerequisiteId, position) => ({
-            curriculumId,
-            curriculumCourseId,
-            prerequisiteId,
-            timing,
-            position,
-          })),
+        // `where true` keeps SQLite from reading the upsert's ON as a join condition.
+        .select(
+          sql`select ${curriculumId}, ${curriculumCourseId}, value, ${timing}, key from ${listTable(prerequisiteIds)} where true`,
         )
         .onConflictDoUpdate({
           target: [
@@ -399,27 +394,38 @@ export function getAcademicRules(curriculumId: CurriculumId) {
   });
 }
 
-/** Adds the course last in its edition's listing, with its first placement, in one D1 batch. */
+/**
+ * Adds the course last in its edition's listing, with its first placement, in one D1 batch.
+ * Returns false, changing nothing, when the edition already lists the ID.
+ */
 export function insertCurriculumCourse(
   curriculumId: CurriculumId,
   course: { id: CurriculumCourseId; code: string; title: string; englishTitle: string },
   placement: Placement,
 ) {
-  return Database.query((db) =>
-    db.batch([
-      db.insert(curriculumCourses).values({
-        curriculumId,
-        ...course,
-        position: sql<number>`(select coalesce(max(${curriculumCourses.position}), -1) + 1 from ${curriculumCourses} where ${curriculumCourses.curriculumId} = ${curriculumId})`,
-      }),
-      db.insert(coursePlacements).values({
-        curriculumId,
-        curriculumCourseId: course.id,
-        position: 0,
-        ...placementRow(placement),
-      }),
-    ]),
-  );
+  return Database.query(async (db) => {
+    const [inserted] = await db.batch([
+      db
+        .insert(curriculumCourses)
+        .values({
+          curriculumId,
+          ...course,
+          position: sql<number>`(select coalesce(max(${curriculumCourses.position}), -1) + 1 from ${curriculumCourses} where ${curriculumCourses.curriculumId} = ${curriculumId})`,
+        })
+        .onConflictDoNothing()
+        .returning({ id: curriculumCourses.id }),
+      db
+        .insert(coursePlacements)
+        .values({
+          curriculumId,
+          curriculumCourseId: course.id,
+          position: 0,
+          ...placementRow(placement),
+        })
+        .onConflictDoNothing(),
+    ]);
+    return inserted.length > 0;
+  });
 }
 
 export function updateCurriculumCourse(
@@ -506,19 +512,31 @@ export function updatePlacement(
   );
 }
 
+/**
+ * Removes the placement unless it is the course's last. The check and the delete are one
+ * statement, so two moderators removing different placements cannot leave the course with none.
+ * Returns whether a placement was removed.
+ */
 export function deletePlacement(
   curriculumId: CurriculumId,
   curriculumCourseId: CurriculumCourseId,
   position: number,
 ) {
-  return Database.query((db) =>
-    db
+  return Database.query(async (db) => {
+    const placements = db
+      .select({ count: sql<number>`count(*)` })
+      .from(coursePlacements)
+      .where(placementKey(curriculumId, curriculumCourseId));
+    const deleted = await db
       .delete(coursePlacements)
       .where(
         and(
           placementKey(curriculumId, curriculumCourseId),
           eq(coursePlacements.position, position),
+          sql`(${placements}) > 1`,
         ),
-      ),
-  );
+      )
+      .returning({ position: coursePlacements.position });
+    return deleted.length > 0;
+  });
 }

@@ -55,7 +55,7 @@ function RoleChooserPanel({
           <Radio
             key={option.value}
             value={option.value}
-            className="group/option w-full rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-2.5 text-left outline-none transition-colors hover:bg-bg-weak-50 focus-visible:outline-[1.5px] focus-visible:outline-offset-1 focus-visible:outline-primary-base/55 data-checked:border-primary-base data-checked:bg-primary-alpha-10"
+            className="group/option w-full rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-2.5 text-left outline-none transition-colors hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-offset-1 focus-visible:outline-primary-base data-checked:border-primary-base data-checked:bg-primary-alpha-10"
           >
             <span className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2">

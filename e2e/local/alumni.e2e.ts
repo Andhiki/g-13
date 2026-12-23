@@ -63,3 +63,17 @@ test("A failed in-app navigation shows the same error screen and retries the loa
   await screen.getByRole("button", { name: /coba lagi|try again/i }).click();
   await expect(screen.getByText("Alya Fixture")).toBeVisible();
 });
+
+test("Choosing a letter with the keyboard moves focus to that part of the list", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/alumni/all");
+  await expect(screen.getByText("Citra Fixture")).toBeVisible();
+  await screen.getByRole("button", { name: /(?:huruf|letter) C$/i }).focus();
+  await browser.keyboard.press("Enter");
+  await expect
+    .poll(() => browser.evaluate(() => document.activeElement?.textContent ?? ""))
+    .toContain("Citra Fixture");
+});

@@ -40,6 +40,7 @@ const fields = [
 
 const alumniUpstream = {
   maxPages: 5,
+  // Covers every page and body, so a slow Strapi never holds a visitor longer than this.
   // Strapi sleeps when idle, and waking it took 11 seconds when measured in December 2026.
   timeoutMs: 25_000,
   pageUrl: (requestedPageNumber: number) =>
@@ -77,7 +78,6 @@ const fetchPage = Effect.fn("fetchAlumniPage")(function* (token: string, pageNum
       ),
     )
     .pipe(
-      Effect.timeout(alumniUpstream.timeoutMs),
       Effect.mapError(() => new AlumniUpstreamError({ message: "Alumni upstream unreachable" })),
     );
   if (response.status < 200 || response.status >= 300) {
@@ -97,8 +97,7 @@ const fetchPage = Effect.fn("fetchAlumniPage")(function* (token: string, pageNum
   return { data, meta };
 });
 
-/** Every public alumni page, checked to form one consistent, complete snapshot. */
-export const fetchAlumniPages = Effect.fn("fetchAlumniPages")(function* (token: string) {
+const fetchEveryPage = Effect.fnUntraced(function* (token: string) {
   const pages: StrapiAlumniResponse[] = [];
   let expectedPageCount: number | undefined;
   for (
@@ -131,6 +130,16 @@ export const fetchAlumniPages = Effect.fn("fetchAlumniPages")(function* (token: 
   if (incomplete) return yield* invalid(incomplete);
   return pages;
 });
+
+/** Every public alumni page, checked to form one consistent, complete snapshot. */
+export const fetchAlumniPages = Effect.fn("fetchAlumniPages")((token: string) =>
+  fetchEveryPage(token).pipe(
+    Effect.timeoutOrElse({
+      duration: alumniUpstream.timeoutMs,
+      orElse: () => invalid("Alumni upstream unreachable"),
+    }),
+  ),
+);
 
 // Rejects page sets that overlap or fall short of Strapi's reported total, so a
 // directory that shifted mid-fetch is never sanitized and cached as a success.

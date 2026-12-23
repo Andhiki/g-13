@@ -1,4 +1,4 @@
-export const courseSearch = /cari mata kuliah|search courses/i;
+const courseSearch = /cari mata kuliah|search courses/i;
 export const notFound = /halaman tidak ditemukan|page not found/i;
 
 export const publicRoutes = [

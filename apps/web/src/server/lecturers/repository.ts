@@ -1,12 +1,12 @@
 import { adminSearchColumns } from "../admin/search";
 import { lecturerSearchFields } from "./schemas";
-import { and, asc, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import { lecturerCourses } from "@g13/db/schema/curricula";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
-import { allocateCatalogId } from "../admin/slug";
+import { allocateCatalogId, hasIdPrefix } from "../admin/slug";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";
 import { LecturerId } from "@g13/domain/lecturers";
@@ -23,8 +23,8 @@ export const adminLecturerSearchColumns = adminSearchColumns(lecturerSearchField
 });
 
 async function allocateLecturerId(db: DrizzleDatabase, name: string): Promise<LecturerId> {
-  const id = await allocateCatalogId(name, "lecturer", (pattern) =>
-    db.select({ id: lecturers.id }).from(lecturers).where(like(lecturers.id, pattern)),
+  const id = await allocateCatalogId(name, "lecturer", (prefix) =>
+    db.select({ id: lecturers.id }).from(lecturers).where(hasIdPrefix(lecturers.id, prefix)),
   );
   return LecturerId.make(id);
 }

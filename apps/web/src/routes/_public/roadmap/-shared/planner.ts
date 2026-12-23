@@ -72,9 +72,13 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   });
   const { activities, blocked } = planActivities(answers);
   let total = totalRoadmapCredits(courses, activities);
+  const planned = new Set<string>(courses.map((item) => item.course.id));
   for (const course of candidates) {
     if (total >= data.totalCredits) break;
-    if (courses.some((item) => item.course.id === course.id)) continue;
+    if (planned.has(course.id)) continue;
+    // Moderators can add a prerequisite the plan does not hold; recommend another elective then.
+    if (relations.some((r) => r.target === course.id && !planned.has(r.source))) continue;
+    planned.add(course.id);
     courses.push({
       course,
       semester: Math.min(...course.placements.map((p) => p.semester ?? 5)),

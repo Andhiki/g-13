@@ -1,9 +1,9 @@
 import { adminSearchColumns } from "../admin/search";
 import { resourceSearchFields } from "./schemas";
-import { and, asc, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { learningResources } from "@g13/db/schema/learning-resources";
-import { allocateCatalogId } from "../admin/slug";
+import { allocateCatalogId, hasIdPrefix } from "../admin/slug";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";
 import type { CreateResourceInput, ResourceLifecycleInput, UpdateResourceInput } from "./schemas";
@@ -22,11 +22,11 @@ export const adminResourceSearchColumns = adminSearchColumns(resourceSearchField
 });
 
 async function allocateResourceId(db: DrizzleDatabase, title: string): Promise<ResourceId> {
-  const id = await allocateCatalogId(title, "resource", (pattern) =>
+  const id = await allocateCatalogId(title, "resource", (prefix) =>
     db
       .select({ id: learningResources.id })
       .from(learningResources)
-      .where(like(learningResources.id, pattern)),
+      .where(hasIdPrefix(learningResources.id, prefix)),
   );
   return ResourceId.make(id);
 }

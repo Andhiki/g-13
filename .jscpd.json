@@ -1,0 +1,17 @@
+{
+  "path": ["apps", "packages"],
+  "minLines": 10,
+  "minTokens": 70,
+  "format": ["typescript", "tsx", "javascript", "jsx"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.cloudflare/**",
+    "**/*.gen.ts",
+    "apps/web/src/routes/_public/exam/-shared/catalog/courses/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.oracle.ts"
+  ],
+  "noTips": true
+}

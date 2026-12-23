@@ -23,7 +23,8 @@ export function LanguageSwitch() {
   const language: Language = i18n.resolvedLanguage === "en" ? "en" : "id";
 
   async function changeLanguage(nextLanguage: Language) {
-    if (nextLanguage === language) return;
+    // The choices stay enabled while loading: disabling the focused one would drop focus.
+    if (pending || nextLanguage === language) return;
     const pathname = router.state.location.pathname;
     setPending(true);
     try {
@@ -59,7 +60,6 @@ export function LanguageSwitch() {
         value="en"
         lang="en"
         aria-label="English"
-        disabled={pending}
         className="focus-visible:ring-2 focus-visible:ring-primary-base"
       >
         <Typography as="span" variant="label">
@@ -70,7 +70,6 @@ export function LanguageSwitch() {
         value="id"
         lang="id"
         aria-label="Bahasa Indonesia"
-        disabled={pending}
         className="focus-visible:ring-2 focus-visible:ring-primary-base"
       >
         <Typography as="span" variant="label">

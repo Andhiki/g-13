@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { CurriculumCourseId } from "@g13/domain/curricula";
 import { seededEdition } from "@/test/curricula";
 import { getPreparedMap } from "./prepared-maps";
 
@@ -15,3 +16,32 @@ for (const id of ["2021", "2026"]) {
     expect(focused.positions).toEqual(before);
   });
 }
+
+test("a required course saved without a semester still shows on the map and opens", async () => {
+  const edition = await seededEdition("2026");
+  const [template] = edition.curriculum.core;
+  const [placement] = template?.placements ?? [];
+  if (!template || !placement) throw new Error("The 2026 edition has a placed core course.");
+  const course = {
+    ...template,
+    id: CurriculumCourseId.make("unscheduled"),
+    placements: [{ ...placement, semester: null, semesterLabel: "" }],
+  };
+  const { curriculum } = edition;
+  const edited = {
+    ...edition,
+    curriculum: {
+      ...curriculum,
+      all: [...curriculum.all, course],
+      core: [...curriculum.core, course],
+    },
+  };
+  for (const selectedId of [null, course.id]) {
+    const { nodes } = getPreparedMap(edited, selectedId);
+    expect(nodes.filter((node) => node.id === course.id)).toHaveLength(1);
+  }
+  const titles = getPreparedMap(edited, null).nodes.flatMap((node) =>
+    node.type === "lane" ? [node.data.title] : [],
+  );
+  expect(titles).toContain("Semester unspecified");
+});

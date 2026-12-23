@@ -31,6 +31,15 @@ import { publishLecturerReviewMutationOptions } from "../-client/mutations";
 import type { SubmittedReview } from "../-client/mutations";
 import { turnstileSiteKeyQueryOptions } from "../-client/queries";
 
+/** Focuses the first invalid field; a star rating marks its group, so focus goes to a star in it. */
+function focusFirstError(form: HTMLFormElement | null) {
+  const invalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+  const star =
+    invalid?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ??
+    invalid?.querySelector<HTMLElement>('[role="radio"]');
+  (star ?? invalid)?.focus();
+}
+
 const row = "grid min-w-0 gap-2 sm:grid-cols-[240px_minmax(0,1fr)] sm:gap-6";
 const initialRatings = { clarity: 0, support: 0, organization: 0 };
 const metrics = [
@@ -179,7 +188,7 @@ function TermSelectField({
         >
           <SelectTrigger
             id="review-term"
-            className="group/trigger flex h-9 min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-10 bg-bg-white-0 pl-3 pr-2.5 text-left text-form-control text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none transition duration-200 ease-out hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base data-placeholder:text-text-sub-600 disabled:pointer-events-none disabled:bg-bg-weak-50 disabled:text-text-disabled-300 disabled:shadow-none disabled:ring-transparent"
+            className="group/trigger flex h-9 min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-10 bg-bg-white-0 pl-3 pr-2.5 text-left text-form-control text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none transition duration-200 ease-out hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base data-placeholder:text-text-sub-600 disabled:pointer-events-none disabled:bg-bg-weak-50 disabled:text-text-disabled-300 disabled:shadow-none disabled:ring-transparent"
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "review-termLabel-error" : undefined}
           >
@@ -270,7 +279,7 @@ function ReviewFormFooter({
   return (
     <Modal.Footer className="block p-4">
       {message && (
-        <div role="status" aria-live="polite" className="mb-3 text-paragraph-sm text-error-base">
+        <div role="alert" className="mb-3 text-paragraph-sm text-error-base">
           <Typography as="p" variant="paragraph" className="m-0">
             {message}
           </Typography>
@@ -462,9 +471,7 @@ export function ReviewSubmissionForm({
     setErrors(issues);
     setMessage("");
     if (Object.keys(issues).length) {
-      requestAnimationFrame(() =>
-        form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-      );
+      requestAnimationFrame(() => focusFirstError(form.current));
       return;
     }
     setSubmitting(true);

@@ -69,14 +69,14 @@ function DateTimeCalendarContent() {
       <div className="mb-2 flex items-center justify-between gap-2">
         <CalendarPrevious
           aria-label="Previous month"
-          className="inline-flex size-8 items-center justify-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-stroke-strong-950/35 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex size-8 items-center justify-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 disabled:pointer-events-none disabled:opacity-40"
         >
           <RiArrowLeftSLine aria-hidden="true" className="size-4" />
         </CalendarPrevious>
         <CalendarHeading className="text-label-sm text-text-strong-950" />
         <CalendarNext
           aria-label="Next month"
-          className="inline-flex size-8 items-center justify-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-stroke-strong-950/35 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex size-8 items-center justify-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 disabled:pointer-events-none disabled:opacity-40"
         >
           <RiArrowRightSLine aria-hidden="true" className="size-4" />
         </CalendarNext>
@@ -94,7 +94,7 @@ function DateTimeCalendarContent() {
           {(cell) => (
             <CalendarDay
               value={cell.date}
-              className="h-8 w-8 cursor-[var(--interactive-cursor)] rounded-lg text-center text-paragraph-xs text-text-strong-950 outline-none hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-primary-base/55 data-today:ring-1 data-today:ring-inset data-today:ring-primary-base data-selected:bg-primary-base data-selected:text-static-white dark:data-selected:text-static-black data-selected:hover:bg-primary-darker data-outside:text-text-soft-400 data-disabled:pointer-events-none data-disabled:text-text-disabled-300 data-unavailable:text-text-disabled-300"
+              className="h-8 w-8 cursor-[var(--interactive-cursor)] rounded-lg text-center text-paragraph-xs text-text-strong-950 outline-none hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary-base data-today:ring-1 data-today:ring-inset data-today:ring-primary-base data-selected:bg-primary-base data-selected:text-static-white dark:data-selected:text-static-black data-selected:hover:bg-primary-darker data-outside:text-text-soft-400 data-disabled:pointer-events-none data-disabled:text-text-disabled-300 data-unavailable:text-text-disabled-300"
             />
           )}
         </CalendarWeeks>
@@ -328,7 +328,7 @@ function DatePickerControl({
         />
         <DatePickerTrigger
           aria-label={`Open calendar for ${label.toLowerCase()}`}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-2 focus-visible:outline-stroke-strong-950/35"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60"
         >
           <RiCalendarLine aria-hidden="true" className="size-4" />
         </DatePickerTrigger>

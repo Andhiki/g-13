@@ -128,6 +128,22 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for courses
   }
 }, 30_000);
 
+it("answers a conflict when two moderators add the same course code at once", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const admin = testActor("admin", "admin");
+    const course = { code: "CS101", nameId: "Dasar", nameEn: "Basics" };
+    const results = await Promise.all([
+      runDatabaseResult(db, createCourse(admin, course)),
+      runDatabaseResult(db, createCourse(admin, course)),
+    ]);
+    expect(new Set(results.map((result) => result.error))).toEqual(new Set(["CONFLICT", null]));
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
 it("filters the entire course catalog before paging and keeps status totals", async () => {
   const platform = await createTestPlatformProxy();
   try {
@@ -171,6 +187,27 @@ it("filters the entire course catalog before paging and keeps status totals", as
     const none = await runDatabase(db, inspectCourses(admin, 0, "active", "_"));
     expect(none.rows).toHaveLength(0);
     expect(none.hasNext).toBe(false);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("finds a course in the public picker by a name longer than 50 bytes", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const nameId = "Perkembangan Terbaru Penelitian Sistem Komputer dan Jaringan";
+    await db
+      .insert(courses)
+      .values({ id: CourseId.make("CS1"), code: "CS1", nameId, nameEn: "100% Research_Trends" });
+    const search = async (query: string) =>
+      (
+        await runDatabase(db, getCoursePickerPage({ cursor: null, query, language: "id" }))
+      ).rows.map((row) => row.id);
+    expect(await search(nameId.toUpperCase())).toEqual([CourseId.make("CS1")]);
+    // `%` and `_` are ordinary characters in a search.
+    expect(await search("100% research_")).toEqual([CourseId.make("CS1")]);
+    expect(await search("100_")).toEqual([]);
   } finally {
     await platform.dispose();
   }

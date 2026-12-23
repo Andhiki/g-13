@@ -15,6 +15,13 @@ export const REVIEW_BODY_MAX_LENGTH = 1000;
 const trimmedText = (max: number) => Schema.Trim.check(Schema.isMaxLength(max));
 const requiredText = (max: number) =>
   Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(max));
+/** An academic term exactly as the form's list offers it, such as `2026/2027 Ganjil`. */
+const academicTerm = Schema.Trim.check(
+  Schema.makeFilter((value: string) => {
+    const match = /^(\d{4})\/(\d{4}) (?:Ganjil|Genap)$/.exec(value);
+    return match !== null && Number(match[2]) === Number(match[1]) + 1;
+  }),
+);
 const rating = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }));
 const orNull = <S extends Schema.Top>(schema: S) =>
   Schema.NullOr(schema).pipe(Schema.withDecodingDefault(Effect.succeed(null)));
@@ -22,7 +29,7 @@ const orNull = <S extends Schema.Top>(schema: S) =>
 const submissionFields = {
   lecturerId: LecturerId,
   courseId: CourseId,
-  termLabel: requiredText(60),
+  termLabel: academicTerm,
   clarity: rating,
   support: rating,
   organization: rating,

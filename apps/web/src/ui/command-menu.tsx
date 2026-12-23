@@ -88,7 +88,7 @@ function Input({ className, ...props }: InputProps) {
   return (
     <CommandInput
       className={cn(
-        "w-full bg-transparent text-paragraph-sm text-text-strong-950 outline-none transition duration-200 ease-out placeholder:[transition:inherit] placeholder:text-text-soft-400 focus:outline-none",
+        "w-full bg-transparent text-paragraph-sm text-text-strong-950 outline-none transition duration-200 ease-out placeholder:[transition:inherit] placeholder:text-text-sub-600 focus:outline-none",
         className,
       )}
       {...props}

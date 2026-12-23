@@ -22,6 +22,7 @@ import {
   readNotification,
 } from "./service";
 import { archiveNotification, markNotificationRead } from "./repository";
+import { getNotificationPresentation } from "./schemas";
 import { countingDatabase } from "@/test/database-round-trips";
 
 async function seedFixtures(db: ReturnType<typeof createDatabase>) {
@@ -135,6 +136,10 @@ test("dispatches, deduplicates, isolates, filters, and hides notifications after
     const demoted = testActor("maintainer-1", "user");
     const demotedInbox = await run(inspectNotifications(demoted));
     expect(demotedInbox.rows.map((row) => row.type)).toEqual(["user.role_updated"]);
+    // They cannot open user management, so the notification offers no link there.
+    expect(demotedInbox.rows.map((row) => getNotificationPresentation(row).linkTarget)).toEqual([
+      null,
+    ]);
 
     const reviewNotif = (
       await run(inspectNotifications(testActor("maintainer-1", "maintainer")))

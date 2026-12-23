@@ -95,3 +95,17 @@ it("enforces RBAC, CRUD, soft delete, restore, and public visibility for lecture
     await platform.dispose();
   }
 }, 30_000);
+
+it("creates lecturers whose names run past D1's 50-byte LIKE pattern limit", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const { run } = databaseRunners(createDatabase(platform.env.DB));
+    const admin = testActor("admin", "admin");
+    const name = "Prof. Dr. Ir. Raden Bagus Aji Wicaksono Kusumo, S.Si., M.Kom., Ph.D.";
+    const id = "prof-dr-ir-raden-bagus-aji-wicaksono-kusumo-s-si-m-kom-ph-d";
+    expect((await run(createLecturer(admin, { name }))).id).toBe(LecturerId.make(id));
+    expect((await run(createLecturer(admin, { name }))).id).toBe(LecturerId.make(`${id}-2`));
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);

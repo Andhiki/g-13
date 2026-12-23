@@ -188,6 +188,12 @@ function QuizFooter({
   );
 }
 
+/** Whether Enter belongs to the focused control: a link, or a button other than the chosen answer. */
+function focusedControlTakesEnter() {
+  const control = document.activeElement?.closest("a[href], button");
+  return control ? control.getAttribute("aria-pressed") !== "true" : false;
+}
+
 export function RoadmapQuiz({
   answers,
   update,
@@ -217,17 +223,30 @@ export function RoadmapQuiz({
         langkah: question.key,
       }),
     );
+  // Focus follows a number key, so the Enter that comes next acts on the answer just picked.
+  const chooseByKey = (value: string, choiceIndex: number) => {
+    choose(value);
+    heading.current
+      ?.closest("section")
+      ?.querySelector<HTMLElement>(`[aria-keyshortcuts="${choiceIndex + 1}"]`)
+      ?.focus();
+  };
   const back = () => update({ ...answers, langkah: questions[index - 1].key });
   const canAdvance = question.choices.some((choice) => choice.value === selected);
   useKeyboardShortcuts({
     ...Object.fromEntries(
       question.choices.map((choice, choiceIdx) => [
         String(choiceIdx + 1),
-        () => choose(choice.value),
+        () => chooseByKey(choice.value, choiceIdx),
       ]),
     ),
     ...(index > 0 ? { arrowleft: back } : null),
-    ...(canAdvance ? { arrowright: advance, enter: advance } : null),
+    ...(canAdvance
+      ? {
+          arrowright: advance,
+          enter: { run: advance, when: () => !focusedControlTakesEnter() },
+        }
+      : null),
   });
   return (
     <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col px-5 pt-6 pb-28 sm:px-10 sm:py-10">
