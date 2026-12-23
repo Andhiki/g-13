@@ -1,4 +1,5 @@
-import { expect, type TestFixtures } from "e2e";
+import { expect } from "e2e";
+import type { TestFixtures } from "e2e";
 import type { WebFixtures } from "@e2e-dev/web";
 import { fixture } from "./database.ts";
 
@@ -9,17 +10,27 @@ type ReviewPage = Pick<TestFixtures & WebFixtures, "app" | "browser" | "screen">
 export async function fillReview(
   { app, browser, screen }: ReviewPage,
   body: string,
-  options: { author?: string; rejected?: boolean } = {},
+  options: { author?: string; rejected?: boolean; interactive?: boolean; rated?: boolean } = {},
 ) {
   const token = options.rejected ? "e2e-rejected" : "e2e-verified";
   await browser.route("https://challenges.cloudflare.com/turnstile/**", (route) =>
     route.fulfill({
       contentType: "text/javascript",
       body: `(() => {
-      let callback;
+      let container;
+      let options;
+      const pass = () => options.callback(${JSON.stringify(token)});
+      const ask = () => {
+        options['before-interactive-callback']();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'E2E verify';
+        button.onclick = () => { button.remove(); options['after-interactive-callback'](); pass(); };
+        container.append(button);
+      };
       window.turnstile = {
-        render: (_container, options) => { callback = options.callback; return 'e2e'; },
-        execute: () => callback(${JSON.stringify(token)}),
+        render: (element, settings) => { container = element; options = settings; return 'e2e'; },
+        execute: () => (${Boolean(options.interactive)} ? ask() : pass()),
         reset: () => {},
         remove: () => {},
       };
@@ -37,11 +48,8 @@ export async function fillReview(
   await dialog.getByRole("combobox", { name: /^(semester|periode|term)$/i }).click();
   await dialog.getByRole("option").first().click();
   await expect(dialog).toBeVisible();
-  for (const metric of [
-    /kejelasan|clarity/i,
-    /dukungan|support/i,
-    /pengorganisasian|organization/i,
-  ]) {
+  const metrics = [/kejelasan|clarity/i, /dukungan|support/i, /pengorganisasian|organization/i];
+  for (const metric of options.rated === false ? [] : metrics) {
     const rating = dialog.getByRole("radio", {
       name: new RegExp(`(?:${metric.source}).*5 (?:dari|of) 5`, "i"),
     });

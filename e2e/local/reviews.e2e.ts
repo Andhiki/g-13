@@ -9,7 +9,7 @@ import { localOrigin } from "../local-worker.ts";
 function expectRetryAfter(response: { status: number; headers: Readonly<Record<string, string>> }) {
   expect(response.status).toBe(429);
   expect(response.headers["retry-after"]).toMatch(/^\d+$/);
-  expect(Number(response.headers["retry-after"])).toBeLessThanOrEqual(3_600);
+  expect(Number(response.headers["retry-after"])).toBeLessThanOrEqual(3600);
 }
 
 const profileCount = (count: number) => new RegExp(`\\b${count} (ulasan|reviews?)\\b`, "i");
@@ -170,6 +170,32 @@ test("Required review fields show validation and receive focus", async ({ app, s
   await expect(
     dialog.getByText(/pilih nilai dari 1 hingga 5|choose a rating from 1 to 5/i),
   ).toHaveCount(3);
+});
+
+test("A missing star rating receives focus", async ({ app, browser, screen }) => {
+  const submit = await fillReview({ app, browser, screen }, "", { rated: false });
+  await submit.click();
+  await expect(
+    screen.getByRole("radio", { name: /(?:kejelasan|clarity).*1 (?:dari|of) 5/i }),
+  ).toBeFocused();
+});
+
+test("A security check that needs a click can be reached and completed", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const body = `This review passes an interactive check ${randomUUID()}.`;
+  const submit = await fillReview({ app, browser, screen }, body, { interactive: true });
+  await submit.click();
+  await expect(
+    screen.getByRole("group", { name: /^(verifikasi keamanan|security check)$/i }),
+  ).toBeFocused();
+  await browser.keyboard.press("Tab");
+  const verify = screen.getByRole("button", { name: "E2E verify" });
+  await expect(verify).toBeFocused();
+  await browser.keyboard.press("Enter");
+  await expect(screen.getByRole("article").filter({ hasText: body })).toBeVisible();
 });
 
 const like = /^(sukai ulasan|like review)$/i;
