@@ -1,0 +1,31 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      // The e2e runner starts from its own bin path and globs its tests, and it launches the
+      // local Worker as a separate process, so no import leads to these files.
+      "entry": ["e2e*.config.ts", "e2e/**/*.e2e.ts", "e2e/serve-local.ts"],
+    },
+    "apps/web": {
+      "ignoreDependencies": [
+        // Sources for the subset fonts that scripts/optimize-fonts.py generates by hand.
+        "@fontsource-variable/geist",
+        "@fontsource-variable/inter",
+        // `typecheck` passes tsrs to effect-tsgo as an argument.
+        "tsrs",
+        // effect-tsgo has this tsconfig plugin built in, so there is no package to install.
+        "@effect/language-service",
+      ],
+      "ignoreIssues": {
+        // Create*Input names what a server function accepts; it matches the form fields today.
+        "src/server/{courses,lecturers,resources}/schemas.ts": ["duplicates"],
+      },
+    },
+    "packages/domain": {
+      "ignoreDependencies": ["tsrs", "@effect/language-service"],
+    },
+    "packages/env": {
+      "ignoreDependencies": ["tsrs", "@effect/language-service"],
+    },
+  },
+}

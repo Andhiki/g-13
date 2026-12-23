@@ -54,7 +54,9 @@
     "test:e2e:agent": "E2E_TELEMETRY_DISABLED=1 node node_modules/e2e/dist/cli/bin.js run --config e2e.agent.config.ts",
     "db:migrate": "test -n \"$D1_DATABASE_ID\" || { echo \"D1_DATABASE_ID is required; refusing to run migrations\"; exit 1; }; cf d1 migrations apply \"$D1_DATABASE_ID\" --dir packages/db/migrations --pattern \"packages/db/migrations/**/*.sql\"",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && bun run hooks:install || true",
-    "test:repo": "bun test scripts/repo-policy.test.ts"
+    "test:repo": "bun test scripts/repo-policy.test.ts",
+    "knip": "knip",
+    "jscpd": "jscpd"
   },
   "devDependencies": {
     "@ai-sdk/openai": "4.0.125",
@@ -64,6 +66,8 @@
     "ai": "7.0.183",
     "cf": "^1.3.0",
     "e2e": "0.24.0",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
     "oxlint": "catalog:",
     "tsrs": "catalog:",
     "turbo": "^2.11.10"

@@ -26,7 +26,9 @@ agar mudah dibaca semua maintainer dan agent. Teks sumber berbahasa Indonesia
 4. Buat perubahan dengan scope jelas; jangan sertakan hasil tes, kredensial,
    atau perubahan format yang tidak berkaitan.
 5. Jalankan `bun run check` dan `bun run build`. Jelaskan pemeriksaan yang
-   belum dijalankan.
+   belum dijalankan. CI juga menjalankan `bun run knip` dan gagal bila ada berkas,
+   ekspor, atau dependensi yang tidak dipakai. Laporan salin-tempel dari
+   `bun run jscpd` hanya informasi.
 6. Buka PR ke `staging` dengan alasan perubahan, cara verifikasi, dan screenshot
    bila tampilan berubah. Maintainer meninjau lalu menggabungkannya ke `staging`
    untuk diuji. Setelah lolos pengujian, maintainer mempromosikan `staging` ke
