@@ -17,6 +17,7 @@ import { stubFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
 import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { createTestPlatformProxy } from "@/test/database";
+import { reviewTerms } from "@/routes/_public/lecturers/-client/review-terms";
 import { searchLecturers } from "@/routes/_public/lecturers/-shared/lecturer-search";
 import { REVIEW_BODY_MIN_LENGTH, ReviewSubmission } from "./schemas";
 import { setReviewLike as setReviewLikeEffect } from "./likes.service";
@@ -101,6 +102,23 @@ it("rejects review bodies shorter than the minimum after trimming", () => {
     false,
   );
   expect(acceptsSubmission({ ...rawInput, body: ` ${minimum.slice(1)} ` })).toBe(false);
+});
+
+it("accepts only the academic terms the form offers", () => {
+  for (const termLabel of [...reviewTerms(new Date("2026-12-23")), " 2026/2027 Genap "]) {
+    expect(acceptsSubmission({ ...rawInput, termLabel })).toBe(true);
+  }
+  for (const termLabel of [
+    "",
+    "2026",
+    "2026/2028 Ganjil",
+    "2026/2027 Pendek",
+    "not a term",
+    "2026/2027 Ganjil extra",
+    "2026/2027 Ganjil\nextra",
+  ]) {
+    expect(acceptsSubmission({ ...rawInput, termLabel })).toBe(false);
+  }
 });
 
 it("returns only requested, live pending reviews for the matching lecturer", async () => {
