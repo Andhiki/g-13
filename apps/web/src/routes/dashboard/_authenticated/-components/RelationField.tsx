@@ -174,7 +174,7 @@ export function RelationField<Id extends string>({
           <ComboboxInput
             id={id}
             placeholder={placeholder}
-            className={`h-6 ${single ? "min-w-24" : "min-w-44"} flex-1 bg-transparent px-2 text-paragraph-sm text-text-strong-950 outline-none placeholder:text-text-soft-400`}
+            className={`h-6 ${single ? "min-w-24" : "min-w-44"} flex-1 bg-transparent px-2 text-paragraph-sm text-text-strong-950 outline-none placeholder:text-text-sub-600`}
           />
         </ComboboxChips>
         <ComboboxContent

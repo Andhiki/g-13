@@ -46,7 +46,7 @@ export function AnnouncementBannerRow({
   return (
     <div
       className={cn(
-        "flex min-h-11 items-center gap-3 py-1.5 pl-4 pr-2 md:pl-6 md:pr-3 text-static-white",
+        "flex min-h-11 items-center gap-3 py-1.5 pl-4 pr-2 md:pl-6 md:pr-3",
         announcementSurfaces[variant],
         className,
       )}
@@ -55,9 +55,7 @@ export function AnnouncementBannerRow({
         <span className={hasTitle ? "font-semibold" : "font-semibold opacity-55"}>
           {displayedTitle}
         </span>{" "}
-        <span className={hasBody ? "text-static-white/75" : "text-static-white/45"}>
-          {displayedBody}
-        </span>
+        <span className={hasBody ? undefined : "opacity-55"}>{displayedBody}</span>
         {countdownAt !== null && countdownText && (
           <AnnouncementCountdown
             countdownAt={countdownAt}
@@ -101,7 +99,9 @@ export function AnnouncementBannerRow({
         mode="ghost"
         size="xsmall"
         iconOnly
-        className={"size-7 shrink-0 text-static-white hover:bg-static-white/10"}
+        className={
+          "size-7 shrink-0 text-current hover:bg-current/10 hover:text-current focus-visible:text-current focus-visible:outline-current"
+        }
         aria-label={closeLabel}
         onClick={onDismiss}
       >

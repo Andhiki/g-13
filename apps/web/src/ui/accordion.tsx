@@ -131,10 +131,10 @@ function AccordionArrow({
     <>
       <OpenIcon
         className={cn(
-          "size-5 text-text-soft-400",
+          "size-5 text-text-sub-600",
           "transition duration-200 ease-out",
           // hover
-          "group-hover/accordion:text-text-sub-600",
+          "group-hover/accordion:text-text-strong-950",
           // open
           "group-data-open/accordion:hidden",
           typeof className === "string" ? className : undefined,
