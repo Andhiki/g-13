@@ -16,6 +16,7 @@ import { readLanguage } from "../language";
 import { loadMessages } from "@g13/i18n/messages";
 import type { Language } from "@g13/i18n";
 import type { QueryClient } from "@tanstack/react-query";
+import { rootSeoHead } from "../seo/head";
 
 export const Route = createRootRouteWithContext<{
   language?: Language;
@@ -36,47 +37,35 @@ export const Route = createRootRouteWithContext<{
     };
   },
   shouldReload: true,
-  head: ({ loaderData }) => ({
-    meta: [
-      { charSet: "utf8" },
-      {
-        name: "viewport",
-        content:
-          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
-      },
-      { name: "theme-color", content: "#ffffff" },
-      ...(import.meta.env.MODE === "staging" || import.meta.env.MODE === "local-e2e"
-        ? [{ name: "robots", content: "noindex, nofollow" }]
-        : []),
-      {
-        name: "description",
-        content:
-          loaderData?.common[
-            "Explore the 2021 and 2026 curricula, course prerequisites, personal roadmaps, and exam archives for UGM Computer Science."
-          ],
-      },
-      { title: loaderData?.common["Everything CS UGM"] },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: loaderData?.common["Everything CS UGM"] },
-      { property: "og:image", content: "https://csugm.andhiki.tech/social-preview.png" },
-      { property: "og:title", content: loaderData?.common["Everything CS UGM"] },
-      {
-        property: "og:description",
-        content:
-          loaderData?.common[
-            "Explore the 2021 and 2026 curricula, course prerequisites, personal roadmaps, and exam archives for UGM Computer Science."
-          ],
-      },
-    ],
-    links: [
-      { rel: "canonical", href: `https://csugm.andhiki.tech${loaderData?.pathname ?? "/"}` },
-      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: interFont },
-      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: geistFont },
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-      { rel: "stylesheet", href: flowStyles },
-      { rel: "stylesheet", href: appStyles },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const seo = rootSeoHead({
+      language: loaderData?.language ?? "id",
+      common: loaderData?.common,
+    });
+    return {
+      meta: seo.meta,
+      links: [
+        {
+          rel: "preload",
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous",
+          href: interFont,
+        },
+        {
+          rel: "preload",
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous",
+          href: geistFont,
+        },
+        ...seo.links,
+        { rel: "stylesheet", href: flowStyles },
+        { rel: "stylesheet", href: appStyles },
+      ],
+      scripts: seo.scripts,
+    };
+  },
   shellComponent: RootDocument,
   component: Outlet,
   notFoundComponent: NotFound,
@@ -123,6 +112,8 @@ function RootDocument({ children }: { children: ReactNode }) {
       className="m-0 h-full w-full min-w-80 bg-bg-white-0 font-sans text-text-strong-950 [&_.remixicon_path]:origin-center [&_.remixicon_path]:scale-[0.8996] [font-synthesis:none] [text-rendering:optimizeLegibility] [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-1 [&_a:focus-visible]:outline-primary-base/50"
     >
       <head>
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
         <HeadContent />
         {loadAnalyticsBeacon && (
           <script
