@@ -113,10 +113,10 @@ export function CourseDetails({
 }: CourseDetailsProps) {
   const { text } = useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
-  const phone = useSyncExternalStore(
+  const phone = useSyncExternalStore<boolean | null>(
     subscribeToPhone,
     () => window.matchMedia(courseLayout.phoneQuery).matches,
-    () => false,
+    () => null,
   );
   const selection = course ? { course, data, relations } : null;
   // Retain the content while ui-sdk runs the close animation.
@@ -134,6 +134,9 @@ export function CourseDetails({
     if (courseId && noteCourseOpen(courseId)) showStarNudgeToast(text);
   }, [course?.id, text]);
   const content = selection ?? lastSelection;
+  // Wait for client media query detection before mounting the drawer so a mobile deep link
+  // does not SSR with `side="left"` and jump to `side="bottom"` during hydration.
+  if (phone === null) return null;
 
   return (
     <Drawer.Root
