@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
-import { seededEdition } from "@/test/curricula";
+import { CurriculumCourseId } from "@g13/domain/curricula";
+import { seededCurriculumCatalog, seededEdition } from "@/test/curricula";
+import { buildRoadmap as planRoadmap } from "./planner";
 import { buildRoadmap, conflictMessages } from "./planner.test-support";
+import { planningInput } from "./planning-input";
 import { validateRoadmapSearch } from "./search";
 
 const baseline = { kurikulum: "2026", minat: "Analisis Data", iup: "tidak", magang: "tidak" };
@@ -241,4 +244,29 @@ test("all curriculum and internship scenarios stay within eight semesters", () =
       }
     }
   }
+});
+
+test("a prerequisite added in the dashboard never leaves a recommended elective without it", async () => {
+  const answers = validateRoadmapSearch(baseline);
+  const recommended = CurriculumCourseId.make("PACS262422");
+  const unplanned = CurriculumCourseId.make("PACS262404");
+  const before = buildRoadmap(answers).courses.map((item) => item.course.id);
+  expect(before).toContain(recommended);
+  expect(before).not.toContain(unplanned);
+
+  const catalog = (await seededCurriculumCatalog()).map((edition) => ({
+    ...edition,
+    relations: [
+      ...edition.relations,
+      { source: unplanned, target: recommended, timing: "before" as const },
+    ],
+  }));
+  const input = planningInput(answers, catalog);
+  if (!input) throw new Error("Incomplete planning fixture");
+  const plan = planRoadmap(input);
+  expect(plan.courses.map((item) => item.course.id)).not.toContain(recommended);
+  expect(conflictMessages(plan).some((text) => text.includes("belum ada dalam rencana"))).toBe(
+    false,
+  );
+  expect(plan.totalCredits).toBeGreaterThanOrEqual(144);
 });

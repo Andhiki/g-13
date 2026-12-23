@@ -87,10 +87,12 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
   }
   shortenConnections(layoutCore, graphRelations);
   const choiceGroups = new Map<string, CurriculumCourse[]>();
-  for (const course of data.all.filter((course) => !isCore(course))) {
-    const group =
-      course.placements.find((item) => item.section !== "core" && item.group.trim())?.group ??
-      "Miscellaneous";
+  // A required course without a semester has no lane, so it gets a group of its own.
+  for (const course of data.all.filter((course) => assignedCoreSemester(course) === null)) {
+    const group = isCore(course)
+      ? "Semester unspecified"
+      : (course.placements.find((item) => item.section !== "core" && item.group.trim())?.group ??
+        "Miscellaneous");
     const grouped = choiceGroups.get(group) ?? [];
     grouped.push(course);
     choiceGroups.set(group, grouped);

@@ -64,6 +64,10 @@ export function getNotificationPresentation(item: {
       resourceType: item.resourceType,
       resourceId: item.resourceId,
     },
-    linkTarget: resolveNotificationLink(item.resourceType, item.resourceId),
+    // Only the account it is about receives a role change, and user management is for admins.
+    linkTarget:
+      item.type === "user.role_updated"
+        ? null
+        : resolveNotificationLink(item.resourceType, item.resourceId),
   };
 }
