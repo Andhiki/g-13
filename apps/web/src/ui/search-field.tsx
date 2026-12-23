@@ -46,6 +46,8 @@ export function SearchField({
   placeholder,
   clearLabel,
   hint,
+  name,
+  toolParamDescription,
   inputRef,
   onKeyDown,
   className,
@@ -56,6 +58,8 @@ export function SearchField({
   placeholder: string;
   clearLabel: string;
   hint?: string;
+  name?: string;
+  toolParamDescription?: string;
   inputRef?: Ref<HTMLInputElement>;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   className?: string;
@@ -68,6 +72,8 @@ export function SearchField({
         ref={inputRef}
         variant="bare"
         type="search"
+        name={name}
+        toolparamdescription={toolParamDescription}
         aria-label={label}
         placeholder={placeholder}
         value={value}

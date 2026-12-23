@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { useLocale } from "@/useLocale";
 import { Accordion } from "@/ui/accordion";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
@@ -122,15 +123,26 @@ function FaqSearchInput({
 }) {
   const { text } = useLocale("faq");
   return (
-    <SearchField
-      inputRef={searchInput}
-      label={text("Search questions and answers")}
-      placeholder={text("Search questions and answers")}
-      clearLabel={text("Clear search")}
-      hint={hintText}
-      value={query}
-      onValueChange={onQueryChange}
-    />
+    <form
+      role="search"
+      {...webMcpFormProps(
+        "search_faq",
+        "Search CS UGM frequently asked questions about graduation credits, specializations, thesis stages, and curriculum transition rules.",
+      )}
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <SearchField
+        inputRef={searchInput}
+        name="query"
+        toolParamDescription="Keywords to match in FAQ questions and answers."
+        label={text("Search questions and answers")}
+        placeholder={text("Search questions and answers")}
+        clearLabel={text("Clear search")}
+        hint={hintText}
+        value={query}
+        onValueChange={onQueryChange}
+      />
+    </form>
   );
 }
 
