@@ -71,6 +71,9 @@ export function LecturerReviewsPage() {
   useEffect(() => {
     if (nextUrlQuery === urlQuery) return;
     const timer = setTimeout(() => {
+      // A fast click onto a lecturer detail route can fire before the component unmounts;
+      // avoid replacing the URL back to the directory search query.
+      if (window.location.pathname.replace(/\/+$/, "") !== "/lecturers") return;
       void navigate({
         search: (previous) => ({ ...previous, q: nextUrlQuery || undefined }),
         replace: true,

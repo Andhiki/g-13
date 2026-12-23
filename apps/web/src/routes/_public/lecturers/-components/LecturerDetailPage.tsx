@@ -27,8 +27,9 @@ import { ReviewSortMenu } from "./ReviewSortMenu";
 import { RatingStars } from "./LecturerReviewCard";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import { updateReviewLike } from "@/server/reviews/handler";
-import { defaultReviewOrder } from "@/server/reviews/schemas";
 import type { ReviewOrder } from "@/server/reviews/schemas";
+
+const defaultReviewOrder: ReviewOrder = "newest";
 import {
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,

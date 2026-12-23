@@ -1,7 +1,5 @@
 import { Typography } from "../ui/typography";
 import { useLocale } from "../useLocale";
-import { useState } from "react";
-import { motion as m, useReducedMotion } from "motion/react";
 import { Button } from "../ui/button";
 
 function SemesterPill({
@@ -34,14 +32,10 @@ function SemesterPill({
 function SemesterTrack({
   visible,
   lastSemester,
-  reducedMotion,
-  onEntered,
   onNavigate,
 }: {
   visible: number[];
   lastSemester: number;
-  reducedMotion: boolean | null;
-  onEntered: () => void;
   onNavigate: (semester: number) => void;
 }) {
   const semesters = Array.from({ length: lastSemester }, (_, i) => String(i + 1));
@@ -55,13 +49,7 @@ function SemesterTrack({
   const bandClip = `inset(0px calc(${(trailingColumns * 100) / lastSemester}% + ${(trailingColumns * 2) / lastSemester}px) 0px calc(${(firstVisible * 100) / lastSemester}% + ${(firstVisible * 2) / lastSemester}px) round 0.5rem)`;
 
   return (
-    <m.div
-      initial={reducedMotion ? false : { scaleX: 0, opacity: 0 }}
-      animate={{ scaleX: 1, opacity: 1 }}
-      onAnimationComplete={onEntered}
-      transition={reducedMotion ? { duration: 0 } : { type: "spring", duration: 0.25, bounce: 0 }}
-      className="relative z-10 flex origin-center items-center gap-0.5 rounded-10 bg-bg-white-0 p-1 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 max-[1100px]:min-w-0 max-[1100px]:flex-1"
-    >
+    <div className="relative z-10 flex origin-center items-center gap-0.5 rounded-10 bg-bg-white-0 p-1 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 max-[1100px]:min-w-0 max-[1100px]:flex-1">
       <div
         className="relative grid w-full gap-0.5"
         style={{ gridTemplateColumns: `repeat(${lastSemester}, minmax(0, 1fr))` }}
@@ -84,7 +72,7 @@ function SemesterTrack({
           />
         ))}
       </div>
-    </m.div>
+    </div>
   );
 }
 
@@ -98,8 +86,6 @@ export function SemesterFilter({
   lastSemester?: number;
 }) {
   const { text } = useLocale();
-  const reducedMotion = useReducedMotion();
-  const [entered, setEntered] = useState(false);
 
   return (
     <div
@@ -107,30 +93,12 @@ export function SemesterFilter({
       role="group"
       aria-label={text("Semester navigation")}
     >
-      <m.span
-        initial={reducedMotion ? false : { x: "120%", opacity: 0 }}
-        animate={{
-          x: reducedMotion || entered ? "0%" : "120%",
-          opacity: reducedMotion || entered ? 1 : 0,
-        }}
-        transition={{
-          duration: reducedMotion ? 0 : 0.25,
-          ease: [0.16, 1, 0.3, 1],
-          opacity: { duration: 0 },
-        }}
-        className="relative z-0"
-      >
+      <span className="relative z-0">
         <Typography as="span" variant="label">
           {text("Semester")}
         </Typography>
-      </m.span>
-      <SemesterTrack
-        visible={visible}
-        lastSemester={lastSemester}
-        reducedMotion={reducedMotion}
-        onEntered={() => setEntered(true)}
-        onNavigate={onNavigate}
-      />
+      </span>
+      <SemesterTrack visible={visible} lastSemester={lastSemester} onNavigate={onNavigate} />
     </div>
   );
 }

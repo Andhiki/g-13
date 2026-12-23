@@ -1,7 +1,13 @@
+import { lazy } from "react";
+import { DeferredContent } from "@/ui/deferred-content";
+import { Loading } from "@/ui/loading";
 import { Modal } from "@/ui/modal";
 import type { SubmittedReview } from "../-client/mutations";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
-import { ReviewSubmissionForm } from "./ReviewSubmissionForm";
+
+const ReviewSubmissionForm = lazy(() =>
+  import("./ReviewSubmissionForm").then((module) => ({ default: module.ReviewSubmissionForm })),
+);
 
 export function ReviewSubmissionDialog({
   initialCourse,
@@ -33,16 +39,18 @@ export function ReviewSubmissionDialog({
     >
       <Modal.Content aria-describedby={undefined} className="max-w-[760px]">
         {open && (
-          <ReviewSubmissionForm
-            initialCourse={initialCourse}
-            taughtCourses={taughtCourses}
-            lecturerId={lecturerId}
-            lecturerName={lecturerName}
-            initialCourseId={courseId}
-            browserId={browserId}
-            onClose={onClose}
-            onSubmitted={onSubmitted}
-          />
+          <DeferredContent fallback={<Loading />}>
+            <ReviewSubmissionForm
+              initialCourse={initialCourse}
+              taughtCourses={taughtCourses}
+              lecturerId={lecturerId}
+              lecturerName={lecturerName}
+              initialCourseId={courseId}
+              browserId={browserId}
+              onClose={onClose}
+              onSubmitted={onSubmitted}
+            />
+          </DeferredContent>
         )}
       </Modal.Content>
     </Modal.Root>

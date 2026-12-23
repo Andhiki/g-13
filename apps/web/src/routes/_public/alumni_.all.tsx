@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlumniDirectory, AlumniDirectoryLoading } from "./alumni/-components/AlumniDirectory";
+import { AlumniDirectory } from "./alumni/-components/AlumniDirectory";
+import { AlumniDirectoryLoading } from "./alumni/-components/AlumniDirectoryLoading";
 import { loadAlumniDirectoryPage } from "@/server/alumni/handler";
 import { RouteErrorPage } from "../-StatusPage";
 import { pageHead } from "./-page-meta";

@@ -1,23 +1,25 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { motion as m, useReducedMotion } from "motion/react";
-import { RiRouteLine } from "@remixicon/react";
-import { Drawer } from "./drawer";
+import { RiRouteLine, RiSettings3Line } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
-import { Image } from "@unpic/react";
 import { useThemeMode } from "./theme-preference";
 import { themeMode } from "./theme-preferences";
 import { useKeyboardShortcuts } from "./shortcuts";
-import { Settings } from "./settings";
 import { Button } from "./button";
 import { LinkButton } from "./link-button";
 import { useTranslation } from "react-i18next";
 
+const loadSettingsModal = () =>
+  import("./settings").then((module) => ({ default: module.SettingsModal }));
+const loadMobileNavDrawer = () =>
+  import("./mobile-nav-drawer").then((module) => ({ default: module.MobileNavDrawer }));
+
+const SettingsModal = lazy(loadSettingsModal);
+const MobileNavDrawer = lazy(loadMobileNavDrawer);
+
 function MenuIcon({ open }: { open: boolean }) {
-  const reducedMotion = useReducedMotion();
-  const transition = reducedMotion
-    ? { duration: 0 }
-    : { type: "spring" as const, duration: 0.2, bounce: 0 };
+  const lineClass =
+    "origin-center transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none";
   return (
     <svg
       aria-hidden="true"
@@ -28,29 +30,29 @@ function MenuIcon({ open }: { open: boolean }) {
       strokeWidth="2"
       strokeLinecap="round"
     >
-      <m.line
+      <line
         x1="4"
         y1="7"
         x2="20"
         y2="7"
-        animate={open ? { x1: 6, y1: 6, x2: 18, y2: 18 } : { x1: 4, y1: 7, x2: 20, y2: 7 }}
-        transition={transition}
+        className={lineClass}
+        style={open ? { transform: "translateY(5px) rotate(45deg)" } : undefined}
       />
-      <m.line
+      <line
         x1="4"
         y1="12"
         x2="20"
         y2="12"
-        animate={open ? { x1: 12, x2: 12, opacity: 0 } : { x1: 4, x2: 20, opacity: 1 }}
-        transition={transition}
+        className={lineClass}
+        style={open ? { opacity: 0, transform: "scaleX(0)" } : undefined}
       />
-      <m.line
+      <line
         x1="4"
         y1="17"
         x2="20"
         y2="17"
-        animate={open ? { x1: 18, y1: 6, x2: 6, y2: 18 } : { x1: 4, y1: 17, x2: 20, y2: 17 }}
-        transition={transition}
+        className={lineClass}
+        style={open ? { transform: "translateY(-5px) rotate(-45deg)" } : undefined}
       />
     </svg>
   );
@@ -66,38 +68,38 @@ function BrandLogo({ onClick }: { onClick?: () => void }) {
       aria-label={t("navigation.home")}
       className="pointer-events-auto flex h-10 w-fit shrink-0 items-center gap-1 rounded md:gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-base"
     >
-      <Image
+      <img
         src="/brand/omahti-light.svg"
         alt="OmahTI"
-        layout="fixed"
         width={54}
         height={21}
-        className="dark:hidden"
+        decoding="async"
+        className="h-[21px] w-[54px] shrink-0 dark:hidden"
       />
-      <Image
+      <img
         src="/brand/omahti-dark.svg"
         alt="OmahTI"
-        layout="fixed"
         width={54}
         height={21}
-        className="hidden dark:block"
+        decoding="async"
+        className="hidden h-[21px] w-[54px] shrink-0 dark:block"
       />
 
-      <Image
+      <img
         src="/brand/himakom-light.png"
         alt="HIMAKOM UGM"
-        layout="fixed"
         width={25}
         height={32}
-        className="object-contain dark:hidden"
+        decoding="async"
+        className="h-8 w-[25px] shrink-0 object-contain dark:hidden"
       />
-      <Image
+      <img
         src="/brand/himakom-dark.png"
         alt="HIMAKOM UGM"
-        layout="fixed"
         width={25}
         height={32}
-        className="hidden object-contain dark:block"
+        decoding="async"
+        className="hidden h-8 w-[25px] shrink-0 object-contain dark:block"
       />
     </Link>
   );
@@ -108,16 +110,6 @@ const DESKTOP_NAV_ITEMS = [
   { to: "/alumni", labelKey: "navigation.alumni" },
   { to: "/lecturers", labelKey: "navigation.lecturers" },
   { to: "/resources", labelKey: "navigation.resources" },
-  { to: "/faq", labelKey: "navigation.faq" },
-] as const;
-
-const MOBILE_NAV_ITEMS = [
-  { to: "/", labelKey: "navigation.curriculum", search: {} },
-  { to: "/exam", labelKey: "navigation.examArchive" },
-  { to: "/alumni", labelKey: "navigation.alumni" },
-  { to: "/lecturers", labelKey: "navigation.lecturers" },
-  { to: "/resources", labelKey: "navigation.resources" },
-  { to: "/roadmap", labelKey: "navigation.roadmap", search: { lulus: 8, semesterPaparan: 6 } },
   { to: "/faq", labelKey: "navigation.faq" },
 ] as const;
 
@@ -141,11 +133,40 @@ function DesktopNav() {
   );
 }
 
+function LazySettingsTrigger() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  return (
+    <>
+      <Button.Root
+        variant="neutral"
+        mode="stroke"
+        className="size-10 p-2.5"
+        aria-label={t("settings.title")}
+        onPointerEnter={() => void loadSettingsModal()}
+        onFocus={() => void loadSettingsModal()}
+        onClick={() => {
+          setMounted(true);
+          setOpen(true);
+        }}
+      >
+        <RiSettings3Line aria-hidden="true" className="size-5" />
+      </Button.Root>
+      {mounted && (
+        <Suspense fallback={null}>
+          <SettingsModal open={open} onOpenChange={setOpen} />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 function DesktopActions() {
   const { t } = useTranslation();
   return (
     <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
-      <Settings />
+      <LazySettingsTrigger />
       <Button.Root
         asChild
         variant="neutral-inverse"
@@ -162,52 +183,6 @@ function DesktopActions() {
   );
 }
 
-function MobileNavDrawer({ menuOpen, onClose }: { menuOpen: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <Drawer.Content
-      aria-describedby={undefined}
-      className="w-[min(85vw,340px)] max-w-none pt-0 text-text-strong-950 md:hidden"
-    >
-      <Drawer.Title className="sr-only">{t("navigation.label")}</Drawer.Title>
-      <div className="flex h-[var(--app-header-height)] shrink-0 items-center justify-between border-b border-stroke-soft-200 px-4 pt-[env(safe-area-inset-top)]">
-        <BrandLogo onClick={onClose} />
-        <Drawer.Close asChild>
-          <Button.Root
-            data-drawer-no-drag=""
-            variant="neutral"
-            mode="ghost"
-            className="size-11 p-2.5"
-            aria-label={t("navigation.close")}
-          >
-            <MenuIcon open={menuOpen} />
-          </Button.Root>
-        </Drawer.Close>
-      </div>
-      <nav
-        aria-label={t("navigation.mobileLabel")}
-        className="flex flex-col divide-y divide-stroke-soft-200 px-6"
-      >
-        {MOBILE_NAV_ITEMS.map((item) => (
-          <LinkButton.Root key={item.to} asChild className="h-14 justify-start text-lg">
-            <Link
-              to={item.to}
-              search={"search" in item ? item.search : undefined}
-              onClick={onClose}
-              activeProps={ACTIVE_NAV_PROPS}
-            >
-              {t(item.labelKey)}
-            </Link>
-          </LinkButton.Root>
-        ))}
-      </nav>
-      <div className="mx-6 mt-auto flex justify-end gap-2 border-t border-stroke-soft-200 py-5">
-        <Settings />
-      </div>
-    </Drawer.Content>
-  );
-}
-
 export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
   const { resolved } = useThemeMode();
   useKeyboardShortcuts({
@@ -217,6 +192,7 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
     },
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -229,27 +205,41 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
   }, []);
 
   return (
-    <Drawer.Root open={menuOpen} onOpenChange={setMenuOpen} side="right">
+    <>
       <div className="fixed inset-x-0 top-0 z-60 pt-[env(safe-area-inset-top)] text-text-strong-950">
         {announcement}
         <header className="flex h-16 items-center gap-1 border-b border-stroke-soft-200 bg-bg-white-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:gap-6 md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))]">
           <BrandLogo />
           <DesktopNav />
           <DesktopActions />
-          <Drawer.Trigger asChild>
-            <Button.Root
-              variant="neutral"
-              mode="ghost"
-              className="ml-auto size-11 p-2.5 md:hidden"
-              aria-label={menuOpen ? t("navigation.close") : t("navigation.open")}
-              aria-expanded={menuOpen}
-            >
-              <MenuIcon open={menuOpen} />
-            </Button.Root>
-          </Drawer.Trigger>
+          <Button.Root
+            variant="neutral"
+            mode="ghost"
+            className="ml-auto size-11 p-2.5 md:hidden"
+            aria-label={menuOpen ? t("navigation.close") : t("navigation.open")}
+            aria-expanded={menuOpen}
+            onPointerEnter={() => void loadMobileNavDrawer()}
+            onFocus={() => void loadMobileNavDrawer()}
+            onClick={() => {
+              setDrawerMounted(true);
+              setMenuOpen(true);
+            }}
+          >
+            <MenuIcon open={menuOpen} />
+          </Button.Root>
         </header>
       </div>
-      <MobileNavDrawer menuOpen={menuOpen} onClose={() => setMenuOpen(false)} />
-    </Drawer.Root>
+      {drawerMounted && (
+        <Suspense fallback={null}>
+          <MobileNavDrawer
+            menuOpen={menuOpen}
+            onOpenChange={setMenuOpen}
+            onClose={() => setMenuOpen(false)}
+            brandLogo={<BrandLogo onClick={() => setMenuOpen(false)} />}
+            menuIcon={<MenuIcon open={menuOpen} />}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
