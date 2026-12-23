@@ -11,14 +11,14 @@ import {
 } from "./structured-data";
 import type { BreadcrumbItem } from "./structured-data";
 
-export const socialPreviewImage = {
+const socialPreviewImage = {
   url: `${siteOrigin}/social-preview.png`,
   width: "1895",
   height: "1174",
   type: "image/png",
 } as const;
 
-export const seoDefaults = {
+const seoDefaults = {
   brandKey: "Everything CS UGM",
   homeTitleKey: "Everything CS UGM: Curriculum, Roadmap & Exam Archive",
   homeDescriptionKey:

@@ -7,9 +7,9 @@ export type SitemapEntry = {
   lastmod?: string;
 };
 
-export type SitemapCourse = { id: string };
+type SitemapCourse = { id: string };
 
-export type SitemapEdition = {
+type SitemapEdition = {
   curriculum: {
     id: string;
     all: readonly SitemapCourse[];
@@ -87,7 +87,7 @@ export function buildSitemapEntries(data: SitemapData): SitemapEntry[] {
   return entries;
 }
 
-export function renderSitemapUrlset(entries: readonly SitemapEntry[]): string {
+function renderSitemapUrlset(entries: readonly SitemapEntry[]): string {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -100,7 +100,7 @@ export function renderSitemapUrlset(entries: readonly SitemapEntry[]): string {
   return lines.join("\n");
 }
 
-export function renderSitemapIndex(pageCount: number, lastmod?: string): string {
+function renderSitemapIndex(pageCount: number, lastmod?: string): string {
   const lastmodTag = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : "";
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',

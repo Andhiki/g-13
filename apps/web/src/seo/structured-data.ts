@@ -5,7 +5,7 @@ const websiteId = `${siteOrigin}/#website`;
 const organizationId = `${siteOrigin}/#organization`;
 const schemaContext = "https://schema.org";
 
-export const publisherLinks = [
+const publisherLinks = [
   "https://github.com/Andhiki/g-13",
   "https://www.omahti.web.id",
   "https://himakom.ugm.ac.id/",

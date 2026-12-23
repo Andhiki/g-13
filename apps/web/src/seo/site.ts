@@ -9,7 +9,7 @@ export const siteOrigin = "https://csugm.omahti.com";
  * in a canonical URL. Every other parameter (view state such as a roadmap step, an exam year or
  * file, filters) is dropped, so those URLs fold into the page they refine.
  */
-export const canonicalSearchKeys: Readonly<Record<string, readonly string[]>> = {
+const canonicalSearchKeys: Readonly<Record<string, readonly string[]>> = {
   "/": ["kurikulum", "mk"],
   "/exam": ["course"],
 };

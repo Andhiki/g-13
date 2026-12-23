@@ -1,9 +1,8 @@
 import { canonicalUrl, siteOrigin } from "@/seo/site";
 import { webMcpToolSchemas } from "./webmcp-schemas";
 
-export const ardManifestPath = "/.well-known/ai-catalog.json";
-export const ardAliasPath = "/.well-known/ard.json";
-export const ardLinkHeader = `<${ardManifestPath}>; rel="ai-catalog"`;
+const ardManifestPath = "/.well-known/ai-catalog.json";
+const ardLinkHeader = `<${ardManifestPath}>; rel="ai-catalog"`;
 
 export const ardCacheHeaders = {
   "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",

@@ -7,7 +7,7 @@ import { reviewStates } from "./moderation";
 
 export const reviewOrders = ["newest", "oldest", "highest", "lowest"] as const;
 export type ReviewOrder = (typeof reviewOrders)[number];
-export const defaultReviewOrder = "newest" satisfies ReviewOrder;
+const defaultReviewOrder = "newest" satisfies ReviewOrder;
 
 export const REVIEW_BODY_MIN_LENGTH = 20;
 export const REVIEW_BODY_MAX_LENGTH = 1000;
@@ -100,8 +100,7 @@ export const LecturerReviewsInput = Schema.toStandardSchemaV1(
 );
 export type LecturerReviewsInput = typeof LecturerReviewsInput.Type;
 
-export const isPendingReviewId = Schema.is(PendingReviewId);
-export const pendingReviewBatchSize = 90;
+const pendingReviewBatchSize = 90;
 export const OwnPendingReviewsInput = Schema.toStandardSchemaV1(
   Schema.Struct({
     lecturerId: LecturerId,

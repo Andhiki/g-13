@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import { searchText } from "@/search";
 import { CourseId } from "@g13/domain/courses";
 import {
   CurriculumCourseId,
@@ -36,14 +35,6 @@ export type SetPrerequisitesInput = typeof SetPrerequisitesInput.Type;
 export const CourseCurriculaInput = Schema.toStandardSchemaV1(
   Schema.Struct({ courseId: CourseId }),
 );
-
-/** The curriculum page's URL: the open edition and course. Malformed values are dropped. */
-export function validateCurriculumPageSearch(search: Record<string, unknown>): {
-  edition?: string;
-  course?: string;
-} {
-  return { edition: searchText(search.edition), course: searchText(search.course) };
-}
 
 export const CourseSyllabusInput = Schema.toStandardSchemaV1(
   Schema.Struct({ curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId }),

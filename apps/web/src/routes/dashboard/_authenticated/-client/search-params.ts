@@ -1,6 +1,6 @@
 import { searchText } from "@/search";
 
-export const adminSearchMaxLength = 512;
+const adminSearchMaxLength = 512;
 
 export type AdminListSearch = { q?: string };
 
