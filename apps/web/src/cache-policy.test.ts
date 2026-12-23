@@ -40,4 +40,25 @@ test("curriculum pages stay at the edge under the tag a dashboard edit purges", 
       new Response(null, { headers: curriculumCacheHeaders }),
     ),
   ).toEqual({ "Cache-Control": curriculumCacheHeaders["Cache-Control"] });
+  expect(cachePolicy(request("/sitemap.xml"), new Response())).toEqual(curriculumCacheHeaders);
+  expect(cachePolicy(request("/sitemap.xml"), new Response(null, { status: 500 }))).toEqual({
+    "Cache-Control": "no-store",
+  });
+});
+
+test("robots.txt and agent discovery endpoints keep their cache policies", () => {
+  expect(cachePolicy(request("/robots.txt"), new Response())).toEqual({
+    "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+  });
+  for (const path of [
+    "/llms.txt",
+    "/llms-full.txt",
+    "/.well-known/ai-catalog.json",
+    "/.well-known/ard.json",
+  ]) {
+    expect(cachePolicy(request(path), new Response())).toEqual({ "Cache-Control": "no-store" });
+    expect(
+      cachePolicy(request(path), new Response(null, { headers: curriculumCacheHeaders })),
+    ).toEqual({ "Cache-Control": curriculumCacheHeaders["Cache-Control"] });
+  }
 });

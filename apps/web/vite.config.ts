@@ -20,12 +20,21 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       prerender: {
-        enabled: true,
+        // Dynamic SSR is required for `/exam?course=<slug>` per-course metadata, `/faq` locale
+        // cookies, HTTP `Link` discovery headers, and fresh D1 reads on curriculum/directory pages.
+        enabled: false,
+        autoSubfolderIndex: false,
         crawlLinks: true,
         failOnError: false,
-        // The curriculum map and roadmap read D1 on each request, so dashboard edits show at once.
         filter: ({ path }) =>
           path !== "/" &&
+          path !== "/robots.txt" &&
+          path !== "/sitemap.xml" &&
+          path !== "/llms.txt" &&
+          path !== "/llms-full.txt" &&
+          !path.startsWith("/.well-known") &&
+          !path.startsWith("/exam") &&
+          !path.startsWith("/faq") &&
           !path.startsWith("/roadmap") &&
           !path.includes("?") &&
           !path.startsWith("/dashboard") &&
