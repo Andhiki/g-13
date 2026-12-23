@@ -26,7 +26,7 @@ describe("curriculum search parameters", () => {
     );
     expect(stringifyRouterSearch({ kurikulum: "2021" })).toBe("?kurikulum=2021");
     expect(stringifyRouterSearch({ kurikulum: "2021 rev. 2023" })).toBe(
-      "?kurikulum=2021%20rev.%202023",
+      "?kurikulum=2021+rev.+2023",
     );
   });
 
