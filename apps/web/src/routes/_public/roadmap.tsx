@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { RoadmapPage } from "./roadmap/-components/RoadmapPage";
-import { validateRoadmapSearch } from "./roadmap/-shared/search";
+import { stripDefaultRoadmapSearch, validateRoadmapSearch } from "./roadmap/-shared/search";
 import { curriculumCatalogQuery } from "@/curriculum/queries";
 import { brandName, formatMessage, homeBreadcrumb, pageTitle, publicPageHead } from "@/seo/head";
 import { canonicalUrl } from "@/seo/site";
 
 export const Route = createFileRoute("/_public/roadmap")({
   validateSearch: validateRoadmapSearch,
+  search: {
+    middlewares: [stripDefaultRoadmapSearch],
+  },
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(curriculumCatalogQuery());
   },

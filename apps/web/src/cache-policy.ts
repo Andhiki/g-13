@@ -11,19 +11,28 @@ export const curriculumCacheHeaders = {
   "Cache-Tag": curriculumCacheTag,
 };
 
-const curriculumPages = new Set(["/", "/roadmap"]);
+const passthroughPaths = new Set([
+  "/api/alumni",
+  "/api/curriculum",
+  "/llms.txt",
+  "/llms-full.txt",
+  "/.well-known/ai-catalog.json",
+  "/.well-known/ard.json",
+]);
+const curriculumPages = new Set(["/", "/roadmap", "/sitemap.xml"]);
+const staticDocumentCacheHeaders = {
+  "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+};
 
 /** The cache headers for a response; endpoints that set their own keep them. */
 export function cachePolicy(request: Request, response: Response): Record<string, string> {
   const path = new URL(request.url).pathname;
-  if (path === "/api/alumni" || path === "/api/curriculum") {
+  if (passthroughPaths.has(path)) {
     return { "Cache-Control": response.headers.get("Cache-Control") ?? "no-store" };
   }
   const cacheable = request.method === "GET" && response.ok;
-  if (cacheable && path === "/alumni/all") {
-    return {
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
-    };
+  if (cacheable && (path === "/alumni/all" || path === "/robots.txt")) {
+    return staticDocumentCacheHeaders;
   }
   if (cacheable && curriculumPages.has(path)) return curriculumCacheHeaders;
   return { "Cache-Control": "no-store" };
