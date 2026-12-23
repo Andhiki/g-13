@@ -10,7 +10,7 @@ import type { ButtonContentProps } from "./button-spinner";
 export const buttonVariants = tv({
   base: [
     "group relative inline-flex items-center justify-center whitespace-nowrap outline-none",
-    "transition duration-200 ease-out focus:outline-none",
+    "transition duration-200 ease-out focus:outline-none focus-visible:outline-solid",
     "disabled:pointer-events-none disabled:bg-bg-weak-50 disabled:text-text-disabled-300 disabled:ring-transparent",
   ],
   variants: {

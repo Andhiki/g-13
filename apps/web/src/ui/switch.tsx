@@ -14,7 +14,7 @@ const SwitchRoot = forwardRef<
     ref={ref}
     disabled={disabled}
     className={cn(
-      "group/switch relative block h-5 w-8 shrink-0 rounded-full p-0.5 outline-none focus-visible:outline-[1.5px] focus-visible:outline-offset-1 focus-visible:outline-primary-base pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
+      "group/switch relative block h-5 w-8 shrink-0 rounded-full p-0.5 outline-none focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-offset-1 focus-visible:outline-primary-base pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
       typeof className === "string" ? className : undefined,
     )}
     {...props}

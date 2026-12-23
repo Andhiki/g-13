@@ -10,7 +10,7 @@ import type { ButtonContentProps } from "./button-spinner";
 const fancyButton = tv({
   base: [
     "group relative inline-flex items-center justify-center whitespace-nowrap outline-none",
-    "transition duration-200 ease-out focus:outline-none",
+    "transition duration-200 ease-out focus:outline-none focus-visible:outline-solid",
     "bg-primary-base text-static-white dark:text-static-black shadow-fancy-buttons-primary focus-visible:outline-primary-base",
     "disabled:pointer-events-none disabled:text-text-disabled-300",
     "disabled:bg-bg-weak-50 disabled:bg-none disabled:shadow-none disabled:before:hidden disabled:after:hidden",
