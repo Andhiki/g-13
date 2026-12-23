@@ -266,6 +266,64 @@ it("allows cycles of corequisites but not cycles through a course taken before",
   ).toEqual([entry("A"), entry("B"), entry("C"), entry("A")]);
 });
 
+it("keeps curriculum courses consistent when two moderators edit at once", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run, result } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const placement = {
+      section: "core" as const,
+      label: "Wajib" as const,
+      group: "Wajib",
+      groupKind: "none" as const,
+      semester: 4,
+      semesterLabel: "4",
+      credits: 2,
+      prerequisiteRaw: "-",
+      printedPage: null,
+      pdfPage: null,
+    };
+    const placementsOf = async (id: string) =>
+      (await run(inspectCurriculum(maintainer, { curriculumId: newer }))).courses.find(
+        (course) => course.id === entry(id),
+      )?.placements;
+
+    // B has two placements; each moderator removes a different one.
+    const remove = (position: number) =>
+      result(
+        removeCoursePlacement(maintainer, {
+          curriculumId: newer,
+          curriculumCourseId: entry("B"),
+          position,
+        }),
+      );
+    const removals = await Promise.all([remove(0), remove(1)]);
+    expect(new Set(removals.map((removal) => removal.error))).toEqual(new Set(["CONFLICT", null]));
+    expect(await placementsOf("B")).toHaveLength(1);
+
+    const create = () =>
+      result(
+        createCurriculumCourse(maintainer, {
+          curriculumId: newer,
+          id: entry("D"),
+          code: "D",
+          title: "Baru",
+          englishTitle: "New",
+          placement,
+        }),
+      );
+    const creations = await Promise.all([create(), create()]);
+    expect(new Set(creations.map((creation) => creation.error))).toEqual(
+      new Set(["CONFLICT", null]),
+    );
+    expect(await placementsOf("D")).toHaveLength(1);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
 it("lets moderators add, edit and remove curriculum courses and placements", async () => {
   const platform = await createTestPlatformProxy();
   try {

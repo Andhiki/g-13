@@ -44,17 +44,7 @@ export function hasAdminCourseRows(db: DrizzleDatabase, where: SQL | undefined) 
   return db.select({ present: courses.id }).from(courses).where(where).limit(1);
 }
 
-export function courseCodeExists(code: string) {
-  return Database.query(async (db) => {
-    const [existing] = await db
-      .select({ id: courses.id })
-      .from(courses)
-      .where(eq(courses.id, CourseId.make(code)))
-      .limit(1);
-    return existing !== undefined;
-  });
-}
-
+/** Returns null when the code is taken; the insert decides, so two moderators cannot both add it. */
 export function createCourseRecord(input: CreateCourseInput) {
   return Database.query(async (db) => {
     const [created] = await db
@@ -65,6 +55,7 @@ export function createCourseRecord(input: CreateCourseInput) {
         nameId: input.nameId,
         nameEn: input.nameEn,
       })
+      .onConflictDoNothing()
       .returning({
         id: courses.id,
         code: courses.code,
@@ -72,7 +63,7 @@ export function createCourseRecord(input: CreateCourseInput) {
         nameEn: courses.nameEn,
         deletedAt: courses.deletedAt,
       });
-    return created;
+    return created ?? null;
   });
 }
 

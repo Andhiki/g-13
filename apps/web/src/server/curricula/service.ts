@@ -113,7 +113,10 @@ export const createCurriculumCourse = Effect.fn("createCurriculumCourse")(functi
     return yield* new CurriculumEditRejected({ reason: "id-taken" });
   }
   const { curriculumId, placement, ...course } = input;
-  yield* insertCurriculumCourse(curriculumId, course, placement);
+  // Another moderator can take the ID after the check above.
+  if (!(yield* insertCurriculumCourse(curriculumId, course, placement))) {
+    return yield* new CurriculumEditRejected({ reason: "id-taken" });
+  }
   return { curriculumCourseId: input.id };
 });
 
@@ -207,10 +210,9 @@ export const removeCoursePlacement = Effect.fn("removeCoursePlacement")(function
   if (!canModerate(actor.role)) return yield* new Forbidden();
   const positions = yield* getPlacementPositions(input.curriculumId, input.curriculumCourseId);
   if (!positions.includes(input.position)) return yield* new CurriculumCourseNotFound();
-  if (positions.length === 1) {
+  if (!(yield* deletePlacement(input.curriculumId, input.curriculumCourseId, input.position))) {
     return yield* new CurriculumEditRejected({ reason: "last-placement" });
   }
-  yield* deletePlacement(input.curriculumId, input.curriculumCourseId, input.position);
   return { curriculumCourseId: input.curriculumCourseId };
 });
 
