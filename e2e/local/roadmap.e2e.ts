@@ -159,3 +159,44 @@ test("A supported elective replacement survives sharing and a reload", async ({
   ).toBeVisible();
   await expect(original).toBeHidden();
 });
+
+test("Tab moves through roadmap courses and pans to the focused one", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const search = new URLSearchParams({
+    kurikulum: '"2026"',
+    minat: "Analisis Data",
+    iup: "tidak",
+    magang: "tidak",
+    hasil: "true",
+  });
+  await app.open(`/roadmap?${search}`);
+  const share = screen.getByRole("button", { name: /^bagikan$|^share$/i });
+  await expect(share).toBeVisible();
+  await share.focus();
+  await browser.keyboard.press("Tab");
+  const focusedCourse = () =>
+    browser.evaluate(() => {
+      const button = document.activeElement;
+      if (!button?.matches("[data-course-button]")) return null;
+      const box = button.getBoundingClientRect();
+      const inside =
+        box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      return { label: button.getAttribute("aria-label"), inside };
+    });
+  const first = await focusedCourse();
+  expect(first?.label).toMatch(/^(buka detail|open details)/i);
+  await browser.keyboard.press("Tab");
+  const second = await focusedCourse();
+  expect(second?.label).toMatch(/^(buka detail|open details)/i);
+  expect(second?.label === first?.label).toBe(false);
+
+  await screen
+    .getByRole("button", {
+      name: /^(?:buka detail|open details) (?:tugas akhir|skripsi|final project)$/i,
+    })
+    .focus();
+  await expect.poll(async () => (await focusedCourse())?.inside).toBe(true);
+});
