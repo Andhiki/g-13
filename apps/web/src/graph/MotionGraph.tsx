@@ -1,9 +1,11 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import type { FocusEvent } from "react";
 import { ReactFlow, useReactFlow, useStore } from "@xyflow/react";
 import type { Edge, Node, ReactFlowProps, Viewport, XYPosition } from "@xyflow/react";
 import { ConnectionPaths, GraphOrigin } from "./graph-context";
 import { getConnectionRoutes, routingRequest } from "./routing-cache";
 import type { RoutingNode } from "./connection-routes";
+import { revealViewport } from "./reveal-viewport";
 import { courseLayout } from "../courses/layout";
 
 const duration = 400;
@@ -389,6 +391,41 @@ function useMotionGraphRouting<N extends Node>({
   return { displayed, routes, moving, origin, stopCameraFollow, setViewportMoving };
 }
 
+/**
+ * Pans to whatever the keyboard focuses inside the graph. React Flow scrolls its own container
+ * back after the browser scrolls to a focused element, so focus would otherwise stay off screen.
+ */
+function useRevealFocus(selectedId: string | null) {
+  const { getViewport, setViewport } = useReactFlow();
+  return (event: FocusEvent<HTMLDivElement>) => {
+    const { currentTarget: frame, target } = event;
+    if (!target.closest(".react-flow__viewport") || !target.matches(":focus-visible")) return;
+    const bounds = frame.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const offset = { x: frame.scrollLeft - bounds.left, y: frame.scrollTop - bounds.top };
+    const phone = window.matchMedia(courseLayout.phoneQuery).matches;
+    const sheet = (innerHeight * courseLayout.sheetHeights[0]) / 100;
+    const next = revealViewport(
+      getViewport(),
+      {
+        left: rect.left + offset.x,
+        top: rect.top + offset.y,
+        right: rect.right + offset.x,
+        bottom: rect.bottom + offset.y,
+      },
+      {
+        left: selectedId !== null && !phone ? courseLayout.detailsWidth + 24 : 24,
+        top: phone ? 128 : 96,
+        right: bounds.width - 24,
+        bottom: bounds.height - (selectedId !== null && phone ? sheet + 24 : 80),
+      },
+    );
+    if (!next) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    void setViewport(next, { duration: reducedMotion ? 0 : 200 });
+  };
+}
+
 export function MotionGraph<N extends Node>({
   nodes,
   edges,
@@ -398,6 +435,7 @@ export function MotionGraph<N extends Node>({
   active = true,
   onMoveStart,
   onMoveEnd,
+  onFocusCapture,
   ...props
 }: ReactFlowProps<N, Edge> & {
   nodes: N[];
@@ -418,13 +456,27 @@ export function MotionGraph<N extends Node>({
       onMoveEnd,
     });
 
-  const visibleEdges = edges.map((edge) => ({ ...edge, data: { ...edge.data, moving, active } }));
+  const revealFocus = useRevealFocus(selectedId);
+  // The course details list the same connections by name, so the lines are only decoration there.
+  const visibleEdges = edges.map((edge) => ({
+    ...edge,
+    data: { ...edge.data, moving, active },
+    domAttributes: { ...edge.domAttributes, "aria-hidden": true },
+  }));
   return (
     <GraphOrigin.Provider value={origin}>
       <ConnectionPaths.Provider value={routes}>
         <ReactFlow<N, Edge>
           {...props}
           data-graph-active={active}
+          // Course buttons take the focus themselves; React Flow's own node and edge stops do nothing.
+          nodesFocusable={false}
+          edgesFocusable={false}
+          disableKeyboardA11y
+          onFocusCapture={(event) => {
+            revealFocus(event);
+            onFocusCapture?.(event);
+          }}
           onMoveEnd={(event, viewport) => {
             setViewportMoving(false);
             onMoveEnd?.(event, viewport);
