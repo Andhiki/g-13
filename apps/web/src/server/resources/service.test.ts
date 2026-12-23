@@ -337,3 +337,18 @@ it("validates bilingual copy, normalizes links, and validates reorder payloads",
   ).toBe(false);
   expect(validateInput(ReorderResourcesInput, { orderedIds: ["cs50"] }).success).toBe(false);
 });
+
+it("creates resources whose titles run past D1's 50-byte LIKE pattern limit", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const { run } = databaseRunners(createDatabase(platform.env.DB));
+    const admin = testActor("admin", "admin");
+    const titleEn = "Complete guide to writing your undergraduate thesis at UGM";
+    const id = "complete-guide-to-writing-your-undergraduate-thesis-at-ugm";
+    const create = () => run(createResource(admin, resourceFields({ titleEn })));
+    expect((await create()).id).toBe(ResourceId.make(id));
+    expect((await create()).id).toBe(ResourceId.make(`${id}-2`));
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
