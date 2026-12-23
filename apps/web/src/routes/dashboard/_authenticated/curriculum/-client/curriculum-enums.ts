@@ -25,12 +25,7 @@ export const groupKindAppearance: Record<GroupKind, EnumAppearance> = {
   none: { label: "None", tone: "light" },
 };
 
-export const timingAppearance: Record<PrerequisiteTiming, EnumAppearance> = {
-  before: { label: "Before", tone: "verified" },
-  concurrent: { label: "Same semester", tone: "highlighted" },
-};
-
-/** Chip tints for a prerequisite edge of each timing, matching its badge tone. */
+/** Chip tints for a prerequisite edge of each timing. */
 export const timingChipTint: Record<PrerequisiteTiming, string> = {
   before: "bg-verified-lighter text-verified-dark data-highlighted:bg-verified-light",
   concurrent: "bg-highlighted-lighter text-highlighted-dark data-highlighted:bg-highlighted-light",
