@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, lt, notInArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
 import type {
@@ -35,13 +35,19 @@ function visibleTo(viewer: Actor): SQL | undefined {
   );
 }
 
-// Visible notification ids for single-row mutations, which cannot join in an UPDATE.
-function visibleNotificationIds(db: DrizzleDatabase, viewer: Actor) {
+// Visible notification ids for mutations, which cannot join in an UPDATE.
+function visibleNotificationIds(
+  db: DrizzleDatabase,
+  viewer: Actor,
+  notificationId?: NotificationId,
+) {
   return db
     .select({ id: notifications.id })
     .from(notifications)
     .innerJoin(notificationEvents, eq(notifications.eventId, notificationEvents.id))
-    .where(visibleTo(viewer));
+    .where(
+      and(notificationId ? eq(notifications.id, notificationId) : undefined, visibleTo(viewer)),
+    );
 }
 
 function filterCondition(viewer: Actor, filter: NotificationFilter) {
@@ -105,23 +111,15 @@ export function listUserNotifications(
   });
 }
 
+/** Keeps the first read time on a repeat. Returns false when the viewer cannot see it. */
 export function markNotificationRead(viewer: Actor, notificationId: NotificationId, now: number) {
   return Database.query(async (db) => {
-    const [existing] = await db
-      .select({ id: notifications.id, readAt: notifications.readAt })
-      .from(notifications)
-      .innerJoin(notificationEvents, eq(notifications.eventId, notificationEvents.id))
-      .where(and(eq(notifications.id, notificationId), visibleTo(viewer)))
-      .limit(1);
-
-    if (!existing) return false;
-    if (existing.readAt !== null) return true;
-
-    await db
+    const [updated] = await db
       .update(notifications)
-      .set({ readAt: new Date(now) })
-      .where(and(eq(notifications.id, notificationId), eq(notifications.recipientId, viewer.id)));
-    return true;
+      .set({ readAt: sql`coalesce(${notifications.readAt}, ${now})` })
+      .where(inArray(notifications.id, visibleNotificationIds(db, viewer, notificationId)))
+      .returning({ id: notifications.id });
+    return updated !== undefined;
   });
 }
 
@@ -140,30 +138,17 @@ export function markAllNotificationsRead(viewer: Actor, now: number) {
   });
 }
 
+/** Archiving also reads. Keeps the first times on a repeat; false when the viewer cannot see it. */
 export function archiveNotification(viewer: Actor, notificationId: NotificationId, now: number) {
   return Database.query(async (db) => {
-    const [existing] = await db
-      .select({
-        id: notifications.id,
-        readAt: notifications.readAt,
-        archivedAt: notifications.archivedAt,
-      })
-      .from(notifications)
-      .innerJoin(notificationEvents, eq(notifications.eventId, notificationEvents.id))
-      .where(and(eq(notifications.id, notificationId), visibleTo(viewer)))
-      .limit(1);
-
-    if (!existing) return false;
-    if (existing.archivedAt !== null) return true;
-
-    const timestamp = new Date(now);
-    await db
+    const [updated] = await db
       .update(notifications)
       .set({
-        archivedAt: timestamp,
-        readAt: existing.readAt ?? timestamp,
+        archivedAt: sql`coalesce(${notifications.archivedAt}, ${now})`,
+        readAt: sql`coalesce(${notifications.readAt}, ${now})`,
       })
-      .where(and(eq(notifications.id, notificationId), eq(notifications.recipientId, viewer.id)));
-    return true;
+      .where(inArray(notifications.id, visibleNotificationIds(db, viewer, notificationId)))
+      .returning({ id: notifications.id });
+    return updated !== undefined;
   });
 }

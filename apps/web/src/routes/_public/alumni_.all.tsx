@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlumniDirectory } from "./alumni/-components/AlumniDirectory";
+import { AlumniDirectory, AlumniDirectoryLoading } from "./alumni/-components/AlumniDirectory";
 import { loadAlumniDirectoryPage } from "@/server/alumni/handler";
-import { Loading } from "@/ui/loading";
+import { RouteErrorPage } from "../-StatusPage";
 import { pageHead } from "./-page-meta";
 
 // The trailing underscore keeps this route outside the `/alumni` layout, so the
@@ -10,11 +10,8 @@ export const Route = createFileRoute("/_public/alumni_/all")({
   loader: () => loadAlumniDirectoryPage(),
   pendingMs: 150,
   pendingMinMs: 300,
-  pendingComponent: () => (
-    <main className="flex min-h-[calc(100dvh-var(--app-header-height))]">
-      <Loading />
-    </main>
-  ),
+  pendingComponent: AlumniDirectoryLoading,
+  errorComponent: RouteErrorPage,
   head: ({ match }) =>
     pageHead(
       match.context.common["All alumni"],
