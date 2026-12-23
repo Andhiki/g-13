@@ -54,6 +54,43 @@ for (const { edition, semesters } of [
   });
 }
 
+test("Enter in the quiz acts on the focused control before it advances", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/roadmap");
+  const answers = screen.getByRole("group", { name: /pilihan jawaban|answer choices/i });
+  const curriculum = answers.getByRole("button", { name: /^2021\b/ });
+  const first = answers.getByRole("button").first();
+  const second = answers.getByRole("button").nth(1);
+
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await browser.keyboard.press("2");
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toBeFocused();
+
+  await first.focus();
+  await browser.keyboard.press("Enter");
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await expect(curriculum).toBeVisible();
+
+  const settings = screen.getByRole("button", { name: /^(pengaturan|settings)$/i }).first();
+  await settings.focus();
+  await browser.keyboard.press("Enter");
+  const dialog = screen.getByRole("dialog", { name: /^(pengaturan|settings)$/i });
+  await expect(dialog).toBeVisible();
+  await browser.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(curriculum).toBeVisible();
+
+  await first.focus();
+  await browser.keyboard.press("Enter");
+  await expect(answers.getByRole("button", { name: /reguler|regular/i })).toBeVisible();
+});
+
 test("Incomplete roadmap resumes at the first missing applicable answer", async ({
   app,
   screen,
