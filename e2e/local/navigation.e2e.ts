@@ -132,6 +132,9 @@ test("The first Tab offers a way past the header", async ({ app, browser, screen
   const skip = screen.getByRole("button", { name: /^(langsung ke konten|skip to content)$/i });
   await browser.keyboard.press("Tab");
   await expect(skip).toBeFocused();
+  const outline = () =>
+    browser.evaluate(() => getComputedStyle(document.activeElement ?? document.body).outlineStyle);
+  expect(await outline()).toBe("solid");
   await browser.keyboard.press("Enter");
   await browser.keyboard.press("Tab");
   await expect(screen.getByRole("searchbox")).toBeFocused();

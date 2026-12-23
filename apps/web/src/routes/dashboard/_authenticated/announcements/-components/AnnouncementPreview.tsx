@@ -157,13 +157,13 @@ function PreviewLanguagePicker({
       <SegmentedControlIndicator className="pointer-events-none absolute top-[var(--segmented-control-indicator-top)] left-[var(--segmented-control-indicator-left)] -z-10 h-[var(--segmented-control-indicator-height)] w-[var(--segmented-control-indicator-width)] rounded-md bg-bg-white-0 shadow-regular-xs transition-[top,left,width,height] duration-150 ease-out data-[activation-direction=none]:transition-none" />
       <SegmentedControlItem
         value="id"
-        className="relative cursor-[var(--interactive-cursor)] rounded-md px-2 py-0.5 text-label-xs text-text-sub-600 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 data-checked:text-text-strong-950"
+        className="relative cursor-[var(--interactive-cursor)] rounded-md px-2 py-0.5 text-label-xs text-text-sub-600 outline-none transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 data-checked:text-text-strong-950"
       >
         ID
       </SegmentedControlItem>
       <SegmentedControlItem
         value="en"
-        className="relative cursor-[var(--interactive-cursor)] rounded-md px-2 py-0.5 text-label-xs text-text-sub-600 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 data-checked:text-text-strong-950"
+        className="relative cursor-[var(--interactive-cursor)] rounded-md px-2 py-0.5 text-label-xs text-text-sub-600 outline-none transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 data-checked:text-text-strong-950"
       >
         EN
       </SegmentedControlItem>

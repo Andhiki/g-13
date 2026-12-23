@@ -56,7 +56,7 @@ export function AdminResourceRow({
     <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1 lg:gap-2">
         <ButtonPrimitive
-          className={`flex size-11 shrink-0 touch-none max-lg:-ml-2 lg:size-6 items-center justify-center rounded text-text-sub-600 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base ${
+          className={`flex size-11 shrink-0 touch-none max-lg:-ml-2 lg:size-6 items-center justify-center rounded text-text-sub-600 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base ${
             sortable
               ? "cursor-grab hover:bg-bg-soft-200/60 hover:text-text-strong-950 active:cursor-grabbing"
               : "cursor-not-allowed opacity-40"
