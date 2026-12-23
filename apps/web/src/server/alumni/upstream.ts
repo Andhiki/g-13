@@ -40,7 +40,8 @@ const fields = [
 
 const alumniUpstream = {
   maxPages: 5,
-  timeoutMs: 8000,
+  // Strapi sleeps when idle, and waking it took 11 seconds when measured in December 2026.
+  timeoutMs: 25_000,
   pageUrl: (requestedPageNumber: number) =>
     `${strapiOrigin()}/api/alumnis?${fields}&pagination[page]=${requestedPageNumber}`,
 };
