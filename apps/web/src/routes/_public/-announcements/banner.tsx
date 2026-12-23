@@ -1,7 +1,6 @@
 import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import { AnnouncementBannerRow } from "@/ui/announcement-banner";
 import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
@@ -22,8 +21,6 @@ const maxTimerDelay = 2_147_483_647;
 export function AnnouncementBanner() {
   const { text, language } = useLocale();
   const { data } = useQuery({ ...activeAnnouncementsQuery(), retry: false });
-  const [startedWithoutCache] = useState(() => data === undefined);
-  const reducedMotion = useReducedMotion();
   const storedDismissals = useSyncExternalStore(
     subscribeDismissals,
     readDismissals,
@@ -84,41 +81,34 @@ export function AnnouncementBanner() {
   if (data === undefined) return null;
 
   return (
-    <m.section
+    <section
       ref={barListRef}
       aria-label={visible ? text("Announcement") : undefined}
-      initial={
-        startedWithoutCache && visible && !reducedMotion ? { height: 0, overflow: "hidden" } : false
+      className={
+        visible ? "animate-in fade-in-0 duration-200 motion-reduce:animate-none" : undefined
       }
-      // The bar pushes the page down as it opens; a transform would leave a gap.
-      // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-      animate={{ height: "auto", transitionEnd: { overflow: "visible" } }}
-      transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
     >
-      {visible && (
-        <AnimatePresence initial={false}>
-          {rows.map((row) => {
-            const copy = resolveAnnouncementCopy(row, language, text("Learn more"));
-            return (
-              <AnnouncementRow
-                key={row.id}
-                variant={row.variant}
-                title={copy.title}
-                body={copy.body}
-                ctaLabel={copy.ctaLabel}
-                ctaHref={copy.ctaHref}
-                ctaOpenInNewTab={copy.ctaOpenInNewTab}
-                closeLabel={text("Dismiss announcement")}
-                countdownAt={row.countdownAt?.getTime() ?? null}
-                countdownNow={countdownNow}
-                countdownText={text}
-                onDismiss={() => dismiss(row.id)}
-              />
-            );
-          })}
-        </AnimatePresence>
-      )}
-    </m.section>
+      {visible &&
+        rows.map((row) => {
+          const copy = resolveAnnouncementCopy(row, language, text("Learn more"));
+          return (
+            <AnnouncementRow
+              key={row.id}
+              variant={row.variant}
+              title={copy.title}
+              body={copy.body}
+              ctaLabel={copy.ctaLabel}
+              ctaHref={copy.ctaHref}
+              ctaOpenInNewTab={copy.ctaOpenInNewTab}
+              closeLabel={text("Dismiss announcement")}
+              countdownAt={row.countdownAt?.getTime() ?? null}
+              countdownNow={countdownNow}
+              countdownText={text}
+              onDismiss={() => dismiss(row.id)}
+            />
+          );
+        })}
+    </section>
   );
 }
 
@@ -147,19 +137,8 @@ function AnnouncementRow({
   countdownText: (key: string) => string;
   onDismiss: () => void;
 }) {
-  const reducedMotion = useReducedMotion();
-
   return (
-    <m.div
-      exit={{
-        // A dismissed row collapses so the rows below close the gap.
-        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-        height: 0,
-        opacity: 0,
-        transition: { duration: reducedMotion ? 0 : 0.18, ease: [0.32, 0.72, 0, 1] },
-      }}
-      className="group overflow-hidden"
-    >
+    <div className="group overflow-hidden">
       <AnnouncementBannerRow
         className="border-t border-static-white/20 group-first:border-t-0"
         variant={variant}
@@ -174,6 +153,6 @@ function AnnouncementRow({
         countdownText={countdownText}
         onDismiss={onDismiss}
       />
-    </m.div>
+    </div>
   );
 }

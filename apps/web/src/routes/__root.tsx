@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { AppPreferences } from "../ui/theme-preference";
 import { darkModeScript } from "../ui/theme-preferences";
 import { I18nextProvider } from "react-i18next";
-import flowStyles from "@xyflow/react/dist/style.css?url";
 import interFont from "../fonts/inter-subset.woff2?url";
 import geistFont from "../fonts/geist-subset.woff2?url";
 import appStyles from "../styles.css?url";
@@ -60,7 +59,6 @@ export const Route = createRootRouteWithContext<{
           href: geistFont,
         },
         ...seo.links,
-        { rel: "stylesheet", href: flowStyles },
         { rel: "stylesheet", href: appStyles },
       ],
       scripts: seo.scripts,
@@ -88,12 +86,12 @@ const fallbackLocale = {
 };
 
 /**
- * The analytics beacon belongs to the deployed edge. Local E2E runs a production
- * build, so the beacon loaded there as well; its request to cloudflareinsights.com
- * fails CORS from 127.0.0.1, and the browser error it raises failed whichever
- * test happened to be running.
+ * The analytics beacon belongs to the deployed edge. Skip loopback hosts (local preview / E2E
+ * run a production build, where cloudflareinsights.com fails CORS from 127.0.0.1) and defer
+ * loading until idle so it never blocks first paint or hydration.
  */
 const loadAnalyticsBeacon = import.meta.env.PROD && import.meta.env.MODE !== "local-e2e";
+const analyticsBeaconScript = `(function(){var h=location.hostname;if(h==="localhost"||h==="127.0.0.1"||h==="[::1]")return;function load(){var s=document.createElement("script");s.type="module";s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token": "38f322cab5754b91a26627775d91250a"}');document.head.appendChild(s)}if("requestIdleCallback" in window){requestIdleCallback(load,{timeout:4000})}else{window.addEventListener("load",load,{once:true})}})();`;
 
 /**
  * The document shell. It reads only the language from the root loader data; the rest is read
@@ -117,9 +115,9 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
         {loadAnalyticsBeacon && (
           <script
-            type="module"
-            src="https://static.cloudflareinsights.com/beacon.min.js"
-            data-cf-beacon='{"token": "38f322cab5754b91a26627775d91250a"}'
+            // A constant script, not user input.
+            // react-doctor-disable-next-line react-doctor/dangerous-html-sink
+            dangerouslySetInnerHTML={{ __html: analyticsBeaconScript }}
           />
         )}
         <script dangerouslySetInnerHTML={{ __html: darkModeScript }} />

@@ -9,7 +9,36 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: { host: true },
   build: { sourcemap: true },
-  environments: { client: { build: { sourcemap: false } } },
+  environments: {
+    client: {
+      build: {
+        sourcemap: false,
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                {
+                  name: "motion",
+                  test: /[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+                  includeDependenciesRecursively: false,
+                },
+                {
+                  name: "xyflow",
+                  test: /[\\/]node_modules[\\/](@xyflow|d3-)[\\/]/,
+                  includeDependenciesRecursively: false,
+                },
+                {
+                  name: "effect-schema",
+                  test: /[\\/]node_modules[\\/]effect[\\/]/,
+                  includeDependenciesRecursively: false,
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   plugins: [
     cloudflare({
       viteEnvironment: { name: "ssr" },

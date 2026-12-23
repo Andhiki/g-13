@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion as m, useReducedMotion } from "motion/react";
-import type { Variants } from "motion/react";
 import { resolveAnnouncementCountdown } from "./announcement-countdown-reading";
 import type { AnnouncementCountdownUnit } from "./announcement-countdown-reading";
 
@@ -25,14 +23,6 @@ export function useAnnouncementClock(latestTarget: number | null): number | null
   return now;
 }
 
-const countdownVariants = {
-  counting: { scale: 1 },
-  reached: {
-    scale: [1, 1.06, 1],
-    transition: { duration: 0.26, ease: "easeOut" },
-  },
-} satisfies Variants;
-
 export function AnnouncementCountdown({
   countdownAt,
   now,
@@ -42,19 +32,13 @@ export function AnnouncementCountdown({
   now: number | null;
   text: (key: string) => string;
 }) {
-  const reducedMotion = useReducedMotion();
   if (now === null) return null;
   const reading = resolveAnnouncementCountdown(countdownAt, now);
   if (reading.state === "happening-now") {
     return (
-      <m.span
-        className="ml-2 inline-block origin-left whitespace-nowrap font-semibold"
-        initial={false}
-        animate={reducedMotion ? "counting" : "reached"}
-        variants={countdownVariants}
-      >
+      <span className="ml-2 inline-block origin-left whitespace-nowrap font-semibold motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-250">
         {text("Happening now")}
-      </m.span>
+      </span>
     );
   }
 
@@ -66,12 +50,7 @@ export function AnnouncementCountdown({
   const compactParts = reading.parts.map(({ unit, value }) => `${value}${text(shortUnit(unit))}`);
 
   return (
-    <m.span
-      className="ml-2 inline-flex origin-left items-baseline gap-1.5 whitespace-nowrap"
-      initial={false}
-      animate="counting"
-      variants={countdownVariants}
-    >
+    <span className="ml-2 inline-flex origin-left items-baseline gap-1.5 whitespace-nowrap">
       <span aria-hidden="true" className="text-static-white/75">
         {prefix}
       </span>
@@ -79,7 +58,7 @@ export function AnnouncementCountdown({
         {compactParts.join(" ")}
       </span>
       <span className="sr-only">{summary}</span>
-    </m.span>
+    </span>
   );
 }
 

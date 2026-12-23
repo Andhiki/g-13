@@ -11,7 +11,7 @@ import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const courseStyles = tv({
   slots: {
-    root: "group relative animate-in fade-in-0 transition-opacity duration-150 motion-reduce:animate-none",
+    root: "group relative transition-opacity duration-150 motion-reduce:transition-none",
     button:
       "relative flex w-full cursor-[var(--interactive-cursor)] flex-col items-stretch rounded-lg border-0 bg-transparent px-3 pt-[34px] pb-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary-base [[data-compact-nodes=true]_&]:justify-center [[data-compact-nodes=true]_&]:px-3 [[data-compact-nodes=true]_&]:py-2 [[data-compact-nodes=true]_&]:text-center ring-offset-2 ring-offset-bg-white-0 hover:ring-2 hover:ring-stroke-sub-300",
     surface:

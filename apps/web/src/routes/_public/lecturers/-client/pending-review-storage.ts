@@ -1,5 +1,10 @@
-import { isPendingReviewId } from "@/server/reviews/schemas";
 import type { ReviewId } from "@g13/domain/reviews";
+
+const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isPendingReviewId(value: unknown): value is ReviewId {
+  return typeof value === "string" && uuidV4.test(value);
+}
 
 const listeners = new Set<() => void>();
 // Keys whose storage could not be cleared; they read as empty for the rest of the visit.

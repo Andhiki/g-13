@@ -1,7 +1,7 @@
 import type { AnnouncementId } from "@g13/domain/announcements";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { validateAdminListSearch } from "@/server/admin/schemas";
+import { validateAdminListSearch } from "../-client/search-params";
 import { RiMegaphoneLine } from "@remixicon/react";
 import { useState } from "react";
 import type { ReactNode } from "react";

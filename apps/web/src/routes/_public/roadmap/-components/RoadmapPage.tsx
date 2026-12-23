@@ -40,10 +40,30 @@ function writeStoredRoadmap(answers: RoadmapSearch) {
   }
 }
 
+function RoadmapResultLoader({
+  answers,
+  update,
+  restart,
+}: {
+  answers: RoadmapSearch;
+  update: (next: RoadmapSearch) => void;
+  restart: () => void;
+}) {
+  const catalog = useCurriculumCatalog();
+  const input = planningInput(answers, catalog);
+  if (!input) {
+    return (
+      <div className="flex min-h-[calc(100dvh-var(--app-header-height))] flex-col bg-bg-white-0 text-text-strong-950">
+        <RoadmapQuiz answers={answers} update={update} />
+      </div>
+    );
+  }
+  return <RoadmapResult input={input} answers={answers} update={update} restart={restart} />;
+}
+
 export function RoadmapPage() {
   const answers = Route.useSearch();
   const navigate = Route.useNavigate();
-  const catalog = useCurriculumCatalog();
   const restored = useRef(false);
   useEffect(() => {
     if (!restored.current) {
@@ -56,14 +76,13 @@ export function RoadmapPage() {
     }
     writeStoredRoadmap(answers);
   }, [answers, navigate]);
-  const input = answers.hasil ? planningInput(answers, catalog) : null;
   const update = (next: RoadmapSearch) => {
     // Runs from the quiz's answer handler, not during render.
     // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
     void navigate({ search: next, replace: !next.hasil && !answers.hasil, resetScroll: false });
   };
   const restart = () => update(validateRoadmapSearch({}));
-  if (input) {
+  if (answers.hasil) {
     return (
       <DeferredContent
         fallback={
@@ -72,7 +91,7 @@ export function RoadmapPage() {
           </main>
         }
       >
-        <RoadmapResult input={input} answers={answers} update={update} restart={restart} />
+        <RoadmapResultLoader answers={answers} update={update} restart={restart} />
       </DeferredContent>
     );
   }

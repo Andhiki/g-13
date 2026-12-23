@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { RoadmapPage } from "./roadmap/-components/RoadmapPage";
 import { stripDefaultRoadmapSearch, validateRoadmapSearch } from "./roadmap/-shared/search";
-import { curriculumCatalogQuery } from "@/curriculum/queries";
+import { curriculumCatalogQuery, curriculumQuizCatalogQuery } from "@/curriculum/queries";
 import { brandName, formatMessage, homeBreadcrumb, pageTitle, publicPageHead } from "@/seo/head";
 import { canonicalUrl } from "@/seo/site";
 
@@ -10,8 +10,13 @@ export const Route = createFileRoute("/_public/roadmap")({
   search: {
     middlewares: [stripDefaultRoadmapSearch],
   },
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(curriculumCatalogQuery());
+  loaderDeps: ({ search }) => ({ hasil: search.hasil }),
+  loader: async ({ context, deps }) => {
+    if (deps.hasil) {
+      await context.queryClient.ensureQueryData(curriculumCatalogQuery());
+    } else {
+      await context.queryClient.ensureQueryData(curriculumQuizCatalogQuery());
+    }
   },
   head: ({ match }) => {
     const common = match.context.common;
