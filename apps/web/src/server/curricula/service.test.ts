@@ -1,4 +1,5 @@
 import { expect, it } from "bun:test";
+import { sql } from "drizzle-orm";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
 import {
@@ -15,6 +16,7 @@ import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
 import { createTestPlatformProxy } from "@/test/database";
 import { testActor } from "../actor.test-support";
+import { listTable } from "../database";
 import { databaseRunners } from "../database.test-support";
 import {
   createCurriculumCourse,
@@ -233,6 +235,39 @@ it("lets moderators link catalog courses and edit prerequisites, rejecting unsat
       cycle: [entry("A"), entry("B"), entry("C"), entry("A")],
     });
     expect(await prerequisitesOfB()).toEqual([{ id: entry("A"), timing: "before" }]);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("saves more prerequisites than fit in one D1 statement's 100 parameters, in order", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const prerequisiteIds = Array.from({ length: 120 }, (_, index) => entry(`P${index}`));
+    await db
+      .insert(curriculumCourses)
+      .select(
+        sql`select ${newer}, value, key + 10, null, value, value, value, null from ${listTable(prerequisiteIds)}`,
+      );
+    const { run } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const target = { curriculumId: newer, curriculumCourseId: entry("B") };
+    const saved = async () =>
+      (await run(inspectCurriculum(maintainer, { curriculumId: newer }))).courses[1]?.prerequisites;
+
+    await run(setPrerequisites(maintainer, { ...target, timing: "before", prerequisiteIds }));
+    expect(await saved()).toEqual(prerequisiteIds.map((id) => ({ id, timing: "before" })));
+
+    // Reordering, dropping and moving to the other timing still replace the set.
+    const kept = prerequisiteIds.slice(0, 30).reverse();
+    await run(setPrerequisites(maintainer, { ...target, timing: "before", prerequisiteIds: kept }));
+    expect(await saved()).toEqual(kept.map((id) => ({ id, timing: "before" })));
+    await run(
+      setPrerequisites(maintainer, { ...target, timing: "concurrent", prerequisiteIds: kept }),
+    );
+    expect(await saved()).toEqual(kept.map((id) => ({ id, timing: "concurrent" })));
   } finally {
     await platform.dispose();
   }

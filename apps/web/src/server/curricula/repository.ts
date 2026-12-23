@@ -17,7 +17,7 @@ import type {
   Placement,
   PrerequisiteTiming,
 } from "@g13/domain/curricula";
-import { Database } from "../database";
+import { Database, listTable, listValues } from "../database";
 import type { DrizzleDatabase } from "../database";
 import { visibleReview } from "../reviews/repository";
 
@@ -164,7 +164,7 @@ export function replacePrerequisites(
           eq(curriculumPrerequisites.curriculumId, curriculumId),
           eq(curriculumPrerequisites.curriculumCourseId, curriculumCourseId),
           eq(curriculumPrerequisites.timing, timing),
-          notInArray(curriculumPrerequisites.prerequisiteId, [...prerequisiteIds]),
+          notInArray(curriculumPrerequisites.prerequisiteId, listValues(prerequisiteIds)),
         ),
       );
     if (prerequisiteIds.length === 0) {
@@ -175,14 +175,9 @@ export function replacePrerequisites(
       removeDropped,
       db
         .insert(curriculumPrerequisites)
-        .values(
-          prerequisiteIds.map((prerequisiteId, position) => ({
-            curriculumId,
-            curriculumCourseId,
-            prerequisiteId,
-            timing,
-            position,
-          })),
+        // `where true` keeps SQLite from reading the upsert's ON as a join condition.
+        .select(
+          sql`select ${curriculumId}, ${curriculumCourseId}, value, ${timing}, key from ${listTable(prerequisiteIds)} where true`,
         )
         .onConflictDoUpdate({
           target: [

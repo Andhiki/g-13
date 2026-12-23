@@ -1,10 +1,10 @@
-import { and, asc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import { lecturerCourses } from "@g13/db/schema/curricula";
 import { lecturers } from "@g13/db/schema/lecturers";
 import type { Course, CourseId } from "@g13/domain/courses";
 import type { Lecturer, LecturerId } from "@g13/domain/lecturers";
-import { Database } from "../database";
+import { Database, listTable, listValues } from "../database";
 
 export function getCourseLecturers(courseId: CourseId) {
   return Database.query(async (db): Promise<Pick<Lecturer, "id" | "name">[]> =>
@@ -36,7 +36,7 @@ export function countActiveLecturers(ids: readonly LecturerId[]) {
           await db
             .select({ id: lecturers.id })
             .from(lecturers)
-            .where(and(inArray(lecturers.id, [...ids]), isNull(lecturers.deletedAt)))
+            .where(and(inArray(lecturers.id, listValues(ids)), isNull(lecturers.deletedAt)))
         ).length,
   );
 }
@@ -49,7 +49,7 @@ export function countActiveCourses(ids: readonly CourseId[]) {
           await db
             .select({ id: courses.id })
             .from(courses)
-            .where(and(inArray(courses.id, [...ids]), isNull(courses.deletedAt)))
+            .where(and(inArray(courses.id, listValues(ids)), isNull(courses.deletedAt)))
         ).length,
   );
 }
@@ -65,7 +65,7 @@ export function replaceCourseLecturers(courseId: CourseId, lecturerIds: readonly
       .where(
         and(
           eq(lecturerCourses.courseId, courseId),
-          notInArray(lecturerCourses.lecturerId, [...lecturerIds]),
+          notInArray(lecturerCourses.lecturerId, listValues(lecturerIds)),
           inArray(
             lecturerCourses.lecturerId,
             db.select({ id: lecturers.id }).from(lecturers).where(isNull(lecturers.deletedAt)),
@@ -80,7 +80,7 @@ export function replaceCourseLecturers(courseId: CourseId, lecturerIds: readonly
       removeDropped,
       db
         .insert(lecturerCourses)
-        .values(lecturerIds.map((lecturerId) => ({ lecturerId, courseId })))
+        .select(sql`select value, ${courseId} from ${listTable(lecturerIds)} where true`)
         .onConflictDoNothing(),
     ]);
   });
@@ -94,7 +94,7 @@ export function replaceLecturerCourses(lecturerId: LecturerId, courseIds: readon
       .where(
         and(
           eq(lecturerCourses.lecturerId, lecturerId),
-          notInArray(lecturerCourses.courseId, [...courseIds]),
+          notInArray(lecturerCourses.courseId, listValues(courseIds)),
           inArray(
             lecturerCourses.courseId,
             db.select({ id: courses.id }).from(courses).where(isNull(courses.deletedAt)),
@@ -109,7 +109,7 @@ export function replaceLecturerCourses(lecturerId: LecturerId, courseIds: readon
       removeDropped,
       db
         .insert(lecturerCourses)
-        .values(courseIds.map((courseId) => ({ lecturerId, courseId })))
+        .select(sql`select ${lecturerId}, value from ${listTable(courseIds)} where true`)
         .onConflictDoNothing(),
     ]);
   });

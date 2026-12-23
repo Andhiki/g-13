@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import type { createDatabase } from "@g13/db/client";
 
@@ -13,4 +15,17 @@ export class Database extends Context.Service<
 
   static readonly query = <A>(run: (db: DrizzleDatabase) => Promise<A>) =>
     Database.use((database) => database.query(run));
+}
+
+/**
+ * A list as a one-parameter table with `key` (its index) and `value` columns. D1 allows 100 bound
+ * parameters per statement, which one parameter per item runs into.
+ */
+export function listTable(values: readonly (string | number)[]): SQL {
+  return sql`json_each(${JSON.stringify(values)})`;
+}
+
+/** A list for `inArray` and `notInArray`, bound as one parameter. */
+export function listValues(values: readonly (string | number)[]): SQL {
+  return sql`(select value from ${listTable(values)})`;
 }
