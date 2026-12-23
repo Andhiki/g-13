@@ -19,7 +19,7 @@ type PendingReview = DashboardHomeData["pendingReviews"]["rows"][number];
 type AccessRequest = NonNullable<DashboardHomeData["accessRequests"]>["rows"][number];
 
 const rowClass =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 p-4 outline-none transition-colors hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-stroke-strong-950/35 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_6rem]";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 p-4 outline-none transition-colors hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-[1.5px] focus-visible:-outline-offset-[1.5px] focus-visible:outline-stroke-strong-950/60 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_6rem]";
 
 function QueueSection({
   title,

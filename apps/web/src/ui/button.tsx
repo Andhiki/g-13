@@ -15,12 +15,12 @@ export const buttonVariants = tv({
   ],
   variants: {
     variant: {
-      primary: "focus-visible:outline-primary-base/55",
-      neutral: "focus-visible:outline-stroke-strong-950/35",
-      "neutral-inverse": "focus-visible:outline-stroke-strong-950/35",
-      error: "focus-visible:outline-error-base/50",
-      link: "focus-visible:outline-stroke-strong-950/35",
-      nav: "focus-visible:outline-stroke-strong-950/35",
+      primary: "focus-visible:outline-primary-base",
+      neutral: "focus-visible:outline-stroke-strong-950/60",
+      "neutral-inverse": "focus-visible:outline-stroke-strong-950/60",
+      error: "focus-visible:outline-error-base",
+      link: "focus-visible:outline-stroke-strong-950/60",
+      nav: "focus-visible:outline-stroke-strong-950/60",
     },
     mode: {
       filled: "",
@@ -48,7 +48,9 @@ export const buttonVariants = tv({
     {
       variant: "primary",
       mode: "filled",
-      class: "bg-primary-base text-static-white hover:bg-primary-darker",
+      // The dark themes use a light primary color, which needs dark text.
+      class:
+        "bg-primary-base text-static-white hover:bg-primary-darker dark:text-static-black dark:hover:bg-primary-base/85",
     },
     {
       variant: "primary",

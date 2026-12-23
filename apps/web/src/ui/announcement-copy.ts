@@ -37,7 +37,7 @@ export function resolveAnnouncementCopy(
 }
 
 export const announcementSurfaces = {
-  primary: "bg-primary-base",
-  error: "bg-red-800",
-  neutral: "bg-neutral-700",
+  primary: "bg-primary-base text-static-white dark:text-static-black",
+  error: "bg-red-800 text-static-white",
+  neutral: "bg-neutral-700 text-static-white",
 } satisfies Record<AnnouncementVariant, string>;
