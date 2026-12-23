@@ -238,9 +238,14 @@ function FaqFilterBar({
   const { text } = useLocale("faq");
   return (
     <div className="mt-6">
-      <div role="group" aria-label={text("FAQ topic filters")} className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={text("FAQ topic filters")}
+        className="flex flex-wrap gap-2 pointer-coarse:gap-x-4 pointer-coarse:gap-y-0"
+      >
         <LinkButton.Root
           type="button"
+          className="pointer-coarse:min-h-11"
           variant={selectedSection === "all" ? "primary" : "gray"}
           underline={selectedSection === "all"}
           aria-pressed={selectedSection === "all"}
@@ -252,7 +257,7 @@ function FaqFilterBar({
           <LinkButton.Root
             key={section.id}
             type="button"
-            className="h-auto max-w-full text-left whitespace-normal"
+            className="h-auto max-w-full text-left whitespace-normal pointer-coarse:min-h-11"
             variant={selectedSection === section.id ? "primary" : "gray"}
             underline={selectedSection === section.id}
             aria-pressed={selectedSection === section.id}

@@ -111,6 +111,7 @@ function AlumniResultsContent({
             <li
               key={alumnus.id}
               data-letter={letterOf(alumnus.name)}
+              tabIndex={-1}
               className="min-w-0 scroll-mt-36"
             >
               <AlumniDirectoryCard alumnus={alumnus} />
@@ -360,10 +361,12 @@ function useAlphabetScrubber({
     return () => window.removeEventListener("scroll", updateFromScroll);
   }, [cacheTargetsAndOffsets, letters, paintActive]);
 
-  const jumpIndex = (index: number) => {
+  const jumpIndex = (index: number, moveFocus = false) => {
     const letter = letters[index];
     if (!letter) return;
-    targetMapRef.current.get(letter)?.scrollIntoView({ block: "start", behavior: "auto" });
+    const target = targetMapRef.current.get(letter);
+    target?.scrollIntoView({ block: "start", behavior: "auto" });
+    if (moveFocus) target?.focus({ preventScroll: true });
     scrollIndexRef.current = index;
   };
 
@@ -491,7 +494,9 @@ function AlphabetTickButton({
       onPointerEnter={(event) => tick.hover(index, event)}
       onFocus={() => tick.focus(index)}
       onBlur={tick.blur}
-      onClick={() => tick.jump(index)}
+      // A keyboard click (detail 0) also moves focus, so Tab continues from the chosen letter
+      // instead of from the rail at the end of the page.
+      onClick={(event) => tick.jump(index, event.detail === 0)}
       className="group relative flex h-3 w-11 items-center justify-start pl-1 focus-visible:outline-2 focus-visible:outline-primary-base"
     >
       <span
