@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { WebMcpProvider } from "@/agents/WebMcpProvider";
 import { AppHeader } from "@/ui/app-header";
 import { SkipLink } from "@/ui/skip-link";
 import { AnnouncementBanner } from "./-announcements/banner";
@@ -9,6 +10,7 @@ export function PublicFrame({ children }: { children: ReactNode }) {
       <SkipLink />
       <AppHeader announcement={<AnnouncementBanner />} />
       {children}
+      <WebMcpProvider />
     </div>
   );
 }

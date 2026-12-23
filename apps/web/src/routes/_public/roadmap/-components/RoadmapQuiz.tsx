@@ -4,10 +4,9 @@ import { Typography } from "@/ui/typography";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
-import { motion as m, useReducedMotion } from "motion/react";
 import { Kbd } from "@/ui/kbd";
 import { Button } from "@/ui/button";
-import { useCurriculumCatalog } from "@/curriculum/queries";
+import { useCurriculumQuizCatalog } from "@/curriculum/queries";
 import { answerQuestion, questionIndex, quizQuestions } from "../-shared/quiz";
 import { validateRoadmapSearch } from "../-shared/search";
 import type { RoadmapSearch } from "../-shared/search";
@@ -18,25 +17,16 @@ function QuizChoiceCard({
   choice,
   choiceIndex,
   selected,
-  reducedMotion,
   onChoose,
 }: {
   choice: { value: string; label: string };
   choiceIndex: number;
   selected: boolean;
-  reducedMotion: boolean | null;
   onChoose: () => void;
 }) {
   const { text } = useLocale("roadmap");
   return (
-    <m.div
-      variants={{
-        hidden: { opacity: 0, y: 20, scale: 0.98 },
-        visible: { opacity: 1, y: 0, scale: 1 },
-      }}
-      transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="min-w-0"
-    >
+    <div className="min-w-0">
       <Button.Root
         variant={selected ? "primary" : "neutral"}
         mode={selected ? "lighter" : "stroke"}
@@ -55,32 +45,21 @@ function QuizChoiceCard({
           {text(choice.label)}
         </span>
       </Button.Root>
-    </m.div>
+    </div>
   );
 }
 function QuizChoiceGrid({
   choices,
   selected,
-  reducedMotion,
   onChoose,
 }: {
   choices: readonly { value: string; label: string }[];
   selected?: string;
-  reducedMotion: boolean | null;
   onChoose: (value: string) => void;
 }) {
   const { text } = useLocale("roadmap");
   return (
-    <m.div
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            delayChildren: 0,
-            staggerChildren: reducedMotion ? 0 : 0.03,
-          },
-        },
-      }}
+    <div
       className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4"
       role="group"
       aria-label={text("Answer choices")}
@@ -92,11 +71,10 @@ function QuizChoiceGrid({
           choice={choice}
           choiceIndex={choiceIndex}
           selected={selected === choice.value}
-          reducedMotion={reducedMotion}
           onChoose={() => onChoose(choice.value)}
         />
       ))}
-    </m.div>
+    </div>
   );
 }
 
@@ -104,12 +82,10 @@ function QuizQuestionHeader({
   title,
   description,
   heading,
-  reducedMotion,
 }: {
   title: string;
   description: string;
   heading: RefObject<HTMLHeadingElement | null>;
-  reducedMotion: boolean | null;
 }) {
   const { text } = useLocale("roadmap");
   const titleClassName =
@@ -117,10 +93,7 @@ function QuizQuestionHeader({
     "m-0 max-w-[680px] outline-none";
 
   return (
-    <m.div
-      variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }}
-      transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <div>
       <Typography
         as="h1"
         variant="question"
@@ -140,7 +113,7 @@ function QuizQuestionHeader({
       >
         {text(description)}
       </Typography>
-    </m.div>
+    </div>
   );
 }
 
@@ -202,8 +175,7 @@ export function RoadmapQuiz({
   update: (next: RoadmapSearch) => void;
 }) {
   const { text: commonText } = useLocale();
-  const reducedMotion = useReducedMotion();
-  const questions = quizQuestions(answers, useCurriculumCatalog());
+  const questions = quizQuestions(answers, useCurriculumQuizCatalog());
   const index = questionIndex(questions, answers);
   const question = questions[index];
   const selected = answers[question.key];
@@ -250,26 +222,14 @@ export function RoadmapQuiz({
   });
   return (
     <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col px-5 pt-6 pb-28 sm:px-10 sm:py-10">
-      <m.section
-        key={question.key}
-        initial={reducedMotion ? false : "hidden"}
-        animate="visible"
-        className="my-auto py-2 sm:py-5"
-        aria-labelledby="quiz-title"
-      >
+      <section key={question.key} className="my-auto py-2 sm:py-5" aria-labelledby="quiz-title">
         <QuizQuestionHeader
           title={question.title}
           description={question.description}
           heading={heading}
-          reducedMotion={reducedMotion}
         />
-        <QuizChoiceGrid
-          choices={question.choices}
-          selected={selected}
-          reducedMotion={reducedMotion}
-          onChoose={choose}
-        />
-      </m.section>
+        <QuizChoiceGrid choices={question.choices} selected={selected} onChoose={choose} />
+      </section>
       <QuizFooter
         canGoBack={index > 0}
         canAdvance={canAdvance}

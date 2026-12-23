@@ -6,6 +6,15 @@ const cacheHeaders = createMiddleware().server(async ({ next, request }) => {
   for (const [name, value] of Object.entries(cachePolicy(request, result.response))) {
     result.response.headers.set(name, value);
   }
+  const { pathname } = new URL(request.url);
+  if (
+    result.response.ok &&
+    result.response.headers.get("content-type")?.includes("text/html") &&
+    !pathname.startsWith("/dashboard") &&
+    !pathname.startsWith("/__e2e")
+  ) {
+    result.response.headers.append("Link", '</.well-known/ai-catalog.json>; rel="ai-catalog"');
+  }
   if (import.meta.env.MODE === "staging" || import.meta.env.MODE === "local-e2e") {
     result.response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }

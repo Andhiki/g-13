@@ -1,3 +1,4 @@
+import "@xyflow/react/dist/style.css";
 import { RiRefreshLine } from "@remixicon/react";
 import { withCourseFocus } from "@/graph/graph-builder";
 import { useLocale } from "@/useLocale";

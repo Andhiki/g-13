@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { AppPreferences } from "../ui/theme-preference";
 import { darkModeScript } from "../ui/theme-preferences";
 import { I18nextProvider } from "react-i18next";
-import flowStyles from "@xyflow/react/dist/style.css?url";
 import interFont from "../fonts/inter-subset.woff2?url";
 import geistFont from "../fonts/geist-subset.woff2?url";
 import appStyles from "../styles.css?url";
@@ -16,6 +15,7 @@ import { readLanguage } from "../language";
 import { loadMessages } from "@g13/i18n/messages";
 import type { Language } from "@g13/i18n";
 import type { QueryClient } from "@tanstack/react-query";
+import { rootSeoHead } from "../seo/head";
 
 export const Route = createRootRouteWithContext<{
   language?: Language;
@@ -36,47 +36,34 @@ export const Route = createRootRouteWithContext<{
     };
   },
   shouldReload: true,
-  head: ({ loaderData }) => ({
-    meta: [
-      { charSet: "utf8" },
-      {
-        name: "viewport",
-        content:
-          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
-      },
-      { name: "theme-color", content: "#ffffff" },
-      ...(import.meta.env.MODE === "staging" || import.meta.env.MODE === "local-e2e"
-        ? [{ name: "robots", content: "noindex, nofollow" }]
-        : []),
-      {
-        name: "description",
-        content:
-          loaderData?.common[
-            "Explore the 2021 and 2026 curricula, course prerequisites, personal roadmaps, and exam archives for UGM Computer Science."
-          ],
-      },
-      { title: loaderData?.common["Everything CS UGM"] },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: loaderData?.common["Everything CS UGM"] },
-      { property: "og:image", content: "https://csugm.andhiki.tech/social-preview.png" },
-      { property: "og:title", content: loaderData?.common["Everything CS UGM"] },
-      {
-        property: "og:description",
-        content:
-          loaderData?.common[
-            "Explore the 2021 and 2026 curricula, course prerequisites, personal roadmaps, and exam archives for UGM Computer Science."
-          ],
-      },
-    ],
-    links: [
-      { rel: "canonical", href: `https://csugm.andhiki.tech${loaderData?.pathname ?? "/"}` },
-      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: interFont },
-      { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "anonymous", href: geistFont },
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-      { rel: "stylesheet", href: flowStyles },
-      { rel: "stylesheet", href: appStyles },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const seo = rootSeoHead({
+      language: loaderData?.language ?? "id",
+      common: loaderData?.common,
+    });
+    return {
+      meta: seo.meta,
+      links: [
+        {
+          rel: "preload",
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous",
+          href: interFont,
+        },
+        {
+          rel: "preload",
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous",
+          href: geistFont,
+        },
+        ...seo.links,
+        { rel: "stylesheet", href: appStyles },
+      ],
+      scripts: seo.scripts,
+    };
+  },
   shellComponent: RootDocument,
   component: Outlet,
   notFoundComponent: NotFound,
@@ -99,12 +86,12 @@ const fallbackLocale = {
 };
 
 /**
- * The analytics beacon belongs to the deployed edge. Local E2E runs a production
- * build, so the beacon loaded there as well; its request to cloudflareinsights.com
- * fails CORS from 127.0.0.1, and the browser error it raises failed whichever
- * test happened to be running.
+ * The analytics beacon belongs to the deployed edge. Skip loopback hosts (local preview / E2E
+ * run a production build, where cloudflareinsights.com fails CORS from 127.0.0.1) and defer
+ * loading until idle so it never blocks first paint or hydration.
  */
 const loadAnalyticsBeacon = import.meta.env.PROD && import.meta.env.MODE !== "local-e2e";
+const analyticsBeaconScript = `(function(){var h=location.hostname;if(h==="localhost"||h==="127.0.0.1"||h==="[::1]")return;function load(){var s=document.createElement("script");s.type="module";s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token": "38f322cab5754b91a26627775d91250a"}');document.head.appendChild(s)}if("requestIdleCallback" in window){requestIdleCallback(load,{timeout:4000})}else{window.addEventListener("load",load,{once:true})}})();`;
 
 /**
  * The document shell. It reads only the language from the root loader data; the rest is read
@@ -123,12 +110,14 @@ function RootDocument({ children }: { children: ReactNode }) {
       className="m-0 h-full w-full min-w-80 bg-bg-white-0 font-sans text-text-strong-950 [&_.remixicon_path]:origin-center [&_.remixicon_path]:scale-[0.8996] [font-synthesis:none] [text-rendering:optimizeLegibility] [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-1 [&_a:focus-visible]:outline-primary-base"
     >
       <head>
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
         <HeadContent />
         {loadAnalyticsBeacon && (
           <script
-            type="module"
-            src="https://static.cloudflareinsights.com/beacon.min.js"
-            data-cf-beacon='{"token": "38f322cab5754b91a26627775d91250a"}'
+            // A constant script, not user input.
+            // react-doctor-disable-next-line react-doctor/dangerous-html-sink
+            dangerouslySetInnerHTML={{ __html: analyticsBeaconScript }}
           />
         )}
         <script dangerouslySetInnerHTML={{ __html: darkModeScript }} />

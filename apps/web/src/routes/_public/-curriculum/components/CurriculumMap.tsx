@@ -1,3 +1,4 @@
+import "@xyflow/react/dist/style.css";
 import type { CurriculumId } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
@@ -146,6 +147,26 @@ function SemesterViewport({
   return null;
 }
 
+function MapTitleFallback({ selectedId }: { selectedId: string | null }) {
+  const { text } = useLocale();
+  const { viewportInitialized } = useReactFlow();
+  if (viewportInitialized || selectedId !== null) return null;
+  return (
+    <div className="pointer-events-none absolute top-1/3 left-[max(24px,7.5vw)] right-6 z-1 flex flex-col items-start gap-4">
+      <Typography as="h1" variant="graphTitle" color="strong" className="m-0">
+        {text("Everything CS UGM")}
+      </Typography>
+      <span className="pointer-events-auto">
+        <FancyButton.Root asChild>
+          <Link to="/roadmap" search={{ lulus: 8, semesterPaparan: 6 }}>
+            {text("Build your own roadmap")}
+          </Link>
+        </FancyButton.Root>
+      </span>
+    </div>
+  );
+}
+
 function MapTitle({
   selectedId,
   title,
@@ -240,6 +261,7 @@ export function CurriculumMap({
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
+        onlyRenderVisibleElements
         panOnScroll
         zoomOnScroll={false}
         zoomOnDoubleClick={false}
@@ -261,6 +283,7 @@ export function CurriculumMap({
           nodes={nodes}
           onVisibleSemesters={onVisibleSemesters}
         />
+        <MapTitleFallback selectedId={selectedId} />
         <MapTitle selectedId={selectedId} title={title} />
         <Background
           className="bg-bg-weak-25"

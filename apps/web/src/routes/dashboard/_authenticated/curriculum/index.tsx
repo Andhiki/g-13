@@ -7,7 +7,7 @@ import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
 import { createAdminCurriculumCourse } from "@/server/curricula/handler";
 import { failureCode } from "@/server/http-failure";
-import { validateCurriculumPageSearch } from "@/server/curricula/schemas";
+import { validateCurriculumPageSearch } from "../-client/search-params";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
 import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";

@@ -1,6 +1,6 @@
 import { seededCurriculumCatalog } from "@/test/curricula";
 import { expect, test } from "bun:test";
-import { validateRoadmapSearch } from "./search";
+import { stripDefaultRoadmapSearch, validateRoadmapSearch } from "./search";
 import { answerQuestion, firstUnanswered, questionIndex, quizQuestions } from "./quiz";
 import { buildRoadmap } from "./planner.test-support";
 import { planningInput } from "./planning-input";
@@ -181,4 +181,21 @@ test("incomplete or incompatible answers never reach the planner", () => {
   ]) {
     expect(planningInput(validateRoadmapSearch(answers), catalog)).toBeNull();
   }
+});
+
+test("default target and exposure params are stripped only before a curriculum is selected", () => {
+  const initial = validateRoadmapSearch({});
+  const stripped = stripDefaultRoadmapSearch({ search: initial, next: (s) => s });
+  expect(stripped.lulus).toBeUndefined();
+  expect(stripped.semesterPaparan).toBeUndefined();
+
+  const explicit = validateRoadmapSearch({ lulus: 7, semesterPaparan: 7 });
+  const kept = stripDefaultRoadmapSearch({ search: explicit, next: (s) => s });
+  expect(kept.lulus).toBe(7);
+  expect(kept.semesterPaparan).toBe(7);
+
+  const selected = validateRoadmapSearch({ ...baseline, lulus: 8, semesterPaparan: 6 });
+  const keptWithCurriculum = stripDefaultRoadmapSearch({ search: selected, next: (s) => s });
+  expect(keptWithCurriculum.lulus).toBe(8);
+  expect(keptWithCurriculum.semesterPaparan).toBe(6);
 });

@@ -105,8 +105,8 @@
       "model": "gpt-6-luna"
     },
     "summary": "Generated the 2026 regular-student roadmap for Analisis Data with no internship, opened Buka filter roadmap, and selected 7 semester. The result remains open and shows the checked 7 semester filter and “Target selesai 7 semester.”",
-    "startPath": "/roadmap?lulus=8&semesterPaparan=6",
-    "endPath": "/roadmap?kurikulum=%222026%22&minat=Analisis+Data&iup=tidak&magang=tidak&lulus=7&semesterPaparan=6&hasil=true",
+    "startPath": "/roadmap",
+    "endPath": "/roadmap?kurikulum=2026&minat=Analisis+Data&iup=tidak&magang=tidak&lulus=7&semesterPaparan=6&hasil=true",
     "endAnchors": [
       {
         "role": "heading",

@@ -1,14 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AlumniPage } from "./alumni/-components/AlumniPage";
-import { pageHead } from "./-page-meta";
+import { brandName, formatMessage, homeBreadcrumb, pageTitle, publicPageHead } from "@/seo/head";
+import { canonicalUrl } from "@/seo/site";
 
 export const Route = createFileRoute("/_public/alumni")({
-  head: ({ match }) =>
-    pageHead(
-      match.context.common["Meet Our Alumni"],
-      match.context.common[
-        "Meet Ilmu Komputer UGM alumni building products, leading teams, and growing careers across technology."
-      ],
-    ),
+  head: ({ match }) => {
+    const common = match.context.common;
+    const page = formatMessage(common, "Meet Our Alumni");
+    return publicPageHead({
+      pathname: "/alumni",
+      title: pageTitle(page, brandName(common)),
+      description: formatMessage(
+        common,
+        "Meet UGM Computer Science alumni building products, leading engineering teams, and growing technology careers across Indonesia and worldwide.",
+      ),
+      common,
+      breadcrumbs: [homeBreadcrumb(common), { name: page, url: canonicalUrl("/alumni") }],
+    });
+  },
   component: AlumniPage,
 });

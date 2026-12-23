@@ -46,3 +46,24 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
     hasil: input.hasil === true || input.hasil === "true" ? true : undefined,
   };
 }
+
+/**
+ * Drops default target and exposure parameters from the URL while no curriculum is selected,
+ * so `/roadmap` renders directly without redirecting to `?lulus=8&semesterPaparan=6`. Once a
+ * curriculum is chosen, explicit selections (including `lulus=8`) stay in shared links.
+ */
+export function stripDefaultRoadmapSearch({
+  search,
+  next,
+}: {
+  search: RoadmapSearch;
+  next: (search: RoadmapSearch) => RoadmapSearch;
+}): RoadmapSearch {
+  const result = next(search);
+  if (result.kurikulum) return result;
+  return {
+    ...result,
+    ...(result.lulus === 8 ? { lulus: undefined } : null),
+    ...(result.semesterPaparan === 6 ? { semesterPaparan: undefined } : null),
+  };
+}

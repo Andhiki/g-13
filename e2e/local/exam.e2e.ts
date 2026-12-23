@@ -67,6 +67,10 @@ for (const invalid of [
       screen.getByRole("navigation", { name: /lokasi folder|folder location/i }),
     ).toBeVisible();
     await screen.getByRole("link", { name: /arsip ujian.*direktori|exam archive.*home/i }).click();
-    await expect(screen.getByRole("link", { name: /agama hindu/i })).toBeVisible();
+    await expect(
+      screen
+        .getByRole("group", { name: /isi folder|folder contents/i })
+        .getByRole("link", { name: /agama hindu/i }),
+    ).toBeVisible();
   });
 }

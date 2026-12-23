@@ -1,6 +1,5 @@
-import type { CourseCategory, Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
+import type { Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
-import { categoryAppearance } from "@/curriculum/category-appearance";
 import { courseDetailsQuery } from "@/curriculum/queries";
 import type { CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
@@ -14,55 +13,17 @@ import {
   RiArrowRightUpLine,
   RiStarFill,
 } from "@remixicon/react";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
 import { Skeleton } from "../ui/skeleton";
 import { syllabusPoints } from "./syllabus-format";
 import { Accordion } from "../ui/accordion";
-import { courseLabels, creditsFor, placementSemesters, semesterLabel } from "./course-utils";
+import { creditsFor, placementSemesters, semesterLabel } from "./course-utils";
 import { LecturerReviewsDialog } from "./LecturerReviewsDialog";
 import { SemesterIndicator } from "./SemesterIndicator";
 
 import type { CourseDetailsProps } from "./CourseDetails";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
-
-function CoursePanelHeader({
-  course,
-  credit,
-  labels,
-}: {
-  course: CurriculumCourse;
-  credit: number | null;
-  labels: CourseCategory[];
-}) {
-  const { text, courseName } = useLocale();
-  const codeText = course.code || text("Elective courses");
-  return (
-    <Drawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
-      <div className="min-w-0 flex-1">
-        <Typography as="p" variant="caption" color="muted" className="m-0 tabular-nums">
-          {credit !== null ? `${codeText} · ${text("{{v0}} credits", { v0: credit })}` : codeText}
-        </Typography>
-        <Drawer.Title asChild>
-          <Typography as="h2" variant="subtitle1" color="strong" className="m-0 mt-1.5 min-w-0">
-            {courseName(course)}
-          </Typography>
-        </Drawer.Title>
-        <div className="mt-2.5 flex flex-wrap gap-2" aria-label={text("Course categories")}>
-          {labels.map((label) => {
-            const { tone } = categoryAppearance[label];
-            return (
-              <Badge.Root variant={tone} size="medium" shape="tag" key={label}>
-                {text(label)}
-              </Badge.Root>
-            );
-          })}
-        </div>
-      </div>
-    </Drawer.Header>
-  );
-}
 
 function RelatedCourseList({
   courses,
@@ -281,7 +242,6 @@ export function CourseDetailsPanel({
     .filter((item) => item.source === course.id)
     .map((item) => byId.get(item.target))
     .filter((item): item is CurriculumCourse => Boolean(item));
-  const labels = courseLabels(course);
   const requirements = uncoveredPrerequisiteText(
     course,
     data.all,
@@ -290,12 +250,6 @@ export function CourseDetailsPanel({
   const credit = creditsFor(course);
   return (
     <>
-      <CoursePanelHeader course={course} credit={credit} labels={labels} />
-      <Drawer.Description asChild>
-        <Typography as="p" variant="caption" className="sr-only">
-          {text("Academic information for")} {courseName(course)}.
-        </Typography>
-      </Drawer.Description>
       <Drawer.Body className="min-h-0 overflow-y-auto">
         <div className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
           <div>
