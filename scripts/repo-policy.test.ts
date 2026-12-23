@@ -105,6 +105,30 @@ test("a validated server function answers a bad payload with its own code", () =
   }
 });
 
+test("every curriculum edit purges the cached public map", () => {
+  // The edge keeps curriculum pages for a week, so an edit that skips the purge stays invisible.
+  const source = read("apps/web/src/server/curricula/handler.ts");
+  const edits = source.split("export const ").filter((part) => /method: "POST"/.test(part));
+  expect(edits.length).toBeGreaterThan(0);
+  for (const edit of edits) {
+    const name = edit.slice(0, edit.indexOf(" "));
+    expect(edit, `${name} changes the curriculum; run it through runAndPurge`).toContain(
+      "runAndPurge(",
+    );
+  }
+});
+
+test("the worker handles every cron the deploy schedules", () => {
+  const scheduled = [...read("apps/web/cloudflare.config.ts").matchAll(/schedule: "([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  const handled = [...read("apps/web/src/worker.ts").matchAll(/_CRON = "([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  expect(scheduled.length).toBeGreaterThan(0);
+  expect(handled.sort()).toEqual(scheduled.sort());
+});
+
 test("every tagged server failure declares a catalog code", () => {
   for (const file of glob("apps/web/src/server/**/errors.ts")) {
     const source = read(file);

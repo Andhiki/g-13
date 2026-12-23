@@ -394,6 +394,45 @@ it("lets moderators add, edit and remove curriculum courses and placements", asy
   }
 }, 30_000);
 
+it("refuses every curriculum edit from an account that cannot moderate", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run, result } = databaseRunners(db);
+    const target = { curriculumId: newer, curriculumCourseId: entry("B") };
+    const inspected = inspectCurriculum(testActor("maintainer", "maintainer"), {
+      curriculumId: newer,
+    });
+    const before = await run(inspected);
+    const [stored] = before.courses[1]?.placements ?? [];
+    if (!stored) throw new Error("Course B has a placement.");
+    const { position, ...placement } = stored;
+
+    for (const role of [undefined, null, "user"] as const) {
+      const actor = testActor("user", role);
+      const refused = { data: null, error: "FORBIDDEN" };
+      expect(
+        await result(
+          editCurriculumCourse(actor, { ...target, code: "X", title: "X", englishTitle: "X" }),
+        ),
+      ).toEqual(refused);
+      expect(await result(removeCurriculumCourse(actor, target))).toEqual(refused);
+      expect(await result(saveCoursePlacement(actor, { ...target, position, placement }))).toEqual(
+        refused,
+      );
+      expect(await result(removeCoursePlacement(actor, { ...target, position }))).toEqual(refused);
+      expect(
+        await result(linkCatalogCourse(actor, { ...target, courseId: CourseId.make("DB") })),
+      ).toEqual(refused);
+      expect(await result(inspectCourseCurricula(actor, CourseId.make("DB")))).toEqual(refused);
+    }
+    expect(await run(inspected)).toEqual(before);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
 it("returns syllabus and relevant active lecturers for a curriculum course", async () => {
   const platform = await createTestPlatformProxy();
   try {
