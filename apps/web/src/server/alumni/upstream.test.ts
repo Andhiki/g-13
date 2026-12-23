@@ -215,6 +215,11 @@ function fetchFromSlowStrapi(seconds: number) {
       Effect.as(HttpClientResponse.fromWeb(request, alumniPage(1, 1, 1, [1]))),
     ),
   );
+  return fetchOnTestClock(client, seconds);
+}
+
+/** Fetches the directory through `client` while the simulated clock advances `seconds`. */
+function fetchOnTestClock(client: HttpClient.HttpClient, seconds: number) {
   return Effect.runPromise(
     Effect.gen(function* () {
       const fetching = yield* Effect.forkChild(fetchAlumniPages("test-token"));
@@ -233,4 +238,21 @@ test("waits out a Strapi cold start", async () => {
 
 test("gives up on a Strapi that stays unreachable", async () => {
   await expect(fetchFromSlowStrapi(60)).rejects.toThrow("Alumni upstream unreachable");
+});
+
+test("gives up when pages answer slowly one after another", async () => {
+  const client = HttpClient.make((request, url) => {
+    const page = Number(url.searchParams.get("pagination[page]"));
+    return Effect.sleep(20_000).pipe(
+      Effect.as(HttpClientResponse.fromWeb(request, alumniPage(page, 5, 5, [page]))),
+    );
+  });
+  await expect(fetchOnTestClock(client, 100)).rejects.toThrow("Alumni upstream unreachable");
+});
+
+test("gives up when Strapi stops partway through a response body", async () => {
+  const client = HttpClient.make((request) =>
+    Effect.succeed(HttpClientResponse.fromWeb(request, new Response(new ReadableStream()))),
+  );
+  await expect(fetchOnTestClock(client, 60)).rejects.toThrow("Alumni upstream unreachable");
 });
