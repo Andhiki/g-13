@@ -175,3 +175,24 @@ it("filters the entire course catalog before paging and keeps status totals", as
     await platform.dispose();
   }
 }, 30_000);
+
+it("finds a course in the public picker by a name longer than 50 bytes", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const nameId = "Perkembangan Terbaru Penelitian Sistem Komputer dan Jaringan";
+    await db
+      .insert(courses)
+      .values({ id: CourseId.make("CS1"), code: "CS1", nameId, nameEn: "100% Research_Trends" });
+    const search = async (query: string) =>
+      (
+        await runDatabase(db, getCoursePickerPage({ cursor: null, query, language: "id" }))
+      ).rows.map((row) => row.id);
+    expect(await search(nameId.toUpperCase())).toEqual([CourseId.make("CS1")]);
+    // `%` and `_` are ordinary characters in a search.
+    expect(await search("100% research_")).toEqual([CourseId.make("CS1")]);
+    expect(await search("100_")).toEqual([]);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
