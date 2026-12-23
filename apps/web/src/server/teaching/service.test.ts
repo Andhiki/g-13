@@ -1,4 +1,5 @@
 import { expect, it } from "bun:test";
+import { sql } from "drizzle-orm";
 import { createDatabase } from "@g13/db/client";
 import { courses } from "@g13/db/schema/courses";
 import { lecturerCourses } from "@g13/db/schema/curricula";
@@ -7,6 +8,7 @@ import { CourseId } from "@g13/domain/courses";
 import { LecturerId } from "@g13/domain/lecturers";
 import { createTestPlatformProxy } from "@/test/database";
 import { testActor } from "../actor.test-support";
+import { listTable } from "../database";
 import { databaseRunners } from "../database.test-support";
 import { getLecturerDetail } from "../lecturers/service";
 import {
@@ -103,6 +105,36 @@ it("links lecturers and courses from either side and keeps links to deleted reco
     expect(
       await result(setLecturerCourses(moderator, { lecturerId: gone, courseIds: [] })),
     ).toEqual(conflict);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("saves as many links as the input allows, past D1's 100-parameter limit", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    const lecturerIds = Array.from({ length: 200 }, (_, index) => LecturerId.make(`l-${index}`));
+    const courseIds = Array.from({ length: 500 }, (_, index) => CourseId.make(`c-${index}`));
+    await db.batch([
+      db.insert(lecturers).select(sql`select value, value, null from ${listTable(lecturerIds)}`),
+      db
+        .insert(courses)
+        .select(sql`select value, value, value, value, null from ${listTable(courseIds)}`),
+    ]);
+    const { run } = databaseRunners(db);
+    const moderator = testActor("maintainer", "maintainer");
+    const [lecturerId] = lecturerIds;
+    const [courseId] = courseIds;
+
+    await run(setCourseLecturers(moderator, { courseId, lecturerIds }));
+    expect(await run(inspectCourseLecturers(moderator, courseId))).toHaveLength(200);
+    await run(setLecturerCourses(moderator, { lecturerId, courseIds }));
+    expect(await run(inspectLecturerCourses(moderator, lecturerId))).toHaveLength(500);
+
+    // Replacing the set still drops what is no longer listed.
+    await run(setLecturerCourses(moderator, { lecturerId, courseIds: courseIds.slice(0, 120) }));
+    expect(await run(inspectLecturerCourses(moderator, lecturerId))).toHaveLength(120);
   } finally {
     await platform.dispose();
   }
