@@ -79,7 +79,10 @@ export function scheduleCourses(
   // shortcut: source guidance and resolved course links only; use an academic rules engine when complete offering and equivalency data exist.
   const place = (kind: PlannedCourse["kind"]) => {
     for (const item of prerequisitesFirst(
-      scheduled.filter((x) => x.kind === kind),
+      linkedFirst(
+        scheduled.filter((x) => x.kind === kind),
+        relations,
+      ),
       relations,
     )) {
       const prereqs = relations
@@ -133,6 +136,21 @@ export function scheduleCourses(
   }
   place("elective");
   return scheduled;
+}
+
+/**
+ * Puts courses that require, or are required by, another course in the list before the rest.
+ * They need two semesters in order, so they choose before the others fill the early ones.
+ */
+function linkedFirst(items: PlannedCourse[], relations: readonly PrerequisiteRelation[]) {
+  const ids = new Set<string>(items.map((x) => x.course.id));
+  const linked = new Set<string>(
+    relations.flatMap((r) => (ids.has(r.source) && ids.has(r.target) ? [r.source, r.target] : [])),
+  );
+  return [
+    ...items.filter((x) => linked.has(x.course.id)),
+    ...items.filter((x) => !linked.has(x.course.id)),
+  ];
 }
 
 /** Orders courses so each comes after the courses in the list that it requires. */

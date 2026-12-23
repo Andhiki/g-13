@@ -237,11 +237,32 @@ const constructed = [
   },
   {
     name: "Desain Compiler swapped in after Teori Bahasa dan Otomata",
-    enters: ["swap", "prerequisite in a semester the elective could take"],
+    enters: ["swap"],
     build: (): History => ({
       ...base,
       lulus: 7,
       swaps: [{ from: "PACS262401", to: "PACS262404" }],
+    }),
+  },
+  {
+    name: "Desain Compiler swapped in with Teori Bahasa dan Otomata in the last semester",
+    enters: ["swap", "seven semesters, off campus in 6"],
+    build: (): History => ({
+      ...base,
+      iup: true,
+      lulus: 7,
+      swaps: [{ from: "PACS262401", to: "PACS262404" }],
+    }),
+  },
+  {
+    name: "Komputasi Cerdas with an exchange and a credited internship",
+    enters: ["credited internship", "prerequisite in a semester the elective could take"],
+    build: (): History => ({
+      ...base,
+      minat: interestIndex("2026", "Komputasi Cerdas"),
+      iup: true,
+      magang: true,
+      lulus: 7,
     }),
   },
   {
