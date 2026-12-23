@@ -9,7 +9,7 @@ import {
   requirementText,
   semesterLabel,
 } from "@/courses/course-utils";
-import { courseDetailsQuery, curriculumCatalogQuery } from "@/curriculum/queries";
+import { courseDetailsQuery, curriculumCatalogQuery, expandCatalog } from "@/curriculum/queries";
 import { browseArchive, loadExamCourse, paperLinks } from "@/routes/_public/exam/-shared/archive";
 import { examCourses } from "@/routes/_public/exam/-shared/catalog";
 import { validateRoadmapSearch } from "@/routes/_public/roadmap/-shared/search";
@@ -76,7 +76,7 @@ function buildSearchCoursesTool(queryClient: QueryClient): WebMcpToolDefinition 
         typeof input.limit === "number" && Number.isFinite(input.limit)
           ? Math.min(50, Math.max(1, Math.trunc(input.limit)))
           : 15;
-      const catalog = await queryClient.ensureQueryData(curriculumCatalogQuery());
+      const catalog = expandCatalog(await queryClient.ensureQueryData(curriculumCatalogQuery()));
       const edition = resolveEdition(catalog, input.curriculum);
       if (!edition) {
         return {
@@ -107,7 +107,7 @@ function buildGetCourseTool(queryClient: QueryClient): WebMcpToolDefinition {
     execute: async (input) => {
       const courseId = typeof input.courseId === "string" ? input.courseId.trim() : "";
       if (!courseId) return { error: "Parameter 'courseId' must be a non-empty string." };
-      const catalog = await queryClient.ensureQueryData(curriculumCatalogQuery());
+      const catalog = expandCatalog(await queryClient.ensureQueryData(curriculumCatalogQuery()));
       const edition = resolveEdition(catalog, input.curriculum);
       if (!edition) {
         return {

@@ -31,7 +31,9 @@ function compactCatalog(catalog: readonly CurriculumEdition[]): CompactCurriculu
   );
 }
 
-function expandCatalog(catalog: readonly CompactCurriculumEdition[]): readonly CurriculumEdition[] {
+export function expandCatalog(
+  catalog: readonly CompactCurriculumEdition[],
+): readonly CurriculumEdition[] {
   const cached = expandedEditions.get(catalog);
   if (cached) return cached;
   const expanded = catalog.map((edition) => {

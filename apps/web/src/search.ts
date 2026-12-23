@@ -13,11 +13,13 @@ export function searchText(value: unknown): string | undefined {
  * course deep links match without triggering a quoting redirect.
  */
 export function parseRouterSearch(searchStr: string): Record<string, unknown> {
-  const parsed = defaultParseSearch(searchStr);
-  if (typeof parsed.kurikulum === "number" && Number.isFinite(parsed.kurikulum)) {
-    parsed.kurikulum = String(parsed.kurikulum);
+  const parsed: unknown = defaultParseSearch(searchStr);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+  const result: Record<string, unknown> = Object.fromEntries(Object.entries(parsed));
+  if (typeof result.kurikulum === "number" && Number.isFinite(result.kurikulum)) {
+    result.kurikulum = String(result.kurikulum);
   }
-  return parsed;
+  return result;
 }
 
 /** Emits numeric `kurikulum` editions unquoted (`?kurikulum=2026`) to match canonical URLs. */

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { editionFor } from "@/curriculum/edition";
-import { curriculumCatalogQuery } from "@/curriculum/queries";
+import { curriculumCatalogQuery, expandCatalog } from "@/curriculum/queries";
 import { validateCurriculumSearch } from "@/search";
 import { buildHomeHead } from "@/seo/head";
 
@@ -11,7 +11,8 @@ export const Route = createFileRoute("/_public/")({
   },
   head: ({ match }) => {
     const search = match.search;
-    const catalog = match.context.queryClient.getQueryData(curriculumCatalogQuery().queryKey);
+    const rawCatalog = match.context.queryClient.getQueryData(curriculumCatalogQuery().queryKey);
+    const catalog = rawCatalog ? expandCatalog(rawCatalog) : undefined;
     const edition =
       catalog && catalog.length > 0 ? editionFor(catalog, search.kurikulum) : undefined;
     const course =
