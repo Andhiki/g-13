@@ -205,9 +205,11 @@ function ExamEntryRow({
           <Typography as="span" className="min-w-0 break-words">
             {entry.kind === "folder" ? text(entry.name) : entry.name}
           </Typography>
-          <Typography as="span" variant="caption" color="muted" className="sm:hidden">
-            {text("Created")} {createdLabel}
-          </Typography>
+          {entry.createdAt && (
+            <Typography as="span" variant="caption" color="muted" className="sm:hidden">
+              {text("Created")} {createdLabel}
+            </Typography>
+          )}
         </span>
       </span>
       <Typography as="span" variant="caption" color="muted" className="hidden text-center sm:block">
