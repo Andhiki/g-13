@@ -261,7 +261,6 @@ export function CurriculumMap({
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
-        onlyRenderVisibleElements
         panOnScroll
         zoomOnScroll={false}
         zoomOnDoubleClick={false}

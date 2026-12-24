@@ -9,11 +9,13 @@ import { creditsFor, isCore } from "../courses/course-utils";
 import type { CourseNodeData, LaneNodeData } from "./model";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
+// Cards out of view skip layout and paint but stay in the page, so Tab and screen readers reach
+// them. React Flow's onlyRenderVisibleElements would remove them.
 const courseStyles = tv({
   slots: {
     root: "group relative transition-opacity duration-150 motion-reduce:transition-none",
     button:
-      "relative flex w-full cursor-[var(--interactive-cursor)] flex-col items-stretch rounded-lg border-0 bg-transparent px-3 pt-[34px] pb-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary-base [[data-compact-nodes=true]_&]:justify-center [[data-compact-nodes=true]_&]:px-3 [[data-compact-nodes=true]_&]:py-2 [[data-compact-nodes=true]_&]:text-center ring-offset-2 ring-offset-bg-white-0 hover:ring-2 hover:ring-stroke-sub-300",
+      "relative flex w-full [content-visibility:auto] cursor-[var(--interactive-cursor)] flex-col items-stretch rounded-lg border-0 bg-transparent px-3 pt-[34px] pb-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary-base [[data-compact-nodes=true]_&]:justify-center [[data-compact-nodes=true]_&]:px-3 [[data-compact-nodes=true]_&]:py-2 [[data-compact-nodes=true]_&]:text-center ring-offset-2 ring-offset-bg-white-0 hover:ring-2 hover:ring-stroke-sub-300",
     surface:
       "border border-stroke-soft-200 bg-bg-white-0 group-hover:border-stroke-sub-300 group-hover:bg-bg-weak-50",
     title:
