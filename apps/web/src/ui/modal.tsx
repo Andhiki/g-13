@@ -13,24 +13,9 @@ import {
 } from "@ui-sdk/react/dialog";
 import type { DialogContentState } from "@ui-sdk/react/dialog";
 import type { PartProps } from "@ui-sdk/react/primitive";
-import { createCn } from "cn/config";
 import { useLocale } from "../useLocale";
 import { CompactButton } from "./compact-button";
-
-const cn = createCn({
-  extend: {
-    classGroups: {
-      "font-size": [
-        {
-          text: [
-            (value: string) =>
-              /^(title-h[1-6]|label-(2xs|xs|sm|md|lg|xl)|paragraph-(xs|sm|md|lg|xl))$/.test(value),
-          ],
-        },
-      ],
-    },
-  },
-});
+import { cn } from "./tv";
 
 // The asChild part's props land on the single child element. Narrowing with isValidElement keeps
 // the render contract explicit and fails loudly for invalid composition.
