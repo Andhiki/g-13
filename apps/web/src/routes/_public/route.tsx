@@ -1,16 +1,25 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, useState } from "react";
-import { scripts, styles } from "virtual:home-map-files";
 import { DeferredContent } from "@/ui/deferred-content";
 import { ShortcutScope } from "@/ui/shortcuts";
 import { activeAnnouncementsQuery } from "./-announcements/queries";
 import { PublicFrame } from "./-PublicFrame";
 
-const CurriculumPage = lazy(() =>
+const loadCurriculumPage = () =>
   import("./-curriculum/components/CurriculumPage").then((module) => ({
     default: module.CurriculumPage,
-  })),
-);
+  }));
+
+// The home page needs the map, so opening it fetches the map now, not after the page has hydrated.
+const firstLoad =
+  typeof window !== "undefined" && window.location.pathname === "/"
+    ? loadCurriculumPage()
+    : undefined;
+// The lazy import below reports a failure. It must reuse this attempt: a second one would skip a
+// stylesheet that failed here and show the map unstyled.
+firstLoad?.catch(() => {});
+
+const CurriculumPage = lazy(() => firstLoad ?? loadCurriculumPage());
 
 export const Route = createFileRoute("/_public")({
   // In the first HTML, so the banner takes its space before anything is painted. Later
@@ -36,35 +45,9 @@ function PublicLayout() {
   if (home && !keepHome) setKeepHome(true);
   return (
     <PublicFrame>
-      {import.meta.env.SSR && home && <HomeMapHints />}
       {keepHome && <KeptHome visible={home} />}
       <Outlet />
     </PublicFrame>
-  );
-}
-
-/**
- * Asks for the map's files while the entry script still downloads; the browser would otherwise find
- * them only after that script has run. React moves these to the head and skips them when hydrating.
- * A hint that fails to download changes nothing: the lazy import still handles that.
- */
-function HomeMapHints() {
-  return (
-    <>
-      {styles.map((href) => (
-        <link
-          key={href}
-          rel="preload"
-          as="style"
-          href={href}
-          crossOrigin="anonymous"
-          fetchPriority="low"
-        />
-      ))}
-      {scripts.map((href) => (
-        <link key={href} rel="modulepreload" href={href} fetchPriority="low" />
-      ))}
-    </>
   );
 }
 

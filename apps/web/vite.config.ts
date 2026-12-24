@@ -4,8 +4,7 @@ import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import { homeMapFiles } from "./scripts/lazy-chunk-preload";
-import { routingWorkerImports } from "./scripts/routing-worker-imports";
+import { routingWorkerImports } from "./scripts/routing-worker-imports.ts";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -76,7 +75,6 @@ export default defineConfig({
           !path.startsWith("/api"),
       },
     }),
-    homeMapFiles("/-curriculum/components/CurriculumPage.tsx"),
     react(),
     babel({ presets: [reactCompilerPreset()] }),
   ],
