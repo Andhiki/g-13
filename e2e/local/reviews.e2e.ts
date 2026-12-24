@@ -120,10 +120,8 @@ test("The tab title follows from the directory to a lecturer", async ({ app, bro
   const title = () => browser.evaluate(() => document.title);
   await app.open("/lecturers");
   await expect.poll(title).toMatch(/^(dosen & ulasan|lecturers & reviews) · /i);
-  await screen
-    .getByRole("link", { name: new RegExp(fixture.lecturer) })
-    .first()
-    .click();
+  // Exact, because the directory also lists "Empty Lecturer Fixture".
+  await screen.getByRole("link", { name: fixture.lecturer, exact: true }).click();
   await expect(screen.getByText(fixture.review)).toBeVisible();
   await expect.poll(title).toMatch(new RegExp(`^${fixture.lecturer} · `));
 });
