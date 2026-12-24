@@ -88,9 +88,8 @@ export function SemesterFilter({
   const { text } = useLocale();
 
   return (
-    <div
+    <nav
       className="flex min-w-0 items-center gap-2 max-[1100px]:w-full max-[1100px]:max-w-[360px]"
-      role="group"
       aria-label={text("Semester navigation")}
     >
       <span className="relative z-0">
@@ -99,6 +98,6 @@ export function SemesterFilter({
         </Typography>
       </span>
       <SemesterTrack visible={visible} lastSemester={lastSemester} onNavigate={onNavigate} />
-    </div>
+    </nav>
   );
 }

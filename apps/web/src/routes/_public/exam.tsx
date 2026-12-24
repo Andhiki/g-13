@@ -2,8 +2,6 @@ import { loadMessages } from "@g13/i18n/messages";
 import { createFileRoute } from "@tanstack/react-router";
 import { ExamArchivePage } from "./exam/-components/ExamArchivePage";
 import { validateArchiveSearch } from "./exam/-shared/search";
-import { loadExamCourse } from "./exam/-shared/archive";
-import { examCourses } from "./exam/-shared/catalog";
 import { brandName, formatMessage, homeBreadcrumb, pageTitle, publicPageHead } from "@/seo/head";
 import { canonicalUrl } from "@/seo/site";
 import { buildCollectionPageJsonLd } from "@/seo/structured-data";
@@ -15,8 +13,12 @@ export const Route = createFileRoute("/_public/exam")({
   beforeLoad: async ({ context }) => ({
     examMessages: await loadMessages(context.language ?? "id", "exam"),
   }),
-  loader: ({ deps }) => loadExamCourse(deps.course),
-  head: ({ match, loaderData }) => {
+  // The course index is imported on demand, so other pages do not download it.
+  loader: async ({ deps }) => {
+    const { loadExamCourse } = await import("./exam/-shared/archive");
+    return loadExamCourse(deps.course);
+  },
+  head: async ({ match, loaderData }) => {
     const common = match.context.common;
     const language = match.context.language ?? "id";
     const brand = brandName(common);
@@ -56,6 +58,7 @@ export const Route = createFileRoute("/_public/exam")({
       });
     }
 
+    const { examCourses } = await import("./exam/-shared/catalog");
     const url = canonicalUrl("/exam");
     const description = formatMessage(
       common,

@@ -24,7 +24,7 @@ import type { NotificationItem } from "@/server/notifications/repository";
 import { getNotificationPresentation, notificationFilters } from "@/server/notifications/schemas";
 import type { NotificationFilter } from "@/server/notifications/schemas";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({
   loader: async ({ context }) => {

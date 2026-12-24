@@ -112,7 +112,8 @@ function AlumniResultsContent({
               key={alumnus.id}
               data-letter={letterOf(alumnus.name)}
               tabIndex={-1}
-              className="min-w-0 scroll-mt-36"
+              // Off-screen cards are not laid out or painted until they come near the viewport.
+              className="min-w-0 scroll-mt-36 [content-visibility:auto] [contain-intrinsic-size:auto_150px]"
             >
               <AlumniDirectoryCard alumnus={alumnus} />
             </li>

@@ -33,7 +33,7 @@ import type {
   LecturerLifecycleInput,
   LecturerStatus,
 } from "@/server/lecturers/schemas";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturers/")({
   validateSearch: validateAdminListSearch,

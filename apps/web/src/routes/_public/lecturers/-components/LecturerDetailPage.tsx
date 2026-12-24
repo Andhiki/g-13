@@ -444,7 +444,6 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
         taughtCourses={data.lecturer.taughtCourses}
         lecturerId={data.lecturer.id}
         lecturerName={data.lecturer.name}
-        courseId={courseId ?? ""}
         browserId={likes.browserId}
         open={reviewDialogOpen}
         onClose={() => setReviewDialogOpen(false)}

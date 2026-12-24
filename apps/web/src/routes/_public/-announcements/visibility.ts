@@ -1,13 +1,8 @@
+import { isAnnouncementWindowActive } from "@/server/announcements/schedule";
 import { filterAnnouncementsNotDismissed } from "./dismissals";
 import type { DismissedAnnouncements } from "./dismissals";
 
 type ScheduledRow = { id: string; startsAt: Date; endsAt: Date | null };
-
-// Mirrors `isAnnouncementWindowActive` in `@/server/announcements/schedule` without
-// pulling `drizzle-orm` and `@g13/db/schema/*` into the public client bundle.
-function isAnnouncementWindowActive(startsAt: number, endsAt: number | null, at: number): boolean {
-  return startsAt <= at && (endsAt === null || at < endsAt);
-}
 
 /** Rows the banner shows at `now`: inside their window and not dismissed. */
 export function visibleAnnouncements<T extends ScheduledRow>(

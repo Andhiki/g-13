@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RiNodeTree } from "@remixicon/react";
-import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
+import { CurriculumCourseId } from "@g13/domain/curricula";
+import type { CurriculumId } from "@g13/domain/curricula";
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
 import { createAdminCurriculumCourse } from "@/server/curricula/handler";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 import { validateCurriculumPageSearch } from "../-client/search-params";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
@@ -30,9 +31,7 @@ export const Route = createFileRoute("/dashboard/_authenticated/curriculum/")({
   loaderDeps: ({ search }) => ({ edition: search.edition }),
   loader: async ({ context, deps }) => {
     try {
-      return await context.queryClient.fetchQuery(
-        adminCurriculumQuery(deps.edition ? CurriculumId.make(deps.edition) : null),
-      );
+      return await context.queryClient.fetchQuery(adminCurriculumQuery(deps.edition ?? null));
     } catch (error) {
       if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
         throw redirect({ to: "/dashboard/login" });

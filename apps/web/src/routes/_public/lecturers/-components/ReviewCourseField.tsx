@@ -134,7 +134,6 @@ function CourseComboboxControl({
   setOpen,
   setQuery,
   setDebouncedQuery,
-  setPicked,
   onChange,
 }: {
   id: string;
@@ -152,8 +151,7 @@ function CourseComboboxControl({
   setOpen: (open: boolean) => void;
   setQuery: (query: string) => void;
   setDebouncedQuery: (query: string) => void;
-  setPicked: (course: ReviewCourseOption | null) => void;
-  onChange: (value: string) => void;
+  onChange: (course: ReviewCourseOption | null) => void;
 }) {
   const { text, language } = useLocale("lecturers");
   return (
@@ -161,15 +159,12 @@ function CourseComboboxControl({
       value={selected}
       itemToValue={(course) => course.id}
       itemToLabel={(course) => courseDisplayName(course, language)}
-      onValueChange={(next) => {
-        onChange(next ? next.id : "");
-        if (next) setPicked(next);
-      }}
+      onValueChange={(next) => onChange(next ?? null)}
       query={displayQuery}
       onQueryChange={(next, details) => {
         if (details.reason === "input-change") {
           setQuery(next);
-          onChange("");
+          onChange(null);
           setOpen(true);
         }
       }}
@@ -213,16 +208,14 @@ function CourseComboboxControl({
 }
 
 export function ReviewCourseField({
-  initialCourse,
   taughtCourses,
-  value,
+  value: selected,
   onChange,
   error,
 }: {
-  initialCourse?: ReviewCourseOption;
   taughtCourses: readonly ReviewCourseOption[];
-  value: string;
-  onChange: (value: string) => void;
+  value: ReviewCourseOption | null;
+  onChange: (course: ReviewCourseOption | null) => void;
   error?: string;
 }) {
   const { text, language } = useLocale("lecturers");
@@ -231,7 +224,6 @@ export function ReviewCourseField({
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [field, setField] = useState<HTMLDivElement | null>(null);
-  const [picked, setPicked] = useState<ReviewCourseOption | null>(initialCourse ?? null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const picker = useInfiniteQuery(coursePickerQueryOptions(debouncedQuery, language));
   const taught = taughtCourses.filter((course) => matchesCourseQuery(course, debouncedQuery));
@@ -239,9 +231,6 @@ export function ReviewCourseField({
   const rows = (picker.data?.pages.flatMap((page) => page.rows) ?? []).filter(
     (row) => !taughtIds.has(row.id),
   );
-  const selected =
-    [...taughtCourses, ...rows].find((row) => row.id === value) ??
-    (picked?.id === value ? picked : null);
   const displayQuery = open
     ? query
     : selected
@@ -291,7 +280,6 @@ export function ReviewCourseField({
           setOpen={setOpen}
           setQuery={setQuery}
           setDebouncedQuery={setDebouncedQuery}
-          setPicked={setPicked}
           onChange={onChange}
         />
         {error && (
