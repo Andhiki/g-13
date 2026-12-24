@@ -36,7 +36,10 @@ function ProgressList({
           key={entry.id}
           checked={finished.has(entry.id)}
           onCheckedChange={(done) => toggle(entry.id, done)}
-          detail={entry.credits > 0 && text("{{v0}} credits", { v0: entry.credits })}
+          detail={
+            entry.credits > 0 &&
+            text(entry.credits === 1 ? "{{v0}} credit" : "{{v0}} credits", { v0: entry.credits })
+          }
         >
           {entry.name}
         </CheckboxRow>
