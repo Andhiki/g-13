@@ -32,6 +32,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node-version: "26"
+      - name: Mark the build with its commit
+        # The smoke job reads it back to know that this deploy is live.
+        run: echo "$GITHUB_SHA" > apps/web/public/deployed-commit.txt
       - name: Build packages and web app
         run: bun run build:packages && bun run --cwd apps/web build:staging
       - name: Apply D1 migrations
@@ -43,3 +46,12 @@ jobs:
         # This workflow owns the Worker config, so `--force` lets it replace
         # bindings that were edited from the Cloudflare dashboard.
         run: bun run deploy:staging
+
+  # A failure turns the staging commit red, and with it any open release PR. The next deploy waits
+  # for this job, so the version under test does not change halfway.
+  smoke:
+    name: Smoke
+    needs: deploy
+    uses: ./.github/workflows/staging-e2e.yml
+    with:
+      commit: ${{ github.sha }}
