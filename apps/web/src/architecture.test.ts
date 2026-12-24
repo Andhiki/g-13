@@ -96,3 +96,29 @@ test("shared course and graph modules stay independent of page implementations",
     }
   }
 });
+
+/**
+ * Every page downloads what these modules load, because dashboard route loaders and the shared
+ * header use them. `effect` would add about 30 KB to each page.
+ */
+test("modules every page downloads never load effect", () => {
+  const found: string[] = [];
+  const visit = (file: string, seen: Set<string>) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const fileImports = imports.get(file);
+    if (!fileImports) throw new Error(`${file} does not exist`);
+    for (const name of fileImports.runtimePackages) {
+      if (
+        /^effect(\/|$)/.test(name) ||
+        (/^@g13\/domain\//.test(name) && !name.endsWith("/roles"))
+      ) {
+        found.push(`${file} imports ${name}`);
+      }
+    }
+    for (const next of fileImports.runtimeLocal) visit(next, seen);
+  };
+  visit("server/failure-code.ts", new Set());
+  visit("routes/dashboard/_authenticated/-client/identity.ts", new Set());
+  expect(found).toEqual([]);
+});

@@ -10,6 +10,7 @@ export default defineConfig({
     notifications: "src/notifications.ts",
     resources: "src/resources.ts",
     reviews: "src/reviews.ts",
+    roles: "src/roles.ts",
     users: "src/users.ts",
   },
   format: "esm",

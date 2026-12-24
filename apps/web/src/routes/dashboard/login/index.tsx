@@ -1,6 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-// Keep `@g13/auth` (which pulls `effect/Schema` via `@g13/domain/users`) out of the root entry bundle.
-const canModerate = (role: string | null | undefined) => role === "admin" || role === "maintainer";
+import { canModerate } from "@g13/auth";
 import { Loading } from "@/ui/loading";
 import { Typography } from "@/ui/typography";
 import { loadAdminIdentity } from "@/server/auth/handler";

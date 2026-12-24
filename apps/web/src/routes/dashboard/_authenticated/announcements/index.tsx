@@ -39,7 +39,7 @@ import type {
 } from "@/server/announcements/schemas";
 import type { AnnouncementConflict } from "@/server/announcements/errors";
 import { announcementStatusLabel } from "./-shared/status";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: string }> = {
   live: {

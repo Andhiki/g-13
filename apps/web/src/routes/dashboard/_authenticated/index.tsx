@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { DashboardRoutePending } from "./-components/DashboardPending";
 import { dashboardHomeQuery } from "./-home/client/queries";
 import { DashboardHome } from "./-home/components/DashboardHome";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export const Route = createFileRoute("/dashboard/_authenticated/")({
   loader: async ({ context }) => {
