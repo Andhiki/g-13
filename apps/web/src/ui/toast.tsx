@@ -127,17 +127,15 @@ type ToasterProps = Omit<ToastRegionProps, "side" | "align" | "children"> & {
   swipeDirections?: string[];
 };
 
+// The SDK's own style centers a "center" region (left 50%, translate -50%). Centering it here too
+// pushes it half its width to the left, off a phone's screen.
 const toastPlacements = {
-  "top-center": { side: "top", align: "center", className: "inset-x-4 top-4 bottom-auto mx-auto" },
+  "top-center": { side: "top", align: "center", className: "top-4 bottom-auto" },
   "top-left": { side: "top", align: "start", className: "start-4 top-4 bottom-auto" },
   "top-right": { side: "top", align: "end", className: "end-4 top-4 bottom-auto" },
   "bottom-left": { side: "bottom", align: "start", className: "start-4 bottom-4 top-auto" },
   "bottom-right": { side: "bottom", align: "end", className: "end-4 bottom-4 top-auto" },
-  "bottom-center": {
-    side: "bottom",
-    align: "center",
-    className: "inset-x-4 bottom-4 top-auto mx-auto",
-  },
+  "bottom-center": { side: "bottom", align: "center", className: "bottom-4 top-auto" },
 } as const satisfies Record<
   NonNullable<ToasterProps["position"]>,
   {

@@ -138,7 +138,7 @@
     "title": "Kewarganegaraan (2 SKS)",
     "description": "Setelah mengikuti kuliah ini diharapkan mahasiswa mampu: memahami materi secara baik, memiliki kesadaran dan tanggung jawab sebagai warga Negara yang baik, mampu berpikir kritis dalam menghadapi masalah di masyarakat, memberikan pemikiran kreatif solutif dalam penyelesaian permasalahan bangsa dan bertindak sesuatu sebagai bukti melakukan bela Negara.",
     "syllabus": "Pengantar RPKPS, Fungsi PKN bagi sarjana dan professional, Fungsi Identitas Nasional bagi pembangunan bangsa dan karakter masyarakat, pentingnya Integrasi Nasional, Fungsi Nilai dan Norma-norma, Project Citizen I, Hak dan Kewajiban Negara dan Warga Negara Kenegaraan, Dinamika Praktik Demokrasi di Indonesia, Dinamika Penegakan Hukum di Indonesia, Urgensi Wawasan Nusantara sebagai Wawasan Kolektif Bangsa Tantangan Ketahanan Nasional dan Pentingnya Bela Negara dan Project Citizen II.",
-    "references": ["Pendidikan Kewarganegaraan, RISTEKDIKTI 2016.", "Bahasa Indonesia"],
+    "references": ["Pendidikan Kewarganegaraan, RISTEKDIKTI 2016."],
     "printedPage": 293,
     "pdfPage": 308
   },
@@ -207,7 +207,7 @@
       "Kusuma, A.B. 2004, Lahirnya Undang-Undang Dasar 1945: Menurut Salinan Dokumen Oetentik Badan Oentoek Menjelidiki Oesaha2 Persiapan Kemerdekaan, Badan Penerbit Fakultas Hukum UI, Jakarta.",
       "Latif, Yudi, 2011, Negara Paripurna: Historisitas, Rasionalitas, dan Aktualitas Pancasila, Gramedia Pustaka Utama, Jakarta.",
       "_________, 2014, Mata Air Keteladanan: Pancasila dalam Perbuatan, Mizan, Bandung.",
-      "Tim MKWU Pendidikan Pancasila Dikti, 2016, Buku Mata Kuliah Wajib Pendidikan Tinggi Pendidikan Pancasila, e-book, Kemenristek Dikti. II. Mata Kuliah Wajib Fakultas"
+      "Tim MKWU Pendidikan Pancasila Dikti, 2016, Buku Mata Kuliah Wajib Pendidikan Tinggi Pendidikan Pancasila, e-book, Kemenristek Dikti."
     ],
     "printedPage": 294,
     "pdfPage": 309
@@ -245,7 +245,7 @@
     "references": [
       "James E. Brady, Frederick A. Senese, 2009, Chemistry: The Study of Matter and Its Changes edisi-5.",
       "Raymond Chang, Kenneth A. Goldsby, 2012, Chemistry, Edisi-11.",
-      "Ralph H. Petrucci, William S. Harwood, F. Geoffrey Herring, 2002, General Chemistry: Principles and Modern Applications, edisi-8. III. Mata Kuliah Program Studi Ilmu Komputer"
+      "Ralph H. Petrucci, William S. Harwood, F. Geoffrey Herring, 2002, General Chemistry: Principles and Modern Applications, edisi-8."
     ],
     "printedPage": 295,
     "pdfPage": 310
@@ -618,8 +618,7 @@
     "references": [
       "Dimitri P. Bertsekas and John N. Tsitsiklis, 2008, Introduction to Probability (2nd ed), Athena Scientific. ISBN- 10: 188652923X, ISBN-13 : 978-1886529236",
       "Sheldon M. Ross, 2018, A First Course in Probability (10th ed), Pearson, ISBN-10: 0134753119, ISBN-13: 978-0134753119",
-      "Eric Lehman, F. Thomson Leighton, and Albert R Meyer, 2017, Mathematics for Computer Science, Samurai Media Limited. ISBN-10: 9888407066, ISBN-13: 978-9888407064",
-      "Proposal Skripsi"
+      "Eric Lehman, F. Thomson Leighton, and Albert R Meyer, 2017, Mathematics for Computer Science, Samurai Media Limited. ISBN-10: 9888407066, ISBN-13: 978-9888407064"
     ],
     "printedPage": 307,
     "pdfPage": 322
@@ -687,7 +686,7 @@
       "Mike Bottery, Nigel Wright, 2019, Writing a Watertight Thesis A Guide to Successful Structure and Defence, Bloomsbury Academic, ISBN 9781350046962.",
       "Mike Bottery, Nigel Wright, Mark A. Fabrizi, Writing a Watertight Thesis: Structure, Demystification and Defence (2nd ed), ISBN: 9781350260597",
       "Ryhan Ebad, 2013, Research Methodology in Computer Science, Anmol Publications/ Centrum Press, ISBN:",
-      "Ruchika Malhotra, 2016, Chapter: Systematic Literature Reviews, Chapman and Hall/CRC, ISBN9780429183676 IV. Kelompok Mata Kuliah Lab Algoritma dan Komputasi"
+      "Ruchika Malhotra, 2016, Chapter: Systematic Literature Reviews, Chapman and Hall/CRC, ISBN9780429183676"
     ],
     "printedPage": 309,
     "pdfPage": 324
@@ -838,7 +837,7 @@
     "references": [
       "Christel Baier and Joost-Pieter Katoen, 2008, Principles of Model Checking, MIT Press, ISBN 10: 026202649X ISBN 13: 9780262026499 .",
       "Edmund M. Clarke, Thomas A. Henzinger, Helmut Veith Roderick Bloem., 2018. Handbook of Model Checking, (1st ed), Springer. ISBN 978-3-319-10574-1, eISBN 978-3-319-10575-8",
-      "Luca Aceto, Anna Ingólfsdóttir, Kim G. Larsen, and Jiri Srba, 2007, Reactive Systems: Modelling, Specification and Verification, Cambridge University Press, ISBN: 9780511332142 V. Kelompok Mata Kuliah Lab Sistem Cerdas"
+      "Luca Aceto, Anna Ingólfsdóttir, Kim G. Larsen, and Jiri Srba, 2007, Reactive Systems: Modelling, Specification and Verification, Cambridge University Press, ISBN: 9780511332142"
     ],
     "printedPage": 313,
     "pdfPage": 328
@@ -956,7 +955,7 @@
       "Applie Samarjeet Borah and Ranjit Panigrahi, 2022, Soft Computing Techniques and Applications, Apple Academic Press.",
       "Editors: Sunil Pathak, Pramod Kumar Bhatt, Sanjay Kumar Singh, Ashutosh Tripathi, Pankaj Kumar Pandey, 2022, Intelligent System Algorithms and Applications in Science and Technology, ISBN: 9781774630211, eISBN: 9781003187059",
       "Aurélien Géron , 2019, Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow (2nd ed), O'Reilly Media, Inc., ISBN: 9781492032649",
-      "The 365 Team, 2023, What Is the Future of Machine Learning?, https://365datascience.com/trending/future-of- machine-learning/ VI. Kelompok Mata Kuliah Lab Rekayasa Perangkat Lunak dan Data"
+      "The 365 Team, 2023, What Is the Future of Machine Learning?, https://365datascience.com/trending/future-of- machine-learning/"
     ],
     "printedPage": 317,
     "pdfPage": 332
@@ -1106,7 +1105,7 @@
       "Pascal Hitzler, Sebastian Rudolph, & Markus Krötzsch, Foundations of Semantic Web Technologies.",
       "Dhana Nandini, 2014, Semantic Web & Ontology.",
       "http://people.mpiinf.mpg.de/~dstepano/KRSW/literature/SWTechnologies.pdf",
-      "https://tcherg.com/assets/images/eBook/1509101694_tology.pdf VII. Kelompok Mata Kuliah Lab Sistem Komputer dan Jaringan"
+      "https://tcherg.com/assets/images/eBook/1509101694_tology.pdf"
     ],
     "printedPage": 321,
     "pdfPage": 336
@@ -1200,7 +1199,7 @@
     "description": "",
     "syllabus": "1. Telecommunication and industry: the development and telecommunication industry 2. The HCF Network 3. Data over cable service interface 4. Telephony and wireless 5. Development of 1 to 5 G: concept of 1G, concept of 2G, concept of 3G, concept of 4G, concept of 5G 6. Next generation Networks: NGN, NGN Services, NGN Society 7. Convergencies: Architecture, IMS service, Quality of services, Authentication, dan network service management 8. Data Driven Network.",
     "references": [
-      "Thomas Plevyak, Veli Sahin, April 2010, Next Generation Telecommunication Networks, services and management, Wiley. VIII. Kelompok Mata Kuliah Pilihan Lab Elektronika dan Instrumentasi"
+      "Thomas Plevyak, Veli Sahin, April 2010, Next Generation Telecommunication Networks, services and management, Wiley."
     ],
     "printedPage": 324,
     "pdfPage": 339
@@ -1270,7 +1269,7 @@
     "description": "",
     "syllabus": "Dalam mata kuliah dipelajari tentang latar belakang SCADA, sistem, perangkat keras dan firmware SCADA, perangkat lunak dan protokol sistem SCADA, sistem Jaringan, perancangan antarmuka dashboard, pelacakan kesalahan dan perawatan dan spesifikasi sistem. Juga dibahas tentang konsep dasar akuisisi data hingga pengelolaan basis data di industri.",
     "references": [
-      "Clarke, G., Reynders, D. dan Wright, E., 2004, Practical Modern SCADA Protocols: DNP3, 60870.5 and Related Systems. IX. Kelompok Mata Kuliah Pilihan Soft skill MBKM"
+      "Clarke, G., Reynders, D. dan Wright, E., 2004, Practical Modern SCADA Protocols: DNP3, 60870.5 and Related Systems."
     ],
     "printedPage": 326,
     "pdfPage": 341
@@ -1414,7 +1413,7 @@
     "description": "",
     "syllabus": "Daya saing adalah kemampuan yang ditunjukkan untuk merancang, memproduksi, dan mengkomersialkan penawaran yang secara penuh, unik dan terus menerus memenuhi kebutuhan segmen pasar yang ditargetkan, serta tetap terhubung dengan sumber daya dari lingkungan bisnis, dan mencapai pengembalian berkelanjutan atas sumber daya yang digunakan.",
     "references": [
-      "Prince, Emma-Sue., 2019, 7 Skills for the Future: Adaptability, Critical Thinking, Empathy, Integrity, Optimism, Being Proactive, Resilience, 2nd edition, FT Press. ISBN: 9781292259161 X. Kelompok Mata Kuliah Pilihan Hard skill MBKM"
+      "Prince, Emma-Sue., 2019, 7 Skills for the Future: Adaptability, Critical Thinking, Empathy, Integrity, Optimism, Being Proactive, Resilience, 2nd edition, FT Press. ISBN: 9781292259161"
     ],
     "printedPage": 330,
     "pdfPage": 345
@@ -1465,7 +1464,7 @@
     "description": "",
     "syllabus": "Manajemen risiko adalah proses mengidentifikasi, menganalisis, mengevaluasi, mengendalikan, dan berusaha menghindari, meminimalkan, atau bahkan menghilangkan risiko yang tidak dapat diterima. Mahasiswa diharapkan dapat memahami tiga proses utama dalam manajemen resiko, yaitu: 1. Penetapan konteks 2. Penilaian risiko 3. Penanganan risiko.",
     "references": [
-      "Paul Hopkin, 2018, Fundamental of Risk Management: Understanding, Evaluating and Implementing Effective Risk Management (5th ed). Kogan Page. XI. Kelompok Mata Kuliah Pilihan MBKM Magang atau Praktik Kerja"
+      "Paul Hopkin, 2018, Fundamental of Risk Management: Understanding, Evaluating and Implementing Effective Risk Management (5th ed). Kogan Page."
     ],
     "printedPage": 331,
     "pdfPage": 346
@@ -1562,7 +1561,7 @@
     "syllabus": "Mata kuliah ini bertujuan untuk memberikan dan membukakan wawasan global bagi para mahasiswa ilmu komputer, atau mahasiswa program studi yang relavan mengenai pertumbuhan industri digital bisnis kreatif dan game (permainan). Materi dari kuliah memuat topik-topik seperti elemen sosial dan budaya dari game (nasional maupun internasional, game sebagai komoditas global, game sebagai pemacu untuk inovasi bisnis dan digital teknologi, pendekatan AI untuk pengembangan game, Serta area atau bidang baru penerapan game, termasuk game seluler.",
     "references": [
       "Thad Starner, Bastian Leibe, Brad Singletary, Jarrell Pair, (2000), MIND-WARPING: Towards Creating a Compelling Collaborative Augmented Reality Game, Proc. of the 5th international conference on Intelligent user interfaces, January 2000, pp. 256–259 https://doi.org/10.1145/325737.325864",
-      "Fullerton, Tracy. (2014), Chapter 7 in Game Design Workshop: A Playcentric Approach to Creating Innovative Games. A K Peters / CRC Press, ISBN: 9781482217162. XII. Mata kuliah pilihan MBKM Asistensi Mengajar"
+      "Fullerton, Tracy. (2014), Chapter 7 in Game Design Workshop: A Playcentric Approach to Creating Innovative Games. A K Peters / CRC Press, ISBN: 9781482217162."
     ],
     "printedPage": 334,
     "pdfPage": 349
@@ -1606,7 +1605,7 @@
     "syllabus": "Mahasiswa diharapkan dapat mendokumentasikan secara lengkap menggunakan narasi dan/atau media lain selama asistensi transformasi berbasis teknologi digtal berlangsung dan membuat infografi yang dapat memperlihatkan pengajaran yang dilakukan dalam proses ajar guru dan solusi dalam menyelesaikan masalah pendidikan tentang pengajaran yang ada.",
     "references": [
       "Orey, Michael., Jones, Stephanie A. & Branch, Robert Maribe. 2014. Educational Media and Technology Yearbook: Volume 36, 2011. Springer New York.",
-      "Hewett, Victoria. 2019. Making it as a Teacher: How to survive and Thrive in the First Five Years. Routledge. XIII. Mata kuliah pilihan MBKM Studi/Proyek Independen"
+      "Hewett, Victoria. 2019. Making it as a Teacher: How to survive and Thrive in the First Five Years. Routledge."
     ],
     "printedPage": 335,
     "pdfPage": 350
@@ -1661,7 +1660,7 @@
     "title": "Kelas Seminar Proyek Independen (3 SKS)",
     "description": "",
     "syllabus": "Pada mata kuliah ini, mahasiswa menyusun laporan kegiatan dan menyampaikan laporan Proyek Independen dalam bentuk presentasi pada suatu kelas seminar.",
-    "references": ["- XIV. Mata kuliah pilihan MBKM Penelitian/Riset"],
+    "references": ["-"],
     "printedPage": 336,
     "pdfPage": 351
   },
@@ -1743,7 +1742,7 @@
       "Andonie, R., and Dzitac, I, 2010, How to write a good paper in computer science and how will it be measured by ISI web of knowledge, Int. J. of Computers, Communications & Control, vol. 5 (4), pp. 432-446.",
       "Franceschet, M, 2010. The role of conference publications in CS, Communications of the ACM, vol. 53 (12), pp 129–132. https://doi.org/10.1145/1859204.1859234.",
       "Donovan, S.K, 2018, Reflective Practice: Eight Stages of Publishing a Scientific Research Paper, Publications 2018, 6, 8; doi:10.3390/publications6010008. www.mdpi.com/journal/publications. diakses 10 Mei 2021.",
-      "Indiana Undergraduate Journal of Cognitive Science https://cogs.sitehost.iu.edu/icogsci/journal.html, diakses 10 Mei 2021. XV. Kelompok Mata kuliah pilihan MBKM Proyek di Desa/KKNT"
+      "Indiana Undergraduate Journal of Cognitive Science https://cogs.sitehost.iu.edu/icogsci/journal.html, diakses 10 Mei 2021."
     ],
     "printedPage": 338,
     "pdfPage": 353
@@ -1779,7 +1778,7 @@
     "title": "Seminar Proyek Inovasi Urban (3 SKS)",
     "description": "",
     "syllabus": "Pada mata kuliah ini, mahasiswa menyusun laporan kegiatan dan menyampaikan laporan proyek di desa dalam bentuk presentasi pada suatu kelas seminar.",
-    "references": ["- XVI. Kelompok Mata kuliah pilihan MBKM Kewirausahaan"],
+    "references": ["-"],
     "printedPage": 339,
     "pdfPage": 354
   },
@@ -1887,7 +1886,7 @@
     "syllabus": "Mahasiswa diharapkan dapat: 1. Meningkatkan pengetahuan tentang etika dan moral yang berkaitan dengan etika bisnis dan profesi, 2. Mengidentifikasi masalah etika dan moral dalam bisnis, serta standar etika dan moral 3. Menerapkan kesadaran etis dalam pengambilan keputusan dan tindakan yang berarti untuk mengembangkan masyarakat dan profesi sekitarnya.",
     "references": [
       "Velasquez, M.G. 2014. Business Ethics: Concepts and Cases, 7th Prentice Hall.",
-      "Fritzsche, D.J. 2004. Business Ethics: A Global and Managerial Perspective, 2nd McGraw-Hill, Boston. XVII. Kelompok Mata kuliah pilihan MBKM Proyek Kemanusiaan"
+      "Fritzsche, D.J. 2004. Business Ethics: A Global and Managerial Perspective, 2nd McGraw-Hill, Boston."
     ],
     "printedPage": 342,
     "pdfPage": 357
