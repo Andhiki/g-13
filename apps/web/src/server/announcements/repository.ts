@@ -20,7 +20,10 @@ import type { UserId } from "@g13/domain/users";
 import { announcements } from "@g13/db/schema/announcements";
 import type { RunnableQuery } from "drizzle-orm/runnable-query";
 import type { CreateAnnouncementInput, UpdateAnnouncementInput } from "./schemas";
-import { enabledAnnouncementOverlapCondition, announcementActiveAtCondition } from "./schedule";
+import {
+  enabledAnnouncementOverlapCondition,
+  announcementActiveAtCondition,
+} from "./schedule-conditions";
 import type { AnnouncementConflict } from "./errors";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";

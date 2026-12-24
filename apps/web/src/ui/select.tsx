@@ -31,6 +31,8 @@ function Root({ variant = "default", onValueChange, ...props }: SelectRootProps)
   return (
     <SelectContext.Provider value={variant}>
       <SelectPrimitive
+        // Locks page scroll while the list is open, so the list cannot drift away with its trigger.
+        modal
         {...props}
         onValueChange={
           onValueChange ? (value) => value !== null && onValueChange(value) : undefined

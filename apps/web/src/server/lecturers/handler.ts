@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
+import { sitemapCacheTag } from "@/cache-policy";
 import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
+import { runAndPurge } from "../edge-cache";
 import { runHandler, validateRequest } from "../runtime";
 import {
   CreateLecturerInput,
@@ -44,21 +46,21 @@ export const createAdminLecturer = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(CreateLecturerInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(createLecturer(session.user, data), session.user),
+    runAndPurge(sitemapCacheTag, createLecturer(session.user, data), session.user),
   );
 
 export const updateAdminLecturer = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(UpdateLecturerInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(updateLecturer(session.user, data), session.user),
+    runAndPurge(sitemapCacheTag, updateLecturer(session.user, data), session.user),
   );
 
 export const changeAdminLecturerLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(LecturerLifecycleInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(changeLecturerLifecycle(session.user, data), session.user),
+    runAndPurge(sitemapCacheTag, changeLecturerLifecycle(session.user, data), session.user),
   );
 
 export const loadAdminLecturerOptions = createServerFn({ method: "GET" })

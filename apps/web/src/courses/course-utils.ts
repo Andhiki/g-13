@@ -1,4 +1,5 @@
 import type { CurriculumCourse } from "@g13/domain/curricula";
+import { queryWords } from "@/text-match";
 
 export function isCore(course: CurriculumCourse) {
   return course.placements.some((placement) => placement.section === "core");
@@ -85,15 +86,41 @@ export function sourceLocation(
   return [...locations];
 }
 
-export function matches(course: CurriculumCourse, query: string) {
-  const text = [
-    course.title,
-    course.englishTitle,
-    course.code,
-    ...course.placements.map((item) => item.group),
-    ...course.placements.map((item) => item.prerequisiteRaw),
-  ]
+/** How well a course fits the query, lowest first, or `null` when it does not match. */
+function searchRank(course: CurriculumCourse, words: readonly string[]): number | null {
+  const phrase = words.join(" ");
+  const names = [course.title, course.englishTitle, course.code].map((name) =>
+    name.toLocaleLowerCase("id"),
+  );
+  if (names.includes(phrase)) return 0;
+  if (names.some((name) => name.startsWith(phrase))) return 1;
+  const titles = names.slice(0, 2).join(" ");
+  const titleWords = titles.split(/[^\p{L}\p{N}]+/u);
+  if (words.every((word) => titleWords.some((titleWord) => titleWord.startsWith(word)))) return 2;
+  if (words.every((word) => titles.includes(word)) || names[2].includes(phrase)) return 3;
+  const related = course.placements
+    .flatMap((placement) => [placement.group, placement.prerequisiteRaw])
     .join(" ")
     .toLocaleLowerCase("id");
-  return text.includes(query.trim().toLocaleLowerCase("id"));
+  return related.includes(phrase) ? 4 : null;
+}
+
+/**
+ * Courses matching `query` by title in either language, code, group or printed prerequisite.
+ * Title words match in any order. Courses named like the query come before courses that only
+ * mention it as a prerequisite; equal matches keep the order of `courses`.
+ */
+export function searchCourses(
+  courses: readonly CurriculumCourse[],
+  query: string,
+): CurriculumCourse[] {
+  const words = queryWords(query, "id");
+  if (!words.length) return [];
+  return courses
+    .flatMap((course) => {
+      const rank = searchRank(course, words);
+      return rank === null ? [] : [{ course, rank }];
+    })
+    .sort((left, right) => left.rank - right.rank)
+    .map(({ course }) => course);
 }

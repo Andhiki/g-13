@@ -1,4 +1,4 @@
-// Pages import this file, so it must not import `effect`: every page would download it.
+// Apart from http-failure.ts so the browser can read failure codes without loading Effect.
 
 /**
  * Every code a server function can fail with, and the HTTP status it answers

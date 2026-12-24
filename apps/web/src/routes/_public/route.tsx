@@ -3,6 +3,7 @@ import { lazy, useState } from "react";
 import { scripts, styles } from "virtual:home-map-files";
 import { DeferredContent } from "@/ui/deferred-content";
 import { ShortcutScope } from "@/ui/shortcuts";
+import { activeAnnouncementsQuery } from "./-announcements/queries";
 import { PublicFrame } from "./-PublicFrame";
 
 const CurriculumPage = lazy(() =>
@@ -12,6 +13,13 @@ const CurriculumPage = lazy(() =>
 );
 
 export const Route = createFileRoute("/_public")({
+  // In the first HTML, so the banner takes its space before anything is painted. Later
+  // navigations keep the mounted banner, whose own query stays fresh.
+  loader: async ({ context }) => {
+    if (typeof window === "undefined") {
+      await context.queryClient.prefetchQuery(activeAnnouncementsQuery());
+    }
+  },
   component: PublicLayout,
 });
 

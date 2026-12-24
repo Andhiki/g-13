@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
+import { includesEveryWord } from "@/text-match";
 import { useLocale } from "@/useLocale";
 import { Accordion } from "@/ui/accordion";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
@@ -157,7 +158,6 @@ export function FaqPage() {
   const [selectedSection, setSelectedSection] = useState<SectionId | "all">("all");
   const searchInput = useRef<HTMLInputElement>(null);
   const locale = language === "id" ? "id-ID" : "en";
-  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
   // On mobile the search field is always on screen, so the shortcut only applies on desktop.
   useKeyboardShortcuts({
     "/": {
@@ -177,7 +177,7 @@ export function FaqPage() {
     items: localizedQuestions.filter(
       (item) =>
         item.section === section.id &&
-        `${item.question} ${item.answer}`.toLocaleLowerCase(locale).includes(normalizedQuery),
+        includesEveryWord(`${item.question} ${item.answer}`, query, locale),
     ),
   }));
   const groups = matchingGroups.filter(

@@ -7,9 +7,8 @@ import { createDatabase } from "@g13/db/client";
 import { announcements } from "@g13/db/schema/announcements";
 import { authUser } from "@g13/db/schema/auth";
 import { createTestPlatformProxy } from "@/test/database";
+import { announcementActiveAtCondition, announcementStatusCondition } from "./schedule-conditions";
 import {
-  announcementActiveAtCondition,
-  announcementStatusCondition,
   announcementStatuses,
   isAnnouncementWindowActive,
   resolveAnnouncementStatus,

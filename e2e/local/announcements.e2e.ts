@@ -29,12 +29,12 @@ test("Publishing and disabling an announcement updates the public banner", async
   await expect(form).toBeHidden();
 
   await browser.clearCookies();
-  const active = browser.waitForResponse("**/_serverFn/**");
+  const active = browser.waitForResponse("**/faq");
   await app.open("/faq");
   await expect(announcement).toBeVisible();
   await expect(banner.getByText(message, { exact: true })).toBeVisible();
-  const activeResponse = await active;
-  expect(await activeResponse.text()).toContain(title);
+  // In the page itself, so it never pushes the content down after the first paint.
+  expect(await (await active).text()).toContain(title);
 
   await signIn("admin");
   await app.open(dashboard);
@@ -46,7 +46,7 @@ test("Publishing and disabling an announcement updates the public banner", async
   await expect(row).toHaveCount(0);
 
   await browser.clearCookies();
-  const disabled = browser.waitForResponse(activeResponse.url);
+  const disabled = browser.waitForResponse("**/faq");
   await app.open("/faq");
   const disabledResponse = await disabled;
   expect(disabledResponse.status).toBe(200);

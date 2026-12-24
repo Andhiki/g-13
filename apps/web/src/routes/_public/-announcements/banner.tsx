@@ -13,6 +13,7 @@ import {
   subscribeDismissals,
   writeDismissals,
 } from "./dismissal-store";
+import { bannerSetupScript } from "./setup-script";
 import { nextVisibilityChange, visibleAnnouncements } from "./visibility";
 
 // setTimeout overflows above 2^31-1 ms; re-arm in steps for far-off windows.
@@ -20,7 +21,7 @@ const maxTimerDelay = 2_147_483_647;
 
 export function AnnouncementBanner() {
   const { text, language } = useLocale();
-  const { data } = useQuery({ ...activeAnnouncementsQuery(), retry: false });
+  const { data, dataUpdatedAt } = useQuery({ ...activeAnnouncementsQuery(), retry: false });
   const storedDismissals = useSyncExternalStore(
     subscribeDismissals,
     readDismissals,
@@ -28,7 +29,8 @@ export function AnnouncementBanner() {
   );
   const dismissed = parseDismissedAnnouncements(storedDismissals);
 
-  const [now, setNow] = useState(() => Date.now());
+  // Starts at the load time, which server and client share; the timer below catches up.
+  const [now, setNow] = useState(dataUpdatedAt);
   const nextChange = data ? nextVisibilityChange(data, now) : null;
 
   // The query is cached for minutes; re-check each window on the client clock
@@ -81,38 +83,46 @@ export function AnnouncementBanner() {
   if (data === undefined) return null;
 
   return (
-    <section
-      ref={barListRef}
-      aria-label={visible ? text("Announcement") : undefined}
-      className={
-        visible ? "animate-in fade-in-0 duration-200 motion-reduce:animate-none" : undefined
-      }
-    >
-      {visible &&
-        rows.map((row) => {
-          const copy = resolveAnnouncementCopy(row, language, text("Learn more"));
-          return (
-            <AnnouncementRow
-              key={row.id}
-              variant={row.variant}
-              title={copy.title}
-              body={copy.body}
-              ctaLabel={copy.ctaLabel}
-              ctaHref={copy.ctaHref}
-              ctaOpenInNewTab={copy.ctaOpenInNewTab}
-              closeLabel={text("Dismiss announcement")}
-              countdownAt={row.countdownAt?.getTime() ?? null}
-              countdownNow={countdownNow}
-              countdownText={text}
-              onDismiss={() => dismiss(row.id)}
-            />
-          );
-        })}
-    </section>
+    <>
+      <section
+        ref={barListRef}
+        aria-label={visible ? text("Announcement") : undefined}
+        className={
+          visible ? "animate-in fade-in-0 duration-200 motion-reduce:animate-none" : undefined
+        }
+      >
+        {visible &&
+          rows.map((row) => {
+            const copy = resolveAnnouncementCopy(row, language, text("Learn more"));
+            return (
+              <AnnouncementRow
+                key={row.id}
+                id={row.id}
+                endsAt={row.endsAt?.getTime()}
+                variant={row.variant}
+                title={copy.title}
+                body={copy.body}
+                ctaLabel={copy.ctaLabel}
+                ctaHref={copy.ctaHref}
+                ctaOpenInNewTab={copy.ctaOpenInNewTab}
+                closeLabel={text("Dismiss announcement")}
+                countdownAt={row.countdownAt?.getTime() ?? null}
+                countdownNow={countdownNow}
+                countdownText={text}
+                onDismiss={() => dismiss(row.id)}
+              />
+            );
+          })}
+      </section>
+      {/* A constant script, not user input. */}
+      <script dangerouslySetInnerHTML={{ __html: bannerSetupScript }} />
+    </>
   );
 }
 
 function AnnouncementRow({
+  id,
+  endsAt,
   variant,
   title,
   body,
@@ -125,6 +135,8 @@ function AnnouncementRow({
   countdownText,
   onDismiss,
 }: {
+  id: string;
+  endsAt?: number;
   variant: AnnouncementVariant;
   title: string;
   body: string;
@@ -138,7 +150,13 @@ function AnnouncementRow({
   onDismiss: () => void;
 }) {
   return (
-    <div className="group overflow-hidden">
+    <div
+      className="group overflow-hidden"
+      data-announcement={id}
+      data-ends-at={endsAt}
+      // The setup script may have hidden the row before React loads.
+      suppressHydrationWarning
+    >
       <AnnouncementBannerRow
         className="border-t border-static-white/20 group-first:border-t-0"
         variant={variant}

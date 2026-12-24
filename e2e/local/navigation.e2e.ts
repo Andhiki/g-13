@@ -36,6 +36,9 @@ test("Unknown app URL leads back to the curriculum and the theme shortcut works"
   await expect
     .poll(() => browser.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(!initial);
+  expect(await browser.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(
+    initial ? "light" : "dark",
+  );
   await expect(curriculum).toBeVisible();
 });
 
@@ -72,6 +75,8 @@ test("FAQ topic and case-insensitive answer search recover from an empty query r
   await expect(screen.getByText(/tidak ada pertanyaan|no matching questions/i)).toBeVisible();
   await search.clear();
   await search.fill("KURIKULUM 2026");
+  await expect(question).toBeVisible();
+  await search.fill("2025 2026");
   await expect(question).toBeVisible();
 });
 

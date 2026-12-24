@@ -149,7 +149,10 @@ function CourseTableRow({
       <Table.Cell className="h-10 whitespace-nowrap text-right max-[640px]:align-top max-[640px]:pt-3">
         <Typography as="span" variant="paragraph" color="muted" className="tabular-nums">
           {credits || "—"}
-          <span className="min-[640px]:hidden"> {text("Credits")}</span>
+          <span className="min-[640px]:hidden">
+            {" "}
+            {text(credits === "1" ? "Credit" : "Credits")}
+          </span>
         </Typography>
       </Table.Cell>
     </Table.Row>

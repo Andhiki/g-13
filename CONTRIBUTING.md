@@ -59,8 +59,10 @@ kredensial GitHub uji. Perintah ini bisa dijalankan tanpa akun Cloudflare.
 Suite `e2e/smoke/` hanya mengirim GET dan HEAD ke origin staging bersama.
 Tes direktori alumni melaporkan status endpoint upstream dan menunggu halaman
 selesai dimuat. Workflow **Staging browser tests** menjalankan suite lokal
-tanpa model pada setiap PR ke `staging`, termasuk PR dari fork. Jalankan smoke
-melalui workflow manual atau perintah di atas. Laporan, JUnit, log Worker lokal,
+tanpa model pada setiap PR ke `staging`, termasuk PR dari fork. Workflow
+**Deploy staging** menjalankan smoke setelah setiap deploy, terhadap commit yang
+baru dideploy. Jika gagal, commit di `staging` ditandai merah. Smoke juga bisa
+dijalankan melalui workflow manual atau perintah di atas. Laporan, JUnit, log Worker lokal,
 dan trace kegagalan tersedia di `.e2e/local/` atau `.e2e/smoke/`.
 
 ### Skenario agen

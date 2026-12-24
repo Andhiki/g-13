@@ -1,8 +1,6 @@
 import "@xyflow/react/dist/style.css";
-import { RiRefreshLine } from "@remixicon/react";
 import { withCourseFocus } from "@/graph/graph-builder";
 import { useLocale } from "@/useLocale";
-import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { RefObject, ReactNode } from "react";
@@ -17,6 +15,7 @@ import { CourseNode, LaneNode } from "@/graph/MapNodes";
 import { mapConnections } from "@/graph/map-connections";
 import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
 import { courseLayout } from "@/courses/layout";
+import { RoadmapRestart } from "./RoadmapRestart";
 import type { Roadmap } from "../-shared/planner";
 import { getRoadmapGraph } from "../-shared/graph-layout";
 import type { ActivityNode, TitleNode, RoadmapNode } from "../-shared/graph-layout";
@@ -24,7 +23,7 @@ import type { ActivityNode, TitleNode, RoadmapNode } from "../-shared/graph-layo
 const RoadmapTitleContext = createContext<{
   heading: RefObject<HTMLHeadingElement | null>;
   restart: () => void;
-  shareLink: ReactNode;
+  actions: ReactNode;
 } | null>(null);
 
 function RoadmapTitle({ data }: NodeProps<TitleNode>) {
@@ -46,16 +45,8 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
         {data.summary}
       </Typography>
       <div className="nodrag nopan mt-4 flex items-center gap-3">
-        <Button.Root
-          variant="primary"
-          mode="filled"
-          className="pointer-events-auto"
-          onClick={title?.restart}
-        >
-          <RiRefreshLine className="size-5" />
-          {text("Try again")}
-        </Button.Root>
-        {title?.shareLink}
+        {title && <RoadmapRestart restart={title.restart} />}
+        {title?.actions}
       </div>
     </div>
   );
@@ -270,8 +261,9 @@ function RoadmapFlowCanvas({
 export function RoadmapGraph({
   plan,
   restart,
-  shareLink,
+  actions,
   target,
+  current,
   summary,
   selectedId,
   choose,
@@ -282,8 +274,9 @@ export function RoadmapGraph({
 }: {
   plan: Roadmap;
   restart: () => void;
-  shareLink: ReactNode;
+  actions: ReactNode;
   target: number;
+  current?: number;
   summary: string;
   selectedId: string | null;
   choose: (id: string) => void;
@@ -297,7 +290,7 @@ export function RoadmapGraph({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const stage = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const graph = getRoadmapGraph({ plan, target, summary, text }, language);
+  const graph = getRoadmapGraph({ plan, target, current, summary, text }, language);
   const { semesters } = graph;
   const { focusIds, focusPositions } = computeFocusLayout(graph.nodes, selectedId);
   const nodes = graph.nodes.map((node): RoadmapNode => {
@@ -329,7 +322,7 @@ export function RoadmapGraph({
       };
     });
   const revealedEdges = mapConnections(edges, selectedId, hoveredId);
-  const titleContext = { heading, restart, shareLink };
+  const titleContext = { heading, restart, actions };
   return (
     <section
       ref={stage}

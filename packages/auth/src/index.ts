@@ -1,5 +1,5 @@
 import { userRoles } from "@g13/domain/roles";
-import type { UserRole } from "@g13/domain/roles";
+import type { UserRole } from "@g13/domain/users";
 
 export type Permission = "moderate" | "manage-users";
 

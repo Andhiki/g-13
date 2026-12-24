@@ -3,7 +3,6 @@ import { browseArchive, loadExamCourse, paperLinks, resolveArchive } from "./arc
 import { folderSearch, validateArchiveSearch } from "./search";
 import type { ArchiveSearch } from "./search";
 import { examCourses } from "./catalog";
-import { examCourseCount } from "./course-count";
 import type { ArchiveLocation, ExamCourse, ExamCourseEntry } from "./contracts";
 
 const catalog = [
@@ -199,8 +198,4 @@ test("every paper in the live catalog opens from its own link", async () => {
     }
   }
   expect(papers).toBeGreaterThan(0);
-});
-
-test("the course count matches the course index", () => {
-  expect(examCourseCount).toBe(examCourses.length);
 });

@@ -105,16 +105,19 @@ test("a validated server function answers a bad payload with its own code", () =
   }
 });
 
-test("every curriculum edit purges the cached public map", () => {
-  // The edge keeps curriculum pages for a week, so an edit that skips the purge stays invisible.
-  const source = read("apps/web/src/server/curricula/handler.ts");
-  const edits = source.split("export const ").filter((part) => /method: "POST"/.test(part));
-  expect(edits.length).toBeGreaterThan(0);
-  for (const edit of edits) {
-    const name = edit.slice(0, edit.indexOf(" "));
-    expect(edit, `${name} changes the curriculum; run it through runAndPurge`).toContain(
-      "runAndPurge(",
-    );
+test("every edit to edge-cached data purges the cached pages", () => {
+  // The edge keeps curriculum pages, the resources page, and the sitemap for a week, so an edit
+  // that skips the purge stays invisible.
+  for (const feature of ["curricula", "lecturers", "resources"]) {
+    const source = read(`apps/web/src/server/${feature}/handler.ts`);
+    const edits = source.split("export const ").filter((part) => /method: "POST"/.test(part));
+    expect(edits.length).toBeGreaterThan(0);
+    for (const edit of edits) {
+      const name = edit.slice(0, edit.indexOf(" "));
+      expect(edit, `${name} changes ${feature}; run it through runAndPurge`).toContain(
+        "runAndPurge(",
+      );
+    }
   }
 });
 

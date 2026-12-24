@@ -46,7 +46,7 @@ export default defineConfig({
         "shadcn/no-raw-colors": "error",
         "shadcn/no-unknown-classes": [
           "error",
-          { allow: ["cursor-interactive", "nodrag", "nopan"] },
+          { allow: ["cursor-interactive", "nodrag", "nopan", "nowheel"] },
         ],
         "shadcn/require-static-classes": "error",
         "shadcn/no-restyle": [

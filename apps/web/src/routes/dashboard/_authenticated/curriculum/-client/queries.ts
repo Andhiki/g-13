@@ -11,7 +11,6 @@ export const curriculumEditInvalidation = {
     queryKey[0] === "admin" || queryKey[0] === "curricula",
 };
 
-/** The server checks the edition: checking it here would put `effect` in every page's script. */
 export const adminCurriculumQuery = (curriculumId: string | null) =>
   queryOptions({
     queryKey: ["admin", "curriculum", curriculumId],

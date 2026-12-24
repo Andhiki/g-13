@@ -1,7 +1,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { Cause, Effect, Exit } from "effect";
-import { failureCode, invalidInputMessage } from "./failure-code";
 import { failureResponse, Forbidden, InvalidInput, Unauthenticated } from "./http-failure";
+import { failureCode, invalidInputMessage } from "./failure-code";
 import type { HttpFailure } from "./http-failure";
 import { RequesterUnknown, ReviewRateLimited } from "./reviews/errors";
 

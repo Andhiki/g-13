@@ -14,6 +14,7 @@ export type RoadmapNode = MapNode | ActivityNode | TitleNode;
 export function buildRoadmapGraph({
   plan,
   target,
+  current,
   summary,
   selectedId,
   choose,
@@ -21,6 +22,8 @@ export function buildRoadmapGraph({
 }: {
   plan: Roadmap;
   target: number;
+  /** The student's current semester; absent for a plan from semester 1. */
+  current?: number;
   summary: string;
   selectedId: string | null;
   choose: (id: string) => void;
@@ -30,6 +33,11 @@ export function buildRoadmapGraph({
     lastPlanningSemester,
     Math.max(1, ...plan.courses.map((x) => x.semester), ...plan.activities.map((x) => x.semester)),
   );
+  const laneSuffix = (semester: number) => {
+    if (current && semester < current) return text(" · passed");
+    if (semester === current) return text(" · now");
+    return semester > target ? text(" · beyond target") : "";
+  };
   const semesters = Array.from({ length: last }, (_, i) => i + 1);
   const nodes: RoadmapNode[] = [
     {
@@ -58,11 +66,11 @@ export function buildRoadmapGraph({
         title: text("roadmapSemester", {
           semester,
           credits: credit,
-          suffix: semester > target ? text(" · beyond target") : "",
+          suffix: laneSuffix(semester),
         }),
         position: { x, y: 292 },
         style: { width: 270, height: 40 },
-        active: semester === target,
+        active: semester === target || semester === current,
       }),
     );
     list.forEach((item, index) => {

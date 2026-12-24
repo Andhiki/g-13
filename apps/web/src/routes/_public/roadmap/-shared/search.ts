@@ -12,9 +12,15 @@ export type RoadmapSearch = {
   lulus: 7 | 8;
   semesterPaparan: 6 | 7;
   ganti?: Record<string, string>;
+  /** The semester the student is in; absent for a plan from semester 1. */
+  semester?: number;
+  /** Courses that differ from what `semester` implies: passed early (true) or not passed (false). */
+  selesai?: Record<string, boolean>;
   langkah?: string;
   hasil?: true;
 };
+/** Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default. */
+export type UpdateRoadmap = (next: RoadmapSearch, options?: { replace?: boolean }) => void;
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
 const exposure = (value: unknown): Exposure | undefined => exposureValues.find((x) => x === value);
 
@@ -32,6 +38,20 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
       if (typeof to === "string" && to !== from) ganti[from] = to;
     }
   }
+  const current = Number(text(input.semester));
+  const semester = [2, 3, 4, 5, 6, 7, 8].find((term) => term === current);
+  const selesai: Record<string, boolean> = {};
+  if (
+    kurikulum &&
+    semester &&
+    input.selesai &&
+    typeof input.selesai === "object" &&
+    !Array.isArray(input.selesai)
+  ) {
+    for (const [id, done] of Object.entries(input.selesai).slice(0, 150)) {
+      if (typeof done === "boolean") selesai[id] = done;
+    }
+  }
   return {
     kurikulum,
     minat: kurikulum ? text(input.minat) : undefined,
@@ -39,9 +59,11 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
     paparan: kurikulum && iup === "ya" ? exposure(input.paparan) : undefined,
     magang,
     durasi: kurikulum && magang === "ya" ? text(input.durasi) : undefined,
-    lulus: input.lulus === 7 || input.lulus === "7" ? 7 : 8,
+    lulus: (input.lulus === 7 || input.lulus === "7") && semester !== 8 ? 7 : 8,
     semesterPaparan: input.semesterPaparan === 7 || input.semesterPaparan === "7" ? 7 : 6,
     ganti: Object.keys(ganti).length ? ganti : undefined,
+    semester,
+    selesai: Object.keys(selesai).length ? selesai : undefined,
     langkah: typeof input.langkah === "string" ? input.langkah : undefined,
     hasil: input.hasil === true || input.hasil === "true" ? true : undefined,
   };
