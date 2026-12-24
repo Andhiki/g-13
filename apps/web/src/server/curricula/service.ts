@@ -260,44 +260,52 @@ export const linkCatalogCourse = Effect.fn("linkCatalogCourse")(function* (
   return input;
 });
 
+/** The cycle an edition's edges would have once these are the course's prerequisites of `timing`. */
+function cycleAfterSaving(
+  edges: readonly Edge[],
+  { curriculumCourseId, timing, prerequisiteIds }: Omit<SetPrerequisitesInput, "curriculumId">,
+) {
+  const chosen = new Set(prerequisiteIds);
+  // The new edges come first, so a cycle is reported from the course being edited.
+  return unsatisfiableCycle([
+    ...prerequisiteIds.map((prerequisiteId) => ({ curriculumCourseId, prerequisiteId, timing })),
+    ...edges.filter(
+      (edge) =>
+        edge.curriculumCourseId !== curriculumCourseId ||
+        (edge.timing !== timing && !chosen.has(edge.prerequisiteId)),
+    ),
+  ]);
+}
+
 export const setPrerequisites = Effect.fn("setPrerequisites")(function* (
   actor: Actor,
   input: SetPrerequisitesInput,
 ) {
   yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  const { ids, edges } = yield* getPrerequisiteGraph(input.curriculumId);
-  if (!ids.has(input.curriculumCourseId)) return yield* new CurriculumCourseNotFound();
+  const { curriculumId, curriculumCourseId, timing } = input;
+  const { ids, edges } = yield* getPrerequisiteGraph(curriculumId);
+  if (!ids.has(curriculumCourseId)) return yield* new CurriculumCourseNotFound();
   const prerequisiteIds = [...new Set(input.prerequisiteIds)];
   if (prerequisiteIds.some((id) => !ids.has(id))) {
     return yield* new PrerequisiteRejected({ reason: "unknown" });
   }
-  if (prerequisiteIds.includes(input.curriculumCourseId)) {
+  if (prerequisiteIds.includes(curriculumCourseId)) {
     return yield* new PrerequisiteRejected({ reason: "self" });
   }
-  const chosen = new Set(prerequisiteIds);
-  // The new edges come first, so a cycle is reported from the course being edited.
-  const next = [
-    ...prerequisiteIds.map((prerequisiteId) => ({
-      curriculumCourseId: input.curriculumCourseId,
-      prerequisiteId,
-      timing: input.timing,
-    })),
-    ...edges.filter(
-      (edge) =>
-        edge.curriculumCourseId !== input.curriculumCourseId ||
-        (edge.timing !== input.timing && !chosen.has(edge.prerequisiteId)),
-    ),
-  ];
-  const cycle = unsatisfiableCycle(next);
+  const change = { curriculumCourseId, timing, prerequisiteIds };
+  const cycle = cycleAfterSaving(edges, change);
   if (cycle) return yield* new PrerequisiteRejected({ reason: "cycle", cycle });
-  yield* replacePrerequisites(
-    input.curriculumId,
-    input.curriculumCourseId,
-    input.timing,
-    prerequisiteIds,
-  );
-  return { curriculumCourseId: input.curriculumCourseId, timing: input.timing, prerequisiteIds };
+  if (!(yield* replacePrerequisites(curriculumId, curriculumCourseId, timing, prerequisiteIds))) {
+    // Another moderator's save closed the cycle after the check above; read it back to name it.
+    const latest = yield* getPrerequisiteGraph(curriculumId);
+    const closed = cycleAfterSaving(latest.edges, change);
+    return yield* new PrerequisiteRejected({
+      reason: "cycle",
+      ...(closed ? { cycle: closed } : null),
+    });
+  }
+  return change;
 });
 
 /** The editions that list a catalog course, with the semesters each places it in. */

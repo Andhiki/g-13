@@ -273,6 +273,71 @@ it("saves more prerequisites than fit in one D1 statement's 100 parameters, in o
   }
 }, 30_000);
 
+it("refuses one of two simultaneous saves that together need a course before itself", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run, result } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const save = (id: string, timing: "before" | "concurrent", prerequisiteIds: string[]) =>
+      setPrerequisites(maintainer, {
+        curriculumId: newer,
+        curriculumCourseId: entry(id),
+        timing,
+        prerequisiteIds: prerequisiteIds.map((prerequisiteId) => entry(prerequisiteId)),
+      });
+    const prerequisites = async () =>
+      Object.fromEntries(
+        (await run(inspectCurriculum(maintainer, { curriculumId: newer }))).courses.map(
+          (course) => [course.id, course.prerequisites.map(({ id }) => id)],
+        ),
+      );
+
+    // B needs A already, so C needing B and A needing C are fine alone but not together.
+    await run(save("B", "before", ["A"]));
+    const saves = await Promise.all([
+      result(save("C", "concurrent", ["B"])),
+      result(save("A", "before", ["C"])),
+    ]);
+    const refused = saves.filter((saved) => saved.error !== null);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatchObject({ error: "INVALID_INPUT", reason: "cycle" });
+    // The message still names the courses, as it does when nobody else is saving.
+    expect(refused[0]?.data === null && refused[0].cycle).toHaveLength(4);
+    const cWon = saves[0].error === null;
+    expect(await prerequisites()).toEqual({
+      A: cWon ? [] : [entry("C")],
+      B: [entry("A")],
+      C: cWon ? [entry("B")] : [],
+    });
+
+    // A refused save leaves the course's own prerequisites as they were.
+    await run(save("C", "concurrent", []));
+    await run(save("A", "before", []));
+    await run(save("B", "before", ["C"]));
+    const swaps = await Promise.all([
+      result(save("B", "before", ["A"])),
+      result(save("A", "before", ["B"])),
+    ]);
+    expect(swaps.filter((saved) => saved.error !== null)).toHaveLength(1);
+    const bWon = swaps[0].error === null;
+    expect(await prerequisites()).toEqual({
+      A: bWon ? [] : [entry("B")],
+      B: bWon ? [entry("A")] : [entry("C")],
+      C: [],
+    });
+
+    // Corequisites may need each other, also when both are saved at once.
+    await run(save("A", "before", []));
+    await run(save("B", "before", []));
+    await Promise.all([run(save("A", "concurrent", ["B"])), run(save("B", "concurrent", ["A"]))]);
+    expect(await prerequisites()).toEqual({ A: [entry("B")], B: [entry("A")], C: [] });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
 it("allows cycles of corequisites but not cycles through a course taken before", () => {
   const edge = (
     prerequisiteId: string,
