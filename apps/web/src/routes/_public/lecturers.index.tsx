@@ -23,10 +23,9 @@ function LecturersShell() {
 }
 
 export const Route = createFileRoute("/_public/lecturers/")({
+  validateSearch: validateLecturerSearch,
   // The directory renders in the browser to keep Worker CPU low; the server sends its head and shell.
   ssr: false,
-  pendingComponent: LecturersShell,
-  validateSearch: validateLecturerSearch,
   loader: async ({ context }) => {
     await context.queryClient.query(lecturerDirectoryQueryOptions());
   },
@@ -44,5 +43,6 @@ export const Route = createFileRoute("/_public/lecturers/")({
       breadcrumbs: [homeBreadcrumb(common), { name: page, url: canonicalUrl("/lecturers") }],
     });
   },
+  pendingComponent: LecturersShell,
   component: LecturerReviewsPage,
 });
