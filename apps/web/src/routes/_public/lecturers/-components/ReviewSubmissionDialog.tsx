@@ -1,8 +1,10 @@
-import { lazy } from "react";
+import { lazy, useState } from "react";
 import { DeferredContent } from "@/ui/deferred-content";
 import { Loading } from "@/ui/loading";
 import { Modal } from "@/ui/modal";
 import type { SubmittedReview } from "../-client/mutations";
+import { emptyReviewDraft } from "../-shared/review-draft";
+import type { ReviewDraft } from "../-shared/review-draft";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
 
 const ReviewSubmissionForm = lazy(() =>
@@ -14,7 +16,6 @@ export function ReviewSubmissionDialog({
   taughtCourses,
   lecturerId,
   lecturerName,
-  courseId,
   browserId,
   open,
   onClose,
@@ -24,12 +25,13 @@ export function ReviewSubmissionDialog({
   taughtCourses: readonly ReviewCourseOption[];
   lecturerId: string;
   lecturerName: string;
-  courseId: string;
   browserId: string | null;
   open: boolean;
   onClose: () => void;
   onSubmitted: (result: SubmittedReview) => void;
 }) {
+  // Kept here, outside the closing dialog, so a stray click does not lose what was written.
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);
   return (
     <Modal.Root
       open={open}
@@ -41,14 +43,17 @@ export function ReviewSubmissionDialog({
         {open && (
           <DeferredContent fallback={<Loading />}>
             <ReviewSubmissionForm
-              initialCourse={initialCourse}
+              draft={draft ?? emptyReviewDraft(initialCourse ?? null)}
+              onDraftChange={setDraft}
               taughtCourses={taughtCourses}
               lecturerId={lecturerId}
               lecturerName={lecturerName}
-              initialCourseId={courseId}
               browserId={browserId}
               onClose={onClose}
-              onSubmitted={onSubmitted}
+              onSubmitted={(result) => {
+                setDraft(null);
+                onSubmitted(result);
+              }}
             />
           </DeferredContent>
         )}

@@ -218,14 +218,13 @@ test("A student partway through plans the rest from their current semester", asy
   const dialog = screen.getByRole("dialog", {
     name: /kamu sekarang di semester berapa|which semester are you in/i,
   });
-  await dialog.getByRole("combobox").click();
-  await screen.getByRole("option", { name: /^semester 5$/i }).click();
+  await dialog.getByRole("radio", { name: /^semester 5$/i }).click();
 
   const calculus = dialog.getByRole("checkbox", { name: /^(?:kalkulus|calculus) i\s*3/i });
   await expect(calculus).toBeChecked();
   await calculus.click();
   await expect(calculus).not.toBeChecked();
-  // The graph canvas cancels every wheel event inside it, which would stop the list scrolling.
+  // The dialog sits inside the graph, which must leave its wheel events alone or the list can't scroll.
   expect(
     await browser.evaluate(
       () =>

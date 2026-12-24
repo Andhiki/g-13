@@ -9,7 +9,7 @@ import { Button } from "@/ui/button";
 import { useCurriculumQuizCatalog } from "@/curriculum/queries";
 import { answerQuestion, questionIndex, quizQuestions } from "../-shared/quiz";
 import { validateRoadmapSearch } from "../-shared/search";
-import type { RoadmapSearch } from "../-shared/search";
+import type { RoadmapSearch, UpdateRoadmap } from "../-shared/search";
 import { noteRoadmapCreated } from "@/ui/star-nudge";
 import { showStarNudgeToast } from "@/ui/star-nudge-toast";
 
@@ -172,7 +172,7 @@ export function RoadmapQuiz({
   update,
 }: {
   answers: RoadmapSearch;
-  update: (next: RoadmapSearch) => void;
+  update: UpdateRoadmap;
 }) {
   const { text: commonText } = useLocale();
   const questions = quizQuestions(answers, useCurriculumQuizCatalog());
@@ -188,12 +188,14 @@ export function RoadmapQuiz({
     update({ ...answers, langkah: next?.key, hasil: next ? undefined : true });
     if (!next && noteRoadmapCreated()) showStarNudgeToast(commonText);
   };
+  // Each question is one history entry, so the browser's Back returns to the previous question.
   const choose = (value: string) =>
     update(
       validateRoadmapSearch({
         ...answerQuestion(answers, question.key, value),
         langkah: question.key,
       }),
+      { replace: true },
     );
   // Focus follows a number key, so the Enter that comes next acts on the answer just picked.
   const chooseByKey = (value: string, choiceIndex: number) => {

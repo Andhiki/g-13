@@ -19,6 +19,8 @@ export type RoadmapSearch = {
   langkah?: string;
   hasil?: true;
 };
+/** Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default. */
+export type UpdateRoadmap = (next: RoadmapSearch, options?: { replace?: boolean }) => void;
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
 const exposure = (value: unknown): Exposure | undefined => exposureValues.find((x) => x === value);
 

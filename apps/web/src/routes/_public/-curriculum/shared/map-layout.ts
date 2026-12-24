@@ -3,6 +3,9 @@ import { assignedCoreSemester, isCore } from "@/courses/course-utils";
 import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
 import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
 import type { MapNode } from "@/graph/model";
+
+// One collator for every sort: `localeCompare` with a locale is slow on phones.
+const { compare: compareNames } = new Intl.Collator("id");
 const CHOICE_COLUMNS = 8;
 const CHOICE_ROWS = 6;
 const ROW_STEP = 120;
@@ -82,7 +85,7 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
   for (let term = 1; term <= lastSemester; term += 1) {
     const courses = data.all
       .filter((course) => assignedCoreSemester(course) === term)
-      .sort((a, b) => a.title.localeCompare(b.title, "id"));
+      .sort((a, b) => compareNames(a.title, b.title));
     layoutCore.set(term, courses);
   }
   shortenConnections(layoutCore, graphRelations);
@@ -102,7 +105,7 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
   const groups = [...choiceGroups].sort(
     ([a, aCourses], [b, bCourses]) =>
       groupPriority(a, aCourses) - groupPriority(b, bCourses) ||
-      (a === "Miscellaneous" ? 1 : b === "Miscellaneous" ? -1 : a.localeCompare(b, "id")),
+      (a === "Miscellaneous" ? 1 : b === "Miscellaneous" ? -1 : compareNames(a, b)),
   );
   const choiceStartY =
     COURSE_Y_START +
@@ -147,7 +150,7 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
   let column = 0;
   let rowHeight = 0;
   for (const [group, courses] of groups) {
-    courses.sort((a, b) => a.title.localeCompare(b.title, "id"));
+    courses.sort((a, b) => compareNames(a.title, b.title));
     for (let offset = 0; offset < courses.length; offset += CHOICE_COLUMNS * CHOICE_ROWS) {
       const chunk = courses.slice(offset, offset + CHOICE_COLUMNS * CHOICE_ROWS);
       const columns = Math.ceil(chunk.length / CHOICE_ROWS);

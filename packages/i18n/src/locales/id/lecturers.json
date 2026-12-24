@@ -32,6 +32,7 @@
   "Reviews are temporarily unavailable. Please try again later.": "Ulasan sementara tidak tersedia. Silakan coba lagi nanti.",
   "Could not confirm submission. Refresh the page before trying again.": "Pengiriman belum dapat dipastikan. Muat ulang halaman sebelum mencoba lagi.",
   "Complete the security check and try again.": "Selesaikan verifikasi keamanan lalu coba lagi.",
+  "The security check could not load. Check your connection, turn off any ad blocker for this page, then submit again.": "Verifikasi keamanan gagal dimuat. Periksa koneksi, matikan pemblokir iklan untuk halaman ini, lalu kirim lagi.",
   "Security check": "Verifikasi keamanan",
   "Security verification failed. Please try again.": "Verifikasi keamanan gagal. Silakan coba lagi.",
   "{{metric}}: {{value}} of 5": "{{metric}}: {{value}} dari 5",

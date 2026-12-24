@@ -200,12 +200,16 @@ function CourseSyllabusAccordion({
   syllabus,
   isPending,
   isError,
+  isRetrying,
+  onRetry,
 }: {
   data: Curriculum;
   course: CurriculumCourse;
   syllabus: Syllabus | null | undefined;
   isPending: boolean;
   isError: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
 }) {
   const { text } = useLocale();
   return (
@@ -231,6 +235,8 @@ function CourseSyllabusAccordion({
               syllabus={syllabus}
               isPending={isPending}
               isError={isError}
+              isRetrying={isRetrying}
+              onRetry={onRetry}
             />
           </Accordion.Content>
         </Accordion.Item>
@@ -284,17 +290,20 @@ export function CourseDetailsPanel({
               semesters={placementSemesters(course)}
             />
           </div>
-          <CourseLecturersSection
-            key={`${data.id}-${course.id}`}
-            lecturers={lecturers}
-            onSelectLecturer={setSelectedLecturer}
-          />
           <CourseSyllabusAccordion
             data={data}
             course={course}
             syllabus={detailsQuery.data?.syllabus}
             isPending={detailsQuery.isPending}
             isError={detailsQuery.isError}
+            isRetrying={detailsQuery.isFetching}
+            onRetry={() => void detailsQuery.refetch()}
+          />
+          {/* Below the syllabus: few courses have lecturers, and they load after the drawer opens. */}
+          <CourseLecturersSection
+            key={`${data.id}-${course.id}`}
+            lecturers={lecturers}
+            onSelectLecturer={setSelectedLecturer}
           />
           {(prereqs.length > 0 || requirements.length > 0) && (
             <section className="mt-4 border-t border-stroke-soft-200 pt-2">
@@ -341,19 +350,34 @@ function CourseSyllabus({
   syllabus,
   isPending,
   isError,
+  isRetrying,
+  onRetry,
 }: {
   data: Curriculum;
   syllabus: Syllabus | null | undefined;
   isPending: boolean;
   isError: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
 }) {
   const { text } = useLocale();
   if (isPending) return <SyllabusSkeleton />;
   if (isError) {
     return (
-      <Typography as="p" variant="paragraph" role="alert">
-        {text("Could not load the syllabus. Close and reopen the course to try again.")}
-      </Typography>
+      <div className="flex flex-col items-start gap-3 pb-1">
+        <Typography as="p" variant="paragraph" role="alert" className="m-0">
+          {text("Could not load the syllabus.")}
+        </Typography>
+        <Button.Root
+          variant="neutral"
+          mode="stroke"
+          size="small"
+          disabled={isRetrying}
+          onClick={onRetry}
+        >
+          {text("Retry loading syllabus")}
+        </Button.Root>
+      </div>
     );
   }
   const versions = syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [];

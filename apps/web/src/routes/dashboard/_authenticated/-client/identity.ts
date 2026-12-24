@@ -4,7 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { isMatch, useMatches } from "@tanstack/react-router";
 import { isRole } from "@g13/auth";
 import type { UserRole } from "@g13/domain/users";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export type DashboardIdentity = {
   id: string;

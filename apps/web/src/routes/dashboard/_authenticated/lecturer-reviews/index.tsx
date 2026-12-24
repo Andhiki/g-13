@@ -27,7 +27,7 @@ import { useAdminLayout } from "../-components/AdminLayoutContext";
 import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow";
 import { ReviewStatusBadge } from "./-components/ReviewStatusBadge";
 import { ReviewInspector } from "./-components/ReviewInspector";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews/")({
   validateSearch: validateReviewListSearch,

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
 import type { CurriculumCourse } from "@g13/domain/curricula";
 import { creditsFor } from "@/courses/course-utils";
 import { useLocale } from "@/useLocale";
@@ -7,7 +6,7 @@ import { Accordion } from "@/ui/accordion";
 import { Button } from "@/ui/button";
 import { CheckboxRow } from "@/ui/checkbox";
 import { Modal } from "@/ui/modal";
-import { Select } from "@/ui/select";
+import { SegmentedControl } from "@/ui/segmented-control";
 import { Typography } from "@/ui/typography";
 import type { Roadmap } from "../-shared/planner";
 import type { PlanningInput, Progress } from "../-shared/planning-input";
@@ -169,21 +168,24 @@ function ProgressForm({
             )}
           </Typography>
         </Modal.Description>
-        <Select.Root
+        <SegmentedControl.Root
           value={String(draft.semester)}
-          onValueChange={(value) => setDraft({ ...draft, semester: Number(value) })}
+          onValueChange={(value) => {
+            if (value !== null) setDraft({ ...draft, semester: Number(value) });
+          }}
+          aria-label={text("Current semester")}
         >
-          <Select.Trigger aria-label={text("Current semester")}>
-            <Select.Value>{text("Semester {{v0}}", { v0: draft.semester })}</Select.Value>
-          </Select.Trigger>
-          <Select.Content>
-            {semesters.map((semester) => (
-              <Select.Item key={semester} value={String(semester)}>
-                {text("Semester {{v0}}", { v0: semester })}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select.Root>
+          <SegmentedControl.Indicator />
+          {semesters.map((semester) => (
+            <SegmentedControl.Item
+              key={semester}
+              value={String(semester)}
+              aria-label={text("Semester {{v0}}", { v0: semester })}
+            >
+              {semester}
+            </SegmentedControl.Item>
+          ))}
+        </SegmentedControl.Root>
         {draft.semester > 1 && (
           <PassedCourses
             fromStart={fromStart}
@@ -210,40 +212,29 @@ function ProgressForm({
   );
 }
 
-/** Opens the dialog of the `RoadmapProgress` around it. */
-export function RoadmapProgressTrigger({ semester }: { semester: number | undefined }) {
-  const { text } = useLocale("roadmap");
-  return (
-    <Modal.Trigger asChild>
-      <Button.Root variant="neutral" mode="stroke" className="pointer-events-auto">
-        {semester ? text("Now in semester {{v0}}", { v0: semester }) : text("Set my semester")}
-      </Button.Root>
-    </Modal.Trigger>
-  );
-}
-
-/**
- * Lets a student who is partway through say where they are, so the plan covers what is left.
- * The dialog sits after `children` instead of beside its trigger, because the trigger is on the
- * graph canvas and the canvas takes every wheel and touch gesture inside it.
- */
+/** Lets a student who is partway through say where they are, so the plan covers what is left. */
 export function RoadmapProgress({
   input,
   answers,
   update,
   onSaved,
-  children,
 }: {
   input: PlanningInput;
   answers: RoadmapSearch;
   update: (next: RoadmapSearch) => void;
   onSaved: (semester: number) => void;
-  children: ReactNode;
 }) {
+  const { text } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
   return (
     <Modal.Root open={open} onOpenChange={setOpen}>
-      {children}
+      <Modal.Trigger asChild>
+        <Button.Root variant="neutral" mode="stroke" className="pointer-events-auto">
+          {answers.semester
+            ? text("Now in semester {{v0}}", { v0: answers.semester })
+            : text("Set my semester")}
+        </Button.Root>
+      </Modal.Trigger>
       <Modal.Content className="max-w-[560px]">
         <ProgressForm
           input={input}

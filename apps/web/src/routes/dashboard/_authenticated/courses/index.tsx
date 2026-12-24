@@ -29,7 +29,7 @@ import {
 } from "@/server/courses/handler";
 import { courseStatuses } from "@/server/courses/schemas";
 import type { CourseFields, CourseLifecycleInput, CourseStatus } from "@/server/courses/schemas";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export const Route = createFileRoute("/dashboard/_authenticated/courses/")({
   validateSearch: validateAdminListSearch,

@@ -6,7 +6,7 @@ import { planningInput } from "../-shared/planning-input";
 import { RoadmapQuiz } from "./RoadmapQuiz";
 import { Loading } from "@/ui/loading";
 import { validateRoadmapSearch } from "../-shared/search";
-import type { RoadmapSearch } from "../-shared/search";
+import type { RoadmapSearch, UpdateRoadmap } from "../-shared/search";
 
 const RoadmapResult = lazy(() =>
   import("./RoadmapResult").then((module) => ({ default: module.RoadmapResult })),
@@ -46,7 +46,7 @@ function RoadmapResultLoader({
   restart,
 }: {
   answers: RoadmapSearch;
-  update: (next: RoadmapSearch) => void;
+  update: UpdateRoadmap;
   restart: () => void;
 }) {
   const catalog = useCurriculumCatalog();
@@ -66,20 +66,17 @@ export function RoadmapPage() {
   const navigate = Route.useNavigate();
   const restored = useRef(false);
   useEffect(() => {
-    if (!restored.current) {
-      restored.current = true;
-      const saved = !answers.kurikulum ? readStoredRoadmap() : null;
-      if (saved) {
-        void navigate({ search: saved, replace: true });
-        return;
-      }
-    }
-    writeStoredRoadmap(answers);
+    if (restored.current) return;
+    restored.current = true;
+    const saved = !answers.kurikulum ? readStoredRoadmap() : null;
+    if (saved) void navigate({ search: saved, replace: true });
   }, [answers, navigate]);
-  const update = (next: RoadmapSearch) => {
+  // Saves only the visitor's own edits, so opening someone's shared link keeps their saved roadmap.
+  const update: UpdateRoadmap = (next, { replace = false } = {}) => {
+    writeStoredRoadmap(next);
     // Runs from the quiz's answer handler, not during render.
     // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
-    void navigate({ search: next, replace: !next.hasil && !answers.hasil, resetScroll: false });
+    void navigate({ search: next, replace, resetScroll: false });
   };
   const restart = () => update(validateRoadmapSearch({}));
   if (answers.hasil) {
