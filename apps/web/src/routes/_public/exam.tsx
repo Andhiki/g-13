@@ -2,8 +2,7 @@ import { loadMessages } from "@g13/i18n/messages";
 import { createFileRoute } from "@tanstack/react-router";
 import { ExamArchivePage } from "./exam/-components/ExamArchivePage";
 import { validateArchiveSearch } from "./exam/-shared/search";
-import { loadExamCourse } from "./exam/-shared/archive";
-import { examCourses } from "./exam/-shared/catalog";
+import { examCourseCount } from "./exam/-shared/course-count";
 import { brandName, formatMessage, homeBreadcrumb, pageTitle, publicPageHead } from "@/seo/head";
 import { canonicalUrl } from "@/seo/site";
 import { buildCollectionPageJsonLd } from "@/seo/structured-data";
@@ -15,7 +14,12 @@ export const Route = createFileRoute("/_public/exam")({
   beforeLoad: async ({ context }) => ({
     examMessages: await loadMessages(context.language ?? "id", "exam"),
   }),
-  loader: ({ deps }) => loadExamCourse(deps.course),
+  // Every page downloads this file, so the course index loads only for a course link.
+  loader: async ({ deps }) => {
+    if (!deps.course) return null;
+    const { loadExamCourse } = await import("./exam/-shared/archive");
+    return loadExamCourse(deps.course);
+  },
   head: ({ match, loaderData }) => {
     const common = match.context.common;
     const language = match.context.language ?? "id";
@@ -73,7 +77,7 @@ export const Route = createFileRoute("/_public/exam")({
           language,
           name: archiveLabel,
           description,
-          numberOfItems: examCourses.length,
+          numberOfItems: examCourseCount,
         }),
       ],
     });
