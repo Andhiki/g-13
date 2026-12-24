@@ -62,3 +62,30 @@ test("An unknown course deep link leaves the explorer usable", async ({ app, bro
   await expect(browser).toHaveURL(/kurikulum=2021(?=&|$)/);
   await expect(screen.getByRole("button", { name: closeDetails })).toBeHidden();
 });
+
+test("The keyboard reaches courses outside the map's view", async ({ app, browser, screen }) => {
+  await app.open("/?kurikulum=%222026%22");
+  await expect(
+    screen
+      .getByRole("group", { name: /navigasi semester|semester navigation/i })
+      .getByRole("button", {
+        name: "Semester 1",
+      }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const course = screen.getByRole("button", {
+    name: /^(?:buka detail|open details) (?:temu balik informasi|information retrieval)$/i,
+  });
+  const box = () =>
+    browser.evaluate(() => {
+      const button = document.activeElement;
+      if (!button?.matches("[data-course-button]")) return null;
+      const { left, top, right, bottom } = button.getBoundingClientRect();
+      return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
+    });
+  await course.focus();
+  await expect.poll(box).toBe(true);
+  await browser.keyboard.press("Enter");
+  await expect(
+    screen.getByRole("heading", { name: /^(temu balik informasi|information retrieval)$/i }),
+  ).toBeVisible();
+});
