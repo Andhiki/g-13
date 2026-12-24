@@ -2,6 +2,7 @@ import type { Curriculum, CurriculumCourse } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useRef, useState } from "react";
+import { useEarlyClick } from "@/ui/early-click";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
@@ -168,6 +169,7 @@ export function CourseSearch({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  useEarlyClick(triggerRef);
   const changeOpen = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) setQuery("");
