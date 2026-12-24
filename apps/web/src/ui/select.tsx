@@ -10,13 +10,9 @@ import {
 } from "@ui-sdk/react/select";
 import type { SelectProps } from "@ui-sdk/react/select";
 import { RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
-import { createCn } from "cn/config";
 import { createContext, forwardRef, useContext } from "react";
 import type { ComponentProps, ReactNode } from "react";
-
-const cn = createCn({
-  extend: { classGroups: { "font-size": ["text-paragraph-sm", "text-paragraph-xs"] } },
-});
+import { cn } from "./tv";
 
 type SelectVariant = "default" | "compact";
 const SelectContext = createContext<SelectVariant>("default");

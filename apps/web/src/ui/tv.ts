@@ -1,4 +1,5 @@
-import { createTV } from "tailwind-variants";
+import { cnMerge, createTV } from "tailwind-variants";
+import type { CnOptions } from "tailwind-variants";
 
 /**
  * The design system's text sizes (`text-title-h4`, `text-label-sm`, `text-paragraph-xs`, …)
@@ -25,3 +26,11 @@ const twMergeConfig = {
  * own configs rebuilt it over and over while rendering. Use this `tv`, never pass a config.
  */
 export const tv = createTV({ twMergeConfig });
+
+/**
+ * Joins classes, a later one replacing an earlier one it conflicts with. It shares `tv`'s merger:
+ * a separate one from `cn/config` would add its whole class table to the page's script.
+ */
+export function cn(...classes: CnOptions) {
+  return cnMerge(...classes)({ twMergeConfig });
+}

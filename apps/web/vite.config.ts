@@ -4,11 +4,13 @@ import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { routingWorkerImports } from "./scripts/routing-worker-imports.ts";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: { host: true },
   build: { sourcemap: true },
+  worker: { plugins: () => [routingWorkerImports()] },
   environments: {
     client: {
       build: {

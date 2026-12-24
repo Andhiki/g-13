@@ -5,11 +5,21 @@ import { ShortcutScope } from "@/ui/shortcuts";
 import { activeAnnouncementsQuery } from "./-announcements/queries";
 import { PublicFrame } from "./-PublicFrame";
 
-const CurriculumPage = lazy(() =>
+const loadCurriculumPage = () =>
   import("./-curriculum/components/CurriculumPage").then((module) => ({
     default: module.CurriculumPage,
-  })),
-);
+  }));
+
+// The home page needs the map, so opening it fetches the map now, not after the page has hydrated.
+const firstLoad =
+  typeof window !== "undefined" && window.location.pathname === "/"
+    ? loadCurriculumPage()
+    : undefined;
+// The lazy import below reports a failure. It must reuse this attempt: a second one would skip a
+// stylesheet that failed here and show the map unstyled.
+firstLoad?.catch(() => {});
+
+const CurriculumPage = lazy(() => firstLoad ?? loadCurriculumPage());
 
 export const Route = createFileRoute("/_public")({
   // In the first HTML, so the banner takes its space before anything is painted. Later
