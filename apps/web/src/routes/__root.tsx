@@ -5,6 +5,7 @@ import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanst
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { AppPreferences } from "../ui/theme-preference";
+import { earlyClickScript } from "../ui/early-click";
 import { darkModeScript } from "../ui/theme-preferences";
 import { I18nextProvider } from "react-i18next";
 import interFont from "../fonts/inter-subset.woff2?url";
@@ -121,6 +122,11 @@ function RootDocument({ children }: { children: ReactNode }) {
           />
         )}
         <script dangerouslySetInnerHTML={{ __html: darkModeScript }} />
+        <script
+          // A constant script, not user input.
+          // react-doctor-disable-next-line react-doctor/dangerous-html-sink
+          dangerouslySetInnerHTML={{ __html: earlyClickScript }}
+        />
         <script
           // A constant script, not user input.
           // react-doctor-disable-next-line react-doctor/dangerous-html-sink
