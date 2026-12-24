@@ -23,7 +23,7 @@ export function CheckboxRow({
         id={id}
         checked={checked}
         onCheckedChange={(next) => onCheckedChange(next === true)}
-        className="flex size-5 shrink-0 items-center justify-center rounded-md bg-bg-white-0 text-static-white ring-1 ring-inset ring-stroke-sub-300 outline-none transition duration-200 ease-out hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base data-checked:bg-primary-base data-checked:ring-primary-base data-checked:hover:bg-primary-darker"
+        className="flex size-5 shrink-0 items-center justify-center rounded-md bg-bg-white-0 text-static-white dark:text-static-black ring-1 ring-inset ring-stroke-sub-300 outline-none transition duration-200 ease-out hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base data-checked:bg-primary-base data-checked:ring-primary-base data-checked:hover:bg-primary-darker dark:data-checked:hover:bg-primary-base/85"
       >
         <CheckboxIndicator>
           <RiCheckLine aria-hidden="true" className="size-4" />
