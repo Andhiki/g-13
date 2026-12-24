@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { curriculumCacheHeaders } from "@/cache-policy";
+import { sitemapCacheHeaders } from "@/cache-policy";
 import { buildSitemapEntries, buildSitemapXml, MAX_SITEMAP_URLS } from "@/seo/sitemap";
 import { loadCurriculumCatalog } from "@/server/curricula/handler";
 import { loadLecturerDirectory } from "@/server/lecturers/handler";
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(buildSitemapXml(entries, { page }), {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            ...curriculumCacheHeaders,
+            ...sitemapCacheHeaders,
           },
         });
       },

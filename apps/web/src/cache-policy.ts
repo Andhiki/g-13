@@ -4,6 +4,9 @@ export const curriculumCacheTag = "curriculum";
 /** Workers Cache tag of the public learning resources page; a dashboard edit purges it. */
 export const resourcesCacheTag = "resources";
 
+/** Workers Cache tag of the sitemap; a dashboard edit to a lecturer purges it. */
+export const sitemapCacheTag = "sitemap";
+
 /**
  * Curriculum responses stay at the edge until a dashboard edit purges them, while browsers
  * revalidate each visit so they see the edit on the next load.
@@ -12,6 +15,12 @@ export const curriculumCacheHeaders = {
   "Cache-Control": "public, max-age=0, must-revalidate",
   "CDN-Cache-Control": "max-age=604800, stale-if-error=86400",
   "Cache-Tag": curriculumCacheTag,
+};
+
+/** The sitemap lists curriculum courses and lecturers, so an edit to either purges it. */
+export const sitemapCacheHeaders = {
+  ...curriculumCacheHeaders,
+  "Cache-Tag": `${curriculumCacheTag},${sitemapCacheTag}`,
 };
 
 /**
@@ -32,7 +41,7 @@ const passthroughPaths = new Set([
   "/.well-known/ai-catalog.json",
   "/.well-known/ard.json",
 ]);
-const curriculumPages = new Set(["/", "/roadmap", "/sitemap.xml"]);
+const curriculumPages = new Set(["/", "/roadmap"]);
 const publicEdgePages = new Set(["/exam", "/faq", "/alumni"]);
 const publicEdgeCacheHeaders = {
   "Cache-Control": "public, max-age=0, must-revalidate",
@@ -52,6 +61,7 @@ export function cachePolicy(request: Request, response: Response): Record<string
   if (cacheable && (path === "/alumni/all" || path === "/robots.txt")) {
     return staticDocumentCacheHeaders;
   }
+  if (cacheable && path === "/sitemap.xml") return sitemapCacheHeaders;
   if (cacheable && path === "/resources") return resourcesCacheHeaders;
   if (cacheable && publicEdgePages.has(path)) return publicEdgeCacheHeaders;
   if (cacheable && curriculumPages.has(path)) return curriculumCacheHeaders;
