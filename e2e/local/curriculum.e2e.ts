@@ -89,3 +89,21 @@ test("The keyboard reaches courses outside the map's view", async ({ app, browse
     screen.getByRole("heading", { name: /^(temu balik informasi|information retrieval)$/i }),
   ).toBeVisible();
 });
+
+test("A prerequisite that may share the semester says so", async ({ app, screen }) => {
+  await app.open("/?kurikulum=2021&mk=MII21-2502");
+  const details = screen.getByRole("dialog", {
+    name: /^(praktikum basis data|database lab work)$/i,
+  });
+  await expect(
+    details.getByRole("button", {
+      name: /^(buka detail basis data, boleh diambil bersamaan|open details database, can be taken together)$/i,
+    }),
+  ).toBeVisible();
+  await app.open("/?kurikulum=2021&mk=MII21-2501");
+  await expect(
+    screen.getByRole("dialog", { name: /^(basis data|database)$/i }).getByRole("button", {
+      name: /^(buka detail matematika diskrit|open details discrete mathematics)$/i,
+    }),
+  ).toBeVisible();
+});

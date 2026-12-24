@@ -5,7 +5,7 @@ import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import {
   courseLabels,
   creditsFor,
-  matches,
+  searchCourses,
   requirementText,
   semesterLabel,
 } from "@/courses/course-utils";
@@ -84,7 +84,7 @@ function buildSearchCoursesTool(queryClient: QueryClient): WebMcpToolDefinition 
           availableCurricula: catalog.map((item) => item.curriculum.id),
         };
       }
-      const matched = edition.curriculum.all.filter((course) => matches(course, query));
+      const matched = searchCourses(edition.curriculum.all, query);
       return {
         curriculum: edition.curriculum.id,
         edition: edition.curriculum.edition,

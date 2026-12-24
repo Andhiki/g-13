@@ -52,7 +52,9 @@ function CoursePanelHeader({
     <Drawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
       <div className="min-w-0 flex-1">
         <Typography as="p" variant="caption" color="muted" className="m-0 tabular-nums">
-          {credit !== null ? `${codeText} · ${text("{{v0}} credits", { v0: credit })}` : codeText}
+          {credit === null
+            ? codeText
+            : `${codeText} · ${text(credit === 1 ? "{{v0}} credit" : "{{v0}} credits", { v0: credit })}`}
         </Typography>
         <Drawer.Title asChild>
           <Typography as="h2" variant="subtitle1" color="strong" className="m-0 mt-1.5 min-w-0">

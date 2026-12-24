@@ -7,7 +7,10 @@ import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
 import { Kbd } from "@/ui/kbd";
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
-import { matches, semesterLabel } from "@/courses/course-utils";
+import { searchCourses, semesterLabel } from "@/courses/course-utils";
+
+/** Enough for every course named after a common word such as "data"; the list scrolls. */
+const MAX_RESULTS = 20;
 
 function CourseSearchResultItem({
   course,
@@ -173,9 +176,7 @@ export function CourseSearch({
     "/": { run: () => setOpen(true), description: "Search courses" },
   });
   const searchHint = useShortcutHint("/");
-  const results = query.trim()
-    ? data.all.filter((course) => matches(course, query)).slice(0, 8)
-    : [];
+  const results = searchCourses(data.all, query).slice(0, MAX_RESULTS);
 
   return (
     <div className="relative flex min-w-0 flex-col gap-[5px]">
