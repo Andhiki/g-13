@@ -4,48 +4,50 @@ import {
   lecturerDetailQueryOptions,
   lecturerReviewsQueryOptions,
 } from "./lecturers/-client/queries";
-import { brandName, formatMessage, homeBreadcrumb, pageTitle, publicPageHead } from "@/seo/head";
+import {
+  brandName,
+  formatMessage,
+  homeBreadcrumb,
+  noIndexPageHead,
+  pageTitle,
+  publicPageHead,
+} from "@/seo/head";
 import { canonicalUrl } from "@/seo/site";
 
 export const Route = createFileRoute("/_public/lecturers/$lecturerId")({
   loader: async ({ context, params }) => {
     await Promise.all([
       context.queryClient.query(lecturerDetailQueryOptions(params.lecturerId)),
-      context.queryClient.fetchInfiniteQuery(lecturerReviewsQueryOptions(params.lecturerId)),
+      // Review text and display names stay out of the HTML that crawlers and link previews read:
+      // the server sends the lecturer's summary, and the browser loads the reviews.
+      import.meta.env.SSR
+        ? undefined
+        : context.queryClient.fetchInfiniteQuery(lecturerReviewsQueryOptions(params.lecturerId)),
     ]);
   },
   head: ({ match }) => {
     const common = match.context.common;
-    const brand = brandName(common);
     const lecturersLabel = formatMessage(common, "Lecturers & Reviews");
-    const pathname = `/lecturers/${match.params.lecturerId}`;
-    const url = canonicalUrl(pathname);
-    const data = match.context.queryClient.getQueryData(
-      lecturerDetailQueryOptions(match.params.lecturerId).queryKey,
-    );
-    const name = data?.lecturer.name;
-    const title = name
-      ? pageTitle(`${name} · ${lecturersLabel}`, brand)
-      : pageTitle(lecturersLabel, brand);
-    const description = name
-      ? formatMessage(
-          common,
-          "Student reviews, ratings, and experiences with {{name}} at UGM Computer Science, including courses taught and teaching feedback.",
-          { name },
-        )
-      : formatMessage(
-          common,
-          "Read community reviews and student experiences with UGM Computer Science lecturers to compare teaching styles and pick courses confidently.",
-        );
+    const { lecturerId } = match.params;
+    const name = match.context.queryClient.getQueryData(
+      lecturerDetailQueryOptions(lecturerId).queryKey,
+    )?.lecturer.name;
+    // The summary did not load, so there is no page to index. A missing lecturer answers 404.
+    if (!name) return noIndexPageHead(lecturersLabel, common);
+    const pathname = `/lecturers/${lecturerId}`;
     return publicPageHead({
       pathname,
-      title,
-      description,
+      title: pageTitle(`${name} · ${lecturersLabel}`, brandName(common)),
+      description: formatMessage(
+        common,
+        "Student reviews, ratings, and experiences with {{name}} at UGM Computer Science, including courses taught and teaching feedback.",
+        { name },
+      ),
       common,
       breadcrumbs: [
         homeBreadcrumb(common),
         { name: lecturersLabel, url: canonicalUrl("/lecturers") },
-        ...(name ? [{ name, url }] : []),
+        { name, url: canonicalUrl(pathname) },
       ],
     });
   },

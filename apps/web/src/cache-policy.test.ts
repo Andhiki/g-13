@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { cachePolicy, curriculumCacheHeaders, resourcesCacheHeaders } from "./cache-policy";
+import {
+  cachePolicy,
+  curriculumCacheHeaders,
+  resourcesCacheHeaders,
+  sitemapCacheHeaders,
+} from "./cache-policy";
 
 const request = (path: string, method = "GET") =>
   new Request(`https://example.com${path}`, { method });
@@ -59,10 +64,20 @@ test("curriculum pages stay at the edge under the tag a dashboard edit purges", 
       new Response(null, { headers: curriculumCacheHeaders }),
     ),
   ).toEqual({ "Cache-Control": curriculumCacheHeaders["Cache-Control"] });
-  expect(cachePolicy(request("/sitemap.xml"), new Response())).toEqual(curriculumCacheHeaders);
+});
+
+test("the sitemap stays at the edge until a curriculum or lecturer edit purges it", () => {
+  expect(cachePolicy(request("/sitemap.xml"), new Response())).toEqual(sitemapCacheHeaders);
+  expect(sitemapCacheHeaders["Cache-Tag"].split(",")).toEqual(["curriculum", "sitemap"]);
   expect(cachePolicy(request("/sitemap.xml"), new Response(null, { status: 500 }))).toEqual({
     "Cache-Control": "no-store",
   });
+});
+
+test("lecturer pages are never cached, so a hidden review or removed lecturer is gone at once", () => {
+  for (const path of ["/lecturers", "/lecturers/some-lecturer"]) {
+    expect(cachePolicy(request(path), new Response())).toEqual({ "Cache-Control": "no-store" });
+  }
 });
 
 test("robots.txt and agent discovery endpoints keep their cache policies", () => {

@@ -85,6 +85,14 @@ Low ratings are not held: a critical review is not spam. Pending reviews
 stay out of public listings, ratings, and search aggregates until a moderator approves
 them. Only Pending submissions notify admins and maintainers.
 
+The server renders a lecturer page's name, courses, and averages, which come from
+published reviews only. It leaves the reviews themselves, with their text and
+display names, to a request from the browser, so they are not in the HTML that
+crawlers and link previews read. Lecturer pages are sent with `no-store`: a review
+that a moderator hides, or a lecturer that is removed, is gone on the next load.
+A missing or removed lecturer answers 404. The sitemap is cached at the edge, and
+every dashboard edit to a lecturer purges it.
+
 The confirmation dialog tells the submitter when a review enters moderation.
 The browser saves the random review ID in lecturer-specific local storage so
 the submitter can see the pending card after a reload. The lookup requires at
