@@ -86,7 +86,7 @@ function CourseNodeMetadata({
           class: tab + " -ml-px flex-none " + creditClass,
         })}
       >
-        {credit === null ? "—" : credit + text(" credits")}
+        {credit === null ? "—" : credit + text(credit === 1 ? " credit" : " credits")}
       </Typography>
     </div>
   );
