@@ -73,6 +73,8 @@ test("FAQ topic and case-insensitive answer search recover from an empty query r
   await search.clear();
   await search.fill("KURIKULUM 2026");
   await expect(question).toBeVisible();
+  await search.fill("2025 2026");
+  await expect(question).toBeVisible();
 });
 
 test("Keyboard opens the intended learning resource in a separate tab", async ({
