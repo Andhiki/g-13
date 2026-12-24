@@ -11,7 +11,7 @@ Kumpulan berkas ujian dari arsip Himakom yang dikelompokkan berdasarkan mata kul
 Ujian Tengah Semester dan Ujian Akhir Semester; jenis ujian yang membedakan berkas dalam arsip ujian.
 
 **Roadmap kuliah**:
-Rencana perjalanan kuliah per semester berdasarkan versi kurikulum, peminatan, status kelas internasional, dan pilihan kegiatan mahasiswa. Setiap mata kuliah ditampilkan secara individual beserta hubungan prasyaratnya, dengan pilihan target selesai 7 atau 8 semester.
+Rencana perjalanan kuliah per semester berdasarkan versi kurikulum, peminatan, status kelas internasional, dan pilihan kegiatan mahasiswa. Setiap mata kuliah ditampilkan secara individual beserta hubungan prasyaratnya, dengan pilihan target selesai 7 atau 8 semester. Mahasiswa yang sudah berjalan bisa mengisi semester sekarang dan mata kuliah yang sudah lulus, lalu roadmap menyusun sisanya.
 _Avoid_: Peta kurikulum, KRS
 
 **Mata kuliah terhubung**:

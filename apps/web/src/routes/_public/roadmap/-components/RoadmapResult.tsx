@@ -1,4 +1,4 @@
-import type { CurriculumEdition } from "@g13/domain/curricula";
+import { RoadmapProgress } from "./RoadmapProgress";
 import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
@@ -11,6 +11,7 @@ import { RoadmapFilters } from "./RoadmapFilters";
 import { RoadmapNotes } from "./RoadmapNotes";
 import { buttonVariants } from "@/ui/button";
 import { CourseDetails } from "@/courses/CourseDetails";
+import { passedCredits } from "../-shared/progress";
 import { getRoadmap } from "../-shared/roadmap-cache";
 import type { Roadmap } from "../-shared/planner";
 import { RoadmapGraph } from "./RoadmapGraph";
@@ -29,26 +30,27 @@ const kinds = {
 function PlannedCourseFooter({
   selected,
   plan,
-  edition,
+  input,
   onReplace,
 }: {
   selected: Roadmap["courses"][number];
   plan: Roadmap;
-  edition: CurriculumEdition;
+  input: PlanningInput;
   onReplace: (originalId: string, id: string) => void;
 }) {
   const { text } = useLocale("roadmap");
   return (
     <div className="space-y-3">
       <Typography as="p" variant="paragraph" className="m-0">
-        {text(kinds[selected.kind])} {text("· Planned semester")} {selected.semester}
+        {text(kinds[selected.kind])}{" "}
+        {selected.passed ? text("· Passed") : `${text("· Planned semester")} ${selected.semester}`}
       </Typography>
-      {selected.kind === "elective" && (
+      {selected.kind === "elective" && !selected.passed && (
         <ElectiveReplacement
           key={selected.course.id}
           item={selected}
           plan={plan}
-          edition={edition}
+          input={input}
           replace={onReplace}
         />
       )}
@@ -126,6 +128,7 @@ export function RoadmapResult({
 }) {
   const { text } = useLocale("roadmap");
   const plan = getRoadmap(input);
+  const passed = input.progress ? passedCredits(plan, input.progress.semester) : 0;
   const [navigation, setNavigation] = useState<{ semester: number } | null>(null);
   const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
   const reportSemesters = (next: number[]) => {
@@ -168,8 +171,22 @@ export function RoadmapResult({
         <RoadmapGraph
           plan={plan}
           restart={restart}
-          shareLink={<RoadmapShare selection={JSON.stringify(answers)} />}
+          actions={
+            <>
+              <RoadmapProgress
+                input={input}
+                answers={answers}
+                update={update}
+                onSaved={(semester) => {
+                  setSelectedId(null);
+                  setNavigation(semester > 1 ? { semester } : null);
+                }}
+              />
+              <RoadmapShare selection={JSON.stringify(answers)} />
+            </>
+          }
           target={answers.lulus}
+          current={input.progress?.semester}
           summary={text("roadmapSummary", {
             curriculum: data.id,
             interest: text(
@@ -184,7 +201,14 @@ export function RoadmapResult({
             review: plan.conflicts.length
               ? text("reviewCount", { count: plan.conflicts.length })
               : text("Review the roadmap notes before registering for courses."),
-          })}
+          }).concat(
+            input.progress
+              ? ` ${text("You have passed {{v0}} credits, with {{v1}} still planned.", {
+                  v0: passed,
+                  v1: plan.totalCredits - passed,
+                })}`
+              : "",
+          )}
           selectedId={selectedId}
           choose={choose}
           close={() => setSelectedId(null)}
@@ -217,7 +241,7 @@ export function RoadmapResult({
             <PlannedCourseFooter
               selected={selected}
               plan={plan}
-              edition={input.edition}
+              input={input}
               onReplace={(originalId, id) => {
                 update({ ...answers, ganti: { ...answers.ganti, [originalId]: id } });
                 setSelectedId(id);

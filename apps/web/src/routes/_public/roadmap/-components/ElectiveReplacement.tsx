@@ -1,4 +1,3 @@
-import type { CurriculumEdition } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useState } from "react";
@@ -7,7 +6,8 @@ import { Modal } from "@/ui/modal";
 import { Select } from "@/ui/select";
 import { creditsFor, requirementText, sourceLocation } from "@/courses/course-utils";
 import type { PlannedCourse, Roadmap } from "../-shared/planner";
-import { replacementOptions } from "../-shared/options";
+import type { PlanningInput } from "../-shared/planning-input";
+import { offeredReplacements } from "../-shared/replacements";
 
 function ReplacementCourseSummary({ course }: { course: PlannedCourse["course"] }) {
   const { text } = useLocale("roadmap");
@@ -103,18 +103,18 @@ function ElectiveReplacementDialogBody({
 export function ElectiveReplacement({
   item,
   plan,
-  edition,
+  input,
   replace,
 }: {
   item: PlannedCourse;
   plan: Roadmap;
-  edition: CurriculumEdition;
+  input: PlanningInput;
   replace: (originalId: string, id: string) => void;
 }) {
   const { text, courseName } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
-  const available = replacementOptions(edition, plan, item.course.id);
+  const available = offeredReplacements(input, plan, item);
   const course = available.find((x) => x.id === choice);
   if (available.length === 0) {
     const dependents = dependentPlannedCourses(plan, item.course.id);

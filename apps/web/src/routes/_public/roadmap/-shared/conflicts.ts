@@ -1,5 +1,6 @@
 import type { CurriculumCourse } from "@g13/domain/curricula";
-import { planningLimit, semesterCredits } from "./schedule";
+import { placementSemesters } from "@/courses/course-utils";
+import { planningLimit, semesterCredits, semesterStep } from "./schedule";
 import type { Roadmap } from "./planner";
 import type { PlanningInput } from "./planning-input";
 
@@ -31,10 +32,12 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
       }),
     );
   }
-  const semesters = new Set([
-    ...plan.courses.map((x) => x.semester),
-    ...plan.activities.map((x) => x.semester),
-  ]);
+  const current = answers.progress?.semester ?? 1;
+  const semesters = new Set(
+    [...plan.courses, ...plan.activities].flatMap(({ semester }) =>
+      semester >= current ? [semester] : [],
+    ),
+  );
   const service = rules.communityService;
   const companionIds = new Set<string>(service?.companionIds);
   for (const term of semesters) {
@@ -77,7 +80,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
   for (const relation of plan.relations) {
     const source = coursesById.get(relation.source);
     const target = coursesById.get(relation.target);
-    if (!target) continue;
+    if (!target || target.passed) continue;
     if (!source) {
       conflicts.push(
         message("Prerequisite {{v0}} for {{v1}} is missing from the plan.", {
@@ -97,6 +100,19 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
         }),
       );
     }
+  }
+  for (const item of answers.progress ? plan.courses : []) {
+    const listed = placementSemesters(item.course);
+    const [usual] = listed;
+    if (item.passed || usual === undefined) continue;
+    const step = semesterStep(item, answers);
+    if (listed.some((term) => (item.semester - term) % step === 0)) continue;
+    conflicts.push(
+      message(
+        "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}.",
+        { v0: item.course, v1: usual, v2: item.semester },
+      ),
+    );
   }
   if (answers.exposure.kind === "undecided") {
     conflicts.push(message("IUP international exposure has not been determined."));

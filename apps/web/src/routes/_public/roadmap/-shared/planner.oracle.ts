@@ -4,7 +4,7 @@ returns a complete plan whose warnings name exactly the rules it breaks, with
 the electives the curriculum ranks first, each in the earliest semester it can
 take, and the elective dialog offers every swap that breaks no prerequisite and
 nothing else. It owns `planner.ts#buildRoadmap` and
-`options.ts#replacementOptions`.
+`replacements.ts#offeredReplacements`.
 
 ```ts
 buildRoadmap(input)            // → every required course once, all in semesters 1–8
@@ -12,8 +12,9 @@ buildRoadmap(input).conflicts  // → one warning per broken rule, none without 
 buildRoadmap(credited 2026)    // → Magang beside Kerja Praktik, no prerequisite warning
 buildRoadmap({ lulus: 7, … })  // → no elective in 8 while semester 7 has room for it
 buildRoadmap({ ganti, … })     // → an offered swap adds no prerequisite warning
+buildRoadmap({ semester: 5 })  // → passed courses before 5, every open one from 5 on
 buildRoadmap(input) electives  // → ranked candidates in order until the minimum
-replacementOptions(…)          // → every elective that keeps the prerequisites
+offeredReplacements(…)         // → every elective that keeps the prerequisites
 buildRoadmap(2021 internship)  // → 20 recommended credits on its activity
 ```
 
@@ -58,6 +59,15 @@ Internship credits: in 2021 the internship's activity (the exposure when the
 exposure is the internship) carries 20 recommended credits; every other
 activity carries none.
 
+Progress: a student may name their current semester and tick courses as passed
+or not. Every open course then sits in that semester or later and every passed
+one before it, each tick is honored, and passed courses raise no warnings. The
+offering pattern of an open course starts at its first semester that has not
+gone by; with none left it takes semester 8, and a course outside its usual
+odd or even semesters gets one warning. Which required courses count as passed
+without a tick, and where a required course left behind goes, is in
+progress.test.ts.
+
 The histories are generated planning answers plus up to three swaps; each swap
 names a course, and the driver maps it onto what the dialog offers at that
 step, so every swap is one a student can click. The driver records every plan
@@ -83,7 +93,7 @@ import type { Roadmap } from "./planner";
 import { planningInput } from "./planning-input";
 import { validateRoadmapSearch } from "./search";
 import type { RoadmapSearch } from "./search";
-import { replacementOptions } from "./options";
+import { offeredReplacements } from "./replacements";
 import { exposureValues } from "./exposure";
 import type { Exposure } from "./exposure";
 
@@ -107,6 +117,7 @@ const lastSemester = 8;
 // --- Histories -------------------------------------------------------------
 
 type Swap = { from: string; to: string };
+type Tick = { id: string; passed: boolean };
 type History = {
   kurikulum: CurriculumId;
   minat: number;
@@ -118,7 +129,14 @@ type History = {
   semesterPaparan: 6 | 7;
   ganti: Swap[];
   swaps: Swap[];
+  semester: number;
+  ticks: Tick[];
 };
+
+const courseIds: string[] = [
+  ...new Set((["2021", "2026"] as const).flatMap((id) => getCurriculum(id).all.map((c) => c.id))),
+];
+const [firstCourse = "", ...otherCourses] = courseIds;
 
 const electiveIds: string[] = [
   ...new Set(
@@ -142,6 +160,11 @@ const arbitrary = fc.record({
   semesterPaparan: fc.constantFrom<6 | 7>(6, 7),
   ganti: fc.array(swapArbitrary, { maxLength: 2 }),
   swaps: fc.array(swapArbitrary, { maxLength: 3 }),
+  semester: fc.integer({ min: 1, max: lastSemester }),
+  ticks: fc.array(
+    fc.record({ id: fc.constantFrom(firstCourse, ...otherCourses), passed: fc.boolean() }),
+    { maxLength: 12 },
+  ),
 });
 
 // The planning answers a history stands for. Interest and internship tier are
@@ -174,6 +197,8 @@ function resolve(history: History): Plan {
       lulus: history.lulus,
       semesterPaparan: history.semesterPaparan,
       ganti: Object.fromEntries(history.ganti.map(({ from, to }) => [from, to])),
+      semester: history.semester,
+      selesai: Object.fromEntries(history.ticks.map(({ id, passed }) => [id, passed])),
     },
     swaps: history.swaps,
   };
@@ -195,6 +220,8 @@ const base: History = {
   semesterPaparan: 6,
   ganti: [],
   swaps: [],
+  semester: 1,
+  ticks: [],
 };
 
 const constructed = [
@@ -289,6 +316,28 @@ const constructed = [
       swaps: [{ from: "PACS262422", to: "PACS262505" }],
     }),
   },
+  {
+    name: "semester 5 with Kalkulus I left and an elective passed",
+    enters: ["partway", "required course left behind", "elective passed"],
+    build: (): History => ({
+      ...base,
+      semester: 5,
+      ticks: [
+        { id: "PAKF262103", passed: false },
+        { id: "PACS262422", passed: true },
+      ],
+    }),
+  },
+  {
+    name: "2021 semester 8 with Kalkulus 1 left",
+    enters: ["partway", "required course left behind", "outside its usual semesters"],
+    build: (): History => ({
+      ...base,
+      kurikulum: "2021",
+      semester: 8,
+      ticks: [{ id: "MMM-1101", passed: false }],
+    }),
+  },
 ];
 
 const states = [
@@ -307,6 +356,10 @@ const states = [
   "missing prerequisite",
   "order break",
   "2021 internship",
+  "partway",
+  "required course left behind",
+  "elective passed",
+  "outside its usual semesters",
 ];
 
 // --- Driver ----------------------------------------------------------------
@@ -319,6 +372,7 @@ const Snapshot = Schema.Struct({
       originalId: Schema.String,
       kind: Schema.Literals(kinds),
       semester: Schema.Finite,
+      passed: Schema.Boolean,
     }),
   ),
   activities: Schema.Array(
@@ -345,7 +399,7 @@ const Snapshot = Schema.Struct({
 type Snapshot = typeof Snapshot.Type;
 const decodeSnapshot = Schema.decodeUnknownOption(Snapshot);
 
-// The six warnings the laws speak about, keyed by their message ids.
+// The seven warnings the laws speak about, keyed by their message ids.
 const keys = {
   pastTarget: "{{v0}} courses remain after semester {{v1}}: {{v2}}.",
   short: "The total is {{v0}} credits short of the {{v1}}-credit minimum.",
@@ -354,6 +408,8 @@ const keys = {
     "Semester {{v0}} is reserved for off-campus activities but still contains {{v1}} UGM courses. Equivalencies are not confirmed.",
   missing: "Prerequisite {{v0}} for {{v1}} is missing from the plan.",
   order: "{{v0}}: check the prerequisite sequence for {{v1}} in semester {{v2}}.",
+  usual:
+    "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}.",
 };
 const ruleKeys = new Set<string>(Object.values(keys));
 const warning = (key: string, ...values: (string | number | string[])[]) =>
@@ -378,6 +434,7 @@ function snapshot(roadmap: Roadmap, swap: Snapshot["swap"]): Snapshot {
       originalId: x.originalId,
       kind: x.kind,
       semester: x.semester,
+      passed: x.passed ?? false,
     })),
     activities: roadmap.activities.map((x) => ({
       id: x.id,
@@ -419,10 +476,10 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
       observe("plan", snapshot(roadmap, swap));
       const next = plan.swaps[step];
       if (!next) return;
-      const electives = roadmap.courses.filter((x) => x.kind === "elective");
+      const electives = roadmap.courses.filter((x) => x.kind === "elective" && !x.passed);
       const from = pick(electives, next.from, (x) => x.originalId === next.from);
       if (!from) return;
-      const offered = replacementOptions(input.edition, roadmap, from.course.id);
+      const offered = offeredReplacements(input, roadmap, from);
       observe("offer", { replaced: from.course.id, offered: offered.map((x) => x.id) });
       const to = pick(offered, next.to, (x) => x.id === next.to);
       if (!to) return;
@@ -463,6 +520,8 @@ type Facts = {
   internship: boolean;
   exposure: Exposure | undefined;
   internshipCourse: string | null;
+  semester: number;
+  ticks: Record<string, boolean>;
 };
 function facts(plan: Plan): Facts {
   const search = validateRoadmapSearch(plan.search);
@@ -479,6 +538,8 @@ function facts(plan: Plan): Facts {
     internship: search.magang === "ya",
     exposure: search.iup === "ya" ? search.paparan : undefined,
     internshipCourse: tier?.courseId ?? null,
+    semester: search.semester ?? 1,
+    ticks: search.selesai ?? {},
   };
 }
 
@@ -512,11 +573,12 @@ const semesterLoad = (k: CurriculumId, s: Snapshot, term: number, skip?: string)
 type BrokenLink = { source: string; target: string; kind: "missing" | "order"; semester: number };
 function brokenLinks(s: Snapshot): BrokenLink[] {
   const at = new Map<string, number>();
+  const passed = new Set(s.courses.flatMap((c) => (c.passed ? [c.id] : [])));
   for (const c of s.courses) if (!at.has(c.id)) at.set(c.id, c.semester);
   return s.relations.flatMap(({ source, target, timing }): BrokenLink[] => {
     const to = at.get(target);
     const from = at.get(source);
-    if (to === undefined) return [];
+    if (to === undefined || passed.has(target)) return [];
     if (from === undefined) return [{ source, target, kind: "missing", semester: 0 }];
     const inOrder = timing === "concurrent" ? from <= to : from < to;
     return inOrder ? [] : [{ source, target, kind: "order", semester: from }];
@@ -537,6 +599,7 @@ function owedShape(f: Facts, s: Snapshot) {
     ].sort(),
     duplicates: [],
     outside: [],
+    ignoredTicks: [],
     totalCredits:
       s.courses.reduce((sum, c) => sum + creditsOf(f.kurikulum, c.id), 0) +
       s.activities.reduce((sum, a) => sum + a.credits, 0),
@@ -545,7 +608,7 @@ function owedShape(f: Facts, s: Snapshot) {
       .reduce((sum, c) => sum + creditsOf(f.kurikulum, c.id), 0),
   };
 }
-function seenShape(s: Snapshot) {
+function seenShape(f: Facts, s: Snapshot) {
   const ids = s.courses.map((c) => c.id);
   return {
     fixed: s.courses
@@ -553,7 +616,21 @@ function seenShape(s: Snapshot) {
       .map((c) => `${c.kind}:${c.id}`)
       .sort(),
     duplicates: ids.filter((id, i) => ids.indexOf(id) !== i),
-    outside: s.courses.filter((c) => c.semester < 1 || c.semester > lastSemester).map((c) => c.id),
+    outside: s.courses
+      .filter((c) =>
+        c.passed
+          ? c.semester < 1 || c.semester >= f.semester
+          : c.semester < f.semester || c.semester > lastSemester,
+      )
+      .map((c) => c.id),
+    ignoredTicks: Object.entries(f.ticks)
+      .filter(([id, passed]) => {
+        const course = s.courses.find((c) => c.id === id);
+        return course
+          ? course.passed !== passed
+          : passed && getCurriculum(f.kurikulum).electives.some((c) => c.id === id);
+      })
+      .map(([id]) => id),
     totalCredits: s.totalCredits,
     requiredCredits: s.requiredCredits,
   };
@@ -573,6 +650,7 @@ function owedWarnings(f: Facts, s: Snapshot): string[] {
   if (total < minimum) out.push(warning(keys.short, minimum - total, minimum));
   const terms = new Set([...s.courses, ...s.activities].map((x) => x.semester));
   for (const term of terms) {
+    if (term < f.semester) continue;
     const load = semesterLoad(f.kurikulum, s, term);
     if (load > planningLimit) out.push(warning(keys.over, term, load, planningLimit));
     const ugm = s.courses.filter(
@@ -587,14 +665,50 @@ function owedWarnings(f: Facts, s: Snapshot): string[] {
         : warning(keys.order, link.target, link.source, link.semester),
     );
   }
+  for (const c of f.semester > 1 ? s.courses.filter((x) => !x.passed) : []) {
+    const listed = listedSemesters(f.kurikulum, c.id);
+    const step = yearStep(f.kurikulum, c.id, c.kind);
+    if (listed.length && listed.every((t) => (c.semester - t) % step !== 0)) {
+      out.push(warning(keys.usual, c.id, Math.min(...listed), c.semester));
+    }
+  }
   return [...new Set(out)].sort();
 }
 
+// Every semester the curriculum lists a course in.
+const listedSemesters = (k: CurriculumId, id: string): number[] =>
+  (getCurriculum(k).all.find((c) => c.id === id)?.placements ?? []).flatMap((p) =>
+    p.semester === null ? [] : [p.semester],
+  );
+
+// Required courses come back a year later. Thesis stages, community service, Practical Work and
+// the internship have no fixed semester; electives follow the curriculum's own step.
+function yearStep(k: CurriculumId, id: string, kind: string): number {
+  const rules = getAcademicRules(k).scheduling;
+  if (kind === "internship") return 1;
+  if (kind !== "required") return rules.electiveSemesterStep;
+  const anySemester = [
+    ...rules.graduationIds,
+    ...rules.overflowCourseIds,
+    ...(rules.communityService
+      ? [rules.communityService.courseId, ...rules.communityService.companionIds]
+      : []),
+    rules.proposalId,
+    rules.practicalWorkId,
+  ];
+  return anySemester.includes(id) ? 1 : 2;
+}
+
 // Law 3. Magang beside Kerja Praktik, without a prerequisite warning.
-function seenInternship(f: Facts, s: Snapshot) {
+function internshipPair(f: Facts, s: Snapshot) {
   const practicalWork = getAcademicRules(f.kurikulum).scheduling.practicalWorkId;
-  const magang = s.courses.find((c) => c.kind === "internship");
-  const kp = s.courses.find((c) => c.id === practicalWork);
+  return [
+    s.courses.find((c) => c.kind === "internship"),
+    s.courses.find((c) => c.id === practicalWork),
+  ];
+}
+function seenInternship(f: Facts, s: Snapshot) {
+  const [magang, kp] = internshipPair(f, s);
   return {
     sameSemester: magang?.semester === kp?.semester,
     warned: brokenLinks(s).some((l) => l.target === magang?.id && l.source === kp?.id),
@@ -609,14 +723,16 @@ function owedPlacement(f: Facts, s: Snapshot) {
   const byId = new Map<string, Course>(getCurriculum(f.kurikulum).all.map((c) => [c.id, c]));
   const at = new Map(s.courses.map((c) => [c.id, c.semester]));
   return s.courses
-    .filter((c) => c.kind === "elective" || c.kind === "interest")
+    .filter((c) => !c.passed && (c.kind === "elective" || c.kind === "interest"))
     .flatMap((c) => {
       const official = (byId.get(c.id)?.placements ?? []).flatMap((p) =>
         p.semester === null ? [] : [p.semester],
       );
       if (!official.length) return [];
       const pattern: number[] = [];
-      for (let t = Math.min(...official); t <= lastSemester; t += step) pattern.push(t);
+      for (let t = Math.min(...official); t <= lastSemester; t += step) {
+        if (t >= f.semester) pattern.push(t);
+      }
       const valid = (t: number) =>
         !reserved.has(t) &&
         semesterLoad(f.kurikulum, s, t, c.id) + creditsOf(f.kurikulum, c.id) <= planningLimit &&
@@ -627,7 +743,7 @@ function owedPlacement(f: Facts, s: Snapshot) {
             if (source === undefined) return true;
             return r.timing === "concurrent" ? source <= t : source < t;
           });
-      const semester = pattern.find(valid) ?? pattern.at(-1);
+      const semester = pattern.find(valid) ?? pattern.at(-1) ?? lastSemester;
       return [{ id: c.id, semester, room: pattern.some(valid) }];
     });
 }
@@ -653,7 +769,8 @@ const first = (c: Course) => Math.min(...c.placements.map((p) => p.semester ?? 5
 // Law 6. Ranked candidates, each taken when its prerequisites are planned, until the minimum.
 function owedElectives(f: Facts, s: Snapshot): string[] {
   const rules = getAcademicRules(f.kurikulum);
-  const fixed = owedShape(f, s).fixed.map((x) => x.slice(x.indexOf(":") + 1));
+  const passed = s.courses.filter((c) => c.kind === "elective" && c.passed).map((c) => c.id);
+  const fixed = [...owedShape(f, s).fixed.map((x) => x.slice(x.indexOf(":") + 1)), ...passed];
   const preferred = new Set(rules.preferredElectives[f.minat] ?? []);
   const rank = (c: Course) =>
     rules.interestMode === "specialization"
@@ -663,7 +780,26 @@ function owedElectives(f: Facts, s: Snapshot): string[] {
     (a, b) => rank(a) - rank(b) || first(a) - first(b) || a.id.localeCompare(b.id),
   );
   const planned = new Set(fixed);
-  const taken: string[] = [];
+  const taken: string[] = [...passed];
+  const step = rules.scheduling.electiveSemesterStep;
+  // Partway through, an elective needs a semester left after its prerequisites.
+  const at = new Map(
+    s.courses.filter((c) => c.kind !== "elective" || c.passed).map((c) => [c.id, c.semester]),
+  );
+  const semesterLeft = (c: Course) => {
+    if (f.semester === 1) return true;
+    const needs = s.relations.filter((r) => r.target === c.id);
+    for (let t = first(c); t <= lastSemester; t += step) {
+      const after = needs.every((r) => {
+        const source = at.get(r.source) ?? 0;
+        return r.timing === "concurrent" ? source <= t : source < t;
+      });
+      if (t < f.semester || !after) continue;
+      at.set(c.id, t);
+      return true;
+    }
+    return false;
+  };
   let total =
     fixed.reduce((sum, id) => sum + creditsOf(f.kurikulum, id), 0) +
     s.activities.reduce((sum, a) => sum + a.credits, 0);
@@ -671,6 +807,7 @@ function owedElectives(f: Facts, s: Snapshot): string[] {
     if (total >= getCurriculum(f.kurikulum).totalCredits) break;
     if (planned.has(c.id)) continue;
     if (s.relations.some((r) => r.target === c.id && !planned.has(r.source))) continue;
+    if (!semesterLeft(c)) continue;
     planned.add(c.id);
     taken.push(c.id);
     total += creditsOf(f.kurikulum, c.id);
@@ -691,6 +828,12 @@ function owedOffer(f: Facts, s: Snapshot, replaced: string): string[] {
         s.relations.every((r) => r.target !== id || kept.has(r.source)),
     )
     .sort();
+}
+
+// Partway through, the dialog may hold back a swap that law 5 forbids, so only extra courses show.
+function seenOffer(f: Facts, offered: readonly string[], owed: string[]): string[] {
+  if (f.semester === 1) return [...offered].sort();
+  return [...new Set([...owed, ...offered])].sort();
 }
 
 // Law 8. 20 recommended credits on the 2021 internship's activity, none elsewhere.
@@ -730,7 +873,14 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
     out.add("nothing to offer");
   }
   if (f.kurikulum === "2021" && f.internship) out.add("2021 internship");
+  if (f.semester > 1) out.add("partway");
   for (const s of seen) {
+    if (s.courses.some((c) => c.kind === "elective" && c.passed)) out.add("elective passed");
+    const behind = (c: Snapshot["courses"][number]) =>
+      c.kind === "required" &&
+      !c.passed &&
+      Math.max(...listedSemesters(f.kurikulum, c.id)) < f.semester;
+    if (s.courses.some(behind)) out.add("required course left behind");
     if (owedPlacement(f, s).some((p) => !p.room)) out.add("elective with no valid semester");
     if (s.swap) out.add("swap");
     const step = getAcademicRules(f.kurikulum).scheduling.electiveSemesterStep;
@@ -762,6 +912,7 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
       if (key === keys.short) out.add("short");
       if (key === keys.missing) out.add("missing prerequisite");
       if (key === keys.order) out.add("order break");
+      if (key === keys.usual) out.add("outside its usual semesters");
     }
   }
   return [...out];
@@ -796,17 +947,25 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every valid planning input and swap chain, buildRoadmap returns a plan with every required course (minus excludedCoreIds), every course of the chosen interest, and a credited internship course exactly once with that kind, no course twice, every semester in 1–8, and totalCredits and requiredCredits equal to the curriculum's credit sums.",
+      "For every valid planning input and swap chain, buildRoadmap returns a plan with every required course (minus excludedCoreIds), every course of the chosen interest, and a credited internship course exactly once with that kind, no course twice, every open course from the current semester to 8, every passed course before the current semester, every tick honored, and totalCredits and requiredCredits equal to the curriculum's credit sums.",
     authority:
       "planner.test.ts: 'every required course once', 'stay within eight semesters'; the curriculum data's credits.",
-    limits: "Which electives are chosen is not checked; the six warnings are law 2.",
+    limits:
+      "Which electives are chosen is not checked; the warnings are law 2. Which courses count as passed without a tick is in progress.test.ts.",
   },
   model: (plan, trace) => snapshots(trace).map((s) => owedShape(facts(plan), s)),
-  check: (_plan, trace, owed) => {
+  check: (plan, trace, owed) => {
     const seen = snapshots(trace);
     const errs = errors(trace);
     if (errs.length) return differs("plan", "plan shape", errs, []) ?? pass;
-    return differs("plan", "plan shape", seen.map(seenShape), owed) ?? pass;
+    return (
+      differs(
+        "plan",
+        "plan shape",
+        seen.map((s) => seenShape(facts(plan), s)),
+        owed,
+      ) ?? pass
+    );
   },
   calibrations: [
     {
@@ -825,7 +984,7 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every valid planning input and swap chain, the plan's warnings of the six rule kinds are exactly: one per semester over 24 credits, one per reserved semester holding UGM courses other than internship and Kerja Praktik, one for courses after the target, one for a total under the curriculum minimum, one per missing prerequisite, and one per prerequisite out of order.",
+      "For every valid planning input and swap chain, the plan's warnings of the seven rule kinds are exactly: one per semester over 24 credits, one per reserved semester holding UGM courses other than internship and Kerja Praktik, one for courses after the target, one for a total under the curriculum minimum, one per missing prerequisite, one per prerequisite out of order, and, for a student partway through, one per open course outside its usual odd or even semesters. Semesters gone by and passed courses raise none.",
     authority:
       "README.md:11 (the roadmap does not replace department rules); planner.test.ts: 'keeps work after the target visible', 'remain visible as source conflicts'.",
     limits:
@@ -859,14 +1018,16 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every 2026 planning input with a credited internship, the Magang course shares its semester with Kerja Praktik, and the plan has no prerequisite warning for that pair.",
+      "For every 2026 planning input with a credited internship, unless either course is already passed, the Magang course shares its semester with Kerja Praktik, and the plan has no prerequisite warning for that pair.",
     authority:
       "Kurikulum Sarjana 2026 PDF p. 219: Magang 'diambil bersamaan dengan mata kuliah kerja praktik'; p. 167: 'satu paket pengambilan dengan mata kuliah wajib Kerja Praktik'.",
     limits: "Unstarred same-semester pairs from the official tables keep their warning (law 2).",
   },
   model: (plan, trace) =>
-    snapshots(trace).map(() =>
-      facts(plan).kurikulum === "2026" && facts(plan).internshipCourse
+    snapshots(trace).map((s) =>
+      facts(plan).kurikulum === "2026" &&
+      facts(plan).internshipCourse &&
+      !internshipPair(facts(plan), s).some((c) => c?.passed)
         ? { sameSemester: true, warned: false }
         : null,
     ),
@@ -901,7 +1062,7 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every valid planning input and swap chain, each elective and interest course with an official semester sits in the first semester of its offering pattern (its official semester, stepping by electiveSemesterStep) that in the finished plan is not reserved, fits within 24 credits, and follows its prerequisites; with none, in the pattern's last semester.",
+      "For every valid planning input and swap chain, each open elective and interest course with an official semester sits in the first semester of its offering pattern (its official semester, stepping by electiveSemesterStep, from the current semester on) that in the finished plan is not reserved, fits within 24 credits, and follows its prerequisites; with none, in the pattern's last semester, or semester 8 when the pattern has gone by.",
     authority: `${decision}: an elective left after the target while a semester inside it has room is a bug. CONTEXT.md:14: 'pilihan target selesai 7 atau 8 semester'.`,
     limits: "Electives with no official semester are not checked: no source gives their offering.",
   },
@@ -943,7 +1104,7 @@ oracleProperty({
   id: "roadmap-swap-keeps-prerequisites",
   owns: [
     "src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap",
-    "src/routes/_public/roadmap/-shared/options.ts#replacementOptions",
+    "src/routes/_public/roadmap/-shared/replacements.ts#offeredReplacements",
   ],
   law: {
     statement:
@@ -990,7 +1151,7 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every valid planning input and swap chain, the planned electives (by the course each swap replaced) are the elective options ranked by the chosen interest (preferredElectives for a specialization, any placement in its lab for a laboratory), then official semester (none counts as 5), then code, each taken in turn when it is not planned and its prerequisites are, until the plan reaches the curriculum's credit minimum.",
+      "For every valid planning input and swap chain, the planned electives (by the course each swap replaced) are the electives the student passed, then the elective options (partway through, those with a semester left after their prerequisites) ranked by the chosen interest (preferredElectives for a specialization, any placement in its lab for a laboratory), then official semester (none counts as 5), then code, each taken in turn when it is not planned and its prerequisites are, until the plan reaches the curriculum's credit minimum.",
     authority: `${decision}: the elective picker's ranking is the intended rule; preferredElectives in packages/curriculum names each 2026 specialization's picks.`,
     limits: "Which swaps a student makes afterwards is laws 5 and 7.",
   },
@@ -1024,10 +1185,10 @@ oracleProperty({
 oracleProperty({
   ...shared,
   id: "roadmap-dialog-offers-every-swap",
-  owns: ["src/routes/_public/roadmap/-shared/options.ts#replacementOptions"],
+  owns: ["src/routes/_public/roadmap/-shared/replacements.ts#offeredReplacements"],
   law: {
     statement:
-      "For every valid planning input, swap chain, and planned elective, the elective dialog offers exactly the elective options that are not planned and whose prerequisites stay planned, and nothing when another planned course requires that elective.",
+      "For every valid planning input, swap chain, and planned elective, the elective dialog offers exactly the elective options that are not planned and whose prerequisites stay planned, and nothing when another planned course requires that elective. For a student partway through, it offers no course outside that list; law 5 holds back those that would break a prerequisite.",
     authority: `${decision}: the dialog must not silently hide a valid replacement.`,
     limits: "The offer's order is not checked.",
   },
@@ -1040,12 +1201,12 @@ oracleProperty({
         : null;
     });
   },
-  check: (_plan, trace, owed) =>
+  check: (plan, trace, owed) =>
     differs(
       "offer",
       "dialog offers every swap",
       offers(trace).map((o, i) =>
-        owed[i] && Option.isSome(o) ? [...o.value.offered].sort() : null,
+        owed[i] && Option.isSome(o) ? seenOffer(facts(plan), o.value.offered, owed[i]) : null,
       ),
       owed,
     ) ?? pass,

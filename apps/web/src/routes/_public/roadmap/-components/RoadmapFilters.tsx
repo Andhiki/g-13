@@ -30,7 +30,9 @@ export function RoadmapFilters({
           aria-labelledby="roadmap-target-label"
         >
           <SegmentedControl.Indicator />
-          <SegmentedControl.Item value="7">{text("7 semesters")}</SegmentedControl.Item>
+          <SegmentedControl.Item value="7" disabled={answers.semester === 8}>
+            {text("7 semesters")}
+          </SegmentedControl.Item>
           <SegmentedControl.Item value="8">{text("8 semesters")}</SegmentedControl.Item>
         </SegmentedControl.Root>
       </div>

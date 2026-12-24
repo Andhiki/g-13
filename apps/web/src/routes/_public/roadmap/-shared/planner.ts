@@ -3,7 +3,13 @@ import { assignedCoreSemester, creditsFor } from "@/courses/course-utils";
 import type { PlanningInput } from "./planning-input";
 import { electiveOptions } from "./options";
 import { planActivities } from "./activities";
-import { scheduleCourses, totalRoadmapCredits } from "./schedule";
+import { finishedIds } from "./progress";
+import {
+  earliestElectiveSemester,
+  electiveSemester,
+  scheduleCourses,
+  totalRoadmapCredits,
+} from "./schedule";
 import { findConflicts } from "./conflicts";
 import type { Conflict } from "./conflicts";
 
@@ -12,6 +18,8 @@ export type PlannedCourse = {
   semester: number;
   kind: "required" | "interest" | "elective" | "internship";
   originalId: string;
+  /** Passed before the student's current semester. */
+  passed?: true;
 };
 export type Activity = {
   id: string;
@@ -33,6 +41,9 @@ export type Roadmap = {
 
 export function buildRoadmap(answers: PlanningInput): Roadmap {
   const { curriculum: data, rules, relations } = answers.edition;
+  const fromStart = answers.progress ? buildRoadmap({ ...answers, progress: null }) : null;
+  const finished =
+    fromStart && answers.progress ? finishedIds(fromStart, answers.progress) : new Set<string>();
   const excludedCoreIds = new Set(rules.excludedCoreIds);
   const courses: PlannedCourse[] = data.core
     .filter((course) => !excludedCoreIds.has(course.id))
@@ -56,6 +67,24 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     const course = answers.internship.course;
     courses.push({ course, semester: 6, kind: "internship", originalId: course.id });
   }
+  // An elective the student passed counts even when the planner would not recommend it.
+  const fixed = new Set<string>(courses.map((item) => item.course.id));
+  for (const course of data.electives) {
+    if (!finished.has(course.id) || fixed.has(course.id)) continue;
+    courses.push({
+      course,
+      semester: electiveSemester(course),
+      kind: "elective",
+      originalId: course.id,
+    });
+  }
+  // Nobody records when a course was passed, so it stays where the plan from semester 1 has it.
+  const original = new Map(fromStart?.courses.map((item) => [item.course.id, item.semester]));
+  for (const item of courses) {
+    if (!finished.has(item.course.id)) continue;
+    item.passed = true;
+    item.semester = original.get(item.course.id) ?? item.semester;
+  }
   const preferred = new Set(rules.preferredElectives[answers.minat] ?? []);
   const eligibleElectives = electiveOptions(answers.edition);
   const rank = (course: CurriculumCourse) =>
@@ -64,24 +93,35 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
       : Number(!course.placements.some((p) => p.group === answers.minat));
   const candidates = [...eligibleElectives].sort((a, b) => {
     return (
-      rank(a) - rank(b) ||
-      Math.min(...a.placements.map((p) => p.semester ?? 5)) -
-        Math.min(...b.placements.map((p) => p.semester ?? 5)) ||
-      a.id.localeCompare(b.id)
+      rank(a) - rank(b) || electiveSemester(a) - electiveSemester(b) || a.id.localeCompare(b.id)
     );
   });
-  const { activities, blocked } = planActivities(answers);
+  const { activities, blocked } = planActivities(answers, finished);
   let total = totalRoadmapCredits(courses, activities);
   const planned = new Set<string>(courses.map((item) => item.course.id));
+  // Partway through, required courses can sit so late that an elective no longer fits after them.
+  const semesters =
+    answers.progress &&
+    new Map<string, number>(
+      scheduleCourses(courses, relations, answers, blocked, activities).map((item) => [
+        item.course.id,
+        item.semester,
+      ]),
+    );
   for (const course of candidates) {
     if (total >= data.totalCredits) break;
     if (planned.has(course.id)) continue;
     // Moderators can add a prerequisite the plan does not hold; recommend another elective then.
     if (relations.some((r) => r.target === course.id && !planned.has(r.source))) continue;
+    if (semesters) {
+      const earliest = earliestElectiveSemester(course, relations, semesters, answers);
+      if (earliest === null) continue;
+      semesters.set(course.id, earliest);
+    }
     planned.add(course.id);
     courses.push({
       course,
-      semester: Math.min(...course.placements.map((p) => p.semester ?? 5)),
+      semester: electiveSemester(course),
       kind: "elective",
       originalId: course.id,
     });
@@ -93,11 +133,11 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   );
   for (const item of courses) {
     const course = options.get(answers.ganti[item.originalId] ?? "");
-    if (item.kind !== "elective" || !course || used.has(course.id)) continue;
+    if (item.kind !== "elective" || item.passed || !course || used.has(course.id)) continue;
     used.delete(item.course.id);
     used.add(course.id);
     item.course = course;
-    item.semester = Math.min(...course.placements.map((p) => p.semester ?? 5));
+    item.semester = electiveSemester(course);
   }
   const scheduled = scheduleCourses(courses, relations, answers, blocked, activities);
   const plan: Roadmap = {
