@@ -177,12 +177,19 @@ function ExamEntryIcon({ entry }: { entry: ReturnType<typeof browseArchive>["ent
   return <RiFileTextLine className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
 }
 
+/** Only files have a creation date, an exam and a type worth a column. */
+function hasPapers(folder: ReturnType<typeof browseArchive>) {
+  return folder.entries.some((entry) => entry.kind === "paper");
+}
+
 function ExamEntryRow({
   entry,
   location,
+  showDetails,
 }: {
   entry: ReturnType<typeof browseArchive>["entries"][number];
   location: ArchiveLocation;
+  showDetails: boolean;
 }) {
   const { text, language } = useLocale("exam");
   const createdLabel = entry.createdAt ? formatAge(Date.parse(entry.createdAt), language) : "—";
@@ -197,6 +204,7 @@ function ExamEntryRow({
           : { ...folderSearch(location), file: entry.paper.id }
       }
       resetScroll={false}
+      data-name-only={!showDetails}
       className="exam-entry-row"
     >
       <span className="flex min-w-0 items-center gap-3">
@@ -212,21 +220,30 @@ function ExamEntryRow({
           )}
         </span>
       </span>
-      <Typography as="span" variant="caption" color="muted" className="hidden text-center sm:block">
-        {createdLabel}
-      </Typography>
-      <span className="flex justify-center text-text-sub-600">
-        {entry.kind === "paper" && entry.paper.exam ? (
-          <ExamBadge exam={entry.paper.exam} />
-        ) : (
-          <Typography as="span" variant="caption">
-            —
+      {showDetails && (
+        <>
+          <Typography
+            as="span"
+            variant="caption"
+            color="muted"
+            className="hidden text-center sm:block"
+          >
+            {createdLabel}
           </Typography>
-        )}
-      </span>
-      <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
-        {entry.kind === "folder" ? text("Folder") : text("File")}
-      </Badge.Root>
+          <span className="flex justify-center text-text-sub-600">
+            {entry.kind === "paper" && entry.paper.exam ? (
+              <ExamBadge exam={entry.paper.exam} />
+            ) : (
+              <Typography as="span" variant="caption">
+                —
+              </Typography>
+            )}
+          </span>
+          <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
+            {entry.kind === "folder" ? text("Folder") : text("File")}
+          </Badge.Root>
+        </>
+      )}
     </Link>
   );
 }
@@ -286,6 +303,7 @@ function ExamArchiveList({
 }) {
   const { text } = useLocale("exam");
   const parent = folder.breadcrumbs.at(-2);
+  const showDetails = hasPapers(folder);
   return (
     <div
       ref={list}
@@ -316,7 +334,7 @@ function ExamArchiveList({
         </Link>
       )}
       {folder.entries.map((entry) => (
-        <ExamEntryRow key={entry.id} entry={entry} location={location} />
+        <ExamEntryRow key={entry.id} entry={entry} location={location} showDetails={showDetails} />
       ))}
       {folder.entries.length === 0 && (
         <EmptyState.Root align="center" role="status" className="py-16 sm:py-16">
@@ -368,23 +386,25 @@ function ExamArchiveExplorer({
             />
           )}
         </div>
-        <div
-          className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600 sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-4"
-          aria-hidden="true"
-        >
-          <Typography as="span" variant="caption" className="flex items-center">
-            {text("Name")}
-          </Typography>
-          <Typography as="span" variant="caption" className="hidden text-center sm:block">
-            {text("Created")}
-          </Typography>
-          <Typography as="span" variant="caption" className="text-center">
-            {text("Exam")}
-          </Typography>
-          <Typography as="span" variant="caption" className="text-center">
-            {text("Type")}
-          </Typography>
-        </div>
+        {hasPapers(folder) && (
+          <div
+            className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600 sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-4"
+            aria-hidden="true"
+          >
+            <Typography as="span" variant="caption" className="flex items-center">
+              {text("Name")}
+            </Typography>
+            <Typography as="span" variant="caption" className="hidden text-center sm:block">
+              {text("Created")}
+            </Typography>
+            <Typography as="span" variant="caption" className="text-center">
+              {text("Exam")}
+            </Typography>
+            <Typography as="span" variant="caption" className="text-center">
+              {text("Type")}
+            </Typography>
+          </div>
+        )}
         <ExamArchiveList
           folder={folder}
           location={location}
