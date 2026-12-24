@@ -67,7 +67,7 @@ test("The keyboard reaches courses outside the map's view", async ({ app, browse
   await app.open("/?kurikulum=%222026%22");
   await expect(
     screen
-      .getByRole("group", { name: /navigasi semester|semester navigation/i })
+      .getByRole("navigation", { name: /navigasi semester|semester navigation/i })
       .getByRole("button", {
         name: "Semester 1",
       }),
