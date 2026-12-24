@@ -1,3 +1,4 @@
+import { finalSemester } from "@g13/domain/curricula";
 import type { Placement } from "@g13/domain/curricula";
 
 /** A placement as the form edits it: numbers stay text until the form is submitted. */
@@ -41,12 +42,13 @@ export function placementFromDraft(
   draft: PlacementDraft,
 ): { placement: Placement } | { errors: PlacementErrors } {
   const errors: PlacementErrors = {};
-  const number = (field: NumberField, min: number) => {
+  const number = (field: NumberField, min: number, max = Infinity) => {
     const value = draft[field].trim();
     if (value === "") return null;
     const parsed = Number(value);
-    if (Number.isInteger(parsed) && parsed >= min) return parsed;
-    errors[field] = `Enter a whole number of at least ${min}, or leave it empty.`;
+    if (Number.isInteger(parsed) && parsed >= min && parsed <= max) return parsed;
+    const range = max === Infinity ? `of at least ${min}` : `from ${min} to ${max}`;
+    errors[field] = `Enter a whole number ${range}, or leave it empty.`;
     return null;
   };
   const placement = {
@@ -54,7 +56,7 @@ export function placementFromDraft(
     group: draft.group.trim(),
     semesterLabel: draft.semesterLabel.trim(),
     prerequisiteRaw: draft.prerequisiteRaw.trim(),
-    semester: number("semester", 1),
+    semester: number("semester", 1, finalSemester),
     credits: number("credits", 0),
     printedPage: number("printedPage", 1),
     pdfPage: number("pdfPage", 1),

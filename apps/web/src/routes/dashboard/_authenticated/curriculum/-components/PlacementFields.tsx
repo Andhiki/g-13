@@ -120,7 +120,7 @@ export function PlacementFields({
             label="Number"
             type="number"
             inputMode="numeric"
-            maxLength={2}
+            maxLength={1}
             placeholder="3"
             value={draft.semester}
             error={errors.semester}
