@@ -225,6 +225,17 @@ test("A student partway through plans the rest from their current semester", asy
   await expect(calculus).toBeChecked();
   await calculus.click();
   await expect(calculus).not.toBeChecked();
+  // The graph canvas cancels every wheel event inside it, which would stop the list scrolling.
+  expect(
+    await browser.evaluate(
+      () =>
+        document
+          .querySelector("[role=dialog] [role=checkbox]")
+          ?.dispatchEvent(
+            new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 100 }),
+          ) ?? null,
+    ),
+  ).toBe(true);
   await dialog
     .getByRole("button", { name: /mata kuliah pilihan dan yang lulus|electives and courses/i })
     .click();

@@ -1,4 +1,4 @@
-import { RoadmapProgress } from "./RoadmapProgress";
+import { RoadmapProgress, RoadmapProgressTrigger } from "./RoadmapProgress";
 import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
@@ -167,59 +167,61 @@ export function RoadmapResult({
   };
   return (
     <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
-      <main className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden">
-        <RoadmapGraph
-          plan={plan}
-          restart={restart}
-          actions={
-            <>
-              <RoadmapProgress
-                input={input}
-                answers={answers}
-                update={update}
-                onSaved={(semester) => {
-                  setSelectedId(null);
-                  setNavigation(semester > 1 ? { semester } : null);
-                }}
-              />
-              <RoadmapShare selection={JSON.stringify(answers)} />
-            </>
-          }
-          target={answers.lulus}
-          current={input.progress?.semester}
-          summary={text("roadmapSummary", {
-            curriculum: data.id,
-            interest: text(
-              answers.minat && answers.minat !== "tanpa-minat"
-                ? answers.minat.replace(/^Lab /, "")
-                : "No specialization",
-            ),
-            target: answers.lulus,
-            activities:
-              plan.activities.map((activity) => text(activity.title)).join(", ") ||
-              text("No additional activities"),
-            review: plan.conflicts.length
-              ? text("reviewCount", { count: plan.conflicts.length })
-              : text("Review the roadmap notes before registering for courses."),
-          }).concat(
-            input.progress
-              ? ` ${text("You have passed {{v0}} credits, with {{v1}} still planned.", {
-                  v0: passed,
-                  v1: plan.totalCredits - passed,
-                })}`
-              : "",
-          )}
-          selectedId={selectedId}
-          choose={choose}
-          close={() => setSelectedId(null)}
-          onReset={() => {
-            setSelectedId(null);
-            setNavigation(null);
-          }}
-          navigation={navigation}
-          onVisibleSemesters={reportSemesters}
-        />
-      </main>
+      <RoadmapProgress
+        input={input}
+        answers={answers}
+        update={update}
+        onSaved={(semester) => {
+          setSelectedId(null);
+          setNavigation(semester > 1 ? { semester } : null);
+        }}
+      >
+        <main className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden">
+          <RoadmapGraph
+            plan={plan}
+            restart={restart}
+            actions={
+              <>
+                <RoadmapProgressTrigger semester={answers.semester} />
+                <RoadmapShare selection={JSON.stringify(answers)} />
+              </>
+            }
+            target={answers.lulus}
+            current={input.progress?.semester}
+            summary={text("roadmapSummary", {
+              curriculum: data.id,
+              interest: text(
+                answers.minat && answers.minat !== "tanpa-minat"
+                  ? answers.minat.replace(/^Lab /, "")
+                  : "No specialization",
+              ),
+              target: answers.lulus,
+              activities:
+                plan.activities.map((activity) => text(activity.title)).join(", ") ||
+                text("No additional activities"),
+              review: plan.conflicts.length
+                ? text("reviewCount", { count: plan.conflicts.length })
+                : text("Review the roadmap notes before registering for courses."),
+            }).concat(
+              input.progress
+                ? ` ${text("You have passed {{v0}} credits, with {{v1}} still planned.", {
+                    v0: passed,
+                    v1: plan.totalCredits - passed,
+                  })}`
+                : "",
+            )}
+            selectedId={selectedId}
+            choose={choose}
+            close={() => setSelectedId(null)}
+            onReset={() => {
+              setSelectedId(null);
+              setNavigation(null);
+            }}
+            navigation={navigation}
+            onVisibleSemesters={reportSemesters}
+          />
+        </main>
+      </RoadmapProgress>
       <RoadmapOverlay
         kurikulum={data.id}
         plan={plan}

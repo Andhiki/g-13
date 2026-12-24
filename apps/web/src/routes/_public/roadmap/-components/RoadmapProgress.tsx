@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import type { CurriculumCourse } from "@g13/domain/curricula";
 import { creditsFor } from "@/courses/course-utils";
 import { useLocale } from "@/useLocale";
@@ -36,7 +37,10 @@ function ProgressList({
           key={entry.id}
           checked={finished.has(entry.id)}
           onCheckedChange={(done) => toggle(entry.id, done)}
-          detail={entry.credits > 0 && text("{{v0}} credits", { v0: entry.credits })}
+          detail={
+            entry.credits > 0 &&
+            text(entry.credits === 1 ? "{{v0}} credit" : "{{v0}} credits", { v0: entry.credits })
+          }
         >
           {entry.name}
         </CheckboxRow>
@@ -206,29 +210,40 @@ function ProgressForm({
   );
 }
 
-/** Lets a student who is partway through say where they are, so the plan covers what is left. */
+/** Opens the dialog of the `RoadmapProgress` around it. */
+export function RoadmapProgressTrigger({ semester }: { semester: number | undefined }) {
+  const { text } = useLocale("roadmap");
+  return (
+    <Modal.Trigger asChild>
+      <Button.Root variant="neutral" mode="stroke" className="pointer-events-auto">
+        {semester ? text("Now in semester {{v0}}", { v0: semester }) : text("Set my semester")}
+      </Button.Root>
+    </Modal.Trigger>
+  );
+}
+
+/**
+ * Lets a student who is partway through say where they are, so the plan covers what is left.
+ * The dialog sits after `children` instead of beside its trigger, because the trigger is on the
+ * graph canvas and the canvas takes every wheel and touch gesture inside it.
+ */
 export function RoadmapProgress({
   input,
   answers,
   update,
   onSaved,
+  children,
 }: {
   input: PlanningInput;
   answers: RoadmapSearch;
   update: (next: RoadmapSearch) => void;
   onSaved: (semester: number) => void;
+  children: ReactNode;
 }) {
-  const { text } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
   return (
     <Modal.Root open={open} onOpenChange={setOpen}>
-      <Modal.Trigger asChild>
-        <Button.Root variant="neutral" mode="stroke" className="pointer-events-auto">
-          {answers.semester
-            ? text("Now in semester {{v0}}", { v0: answers.semester })
-            : text("Set my semester")}
-        </Button.Root>
-      </Modal.Trigger>
+      {children}
       <Modal.Content className="max-w-[560px]">
         <ProgressForm
           input={input}
