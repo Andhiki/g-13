@@ -1,6 +1,5 @@
 import { useLocale } from "../useLocale";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import { toast, SuccessToast } from "../ui/toast";
 import { CompactButton } from "../ui/compact-button";
@@ -9,7 +8,6 @@ import { Tooltip } from "../ui/tooltip";
 export function CopyCourseButton({ value, label }: { value: string; label: string }) {
   const { text } = useLocale();
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
-  const reducedMotion = useReducedMotion();
   useEffect(() => {
     if (status === "idle") return;
     const timer = window.setTimeout(() => setStatus("idle"), 2000);
@@ -23,10 +21,6 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
         ? text("Could not copy. Please try again.")
         : text("Copy {{v0}}", { v0: label });
   const Icon = status === "copied" ? RiCheckLine : RiFileCopyLine;
-  const hidden = {
-    opacity: 0,
-    scale: reducedMotion ? 1 : 0.25,
-  };
   const copyValue = async () => {
     try {
       await navigator.clipboard.writeText(value);
@@ -42,20 +36,12 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
         <Tooltip.Trigger asChild>
           <CompactButton aria-label={statusLabel} onClick={copyValue}>
             <span className="grid size-4" aria-hidden="true">
-              <AnimatePresence initial={false}>
-                <m.span
-                  key={status === "copied" ? "copied" : "copy"}
-                  className="col-start-1 row-start-1 flex items-center justify-center"
-                  initial={hidden}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={hidden}
-                  transition={
-                    reducedMotion ? { duration: 0 } : { type: "spring", duration: 0.2, bounce: 0 }
-                  }
-                >
-                  <Icon className="size-4" />
-                </m.span>
-              </AnimatePresence>
+              <span
+                key={status === "copied" ? "copied" : "copy"}
+                className="col-start-1 row-start-1 flex items-center justify-center animate-in fade-in-0 zoom-in-75 duration-200 motion-reduce:animate-none"
+              >
+                <Icon className="size-4" />
+              </span>
             </span>
           </CompactButton>
         </Tooltip.Trigger>

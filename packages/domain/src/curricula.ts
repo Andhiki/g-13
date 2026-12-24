@@ -103,6 +103,9 @@ export const AcademicRules = Schema.Struct({
 });
 export type AcademicRules = typeof AcademicRules.Type;
 
+/** The degree's last semester; no edition places a course after it. */
+export const finalSemester = 8;
+
 export const Placement = Schema.Struct({
   section: Schema.Literals(placementSections),
   label: Schema.Literals(courseCategories),

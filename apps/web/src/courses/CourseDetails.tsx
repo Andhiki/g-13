@@ -1,5 +1,13 @@
-import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
+import type {
+  CourseCategory,
+  Curriculum,
+  CurriculumCourse,
+  PrerequisiteRelation,
+} from "@g13/domain/curricula";
+import { categoryAppearance } from "@/curriculum/category-appearance";
+import { Badge } from "../ui/badge";
 import { Loading } from "../ui/loading";
+import { Typography } from "../ui/typography";
 import { useLocale } from "../useLocale";
 import { lazy, useEffect, useSyncExternalStore, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -8,6 +16,7 @@ import { Drawer } from "../ui/drawer";
 import { CompactButton } from "../ui/compact-button";
 import { RiCloseLine } from "@remixicon/react";
 import { CopyCourseButton } from "./CopyCourseButton";
+import { courseLabels, creditsFor } from "./course-utils";
 import { showStarNudgeToast } from "../ui/star-nudge-toast";
 import { noteCourseOpen } from "../ui/star-nudge";
 import { courseLayout } from "./layout";
@@ -23,9 +32,49 @@ export type CourseDetailsProps = {
   onHeightChange?: (height: number) => void;
 };
 
-const CourseDetailsPanel = lazy(() =>
-  import("./CourseDetailsPanel").then((module) => ({ default: module.CourseDetailsPanel })),
-);
+const loadCourseDetailsPanel = () =>
+  import("./CourseDetailsPanel").then((module) => ({ default: module.CourseDetailsPanel }));
+
+const CourseDetailsPanel = lazy(loadCourseDetailsPanel);
+
+function CoursePanelHeader({
+  course,
+  credit,
+  labels,
+}: {
+  course: CurriculumCourse;
+  credit: number | null;
+  labels: CourseCategory[];
+}) {
+  const { text, courseName } = useLocale();
+  const codeText = course.code || text("Elective courses");
+  return (
+    <Drawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
+      <div className="min-w-0 flex-1">
+        <Typography as="p" variant="caption" color="muted" className="m-0 tabular-nums">
+          {credit === null
+            ? codeText
+            : `${codeText} · ${text(credit === 1 ? "{{v0}} credit" : "{{v0}} credits", { v0: credit })}`}
+        </Typography>
+        <Drawer.Title asChild>
+          <Typography as="h2" variant="subtitle1" color="strong" className="m-0 mt-1.5 min-w-0">
+            {courseName(course)}
+          </Typography>
+        </Drawer.Title>
+        <div className="mt-2.5 flex flex-wrap gap-2" aria-label={text("Course categories")}>
+          {labels.map((label) => {
+            const { tone } = categoryAppearance[label];
+            return (
+              <Badge.Root variant={tone} size="medium" shape="tag" key={label}>
+                {text(label)}
+              </Badge.Root>
+            );
+          })}
+        </div>
+      </div>
+    </Drawer.Header>
+  );
+}
 
 const sheetSnapPoints = courseLayout.sheetHeights.map((height) => height / 100);
 
@@ -74,6 +123,8 @@ function CourseDrawerContent({
   footer?: ReactNode;
 }) {
   const { text, courseName } = useLocale();
+  const credit = creditsFor(content.course);
+  const labels = courseLabels(content.course);
   return (
     <Drawer.Content
       aria-describedby={undefined}
@@ -87,14 +138,13 @@ function CourseDrawerContent({
     >
       <Drawer.Handle aria-label={text("Course details height")} className="min-[650px]:hidden" />
       <CourseDrawerToolbar courseId={content.course.id} closeButton={closeButton} />
-      <DeferredContent
-        fallback={
-          <>
-            <Drawer.Title className="sr-only">{text("Loading course details…")}</Drawer.Title>
-            <Loading />
-          </>
-        }
-      >
+      <CoursePanelHeader course={content.course} credit={credit} labels={labels} />
+      <Drawer.Description asChild>
+        <Typography as="p" variant="caption" className="sr-only">
+          {text("Academic information for")} {courseName(content.course)}.
+        </Typography>
+      </Drawer.Description>
+      <DeferredContent fallback={<Loading />}>
         <CourseDetailsPanel {...content} select={select} footer={footer} />
       </DeferredContent>
     </Drawer.Content>
@@ -113,10 +163,10 @@ export function CourseDetails({
 }: CourseDetailsProps) {
   const { text } = useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
-  const phone = useSyncExternalStore(
+  const phone = useSyncExternalStore<boolean | null>(
     subscribeToPhone,
     () => window.matchMedia(courseLayout.phoneQuery).matches,
-    () => false,
+    () => null,
   );
   const selection = course ? { course, data, relations } : null;
   // Retain the content while ui-sdk runs the close animation.
@@ -131,9 +181,15 @@ export function CourseDetails({
   }
   useEffect(() => {
     const courseId = course?.id;
-    if (courseId && noteCourseOpen(courseId)) showStarNudgeToast(text);
+    if (courseId) {
+      void loadCourseDetailsPanel();
+      if (noteCourseOpen(courseId)) showStarNudgeToast(text);
+    }
   }, [course?.id, text]);
   const content = selection ?? lastSelection;
+  // Wait for client media query detection before mounting the drawer so a mobile deep link
+  // does not SSR with `side="left"` and jump to `side="bottom"` during hydration.
+  if (phone === null) return null;
 
   return (
     <Drawer.Root

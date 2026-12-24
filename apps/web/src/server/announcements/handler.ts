@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
+import { announcementsCacheTag } from "@/cache-policy";
 import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
+import { runAndPurge } from "../edge-cache";
 import { runHandler, validateRequest } from "../runtime";
 import {
   AnnouncementLifecycleInput,
@@ -33,21 +35,25 @@ export const createAdminAnnouncement = createServerFn({ method: "POST" })
   .middleware([authorize("manage-users")])
   .validator(validateRequest(CreateAnnouncementInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(createAnnouncement(session.user, data), session.user),
+    runAndPurge(announcementsCacheTag, createAnnouncement(session.user, data), session.user),
   );
 
 export const updateAdminAnnouncement = createServerFn({ method: "POST" })
   .middleware([authorize("manage-users")])
   .validator(validateRequest(UpdateAnnouncementInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(updateAnnouncement(session.user, data), session.user),
+    runAndPurge(announcementsCacheTag, updateAnnouncement(session.user, data), session.user),
   );
 
 export const changeAdminAnnouncementLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("manage-users")])
   .validator(validateRequest(AnnouncementLifecycleInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(changeAnnouncementLifecycle(session.user, data), session.user),
+    runAndPurge(
+      announcementsCacheTag,
+      changeAnnouncementLifecycle(session.user, data),
+      session.user,
+    ),
   );
 
 export const loadActiveAnnouncements = createServerFn({ method: "GET" }).handler(() =>

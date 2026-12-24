@@ -10,7 +10,8 @@ import {
 } from "@g13/db/schema/auth";
 import { consumeRateLimit } from "@g13/db/rate-limit";
 import type { createDatabase } from "@g13/db/client";
-import { UserId, userRoles } from "@g13/domain/users";
+import { userRoles } from "@g13/domain/roles";
+import { UserId } from "@g13/domain/users";
 import { isAllowlistedAdmin } from "./index";
 
 export type AuthBaseURL =

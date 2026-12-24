@@ -201,7 +201,7 @@
     "references": [
       "Cormen, T.H., & Leiserson, C.L. (2014). Introduction to Algorithms (3rd ed.).",
       "Drozdek, A. (2012). Data Structures and Algorithms in C ++.",
-      "Kernighan, B.W., & Dennis M. (2006). The C Programming Language (2nd ed.). Ritchie. internasional ASIIN. Selain Audit Mutu Internal yang diselenggarakan oleh Satuan Penjaminan Mutu dan Reputasi Universitas (SPMRU) lembaga di tingkat universitas bersama Unit Jaminan Mutu dan Komite Kurikulum (UJMKK) di tingkat Fakultas, evaluasi program studi dilakukan pula oleh Gugus Jaminan Mutu dan Akreditasi (GJMA) di tingkat Departemen IKE bersama Tim Koordinasi Semester (TKS) di Tingkat Prodi. Evaluasi proses pembelajaran dimulai dengan melakukan kegiatan hearing dari perwakilan mahasiswa dari setiap angkatan, untuk mendapatkan umpan balik mengenai pelaksanaan proses pembelajaran, yang dilaksanakan minimal 2 kali dalam satu semester. Sedangkan pada akhir semester dilakukan survei ke mahasiswa tentang kegiatan belajar mengajar (KBM) selama satu semester. Melalui hearing session dan survei, dijaring keluhan-keluhan mahasiswa terkait layanan akademik dan layanan-layanan Program Studi lainnya. Berdasarkan evaluasi program studi oleh TKS dan GJMA, beberapa keluhan dan temuan yang disampaikan oleh mahasiswa dapat diselesaikan oleh Program Studi dan Departemen secara cepat. Segala temuan yang ada pada intinya akan ditindaklanjuti untuk perbaikan yang berkelanjutan. 3.2.14. Fast-Track Program ini dilaksanakan untuk memberikan kesempatan kepada mahasiswa Program Studi S1 Ilmu Komputer yang memiliki prestasi akademik yang baik dan bermotivasi melanjutkan studi ke jenjang master untuk mendapatkan gelar sarjana dan master di Departemen Ilmu Komputer dan Elektronika UGM dalam kurun waktu lima tahun. Pendaftaran dan proses seleksi program ini dilaksanakan pada semester 6. Selanjutnya program ini dimulai pada semester 7 pada program studi sarjana. Pada program ini, semester 7 dan 8 pada program sarjana beririsan dengan semester 1 dan 2 para program studi master. Mahasiswa yang mengikuti program ini diwajibkan telah menempuh sekurangnya 120 SKS, lulus sarjana pada semester 8, dan lulus magister maksimal pada semester 4, dengan total masa studi maksimal 10 semester. Teknis pelaksanaan program fast-track diatur dalam dokumen Panduan Program Fast-Track Sarjana-Magister. 3.2.15. Silabus Mata Kuliah Program Studi Ilmu Komputer MATA KULIAH WAJIB PROGRAM STUDI"
+      "Kernighan, B.W., & Dennis M. (2006). The C Programming Language (2nd ed.). Ritchie."
     ],
     "printedPage": 26,
     "pdfPage": 44
@@ -454,7 +454,7 @@
         "description": "",
         "syllabus": "Konsep Pembelajaran Mesin dan tipe-tipe Pembelajaran Mesin, Akuisisi dan eksplorasi data, Supervised Learning: k-Nearest Neighbour, Naive Bayes, Supervised Learning: Regresi Linear, Supervised Learning: Regresi Logistik, Supervised Learning: Decision Tree, Supervised Learning: Pemodelan dengan Support Vector Machine, Dimensionality Reduction, K-Means Clustering, Hierarchical Clustering, Unsupervised Learning, Pengenalan Reinforcement Learning, Studi kasus implementasi Reinforcement Learning, Mini Project.",
         "references": [
-          "Bishop, C. M. (2006). Pattern Recognition and Machine Learning. Springer. Minat Rekayasa Perangkat Lunak"
+          "Bishop, C. M. (2006). Pattern Recognition and Machine Learning. Springer."
         ],
         "printedPage": 211,
         "pdfPage": 229
@@ -560,7 +560,7 @@
   "PACS262605": {
     "title": "Kerja Praktik (4 SKS)",
     "description": "",
-    "syllabus": "Mahasiswa dapat mengambil mata kuliah ini dengan melakukan kerja praktik di suatu instansi. Mata kuliah ini menjadi mata kuliah wajib basis untuk kerja praktik. Dosen pembimbing akademik menjadi dosen pembimbing kerja praktik mahasiswa. Pada akhir kuliah, mahasiswa mempresentasikan laporan kerja praktiknya di hadapan dosen pembimbing. MATA KULIAH WAJIB MINAT DAN PILIHAN",
+    "syllabus": "Mahasiswa dapat mengambil mata kuliah ini dengan melakukan kerja praktik di suatu instansi. Mata kuliah ini menjadi mata kuliah wajib basis untuk kerja praktik. Dosen pembimbing akademik menjadi dosen pembimbing kerja praktik mahasiswa. Pada akhir kuliah, mahasiswa mempresentasikan laporan kerja praktiknya di hadapan dosen pembimbing.",
     "references": [],
     "printedPage": 202,
     "pdfPage": 220
@@ -568,7 +568,7 @@
   "PACS262530": {
     "title": "Tren Penelitian Ilmu Komputer dan Elektronika (3 SKS)",
     "description": "",
-    "syllabus": "Penelitian terbaru di bidang ilmu komputer dan elektronika, seperti pada bidang analisis data, komputasi cerdas, kecerdasan artifisial, rekayasa perangkat lunak, infrastruktur komputasi, wirausaha digital, serta elektronika dan instrumentasi. Minat Analisis Data",
+    "syllabus": "Penelitian terbaru di bidang ilmu komputer dan elektronika, seperti pada bidang analisis data, komputasi cerdas, kecerdasan artifisial, rekayasa perangkat lunak, infrastruktur komputasi, wirausaha digital, serta elektronika dan instrumentasi.",
     "references": [],
     "printedPage": 202,
     "pdfPage": 220
@@ -638,7 +638,7 @@
     "description": "",
     "syllabus": "Pengantar mata kuliah dan ruang lingkup kapita selekta rekayasa perangkat lunak dan data, Tren terkini dalam rekayasa perangkat lunak dan data, Metodologi eksplorasi topik: literature review, analisis kritis, dan studi kasus, Arsitektur perangkat lunak modern (microservices, event-driven systems), Rekayasa data modern (data pipeline, data lake, lakehouse), AI engineering dan MLOps (deployment, pipeline, monitoring model), Kualitas perangkat lunak dan keandalan sistem (testing, observability, DevOps), Sistem terdistribusi dan skalabilitas, Keamanan, privasi, dan tata kelola data, Etika dalam rekayasa perangkat lunak dan AI, Diskusi paper ilmiah dan analisis kritis, Studi kasus industri dan best practices, Pengembangan mini project (proof-of-concept), Presentasi proyek dan evaluasi akhir.",
     "references": [
-      "Menyesuaikan dengan topik yang diangkat dalam pelaksanaan mata kuliah. Minat Komputasi Cerdas"
+      "Menyesuaikan dengan topik yang diangkat dalam pelaksanaan mata kuliah."
     ],
     "printedPage": 204,
     "pdfPage": 222
@@ -777,7 +777,7 @@
     "references": [
       "Law, A. M. (2015). Simulation Modeling and Analysis (5th ed.).",
       "Banks, J., et al. (2009). Discrete-Event System Simulation (5th ed.).",
-      "Gross, D., et al. (2018). Fundamentals of Queueing Theory. Minat Kecerdasan Artifisial"
+      "Gross, D., et al. (2018). Fundamentals of Queueing Theory."
     ],
     "printedPage": 208,
     "pdfPage": 226
@@ -936,7 +936,7 @@
     "references": [
       "Biswas, A. and Talukdar, W. (2025) Building Agentic AI Systems: Create Intelligent, Autonomous AI Agents That Can Reason, Plan, and Adapt. Birmingham: Packt Publishing. ‘ISBN: 9781803238753.",
       "Bornet, P. & Wirtz, J. (2025). Agentic Artificial Intelligence: Harnessing AI Agents to Reinvent Business, Work, and Life. World Scientific Publishing.",
-      "Albada, M. (2025) Building Applications with AI Agents. Sebastopol, CA: O'Reilly Media. Minat Infrastruktur Komputasi"
+      "Albada, M. (2025) Building Applications with AI Agents. Sebastopol, CA: O'Reilly Media."
     ],
     "printedPage": 213,
     "pdfPage": 231
@@ -1000,7 +1000,7 @@
     "references": [
       "Alur, R. (2015). Principles of Cyber-Physical Systems. MIT Press.",
       "Taha, W. M. (2021). Cyber-Physical Systems: A Model-Based Approach. Springer.",
-      "Rajkumar, R. (2016). Cyber-Physical Systems. Addison-Wesley Professional. Minat Wirausaha Digital"
+      "Rajkumar, R. (2016). Cyber-Physical Systems. Addison-Wesley Professional."
     ],
     "printedPage": 215,
     "pdfPage": 233
@@ -1122,7 +1122,7 @@
     "references": [
       "Heifetz, R.A., Linsky, M. & Grashow, A. (2009). The Practice of Adaptive Leadership: Tools and Tactics for Changing Your Organization and the World. Boston, MA: Harvard Business Review Press.",
       "Iansiti, M. & Lakhani, K.R. (2020). Competing in the Age of AI: Strategy and Leadership When Algorithms and Networks Run the World. Boston, MA: Harvard Business Review Press.",
-      "Tidd, J. & Bessant, J. (2021). Managing Innovation: Integrating Technological, Market and Organizational Change (7th ed.). Wiley. MATA KULIAH PILIHAN AKTIVITAS DI LUAR PROGRAM STUDI"
+      "Tidd, J. & Bessant, J. (2021). Managing Innovation: Integrating Technological, Market and Organizational Change (7th ed.). Wiley."
     ],
     "printedPage": 219,
     "pdfPage": 237

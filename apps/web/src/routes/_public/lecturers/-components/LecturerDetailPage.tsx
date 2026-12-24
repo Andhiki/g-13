@@ -27,8 +27,9 @@ import { ReviewSortMenu } from "./ReviewSortMenu";
 import { RatingStars } from "./LecturerReviewCard";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import { updateReviewLike } from "@/server/reviews/handler";
-import { defaultReviewOrder } from "@/server/reviews/schemas";
 import type { ReviewOrder } from "@/server/reviews/schemas";
+
+const defaultReviewOrder: ReviewOrder = "newest";
 import {
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,
@@ -65,24 +66,26 @@ function LecturerDetailHeader({
           </Typography>
           <RatingGuidePopover />
         </div>
-        <div className="flex items-center gap-1.5">
-          <RatingStars
-            value={overall}
-            label={text("Overall rating: {{rating}}", {
-              rating: overall === null ? text("Not rated") : `${overall.toFixed(1)}/5`,
-            })}
-          />
-          {overall !== null && (
-            <Typography as="span" variant="label" className="tabular-nums" aria-hidden="true">
-              {overall.toFixed(1)}
+        {lecturer.reviewCount > 0 && (
+          <div className="flex items-center gap-1.5">
+            <RatingStars
+              value={overall}
+              label={text("Overall rating: {{rating}}", {
+                rating: overall === null ? text("Not rated") : `${overall.toFixed(1)}/5`,
+              })}
+            />
+            {overall !== null && (
+              <Typography as="span" variant="label" className="tabular-nums" aria-hidden="true">
+                {overall.toFixed(1)}
+              </Typography>
+            )}
+            <Typography as="span" variant="caption" color="muted">
+              {`(${text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
+                count: lecturer.reviewCount,
+              })})`}
             </Typography>
-          )}
-          <Typography as="span" variant="caption" color="muted">
-            {`(${text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
-              count: lecturer.reviewCount,
-            })})`}
-          </Typography>
-        </div>
+          </div>
+        )}
         <FancyButton.Root compact className="h-9" onClick={onWriteReview}>
           <Typography as="span" variant="paragraph">
             {text("Write a review")}
@@ -101,25 +104,20 @@ function LecturerCoursesSection({ lecturer }: { lecturer: LecturerDetail["lectur
   const { text, language } = useLocale("lecturers");
   const taught = lecturer.courses.length === 0 && lecturer.taughtCourses.length > 0;
   const courses = taught ? lecturer.taughtCourses : lecturer.courses;
+  if (!courses.length) return null;
   const title = text(taught ? "Courses taught" : "Courses reviewed");
   return (
     <section aria-label={title} className="mt-4 sm:mt-6">
       <Typography as="h2" variant="subtitle2" className="mb-0">
         {title}
       </Typography>
-      {courses.length ? (
-        <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
-          {courses.map((course) => (
-            <li key={course.id} className="min-w-0 max-w-full">
-              <CourseChip code={course.code} name={courseDisplayName(course, language)} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-2">
-          {text("No reviews yet. Be the first to share your experience.")}
-        </Typography>
-      )}
+      <ul className="mb-0 mt-2 flex flex-wrap gap-1.5 pl-0">
+        {courses.map((course) => (
+          <li key={course.id} className="min-w-0 max-w-full">
+            <CourseChip code={course.code} name={courseDisplayName(course, language)} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -283,11 +281,9 @@ function ReviewsFilterToolbar({
 
 function EmptyReviewsState({
   hasCourseFilter,
-  onWriteReview,
   onClearFilter,
 }: {
   hasCourseFilter: boolean;
-  onWriteReview: () => void;
   onClearFilter: () => void;
 }) {
   const { text } = useLocale("lecturers");
@@ -296,18 +292,13 @@ function EmptyReviewsState({
       <EmptyState.Title>
         {text(hasCourseFilter ? "No reviews for this course" : "No reviews yet")}
       </EmptyState.Title>
-      <EmptyState.Actions>
-        <FancyButton.Root compact className="h-9" onClick={onWriteReview}>
-          <Typography as="span" variant="paragraph">
-            {text("Write a review")}
-          </Typography>
-        </FancyButton.Root>
-        {hasCourseFilter && (
+      {hasCourseFilter && (
+        <EmptyState.Actions>
           <Button.Root variant="neutral" mode="ghost" size="small" onClick={onClearFilter}>
             {text("Clear course filter")}
           </Button.Root>
-        )}
-      </EmptyState.Actions>
+        </EmptyState.Actions>
+      )}
     </EmptyState.Root>
   );
 }
@@ -369,6 +360,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   );
   const publishedReviews = reviewQuery.data?.pages.flatMap((page) => page.reviews) ?? [];
   const publishedIds = new Set(publishedReviews.map(({ id }) => id));
+  const hasReviews = data.lecturer.reviewCount > 0;
   const selectedCourse = data.lecturer.courses.find(({ id }) => id === courseId);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [pendingConfirmation, setPendingConfirmation] = useState<"tracked" | "untracked" | null>(
@@ -391,7 +383,6 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const emptyReviews = (
     <EmptyReviewsState
       hasCourseFilter={courseId !== null}
-      onWriteReview={() => setReviewDialogOpen(true)}
       onClearFilter={() => setCourseId(null)}
     />
   );
@@ -418,17 +409,23 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
           onWriteReview={() => setReviewDialogOpen(true)}
         />
         <LecturerCoursesSection lecturer={data.lecturer} />
-        <AverageRatingsSection lecturer={data.lecturer} />
+        {hasReviews && <AverageRatingsSection lecturer={data.lecturer} />}
         <section aria-label={text("Reviews")} className="mt-4 sm:mt-6">
-          <ReviewsFilterToolbar
-            courseFilterId={courseFilterId}
-            courses={data.lecturer.courses}
-            courseId={courseId}
-            selectedCourse={selectedCourse}
-            reviewOrder={reviewOrder}
-            onCourseChange={setCourseId}
-            onOrderChange={setReviewOrder}
-          />
+          {hasReviews ? (
+            <ReviewsFilterToolbar
+              courseFilterId={courseFilterId}
+              courses={data.lecturer.courses}
+              courseId={courseId}
+              selectedCourse={selectedCourse}
+              reviewOrder={reviewOrder}
+              onCourseChange={setCourseId}
+              onOrderChange={setReviewOrder}
+            />
+          ) : (
+            <Typography as="h2" variant="subtitle2" className="mb-0">
+              {text("Reviews")}
+            </Typography>
+          )}
           {likes.error && (
             <Typography as="p" variant="paragraph" color="danger" role="alert" className="mb-3">
               {likes.error}
@@ -443,7 +440,6 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
         taughtCourses={data.lecturer.taughtCourses}
         lecturerId={data.lecturer.id}
         lecturerName={data.lecturer.name}
-        courseId={courseId ?? ""}
         browserId={likes.browserId}
         open={reviewDialogOpen}
         onClose={() => setReviewDialogOpen(false)}

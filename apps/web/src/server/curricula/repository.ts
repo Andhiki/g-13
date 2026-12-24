@@ -146,9 +146,37 @@ export function setCatalogCourseLink(
 }
 
 /**
+ * Whether making `prerequisiteIds` the course's prerequisites of `timing` would need the course
+ * before itself: some chain of courses leads from it to one of them, with a `before` edge on the
+ * way round. The chain leaves out edges into the course itself, so replacing those does not
+ * change the answer and every statement of one batch can ask it.
+ */
+function closesCycle(
+  curriculumId: CurriculumId,
+  curriculumCourseId: CurriculumCourseId,
+  timing: PrerequisiteTiming,
+  prerequisiteIds: readonly CurriculumCourseId[],
+): SQL {
+  const edge = curriculumPrerequisites;
+  return sql`exists (
+    with recursive later (id, strict) as (
+      select ${curriculumCourseId}, ${timing} = 'before'
+      union
+      select ${edge.curriculumCourseId}, max(later.strict, ${edge.timing} = 'before')
+      from later
+      inner join ${edge} on ${edge.curriculumId} = ${curriculumId}
+        and ${edge.prerequisiteId} = later.id
+        and ${edge.curriculumCourseId} <> ${curriculumCourseId}
+    )
+    select 1 from later where later.strict and later.id in ${listValues(prerequisiteIds)}
+  )`;
+}
+
+/**
  * Makes `prerequisiteIds` the course's prerequisites of `timing`, in that order, in one D1 batch.
  * A course that was a prerequisite of the other timing moves to this one, since a pair has one
- * timing.
+ * timing. Returns false, changing nothing, when the course would then be needed before itself:
+ * the write itself decides, so two moderators saving at once cannot close a cycle together.
  */
 export function replacePrerequisites(
   curriculumId: CurriculumId,
@@ -157,27 +185,25 @@ export function replacePrerequisites(
   prerequisiteIds: readonly CurriculumCourseId[],
 ) {
   return Database.query(async (db) => {
-    const removeDropped = db
-      .delete(curriculumPrerequisites)
-      .where(
-        and(
-          eq(curriculumPrerequisites.curriculumId, curriculumId),
-          eq(curriculumPrerequisites.curriculumCourseId, curriculumCourseId),
-          eq(curriculumPrerequisites.timing, timing),
-          notInArray(curriculumPrerequisites.prerequisiteId, listValues(prerequisiteIds)),
-        ),
-      );
+    const dropped = and(
+      eq(curriculumPrerequisites.curriculumId, curriculumId),
+      eq(curriculumPrerequisites.curriculumCourseId, curriculumCourseId),
+      eq(curriculumPrerequisites.timing, timing),
+      notInArray(curriculumPrerequisites.prerequisiteId, listValues(prerequisiteIds)),
+    );
     if (prerequisiteIds.length === 0) {
-      await removeDropped;
-      return;
+      // Dropping prerequisites never closes a cycle.
+      await db.delete(curriculumPrerequisites).where(dropped);
+      return true;
     }
-    await db.batch([
-      removeDropped,
+    const allowed = sql`not ${closesCycle(curriculumId, curriculumCourseId, timing, prerequisiteIds)}`;
+    const [, saved] = await db.batch([
+      db.delete(curriculumPrerequisites).where(and(dropped, allowed)),
       db
         .insert(curriculumPrerequisites)
-        // `where true` keeps SQLite from reading the upsert's ON as a join condition.
+        // The `where` also keeps SQLite from reading the upsert's ON as a join condition.
         .select(
-          sql`select ${curriculumId}, ${curriculumCourseId}, value, ${timing}, key from ${listTable(prerequisiteIds)} where true`,
+          sql`select ${curriculumId}, ${curriculumCourseId}, value, ${timing}, key from ${listTable(prerequisiteIds)} where ${allowed}`,
         )
         .onConflictDoUpdate({
           target: [
@@ -186,8 +212,10 @@ export function replacePrerequisites(
             curriculumPrerequisites.prerequisiteId,
           ],
           set: { timing, position: sql`excluded.${sql.identifier("position")}` },
-        }),
+        })
+        .returning({ prerequisiteId: curriculumPrerequisites.prerequisiteId }),
     ]);
+    return saved.length > 0;
   });
 }
 
@@ -303,7 +331,8 @@ export function getCurriculumCourseSyllabus(
 
 /**
  * A curriculum course's syllabus and the active lecturers relevant to its linked catalog course
- * (assigned in `lecturer_courses` or with published reviews for it), in one D1 round trip.
+ * (assigned in `lecturer_courses` or with published reviews for it), rated on their reviews for
+ * that course alone, in one D1 round trip.
  */
 export function getCurriculumCourseDetails(
   curriculumId: CurriculumId,
@@ -338,7 +367,14 @@ export function getCurriculumCourseDetails(
           organizationAverage: sql<number | null>`avg(${reviews.organization})`,
         })
         .from(lecturers)
-        .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
+        .leftJoin(
+          reviews,
+          and(
+            eq(reviews.lecturerId, lecturers.id),
+            eq(reviews.courseId, courseIdSubquery),
+            visibleReview,
+          ),
+        )
         .where(
           and(
             isNull(lecturers.deletedAt),

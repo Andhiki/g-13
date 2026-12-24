@@ -1,6 +1,6 @@
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { validateReviewListSearch } from "@/server/admin/schemas";
+import { validateReviewListSearch } from "../-client/search-params";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -27,7 +27,7 @@ import { useAdminLayout } from "../-components/AdminLayoutContext";
 import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow";
 import { ReviewStatusBadge } from "./-components/ReviewStatusBadge";
 import { ReviewInspector } from "./-components/ReviewInspector";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews/")({
   validateSearch: validateReviewListSearch,

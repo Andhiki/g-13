@@ -10,13 +10,9 @@ import {
 } from "@ui-sdk/react/select";
 import type { SelectProps } from "@ui-sdk/react/select";
 import { RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
-import { createCn } from "cn/config";
 import { createContext, forwardRef, useContext } from "react";
 import type { ComponentProps, ReactNode } from "react";
-
-const cn = createCn({
-  extend: { classGroups: { "font-size": ["text-paragraph-sm", "text-paragraph-xs"] } },
-});
+import { cn } from "./tv";
 
 type SelectVariant = "default" | "compact";
 const SelectContext = createContext<SelectVariant>("default");
@@ -35,6 +31,8 @@ function Root({ variant = "default", onValueChange, ...props }: SelectRootProps)
   return (
     <SelectContext.Provider value={variant}>
       <SelectPrimitive
+        // Locks page scroll while the list is open, so the list cannot drift away with its trigger.
+        modal
         {...props}
         onValueChange={
           onValueChange ? (value) => value !== null && onValueChange(value) : undefined

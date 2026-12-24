@@ -1,9 +1,9 @@
 import { Schema } from "effect";
-import { searchText } from "@/search";
 import { CourseId } from "@g13/domain/courses";
 import {
   CurriculumCourseId,
   CurriculumId,
+  finalSemester,
   Placement,
   prerequisiteTimings,
 } from "@g13/domain/curricula";
@@ -37,14 +37,6 @@ export const CourseCurriculaInput = Schema.toStandardSchemaV1(
   Schema.Struct({ courseId: CourseId }),
 );
 
-/** The curriculum page's URL: the open edition and course. Malformed values are dropped. */
-export function validateCurriculumPageSearch(search: Record<string, unknown>): {
-  edition?: string;
-  course?: string;
-} {
-  return { edition: searchText(search.edition), course: searchText(search.course) };
-}
-
 export const CourseSyllabusInput = Schema.toStandardSchemaV1(
   Schema.Struct({ curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId }),
 );
@@ -75,13 +67,24 @@ export const CurriculumCourseDetails = Schema.toStandardSchemaV1(
 );
 export type CurriculumCourseDetails = typeof CurriculumCourseDetails.Type;
 
+/**
+ * A placement as a moderator writes it. Reading stays lenient: one stored semester out of range
+ * must not stop the whole catalog from loading.
+ */
+const PlacementInput = Schema.Struct({
+  ...Placement.fields,
+  semester: Schema.NullOr(
+    Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: finalSemester })),
+  ),
+});
+
 /** A new course in an edition, with the placement it is listed under. */
 export const CreateCurriculumCourseInput = Schema.toStandardSchemaV1(
   Schema.Struct({
     curriculumId: CurriculumId,
     id: CurriculumCourseId,
     ...curriculumCourseDetails,
-    placement: Placement,
+    placement: PlacementInput,
   }),
 );
 export type CreateCurriculumCourseInput = typeof CreateCurriculumCourseInput.Type;
@@ -101,7 +104,7 @@ export const SavePlacementInput = Schema.toStandardSchemaV1(
   Schema.Struct({
     ...curriculumCourseFields,
     position: Schema.NullOr(Schema.Int),
-    placement: Placement,
+    placement: PlacementInput,
   }),
 );
 export type SavePlacementInput = typeof SavePlacementInput.Type;

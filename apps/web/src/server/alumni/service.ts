@@ -16,7 +16,7 @@ export const loadAlumniDirectory: Effect.Effect<AlumniDirectoryResult, never, Al
     const upstream = yield* AlumniUpstream;
     const token = upstream.token();
     if (!token) {
-      recordIncidentError(new Error("ALUMNI_API_TOKEN is not configured"));
+      recordIncidentError(new Error("STRAPI_API_TOKEN is not configured"));
       return { status: "unconfigured" };
     }
     return yield* upstream.fetchPages(token).pipe(

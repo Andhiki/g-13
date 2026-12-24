@@ -30,7 +30,7 @@ test("A first-time student can create and share a 2026 seven-semester roadmap", 
   const link = new URL(await sharedLink.inputValue());
   expect(link.origin).toBe(app.baseUrl);
   expect(link.pathname).toBe("/roadmap");
-  expect(link.searchParams.get("kurikulum")).toBe('"2026"');
+  expect(link.searchParams.get("kurikulum")).toBe("2026");
   expect(link.searchParams.get("minat")).toBe("Analisis Data");
   expect(link.searchParams.get("iup")).toBe("tidak");
   expect(link.searchParams.get("magang")).toBe("tidak");

@@ -1,5 +1,7 @@
-import { defaultReviewOrder } from "@/server/reviews/schemas";
 import type { ReviewOrder } from "@/server/reviews/schemas";
+
+const defaultReviewOrder: ReviewOrder = "newest";
+const pendingReviewBatchSize = 90;
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
 import type { Language } from "@g13/i18n";
@@ -11,7 +13,6 @@ import {
   loadTurnstileSiteKey,
 } from "@/server/reviews/handler";
 import { loadLecturerDetail, loadLecturerDirectory } from "@/server/lecturers/handler";
-import { pendingReviewBatchSize } from "@/server/reviews/schemas";
 import type { CoursePickerCursor, LecturerReviewCursor } from "@/server/reviews/schemas";
 
 const publicDataStaleTime = 5 * 60 * 1000;

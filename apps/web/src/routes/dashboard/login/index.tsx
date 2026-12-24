@@ -1,11 +1,13 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { canModerate } from "@g13/auth";
+// Keep `@g13/auth` (which pulls `effect/Schema` via `@g13/domain/users`) out of the root entry bundle.
+const canModerate = (role: string | null | undefined) => role === "admin" || role === "maintainer";
 import { Loading } from "@/ui/loading";
 import { Typography } from "@/ui/typography";
 import { loadAdminIdentity } from "@/server/auth/handler";
 import { hasDashboardSessionCookie } from "../-shared/session-cookie-presence";
 import { clearDashboardIdentity } from "../_authenticated/-client/identity";
 import { LoginPage } from "./-components/LoginPage";
+import { formatMessage, noIndexPageHead } from "@/seo/head";
 
 export const Route = createFileRoute("/dashboard/login/")({
   loader: async ({ context }) => {
@@ -18,9 +20,8 @@ export const Route = createFileRoute("/dashboard/login/")({
     clearDashboardIdentity(context.queryClient);
     return { identity };
   },
-  head: () => ({
-    meta: [{ title: "Sign in" }, { name: "robots", content: "noindex, nofollow" }],
-  }),
+  head: ({ match }) =>
+    noIndexPageHead(formatMessage(match.context.common, "Sign in"), match.context.common),
   pendingComponent: () => (
     <main className="flex min-h-dvh w-full items-center justify-center bg-bg-white-0 px-4 py-12">
       <Loading tone="neutral" />

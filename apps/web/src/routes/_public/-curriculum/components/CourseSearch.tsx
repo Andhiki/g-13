@@ -2,11 +2,16 @@ import type { Curriculum, CurriculumCourse } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useRef, useState } from "react";
+import { useEarlyClick } from "@/ui/early-click";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
 import { Kbd } from "@/ui/kbd";
-import { matches, semesterLabel } from "@/courses/course-utils";
+import { webMcpFormProps } from "@/agents/webmcp-attrs";
+import { searchCourses, semesterLabel } from "@/courses/course-utils";
+
+/** Enough for every course named after a common word such as "data"; the list scrolls. */
+const MAX_RESULTS = 20;
 
 function CourseSearchResultItem({
   course,
@@ -58,13 +63,23 @@ function CourseSearchInputRow({ onClose }: { onClose: () => void }) {
   const { text } = useLocale();
   return (
     <div className="flex items-center gap-3 px-5 py-4">
-      <div className="min-w-0 flex-1">
+      <form
+        role="search"
+        className="min-w-0 flex-1"
+        {...webMcpFormProps(
+          "search_curriculum_courses",
+          "Filter UGM Computer Science courses in the active curriculum edition by title, code, specialization group, or prerequisite.",
+        )}
+        action={() => {}}
+      >
         <CommandMenu.Input
           autoFocus
+          name="query"
+          toolparamdescription="Course title, English title, course code, specialization group, or prerequisite keyword."
           aria-label={text("Search courses")}
           placeholder={text("Name, code, prerequisite…")}
         />
-      </div>
+      </form>
       <div className="shrink-0 min-[650px]:hidden">
         <Button.Root
           variant="neutral"
@@ -154,6 +169,7 @@ export function CourseSearch({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  useEarlyClick(triggerRef);
   const changeOpen = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) setQuery("");
@@ -162,9 +178,7 @@ export function CourseSearch({
     "/": { run: () => setOpen(true), description: "Search courses" },
   });
   const searchHint = useShortcutHint("/");
-  const results = query.trim()
-    ? data.all.filter((course) => matches(course, query)).slice(0, 8)
-    : [];
+  const results = searchCourses(data.all, query).slice(0, MAX_RESULTS);
 
   return (
     <div className="relative flex min-w-0 flex-col gap-[5px]">

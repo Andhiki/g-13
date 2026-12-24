@@ -1,3 +1,4 @@
+import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { PaperPreview } from "./PaperPreview";
 import { formatAge } from "@/date-format";
 import { useLocale } from "@/useLocale";
@@ -127,28 +128,48 @@ function ExamFolderSearch({
 }) {
   const { text } = useLocale("exam");
   return (
-    <SearchField
+    <form
+      role="search"
       className="ml-auto sm:w-72"
-      inputRef={searchInput}
-      label={text("Search courses")}
-      placeholder={text("Courses")}
-      clearLabel={text("Clear search")}
-      hint={hintText}
-      value={query}
-      onValueChange={onChange}
-      onKeyDown={(event) => {
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          event.preventDefault();
-          onFocusList();
-        }
-      }}
-    />
+      {...webMcpFormProps(
+        "search_exam_courses",
+        "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
+      )}
+      action={() => {}}
+    >
+      <SearchField
+        inputRef={searchInput}
+        name="query"
+        toolParamDescription="Course name or alias (for example Basis Data or basdat)."
+        label={text("Search courses")}
+        placeholder={text("Courses")}
+        clearLabel={text("Clear search")}
+        hint={hintText}
+        value={query}
+        onValueChange={onChange}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            onFocusList();
+          }
+        }}
+      />
+    </form>
   );
 }
 
 function ExamEntryIcon({ entry }: { entry: ReturnType<typeof browseArchive>["entries"][number] }) {
   if (entry.kind === "folder") {
-    return <RiFolder3Line className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
+    return (
+      <svg
+        className="size-5 shrink-0 text-text-sub-600"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <use href="#exam-folder-icon" />
+      </svg>
+    );
   }
   if (entry.paper.mimeType === "application/pdf") {
     return <RiFilePdf2Line className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
@@ -156,12 +177,19 @@ function ExamEntryIcon({ entry }: { entry: ReturnType<typeof browseArchive>["ent
   return <RiFileTextLine className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
 }
 
+/** Only files have a creation date, an exam and a type worth a column. */
+function hasPapers(folder: ReturnType<typeof browseArchive>) {
+  return folder.entries.some((entry) => entry.kind === "paper");
+}
+
 function ExamEntryRow({
   entry,
   location,
+  showDetails,
 }: {
   entry: ReturnType<typeof browseArchive>["entries"][number];
   location: ArchiveLocation;
+  showDetails: boolean;
 }) {
   const { text, language } = useLocale("exam");
   const createdLabel = entry.createdAt ? formatAge(Date.parse(entry.createdAt), language) : "—";
@@ -176,8 +204,8 @@ function ExamEntryRow({
           : { ...folderSearch(location), file: entry.paper.id }
       }
       resetScroll={false}
-      // Off-screen rows skip layout and paint; `auto` keeps each row's measured height.
-      className="grid w-full [content-visibility:auto] [contain-intrinsic-size:auto_49px] grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-x-2 rounded-none border-b border-stroke-soft-200 bg-transparent px-3 py-3 text-left text-paragraph-sm text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)] sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-x-4"
+      data-name-only={!showDetails}
+      className="exam-entry-row"
     >
       <span className="flex min-w-0 items-center gap-3">
         <ExamEntryIcon entry={entry} />
@@ -185,26 +213,37 @@ function ExamEntryRow({
           <Typography as="span" className="min-w-0 break-words">
             {entry.kind === "folder" ? text(entry.name) : entry.name}
           </Typography>
-          <Typography as="span" variant="caption" color="soft" className="sm:hidden">
-            {text("Created")} {createdLabel}
-          </Typography>
+          {entry.createdAt && (
+            <Typography as="span" variant="caption" color="muted" className="sm:hidden">
+              {text("Created")} {createdLabel}
+            </Typography>
+          )}
         </span>
       </span>
-      <Typography as="span" variant="caption" color="muted" className="hidden text-center sm:block">
-        {createdLabel}
-      </Typography>
-      <span className="flex justify-center text-text-sub-600">
-        {entry.kind === "paper" && entry.paper.exam ? (
-          <ExamBadge exam={entry.paper.exam} />
-        ) : (
-          <Typography as="span" variant="caption">
-            —
+      {showDetails && (
+        <>
+          <Typography
+            as="span"
+            variant="caption"
+            color="muted"
+            className="hidden text-center sm:block"
+          >
+            {createdLabel}
           </Typography>
-        )}
-      </span>
-      <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
-        {entry.kind === "folder" ? text("Folder") : text("File")}
-      </Badge.Root>
+          <span className="flex justify-center text-text-sub-600">
+            {entry.kind === "paper" && entry.paper.exam ? (
+              <ExamBadge exam={entry.paper.exam} />
+            ) : (
+              <Typography as="span" variant="caption">
+                —
+              </Typography>
+            )}
+          </span>
+          <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
+            {entry.kind === "folder" ? text("Folder") : text("File")}
+          </Badge.Root>
+        </>
+      )}
     </Link>
   );
 }
@@ -264,6 +303,7 @@ function ExamArchiveList({
 }) {
   const { text } = useLocale("exam");
   const parent = folder.breadcrumbs.at(-2);
+  const showDetails = hasPapers(folder);
   return (
     <div
       ref={list}
@@ -275,6 +315,11 @@ function ExamArchiveList({
       }
       className="min-h-0 flex-1 p-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-base lg:overflow-y-auto lg:overscroll-contain"
     >
+      <svg aria-hidden="true" className="hidden">
+        <symbol id="exam-folder-icon" viewBox="0 0 24 24" fill="currentColor">
+          <RiFolder3Line />
+        </symbol>
+      </svg>
       {parent && (
         <Link
           data-folder="true"
@@ -289,7 +334,7 @@ function ExamArchiveList({
         </Link>
       )}
       {folder.entries.map((entry) => (
-        <ExamEntryRow key={entry.id} entry={entry} location={location} />
+        <ExamEntryRow key={entry.id} entry={entry} location={location} showDetails={showDetails} />
       ))}
       {folder.entries.length === 0 && (
         <EmptyState.Root align="center" role="status" className="py-16 sm:py-16">
@@ -341,23 +386,25 @@ function ExamArchiveExplorer({
             />
           )}
         </div>
-        <div
-          className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600 sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-4"
-          aria-hidden="true"
-        >
-          <Typography as="span" variant="caption" className="flex items-center">
-            {text("Name")}
-          </Typography>
-          <Typography as="span" variant="caption" className="hidden text-center sm:block">
-            {text("Created")}
-          </Typography>
-          <Typography as="span" variant="caption" className="text-center">
-            {text("Exam")}
-          </Typography>
-          <Typography as="span" variant="caption" className="text-center">
-            {text("Type")}
-          </Typography>
-        </div>
+        {hasPapers(folder) && (
+          <div
+            className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600 sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-4"
+            aria-hidden="true"
+          >
+            <Typography as="span" variant="caption" className="flex items-center">
+              {text("Name")}
+            </Typography>
+            <Typography as="span" variant="caption" className="hidden text-center sm:block">
+              {text("Created")}
+            </Typography>
+            <Typography as="span" variant="caption" className="text-center">
+              {text("Exam")}
+            </Typography>
+            <Typography as="span" variant="caption" className="text-center">
+              {text("Type")}
+            </Typography>
+          </div>
+        )}
         <ExamArchiveList
           folder={folder}
           location={location}
@@ -459,7 +506,10 @@ export function ExamArchivePage() {
     }
   });
   useLayoutEffect(() => restoreFocus(), [locationKey]);
-  const searchIndex = prepareCourseSearch(examCourses, (course) => text(course.name), language);
+  const searchIndex =
+    course?.id === location[0]
+      ? undefined
+      : prepareCourseSearch(examCourses, (course) => text(course.name), language);
   const folder = browseArchive({
     location,
     query,

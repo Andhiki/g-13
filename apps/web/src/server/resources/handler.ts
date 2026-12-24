@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
+import { resourcesCacheTag } from "@/cache-policy";
 import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
+import { runAndPurge } from "../edge-cache";
 import { runHandler, validateRequest } from "../runtime";
 import { listPublicResources } from "./repository";
 import {
@@ -35,28 +37,28 @@ export const createAdminResource = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(CreateResourceInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(createResource(session.user, data), session.user),
+    runAndPurge(resourcesCacheTag, createResource(session.user, data), session.user),
   );
 
 export const updateAdminResource = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(UpdateResourceInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(updateResource(session.user, data), session.user),
+    runAndPurge(resourcesCacheTag, updateResource(session.user, data), session.user),
   );
 
 export const changeAdminResourceLifecycle = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(ResourceLifecycleInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(changeResourceLifecycle(session.user, data), session.user),
+    runAndPurge(resourcesCacheTag, changeResourceLifecycle(session.user, data), session.user),
   );
 
 export const reorderAdminResources = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(ReorderResourcesInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(reorderResources(session.user, data), session.user),
+    runAndPurge(resourcesCacheTag, reorderResources(session.user, data), session.user),
   );
 
 export const loadLearningResources = createServerFn({ method: "GET" }).handler(() =>

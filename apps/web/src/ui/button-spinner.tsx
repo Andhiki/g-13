@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { RiLoader4Line } from "@remixicon/react";
-import { AnimatePresence, motion as m } from "motion/react";
 
 function ButtonSpinner({
   isLoading = false,
@@ -9,27 +8,15 @@ function ButtonSpinner({
   isLoading?: boolean;
   size?: "sm" | "md";
 }) {
+  if (!isLoading) return null;
   const iconClass = size === "sm" ? "size-3.5" : "size-4";
   return (
-    <AnimatePresence initial={false}>
-      {isLoading && (
-        <m.span
-          key="button-spinner"
-          aria-hidden="true"
-          // The button widens to fit the spinner; a transform would overlap the label.
-          // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-          initial={{ width: 0, opacity: 0, x: 8, marginRight: -6 }}
-          // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-          animate={{ width: "auto", opacity: 1, x: 0, marginRight: 0 }}
-          // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-          exit={{ width: 0, opacity: 0, x: 8, marginRight: -6 }}
-          transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-          className="inline-flex shrink-0 items-center justify-center overflow-hidden"
-        >
-          <RiLoader4Line className={`${iconClass} shrink-0 motion-safe:animate-spin`} />
-        </m.span>
-      )}
-    </AnimatePresence>
+    <span
+      aria-hidden="true"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden animate-in fade-in-0 slide-in-from-right-2 duration-180 motion-reduce:animate-none"
+    >
+      <RiLoader4Line className={`${iconClass} shrink-0 motion-safe:animate-spin`} />
+    </span>
   );
 }
 

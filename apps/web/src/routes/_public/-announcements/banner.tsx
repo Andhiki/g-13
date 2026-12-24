@@ -1,7 +1,6 @@
 import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
 import { AnnouncementBannerRow } from "@/ui/announcement-banner";
 import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
@@ -14,6 +13,7 @@ import {
   subscribeDismissals,
   writeDismissals,
 } from "./dismissal-store";
+import { bannerSetupScript } from "./setup-script";
 import { nextVisibilityChange, visibleAnnouncements } from "./visibility";
 
 // setTimeout overflows above 2^31-1 ms; re-arm in steps for far-off windows.
@@ -21,9 +21,7 @@ const maxTimerDelay = 2_147_483_647;
 
 export function AnnouncementBanner() {
   const { text, language } = useLocale();
-  const { data } = useQuery({ ...activeAnnouncementsQuery(), retry: false });
-  const [startedWithoutCache] = useState(() => data === undefined);
-  const reducedMotion = useReducedMotion();
+  const { data, dataUpdatedAt } = useQuery({ ...activeAnnouncementsQuery(), retry: false });
   const storedDismissals = useSyncExternalStore(
     subscribeDismissals,
     readDismissals,
@@ -31,7 +29,8 @@ export function AnnouncementBanner() {
   );
   const dismissed = parseDismissedAnnouncements(storedDismissals);
 
-  const [now, setNow] = useState(() => Date.now());
+  // Starts at the load time, which server and client share; the timer below catches up.
+  const [now, setNow] = useState(dataUpdatedAt);
   const nextChange = data ? nextVisibilityChange(data, now) : null;
 
   // The query is cached for minutes; re-check each window on the client clock
@@ -84,24 +83,22 @@ export function AnnouncementBanner() {
   if (data === undefined) return null;
 
   return (
-    <m.section
-      ref={barListRef}
-      aria-label={visible ? text("Announcement") : undefined}
-      initial={
-        startedWithoutCache && visible && !reducedMotion ? { height: 0, overflow: "hidden" } : false
-      }
-      // The bar pushes the page down as it opens; a transform would leave a gap.
-      // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-      animate={{ height: "auto", transitionEnd: { overflow: "visible" } }}
-      transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-    >
-      {visible && (
-        <AnimatePresence initial={false}>
-          {rows.map((row) => {
+    <>
+      <section
+        ref={barListRef}
+        aria-label={visible ? text("Announcement") : undefined}
+        className={
+          visible ? "animate-in fade-in-0 duration-200 motion-reduce:animate-none" : undefined
+        }
+      >
+        {visible &&
+          rows.map((row) => {
             const copy = resolveAnnouncementCopy(row, language, text("Learn more"));
             return (
               <AnnouncementRow
                 key={row.id}
+                id={row.id}
+                endsAt={row.endsAt?.getTime()}
                 variant={row.variant}
                 title={copy.title}
                 body={copy.body}
@@ -116,13 +113,16 @@ export function AnnouncementBanner() {
               />
             );
           })}
-        </AnimatePresence>
-      )}
-    </m.section>
+      </section>
+      {/* A constant script, not user input. */}
+      <script dangerouslySetInnerHTML={{ __html: bannerSetupScript }} />
+    </>
   );
 }
 
 function AnnouncementRow({
+  id,
+  endsAt,
   variant,
   title,
   body,
@@ -135,6 +135,8 @@ function AnnouncementRow({
   countdownText,
   onDismiss,
 }: {
+  id: string;
+  endsAt?: number;
   variant: AnnouncementVariant;
   title: string;
   body: string;
@@ -147,18 +149,13 @@ function AnnouncementRow({
   countdownText: (key: string) => string;
   onDismiss: () => void;
 }) {
-  const reducedMotion = useReducedMotion();
-
   return (
-    <m.div
-      exit={{
-        // A dismissed row collapses so the rows below close the gap.
-        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-        height: 0,
-        opacity: 0,
-        transition: { duration: reducedMotion ? 0 : 0.18, ease: [0.32, 0.72, 0, 1] },
-      }}
+    <div
       className="group overflow-hidden"
+      data-announcement={id}
+      data-ends-at={endsAt}
+      // The setup script may have hidden the row before React loads.
+      suppressHydrationWarning
     >
       <AnnouncementBannerRow
         className="border-t border-static-white/20 group-first:border-t-0"
@@ -174,6 +171,6 @@ function AnnouncementRow({
         countdownText={countdownText}
         onDismiss={onDismiss}
       />
-    </m.div>
+    </div>
   );
 }

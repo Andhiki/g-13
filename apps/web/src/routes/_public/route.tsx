@@ -1,10 +1,34 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, useState } from "react";
+import { DeferredContent } from "@/ui/deferred-content";
 import { ShortcutScope } from "@/ui/shortcuts";
+import { activeAnnouncementsQuery } from "./-announcements/queries";
 import { PublicFrame } from "./-PublicFrame";
-import { CurriculumPage } from "./-curriculum/components/CurriculumPage";
+
+const loadCurriculumPage = () =>
+  import("./-curriculum/components/CurriculumPage").then((module) => ({
+    default: module.CurriculumPage,
+  }));
+
+// The home page needs the map, so opening it fetches the map now, not after the page has hydrated.
+const firstLoad =
+  typeof window !== "undefined" && window.location.pathname === "/"
+    ? loadCurriculumPage()
+    : undefined;
+// The lazy import below reports a failure. It must reuse this attempt: a second one would skip a
+// stylesheet that failed here and show the map unstyled.
+firstLoad?.catch(() => {});
+
+const CurriculumPage = lazy(() => firstLoad ?? loadCurriculumPage());
 
 export const Route = createFileRoute("/_public")({
+  // In the first HTML, so the banner takes its space before anything is painted. Later
+  // navigations keep the mounted banner, whose own query stays fresh.
+  loader: async ({ context }) => {
+    if (typeof window === "undefined") {
+      await context.queryClient.prefetchQuery(activeAnnouncementsQuery());
+    }
+  },
   component: PublicLayout,
 });
 
@@ -13,6 +37,7 @@ export const Route = createFileRoute("/_public")({
  * mounted and is only hidden while another page shows, so returning home does not rebuild it.
  * Its effects keep running (React Flow skips measuring while hidden); its keyboard shortcuts
  * are turned off. The index route renders nothing; this layout renders the page.
+ * Loaded lazily so other public pages do not download or parse React Flow.
  */
 function PublicLayout() {
   const home = useLocation({ select: (location) => location.pathname === "/" });
@@ -24,6 +49,10 @@ function PublicLayout() {
       <Outlet />
     </PublicFrame>
   );
+}
+
+function HomeHeroFallback() {
+  return <main className="h-[calc(100dvh-var(--app-header-height))] w-full bg-bg-weak-25" />;
 }
 
 // This layout re-renders on every navigation; React Compiler keeps this element while
@@ -38,7 +67,9 @@ function KeptHome({ visible }: { visible: boolean }) {
       inert={!visible}
     >
       <ShortcutScope value={visible}>
-        <CurriculumPage />
+        <DeferredContent fallback={<HomeHeroFallback />}>
+          <CurriculumPage />
+        </DeferredContent>
       </ShortcutScope>
     </div>
   );

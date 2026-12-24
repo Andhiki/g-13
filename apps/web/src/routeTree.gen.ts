@@ -11,11 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as PublicRouteRouteImport } from './routes/_public/route'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as DotwellKnownAiCatalogDotjsonRouteImport } from './routes/[.]well-known/ai-catalog[.]json'
+import { Route as DotwellKnownArdDotjsonRouteImport } from './routes/[.]well-known/ard[.]json'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAlumniRouteImport } from './routes/_public/alumni'
 import { Route as PublicExamRouteImport } from './routes/_public/exam'
 import { Route as PublicFaqRouteImport } from './routes/_public/faq'
-import { Route as PublicLecturersRouteImport } from './routes/_public/lecturers'
 import { Route as PublicResourcesRouteImport } from './routes/_public/resources'
 import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
@@ -45,6 +50,37 @@ const DashboardRouteRoute = DashboardRouteRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
+  id: '/llms-full.txt',
+  path: '/llms-full.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotwellKnownAiCatalogDotjsonRoute =
+  DotwellKnownAiCatalogDotjsonRouteImport.update({
+    id: '/.well-known/ai-catalog.json',
+    path: '/.well-known/ai-catalog.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownArdDotjsonRoute = DotwellKnownArdDotjsonRouteImport.update({
+  id: '/.well-known/ard.json',
+  path: '/.well-known/ard.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -63,11 +99,6 @@ const PublicExamRoute = PublicExamRouteImport.update({
 const PublicFaqRoute = PublicFaqRouteImport.update({
   id: '/faq',
   path: '/faq',
-  getParentRoute: () => PublicRouteRoute,
-} as any)
-const PublicLecturersRoute = PublicLecturersRouteImport.update({
-  id: '/lecturers',
-  path: '/lecturers',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicResourcesRoute = PublicResourcesRouteImport.update({
@@ -101,15 +132,15 @@ const PublicAlumniAllRoute = PublicAlumniAllRouteImport.update({
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicLecturersIndexRoute = PublicLecturersIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PublicLecturersRoute,
+  id: '/lecturers/',
+  path: '/lecturers/',
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicLecturersLecturerIdRoute =
   PublicLecturersLecturerIdRouteImport.update({
-    id: '/$lecturerId',
-    path: '/$lecturerId',
-    getParentRoute: () => PublicLecturersRoute,
+    id: '/lecturers/$lecturerId',
+    path: '/lecturers/$lecturerId',
+    getParentRoute: () => PublicRouteRoute,
   } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -179,10 +210,15 @@ const DashboardAuthenticatedUsersIndexRoute =
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
+  '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
   '/alumni': typeof PublicAlumniRoute
   '/exam': typeof PublicExamRoute
   '/faq': typeof PublicFaqRoute
-  '/lecturers': typeof PublicLecturersRouteWithChildren
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
@@ -204,6 +240,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/dashboard': typeof DashboardAuthenticatedIndexRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
+  '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
   '/alumni': typeof PublicAlumniRoute
   '/exam': typeof PublicExamRoute
   '/faq': typeof PublicFaqRoute
@@ -230,11 +272,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_public': typeof PublicRouteRouteWithChildren
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard/_authenticated': typeof DashboardAuthenticatedRouteRouteWithChildren
+  '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
+  '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
   '/_public/alumni': typeof PublicAlumniRoute
   '/_public/exam': typeof PublicExamRoute
   '/_public/faq': typeof PublicFaqRoute
-  '/_public/lecturers': typeof PublicLecturersRouteWithChildren
   '/_public/resources': typeof PublicResourcesRoute
   '/_public/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
@@ -260,10 +307,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/llms-full.txt'
+    | '/llms.txt'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/.well-known/ai-catalog.json'
+    | '/.well-known/ard.json'
     | '/alumni'
     | '/exam'
     | '/faq'
-    | '/lecturers'
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
@@ -285,6 +337,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/dashboard'
+    | '/llms-full.txt'
+    | '/llms.txt'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/.well-known/ai-catalog.json'
+    | '/.well-known/ard.json'
     | '/alumni'
     | '/exam'
     | '/faq'
@@ -310,11 +368,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_public'
     | '/dashboard'
+    | '/llms-full.txt'
+    | '/llms.txt'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/dashboard/_authenticated'
+    | '/.well-known/ai-catalog.json'
+    | '/.well-known/ard.json'
     | '/_public/alumni'
     | '/_public/exam'
     | '/_public/faq'
-    | '/_public/lecturers'
     | '/_public/resources'
     | '/_public/roadmap'
     | '/api/alumni'
@@ -339,6 +402,12 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   PublicRouteRoute: typeof PublicRouteRouteWithChildren
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
+  LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  DotwellKnownAiCatalogDotjsonRoute: typeof DotwellKnownAiCatalogDotjsonRoute
+  DotwellKnownArdDotjsonRoute: typeof DotwellKnownArdDotjsonRoute
   ApiAlumniRoute: typeof ApiAlumniRoute
   ApiCurriculumRoute: typeof ApiCurriculumRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -358,6 +427,48 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms-full.txt': {
+      id: '/llms-full.txt'
+      path: '/llms-full.txt'
+      fullPath: '/llms-full.txt'
+      preLoaderRoute: typeof LlmsFullDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/ai-catalog.json': {
+      id: '/.well-known/ai-catalog.json'
+      path: '/.well-known/ai-catalog.json'
+      fullPath: '/.well-known/ai-catalog.json'
+      preLoaderRoute: typeof DotwellKnownAiCatalogDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/ard.json': {
+      id: '/.well-known/ard.json'
+      path: '/.well-known/ard.json'
+      fullPath: '/.well-known/ard.json'
+      preLoaderRoute: typeof DotwellKnownArdDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_public/': {
@@ -386,13 +497,6 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof PublicFaqRouteImport
-      parentRoute: typeof PublicRouteRoute
-    }
-    '/_public/lecturers': {
-      id: '/_public/lecturers'
-      path: '/lecturers'
-      fullPath: '/lecturers'
-      preLoaderRoute: typeof PublicLecturersRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/resources': {
@@ -439,17 +543,17 @@ declare module '@tanstack/react-router' {
     }
     '/_public/lecturers/': {
       id: '/_public/lecturers/'
-      path: '/'
+      path: '/lecturers'
       fullPath: '/lecturers/'
       preLoaderRoute: typeof PublicLecturersIndexRouteImport
-      parentRoute: typeof PublicLecturersRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/_public/lecturers/$lecturerId': {
       id: '/_public/lecturers/$lecturerId'
-      path: '/$lecturerId'
+      path: '/lecturers/$lecturerId'
       fullPath: '/lecturers/$lecturerId'
       preLoaderRoute: typeof PublicLecturersLecturerIdRouteImport
-      parentRoute: typeof PublicLecturersRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -531,40 +635,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface PublicLecturersRouteChildren {
-  PublicLecturersLecturerIdRoute: typeof PublicLecturersLecturerIdRoute
-  PublicLecturersIndexRoute: typeof PublicLecturersIndexRoute
-}
-
-const PublicLecturersRouteChildren: PublicLecturersRouteChildren = {
-  PublicLecturersLecturerIdRoute: PublicLecturersLecturerIdRoute,
-  PublicLecturersIndexRoute: PublicLecturersIndexRoute,
-}
-
-const PublicLecturersRouteWithChildren = PublicLecturersRoute._addFileChildren(
-  PublicLecturersRouteChildren,
-)
-
 interface PublicRouteRouteChildren {
   PublicAlumniRoute: typeof PublicAlumniRoute
   PublicExamRoute: typeof PublicExamRoute
   PublicFaqRoute: typeof PublicFaqRoute
-  PublicLecturersRoute: typeof PublicLecturersRouteWithChildren
   PublicResourcesRoute: typeof PublicResourcesRoute
   PublicRoadmapRoute: typeof PublicRoadmapRoute
   PublicIndexRoute: typeof PublicIndexRoute
   PublicAlumniAllRoute: typeof PublicAlumniAllRoute
+  PublicLecturersLecturerIdRoute: typeof PublicLecturersLecturerIdRoute
+  PublicLecturersIndexRoute: typeof PublicLecturersIndexRoute
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicAlumniRoute: PublicAlumniRoute,
   PublicExamRoute: PublicExamRoute,
   PublicFaqRoute: PublicFaqRoute,
-  PublicLecturersRoute: PublicLecturersRouteWithChildren,
   PublicResourcesRoute: PublicResourcesRoute,
   PublicRoadmapRoute: PublicRoadmapRoute,
   PublicIndexRoute: PublicIndexRoute,
   PublicAlumniAllRoute: PublicAlumniAllRoute,
+  PublicLecturersLecturerIdRoute: PublicLecturersLecturerIdRoute,
+  PublicLecturersIndexRoute: PublicLecturersIndexRoute,
 }
 
 const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
@@ -627,6 +719,12 @@ const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   PublicRouteRoute: PublicRouteRouteWithChildren,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
+  LlmsFullDottxtRoute: LlmsFullDottxtRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  DotwellKnownAiCatalogDotjsonRoute: DotwellKnownAiCatalogDotjsonRoute,
+  DotwellKnownArdDotjsonRoute: DotwellKnownArdDotjsonRoute,
   ApiAlumniRoute: ApiAlumniRoute,
   ApiCurriculumRoute: ApiCurriculumRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

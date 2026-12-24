@@ -4,12 +4,20 @@ import type { Exposure } from "./options";
 import type { RoadmapSearch } from "./search";
 
 type InternshipOption = AcademicOption & { fullSemester: boolean };
+export type Progress = {
+  /** The semester the student is in, 2 to 8. */
+  semester: number;
+  /** Course and activity IDs whose state differs from what the semester implies. */
+  changed: Record<string, boolean>;
+};
 export type PlanningInput = {
   edition: CurriculumEdition;
   minat: string;
   lulus: 7 | 8;
   semesterPaparan: 6 | 7;
   ganti: Record<string, string>;
+  /** Null for a plan from semester 1. */
+  progress: Progress | null;
   exposure: { kind: "none" } | { kind: Exposure; option: AcademicOption };
   internship:
     | { kind: "none" }
@@ -69,6 +77,14 @@ export function planningInput(
         .filter(([from, to]) => electives.has(from) && electives.has(to))
         .sort(([a], [b]) => a.localeCompare(b)),
     ),
+    progress: answers.semester
+      ? {
+          semester: answers.semester,
+          changed: Object.fromEntries(
+            Object.entries(answers.selesai ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+          ),
+        }
+      : null,
     exposure,
     internship,
   };

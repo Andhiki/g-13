@@ -1,5 +1,5 @@
-import type { PrerequisiteRelation } from "@g13/domain/curricula";
-import { creditsFor } from "@/courses/course-utils";
+import type { CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
+import { assignedCoreSemester, creditsFor } from "@/courses/course-utils";
 import type { Activity, PlannedCourse } from "./planner";
 import type { PlanningInput } from "./planning-input";
 
@@ -33,6 +33,63 @@ export function totalRoadmapCredits(
   );
 }
 
+/** The earliest semester an elective is listed in; one without a semester counts as 5. */
+export const electiveSemester = (course: CurriculumCourse) =>
+  Math.min(...course.placements.map((p) => p.semester ?? 5));
+
+/** The first semester from the student's current one that `semester` reaches in steps of `step`. */
+function firstOpenSemester(semester: number, step: number, answers: PlanningInput) {
+  const current = answers.progress?.semester ?? 1;
+  let term = semester;
+  while (term < current) term += step;
+  return term;
+}
+
+/**
+ * The first semester an elective can take after the courses it requires, whose semesters are in
+ * `semesters`, or null when none is left. Credit limits can still push it later.
+ */
+export function earliestElectiveSemester(
+  course: CurriculumCourse,
+  relations: readonly PrerequisiteRelation[],
+  semesters: ReadonlyMap<string, number>,
+  answers: PlanningInput,
+): number | null {
+  const step = answers.edition.rules.scheduling.electiveSemesterStep;
+  const sources = relations.filter((r) => r.target === course.id);
+  for (
+    let term = firstOpenSemester(electiveSemester(course), step, answers);
+    term <= lastPlanningSemester;
+    term += step
+  ) {
+    const follows = sources.every((r) => {
+      const semester = semesters.get(r.source) ?? 0;
+      return r.timing === "concurrent" ? semester <= term : semester < term;
+    });
+    if (follows) return term;
+  }
+  return null;
+}
+
+/**
+ * How many semesters apart a course can be planned. A required course left behind waits a year,
+ * when the next cohort takes it. The thesis, community service and Practical Work can start in
+ * any semester.
+ */
+export function semesterStep(item: PlannedCourse, answers: PlanningInput) {
+  const rules = answers.edition.rules.scheduling;
+  if (item.kind === "elective" || item.kind === "interest") return rules.electiveSemesterStep;
+  const flexible = new Set<string | null | undefined>([
+    ...rules.graduationIds,
+    ...rules.overflowCourseIds,
+    ...(rules.communityService?.companionIds ?? []),
+    rules.communityService?.courseId,
+    rules.proposalId,
+    rules.practicalWorkId,
+  ]);
+  return item.kind === "internship" || flexible.has(item.course.id) ? 1 : 2;
+}
+
 export function scheduleCourses(
   courses: readonly PlannedCourse[],
   relations: readonly PrerequisiteRelation[],
@@ -40,7 +97,11 @@ export function scheduleCourses(
   blocked: Set<number>,
   activities: readonly Activity[] = [],
 ): PlannedCourse[] {
-  const scheduled = courses.map((item) => ({ ...item }));
+  const current = answers.progress?.semester ?? 1;
+  const all = courses.map((item) =>
+    item.passed ? { ...item, semester: Math.min(item.semester, current - 1) } : { ...item },
+  );
+  const scheduled = all.filter((item) => !item.passed);
   const rules = answers.edition.rules.scheduling;
   const endIds = new Set<string>(rules.graduationIds);
   const earlySemesters = new Map(
@@ -74,8 +135,8 @@ export function scheduleCourses(
       while (blocked.has(item.semester)) item.semester++;
     }
   }
-  const placed = scheduled.filter((x) => x.kind === "required" || x.kind === "internship");
-  const scheduledById = new Map(scheduled.map((x) => [x.course.id, x]));
+  let placed: PlannedCourse[] = [];
+  const scheduledById = new Map(all.map((x) => [x.course.id, x]));
   // shortcut: source guidance and resolved course links only; use an academic rules engine when complete offering and equivalency data exist.
   const place = (kind: PlannedCourse["kind"]) => {
     for (const item of prerequisitesFirst(
@@ -91,7 +152,7 @@ export function scheduleCourses(
           const course = scheduledById.get(r.source);
           return course ? [{ course, timing: r.timing }] : [];
         });
-      let term = item.semester;
+      let term = firstOpenSemester(item.semester, rules.electiveSemesterStep, answers);
       while (
         term + rules.electiveSemesterStep <= lastPlanningSemester &&
         (blocked.has(term) ||
@@ -107,35 +168,130 @@ export function scheduleCourses(
       placed.push(item);
     }
   };
+  const proposal = rules.proposalAfterRequirements
+    ? scheduled.find((x) => x.course.id === proposalId)
+    : undefined;
+  const thesis = scheduled.filter((x) => endIds.has(x.course.id));
   // The proposal follows the interest courses, and electives fill around the final thesis semester.
-  place("interest");
-  const proposal = scheduled.find((x) => x.course.id === proposalId);
-  if (proposal && rules.proposalAfterRequirements) {
-    const requirements = scheduled.filter(
-      (x) =>
-        (x.kind === "required" || x.kind === "interest") &&
-        !endIds.has(x.course.id) &&
-        x !== proposal,
-    );
-    proposal.semester = Math.min(
-      lastPlanningSemester - 1,
-      Math.max(proposal.semester, ...requirements.map((x) => x.semester)),
-    );
-    while (proposal.semester < lastPlanningSemester - 1 && blocked.has(proposal.semester)) {
-      proposal.semester++;
-    }
-    for (const item of scheduled.filter((x) => endIds.has(x.course.id))) {
-      item.semester = Math.min(
-        lastPlanningSemester,
-        Math.max(item.semester, proposal.semester + 1),
+  const placeBeforeElectives = () => {
+    if (answers.progress) catchUp(scheduled, relations, answers, blocked, activities);
+    placed = scheduled.filter((x) => x.kind === "required" || x.kind === "internship");
+    place("interest");
+    if (proposal) {
+      const requirements = scheduled.filter(
+        (x) =>
+          (x.kind === "required" || x.kind === "interest") &&
+          !endIds.has(x.course.id) &&
+          x !== proposal,
       );
+      proposal.semester = Math.max(
+        current,
+        Math.min(
+          lastPlanningSemester - 1,
+          Math.max(proposal.semester, ...requirements.map((x) => x.semester)),
+        ),
+      );
+      while (proposal.semester < lastPlanningSemester - 1 && blocked.has(proposal.semester)) {
+        proposal.semester++;
+      }
+      for (const item of thesis) {
+        item.semester = Math.min(
+          lastPlanningSemester,
+          Math.max(item.semester, proposal.semester + 1),
+        );
+      }
     }
-  }
-  for (const item of scheduled.filter((x) => endIds.has(x.course.id))) {
-    while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
+    for (const item of thesis) {
+      while (item.semester < lastPlanningSemester && blocked.has(item.semester)) item.semester++;
+    }
+  };
+  const followers = new Set(proposal ? [proposal, ...thesis] : thesis);
+  const start = scheduled.flatMap((item) =>
+    followers.has(item) ? [] : [{ item, semester: item.semester }],
+  );
+  const followerSemesters = () => [...followers].map((item) => item.semester).join();
+  let before = followerSemesters();
+  placeBeforeElectives();
+  // Partway through, courses can crowd the thesis into a later semester, which frees the one it
+  // held. Place them again around it; the thesis only ever moves later, so this settles.
+  while (answers.progress && before !== followerSemesters()) {
+    before = followerSemesters();
+    for (const { item, semester } of start) item.semester = semester;
+    placeBeforeElectives();
   }
   place("elective");
-  return scheduled;
+  return all;
+}
+
+/**
+ * Moves required courses for a student who is partway through: none before the current semester,
+ * and each after the open courses it requires. Courses left behind choose first, so a full
+ * semester pushes the newer ones back. A plan with nothing left behind keeps its semesters.
+ */
+function catchUp(
+  scheduled: PlannedCourse[],
+  relations: readonly PrerequisiteRelation[],
+  answers: PlanningInput,
+  blocked: ReadonlySet<number>,
+  activities: readonly Activity[],
+) {
+  const rules = answers.edition.rules.scheduling;
+  const current = answers.progress?.semester ?? 1;
+  // These follow the graduation target or the internship, not their own semester.
+  const followers = new Set<string | null>([
+    ...rules.graduationIds,
+    ...(rules.proposalAfterRequirements ? [rules.proposalId] : []),
+    ...(answers.internship.kind === "none" ? [] : [rules.practicalWorkId]),
+  ]);
+  const required: PlannedCourse[] = [];
+  const placed: PlannedCourse[] = [];
+  for (const item of scheduled) {
+    if (item.kind === "required" && !followers.has(item.course.id)) required.push(item);
+    else if (item.kind === "required" || item.kind === "internship") {
+      item.semester = Math.max(item.semester, current);
+      placed.push(item);
+    }
+  }
+  if (required.every((item) => item.semester >= current)) return;
+  required.sort((a, b) => a.semester - b.semester);
+  const requiredById = new Map<string, PlannedCourse>(required.map((x) => [x.course.id, x]));
+  for (const item of prerequisitesFirst(required, relations)) {
+    const sources = relations.flatMap((r) => {
+      const source = r.target === item.course.id ? requiredById.get(r.source) : undefined;
+      if (!source) return [];
+      // The official tables list some pairs in one semester, so those may stay together.
+      const together =
+        r.timing === "concurrent" ||
+        assignedCoreSemester(source.course) === assignedCoreSemester(item.course);
+      return [{ source, together }];
+    });
+    const step = semesterStep(item, answers);
+    const terms: number[] = [];
+    for (
+      let term = firstOpenSemester(item.semester, step, answers);
+      term <= lastPlanningSemester;
+      term += step
+    ) {
+      terms.push(term);
+    }
+    const inOrder = terms.filter(
+      (term) =>
+        !blocked.has(term) &&
+        sources.every(({ source, together }) =>
+          together ? source.semester <= term : source.semester < term,
+        ),
+    );
+    item.semester =
+      inOrder.find(
+        (term) =>
+          semesterCredits(term, placed, activities) + (creditsFor(item.course) ?? 0) <=
+          planningLimit,
+      ) ??
+      inOrder[0] ??
+      terms.at(-1) ??
+      lastPlanningSemester;
+    placed.push(item);
+  }
 }
 
 /**

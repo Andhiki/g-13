@@ -36,6 +36,9 @@ test("Unknown app URL leads back to the curriculum and the theme shortcut works"
   await expect
     .poll(() => browser.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(!initial);
+  expect(await browser.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(
+    initial ? "light" : "dark",
+  );
   await expect(curriculum).toBeVisible();
 });
 
@@ -72,6 +75,8 @@ test("FAQ topic and case-insensitive answer search recover from an empty query r
   await expect(screen.getByText(/tidak ada pertanyaan|no matching questions/i)).toBeVisible();
   await search.clear();
   await search.fill("KURIKULUM 2026");
+  await expect(question).toBeVisible();
+  await search.fill("2025 2026");
   await expect(question).toBeVisible();
 });
 
@@ -155,4 +160,17 @@ test("Changing the language keeps keyboard focus on the chosen language", async 
   await browser.keyboard.press("Space");
   await expect(screen.getByRole("dialog", { name: "Settings" })).toBeVisible();
   await expect(english).toBeFocused();
+});
+
+test("Leaving a missing page gives the tab the next page's title", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/halaman-yang-tidak-ada");
+  const title = () => browser.evaluate(() => document.title);
+  await expect.poll(title).toMatch(/^(halaman tidak ditemukan|page not found)$/i);
+  await screen.getByRole("link", { name: "FAQ" }).first().click();
+  await expect(screen.getByRole("heading", { name: "FAQ", level: 1 })).toBeVisible();
+  await expect.poll(title).toMatch(/^(faq akademik|academic faq) · /i);
 });

@@ -1,6 +1,10 @@
-import type { CourseCategory, Curriculum, CurriculumCourse, Syllabus } from "@g13/domain/curricula";
+import type {
+  Curriculum,
+  CurriculumCourse,
+  PrerequisiteTiming,
+  Syllabus,
+} from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
-import { categoryAppearance } from "@/curriculum/category-appearance";
 import { courseDetailsQuery } from "@/curriculum/queries";
 import type { CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
@@ -20,70 +24,46 @@ import { Drawer } from "../ui/drawer";
 import { Skeleton } from "../ui/skeleton";
 import { syllabusPoints } from "./syllabus-format";
 import { Accordion } from "../ui/accordion";
-import { courseLabels, creditsFor, placementSemesters, semesterLabel } from "./course-utils";
+import { creditsFor, placementSemesters, semesterLabel } from "./course-utils";
 import { LecturerReviewsDialog } from "./LecturerReviewsDialog";
 import { SemesterIndicator } from "./SemesterIndicator";
 
 import type { CourseDetailsProps } from "./CourseDetails";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
-function CoursePanelHeader({
-  course,
-  credit,
-  labels,
-}: {
-  course: CurriculumCourse;
-  credit: number | null;
-  labels: CourseCategory[];
-}) {
-  const { text, courseName } = useLocale();
-  const codeText = course.code || text("Elective courses");
-  return (
-    <Drawer.Header className="shrink-0 items-start gap-4 p-4 pt-0 pr-20 sm:p-5 sm:pr-24">
-      <div className="min-w-0 flex-1">
-        <Typography as="p" variant="caption" color="muted" className="m-0 tabular-nums">
-          {credit !== null ? `${codeText} · ${text("{{v0}} credits", { v0: credit })}` : codeText}
-        </Typography>
-        <Drawer.Title asChild>
-          <Typography as="h2" variant="subtitle1" color="strong" className="m-0 mt-1.5 min-w-0">
-            {courseName(course)}
-          </Typography>
-        </Drawer.Title>
-        <div className="mt-2.5 flex flex-wrap gap-2" aria-label={text("Course categories")}>
-          {labels.map((label) => {
-            const { tone } = categoryAppearance[label];
-            return (
-              <Badge.Root variant={tone} size="medium" shape="tag" key={label}>
-                {text(label)}
-              </Badge.Root>
-            );
-          })}
-        </div>
-      </div>
-    </Drawer.Header>
-  );
-}
+type RelatedCourse = { course: CurriculumCourse; timing: PrerequisiteTiming };
 
+/** Lists linked courses. Only a pair that may share a semester gets a badge; the rest go in order. */
 function RelatedCourseList({
-  courses,
+  related,
   select,
 }: {
-  courses: readonly CurriculumCourse[];
+  related: readonly RelatedCourse[];
   select: (id: string) => void;
 }) {
   const { text, courseName } = useLocale();
   return (
     <ul className="divide-y divide-stroke-soft-200">
-      {courses.map((item) => (
+      {related.map(({ course: item, timing }) => (
         <li key={item.id}>
           <ButtonPrimitive
             className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
             onClick={() => select(item.id)}
-            aria-label={text("Open details ") + courseName(item)}
+            aria-label={[
+              text("Open details ") + courseName(item),
+              ...(timing === "concurrent" ? [text("Can be taken together")] : []),
+            ].join(", ")}
           >
-            <Typography as="span" className="min-w-0">
-              {courseName(item)}
-            </Typography>
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+              <Typography as="span" className="min-w-0">
+                {courseName(item)}
+              </Typography>
+              {timing === "concurrent" && (
+                <Badge.Root variant="highlighted" size="medium">
+                  {text("Can be taken together")}
+                </Badge.Root>
+              )}
+            </span>
             <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
           </ButtonPrimitive>
         </li>
@@ -103,7 +83,7 @@ function CourseLecturerRow({
 }) {
   const { text } = useLocale();
   const hasRating = lecturer.reviewCount > 0 && lecturer.overallAverage !== null;
-  const ratingLabel = text("Overall rating: {{rating}}", {
+  const ratingLabel = text("Rating for this course: {{rating}}", {
     rating:
       lecturer.overallAverage === null
         ? text("Not rated")
@@ -111,7 +91,7 @@ function CourseLecturerRow({
   });
   const reviewCountLabel =
     lecturer.reviewCount === 0
-      ? text("No reviews yet")
+      ? text("No reviews for this course")
       : text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
           count: lecturer.reviewCount,
         });
@@ -220,12 +200,16 @@ function CourseSyllabusAccordion({
   syllabus,
   isPending,
   isError,
+  isRetrying,
+  onRetry,
 }: {
   data: Curriculum;
   course: CurriculumCourse;
   syllabus: Syllabus | null | undefined;
   isPending: boolean;
   isError: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
 }) {
   const { text } = useLocale();
   return (
@@ -251,6 +235,8 @@ function CourseSyllabusAccordion({
               syllabus={syllabus}
               isPending={isPending}
               isError={isError}
+              isRetrying={isRetrying}
+              onRetry={onRetry}
             />
           </Accordion.Content>
         </Accordion.Item>
@@ -273,29 +259,24 @@ export function CourseDetailsPanel({
   const detailsQuery = useQuery(courseDetailsQuery(data.id, course.id));
   const lecturers = detailsQuery.data?.lecturers ?? [];
   const byId = new Map(data.all.map((item) => [item.id, item]));
+  const relate = (id: CurriculumCourse["id"], timing: PrerequisiteTiming): RelatedCourse[] => {
+    const related = byId.get(id);
+    return related ? [{ course: related, timing }] : [];
+  };
   const prereqs = relations
     .filter((item) => item.target === course.id)
-    .map((item) => byId.get(item.source))
-    .filter((item): item is CurriculumCourse => Boolean(item));
+    .flatMap((item) => relate(item.source, item.timing));
   const next = relations
     .filter((item) => item.source === course.id)
-    .map((item) => byId.get(item.target))
-    .filter((item): item is CurriculumCourse => Boolean(item));
-  const labels = courseLabels(course);
+    .flatMap((item) => relate(item.target, item.timing));
   const requirements = uncoveredPrerequisiteText(
     course,
     data.all,
-    new Set(prereqs.map((item) => item.id)),
+    new Set(prereqs.map((item) => item.course.id)),
   );
   const credit = creditsFor(course);
   return (
     <>
-      <CoursePanelHeader course={course} credit={credit} labels={labels} />
-      <Drawer.Description asChild>
-        <Typography as="p" variant="caption" className="sr-only">
-          {text("Academic information for")} {courseName(course)}.
-        </Typography>
-      </Drawer.Description>
       <Drawer.Body className="min-h-0 overflow-y-auto">
         <div className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
           <div>
@@ -309,24 +290,27 @@ export function CourseDetailsPanel({
               semesters={placementSemesters(course)}
             />
           </div>
-          <CourseLecturersSection
-            key={`${data.id}-${course.id}`}
-            lecturers={lecturers}
-            onSelectLecturer={setSelectedLecturer}
-          />
           <CourseSyllabusAccordion
             data={data}
             course={course}
             syllabus={detailsQuery.data?.syllabus}
             isPending={detailsQuery.isPending}
             isError={detailsQuery.isError}
+            isRetrying={detailsQuery.isFetching}
+            onRetry={() => void detailsQuery.refetch()}
+          />
+          {/* Below the syllabus: few courses have lecturers, and they load after the drawer opens. */}
+          <CourseLecturersSection
+            key={`${data.id}-${course.id}`}
+            lecturers={lecturers}
+            onSelectLecturer={setSelectedLecturer}
           />
           {(prereqs.length > 0 || requirements.length > 0) && (
             <section className="mt-4 border-t border-stroke-soft-200 pt-2">
               <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
                 {text("Prerequisites")}
               </Typography>
-              {prereqs.length > 0 && <RelatedCourseList courses={prereqs} select={select} />}
+              {prereqs.length > 0 && <RelatedCourseList related={prereqs} select={select} />}
               {requirements.map((item) => (
                 <Typography
                   as="p"
@@ -345,7 +329,7 @@ export function CourseDetailsPanel({
               <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
                 {text("Prerequisite for")}
               </Typography>
-              <RelatedCourseList courses={next} select={select} />
+              <RelatedCourseList related={next} select={select} />
             </section>
           )}
         </div>
@@ -366,19 +350,34 @@ function CourseSyllabus({
   syllabus,
   isPending,
   isError,
+  isRetrying,
+  onRetry,
 }: {
   data: Curriculum;
   syllabus: Syllabus | null | undefined;
   isPending: boolean;
   isError: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
 }) {
   const { text } = useLocale();
   if (isPending) return <SyllabusSkeleton />;
   if (isError) {
     return (
-      <Typography as="p" variant="paragraph" role="alert">
-        {text("Could not load the syllabus. Close and reopen the course to try again.")}
-      </Typography>
+      <div className="flex flex-col items-start gap-3 pb-1">
+        <Typography as="p" variant="paragraph" role="alert" className="m-0">
+          {text("Could not load the syllabus.")}
+        </Typography>
+        <Button.Root
+          variant="neutral"
+          mode="stroke"
+          size="small"
+          disabled={isRetrying}
+          onClick={onRetry}
+        >
+          {text("Retry loading syllabus")}
+        </Button.Root>
+      </div>
     );
   }
   const versions = syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [];

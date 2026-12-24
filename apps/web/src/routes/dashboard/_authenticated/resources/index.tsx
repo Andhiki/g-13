@@ -1,7 +1,7 @@
 import type { ResourceId } from "@g13/domain/resources";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { validateAdminListSearch } from "@/server/admin/schemas";
+import { validateAdminListSearch } from "../-client/search-params";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -45,7 +45,7 @@ import {
   reorderAdminResources,
   updateAdminResource,
 } from "@/server/resources/handler";
-import { failureCode, invalidInputMessage } from "@/server/http-failure";
+import { failureCode, invalidInputMessage } from "@/server/failure-code";
 import { resourceStatuses } from "@/server/resources/schemas";
 import type {
   ReorderResourcesInput,

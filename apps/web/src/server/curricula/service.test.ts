@@ -273,6 +273,71 @@ it("saves more prerequisites than fit in one D1 statement's 100 parameters, in o
   }
 }, 30_000);
 
+it("refuses one of two simultaneous saves that together need a course before itself", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run, result } = databaseRunners(db);
+    const maintainer = testActor("maintainer", "maintainer");
+    const save = (id: string, timing: "before" | "concurrent", prerequisiteIds: string[]) =>
+      setPrerequisites(maintainer, {
+        curriculumId: newer,
+        curriculumCourseId: entry(id),
+        timing,
+        prerequisiteIds: prerequisiteIds.map((prerequisiteId) => entry(prerequisiteId)),
+      });
+    const prerequisites = async () =>
+      Object.fromEntries(
+        (await run(inspectCurriculum(maintainer, { curriculumId: newer }))).courses.map(
+          (course) => [course.id, course.prerequisites.map(({ id }) => id)],
+        ),
+      );
+
+    // B needs A already, so C needing B and A needing C are fine alone but not together.
+    await run(save("B", "before", ["A"]));
+    const saves = await Promise.all([
+      result(save("C", "concurrent", ["B"])),
+      result(save("A", "before", ["C"])),
+    ]);
+    const refused = saves.filter((saved) => saved.error !== null);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatchObject({ error: "INVALID_INPUT", reason: "cycle" });
+    // The message still names the courses, as it does when nobody else is saving.
+    expect(refused[0]?.data === null && refused[0].cycle).toHaveLength(4);
+    const cWon = saves[0].error === null;
+    expect(await prerequisites()).toEqual({
+      A: cWon ? [] : [entry("C")],
+      B: [entry("A")],
+      C: cWon ? [entry("B")] : [],
+    });
+
+    // A refused save leaves the course's own prerequisites as they were.
+    await run(save("C", "concurrent", []));
+    await run(save("A", "before", []));
+    await run(save("B", "before", ["C"]));
+    const swaps = await Promise.all([
+      result(save("B", "before", ["A"])),
+      result(save("A", "before", ["B"])),
+    ]);
+    expect(swaps.filter((saved) => saved.error !== null)).toHaveLength(1);
+    const bWon = swaps[0].error === null;
+    expect(await prerequisites()).toEqual({
+      A: bWon ? [] : [entry("B")],
+      B: bWon ? [entry("A")] : [entry("C")],
+      C: [],
+    });
+
+    // Corequisites may need each other, also when both are saved at once.
+    await run(save("A", "before", []));
+    await run(save("B", "before", []));
+    await Promise.all([run(save("A", "concurrent", ["B"])), run(save("B", "concurrent", ["A"]))]);
+    expect(await prerequisites()).toEqual({ A: [entry("B")], B: [entry("A")], C: [] });
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
 it("allows cycles of corequisites but not cycles through a course taken before", () => {
   const edge = (
     prerequisiteId: string,
@@ -521,6 +586,82 @@ it("refuses every curriculum edit from an account that cannot moderate", async (
       expect(await result(inspectCourseCurricula(actor, CourseId.make("DB")))).toEqual(refused);
     }
     expect(await run(inspected)).toEqual(before);
+  } finally {
+    await platform.dispose();
+  }
+}, 30_000);
+
+it("rates each lecturer on the course's own published reviews", async () => {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    await seed(db);
+    const { run } = databaseRunners(db);
+    const ana = LecturerId.make("ana");
+    const budi = LecturerId.make("budi");
+    const citra = LecturerId.make("citra");
+    const dbCourse = CourseId.make("DB");
+    const otherCourse = CourseId.make("OTHER");
+    const review = (
+      id: string,
+      lecturerId: LecturerId,
+      courseId: CourseId,
+      score: number,
+      status: "published" | "hidden" = "published",
+    ) => ({
+      id: ReviewId.make(id),
+      lecturerId,
+      courseId,
+      termLabel: "2025/2026 Ganjil",
+      authorName: "Anonim",
+      clarity: score,
+      support: score,
+      organization: score,
+      body: "Review body that is long enough for the fixture.",
+      status,
+    });
+
+    await db.batch([
+      db
+        .insert(courses)
+        .values({ id: otherCourse, code: "OTHER", nameId: "Lain", nameEn: "Other" }),
+      db.insert(lecturers).values([
+        { id: ana, name: "Ana" },
+        { id: budi, name: "Budi" },
+        { id: citra, name: "Citra" },
+      ]),
+      db.insert(lecturerCourses).values([
+        { lecturerId: ana, courseId: dbCourse },
+        { lecturerId: budi, courseId: dbCourse },
+        { lecturerId: citra, courseId: dbCourse },
+      ]),
+      db.insert(reviews).values([
+        // Ana has reviews in both courses.
+        review("ana-db", ana, dbCourse, 2),
+        review("ana-other", ana, otherCourse, 5),
+        // Budi teaches this course but was only reviewed for the other one, more often than Ana.
+        review("budi-other-1", budi, otherCourse, 5),
+        review("budi-other-2", budi, otherCourse, 5),
+        review("budi-other-3", budi, otherCourse, 5),
+        // Citra has a hidden review for this course beside two published ones.
+        review("citra-db-1", citra, dbCourse, 4),
+        review("citra-db-2", citra, dbCourse, 3),
+        review("citra-db-hidden", citra, dbCourse, 1, "hidden"),
+      ]),
+    ]);
+    await run(
+      linkCatalogCourse(testActor("maintainer", "maintainer"), {
+        curriculumId: newer,
+        curriculumCourseId: entry("B"),
+        courseId: dbCourse,
+      }),
+    );
+
+    expect((await run(getCourseDetails(newer, entry("B")))).lecturers).toEqual([
+      { id: citra, name: "Citra", reviewCount: 2, overallAverage: 3.5 },
+      { id: ana, name: "Ana", reviewCount: 1, overallAverage: 2 },
+      { id: budi, name: "Budi", reviewCount: 0, overallAverage: null },
+    ]);
   } finally {
     await platform.dispose();
   }

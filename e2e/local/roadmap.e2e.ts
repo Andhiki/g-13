@@ -135,6 +135,7 @@ test("A supported elective replacement survives sharing and a reload", async ({
     name: /ganti mata kuliah pilihan|replace elective/i,
   });
   await dialog.getByRole("combobox").click();
+  await browser.keyboard.type("trading");
   await screen
     .getByRole("option", { name: /algoritma untuk trading|algorithms for trading/i })
     .click();
@@ -173,9 +174,12 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
     hasil: "true",
   });
   await app.open(`/roadmap?${search}`);
-  const share = screen.getByRole("button", { name: /^bagikan$|^share$/i });
-  await expect(share).toBeVisible();
-  await share.focus();
+  const notes = screen.getByRole("button", { name: /^(catatan roadmap|roadmap notes)$/i });
+  await expect(notes).toBeVisible();
+  await expect(
+    screen.getByRole("button", { name: /buka detail temu balik|open details information/i }),
+  ).toBeVisible();
+  await notes.focus();
   await browser.keyboard.press("Tab");
   const focusedCourse = () =>
     browser.evaluate(() => {
@@ -199,4 +203,72 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
     })
     .focus();
   await expect.poll(async () => (await focusedCourse())?.inside).toBe(true);
+});
+
+test("A student partway through plans the rest from their current semester", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const search = new URLSearchParams({
+    kurikulum: '"2026"',
+    minat: "Analisis Data",
+    iup: "tidak",
+    magang: "tidak",
+    hasil: "true",
+  });
+  await app.open(`/roadmap?${search}`);
+  await screen.getByRole("button", { name: /^(atur semesterku|set my semester)$/i }).click();
+  const dialog = screen.getByRole("dialog", {
+    name: /kamu sekarang di semester berapa|which semester are you in/i,
+  });
+  await dialog.getByRole("radio", { name: /^semester 5$/i }).click();
+
+  const calculus = dialog.getByRole("checkbox", { name: /^(?:kalkulus|calculus) i\s*3/i });
+  await expect(calculus).toBeChecked();
+  await calculus.click();
+  await expect(calculus).not.toBeChecked();
+  // The dialog sits inside the graph, which must leave its wheel events alone or the list can't scroll.
+  expect(
+    await browser.evaluate(
+      () =>
+        document
+          .querySelector("[role=dialog] [role=checkbox]")
+          ?.dispatchEvent(
+            new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 100 }),
+          ) ?? null,
+    ),
+  ).toBe(true);
+  await dialog
+    .getByRole("button", { name: /mata kuliah pilihan dan yang lulus|electives and courses/i })
+    .click();
+  const retrieval = dialog.getByRole("checkbox", {
+    name: /^(?:temu balik informasi|information retrieval)/i,
+  });
+  await expect(retrieval).not.toBeChecked();
+  await retrieval.click();
+  await dialog.getByRole("button", { name: /^(perbarui roadmap|update roadmap)$/i }).click();
+  await expect(dialog).toBeHidden();
+
+  const planned = async () => {
+    await expect(
+      screen.getByRole("button", { name: /^(sekarang semester 5|now in semester 5)$/i }),
+    ).toBeVisible();
+    await expect(screen.getByText(/^semester 5 .*(sekarang|now)$/i)).toBeVisible();
+    await expect(screen.getByText(/^semester 4 .*(sudah lulus|passed)$/i)).toBeVisible();
+  };
+  await planned();
+  const params = new URL(await browser.url()).searchParams;
+  expect(params.get("semester")).toBe("5");
+  expect(JSON.parse(params.get("selesai") ?? "{}")).toEqual({
+    PACS262422: true,
+    PAKF262103: false,
+  });
+
+  await screen
+    .getByRole("button", { name: /buka detail kalkulus i$|open details calculus i$/i })
+    .click();
+  await expect(screen.getByText(/(rencana semester|planned semester) 5/i)).toBeVisible();
+  await browser.reload();
+  await planned();
 });

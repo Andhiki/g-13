@@ -1,14 +1,21 @@
+import { lazy, useState } from "react";
+import { DeferredContent } from "@/ui/deferred-content";
+import { Loading } from "@/ui/loading";
 import { Modal } from "@/ui/modal";
 import type { SubmittedReview } from "../-client/mutations";
+import { emptyReviewDraft } from "../-shared/review-draft";
+import type { ReviewDraft } from "../-shared/review-draft";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
-import { ReviewSubmissionForm } from "./ReviewSubmissionForm";
+
+const ReviewSubmissionForm = lazy(() =>
+  import("./ReviewSubmissionForm").then((module) => ({ default: module.ReviewSubmissionForm })),
+);
 
 export function ReviewSubmissionDialog({
   initialCourse,
   taughtCourses,
   lecturerId,
   lecturerName,
-  courseId,
   browserId,
   open,
   onClose,
@@ -18,12 +25,13 @@ export function ReviewSubmissionDialog({
   taughtCourses: readonly ReviewCourseOption[];
   lecturerId: string;
   lecturerName: string;
-  courseId: string;
   browserId: string | null;
   open: boolean;
   onClose: () => void;
   onSubmitted: (result: SubmittedReview) => void;
 }) {
+  // Kept here, outside the closing dialog, so a stray click does not lose what was written.
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);
   return (
     <Modal.Root
       open={open}
@@ -33,16 +41,21 @@ export function ReviewSubmissionDialog({
     >
       <Modal.Content aria-describedby={undefined} className="max-w-[760px]">
         {open && (
-          <ReviewSubmissionForm
-            initialCourse={initialCourse}
-            taughtCourses={taughtCourses}
-            lecturerId={lecturerId}
-            lecturerName={lecturerName}
-            initialCourseId={courseId}
-            browserId={browserId}
-            onClose={onClose}
-            onSubmitted={onSubmitted}
-          />
+          <DeferredContent fallback={<Loading />}>
+            <ReviewSubmissionForm
+              draft={draft ?? emptyReviewDraft(initialCourse ?? null)}
+              onDraftChange={setDraft}
+              taughtCourses={taughtCourses}
+              lecturerId={lecturerId}
+              lecturerName={lecturerName}
+              browserId={browserId}
+              onClose={onClose}
+              onSubmitted={(result) => {
+                setDraft(null);
+                onSubmitted(result);
+              }}
+            />
+          </DeferredContent>
         )}
       </Modal.Content>
     </Modal.Root>

@@ -1,7 +1,7 @@
 import type { AnnouncementId } from "@g13/domain/announcements";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { useAdminList } from "../-client/useAdminList";
-import { validateAdminListSearch } from "@/server/admin/schemas";
+import { validateAdminListSearch } from "../-client/search-params";
 import { RiMegaphoneLine } from "@remixicon/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -39,7 +39,7 @@ import type {
 } from "@/server/announcements/schemas";
 import type { AnnouncementConflict } from "@/server/announcements/errors";
 import { announcementStatusLabel } from "./-shared/status";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: string }> = {
   live: {

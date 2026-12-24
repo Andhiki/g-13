@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Tabs as TabsPrimitive, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { animate, motion as m, useMotionValue, useReducedMotion } from "motion/react";
 import { useLocale } from "@/useLocale";
-import { Loading } from "@/ui/loading";
+import { AlumniDirectoryLoading } from "./AlumniDirectoryLoading";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
@@ -112,7 +112,8 @@ function AlumniResultsContent({
               key={alumnus.id}
               data-letter={letterOf(alumnus.name)}
               tabIndex={-1}
-              className="min-w-0 scroll-mt-36"
+              // Off-screen cards are not laid out or painted until they come near the viewport.
+              className="min-w-0 scroll-mt-36 [content-visibility:auto] [contain-intrinsic-size:auto_150px]"
             >
               <AlumniDirectoryCard alumnus={alumnus} />
             </li>
@@ -139,14 +140,6 @@ function AlumniBatchTabs({ batches }: { batches: number[] }) {
         </Tabs.Trigger>
       ))}
     </Tabs.List>
-  );
-}
-
-export function AlumniDirectoryLoading() {
-  return (
-    <main className="flex min-h-[calc(100dvh-var(--app-header-height))]">
-      <Loading />
-    </main>
   );
 }
 

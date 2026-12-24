@@ -45,15 +45,14 @@ export function LecturerReviewCard({
               {lecturer.name}
             </Typography>
           </div>
-          <RatingStars
-            value={lecturer.overallAverage}
-            label={text("Overall rating: {{rating}}", {
-              rating:
-                lecturer.overallAverage === null
-                  ? text("Not rated")
-                  : `${lecturer.overallAverage.toFixed(1)}/5`,
-            })}
-          />
+          {lecturer.overallAverage !== null && (
+            <RatingStars
+              value={lecturer.overallAverage}
+              label={text("Overall rating: {{rating}}", {
+                rating: `${lecturer.overallAverage.toFixed(1)}/5`,
+              })}
+            />
+          )}
         </div>
         <Typography as="p" variant="caption" color="muted" className="mb-0 mt-1">
           {lecturer.reviewCount === 0

@@ -114,6 +114,37 @@ it("seeds both editions as the curriculum documents list them", async () => {
   }
 }, 60_000);
 
+// The extraction ran a section's last syllabus into the next section's heading.
+it("keeps section headings out of the syllabi", async () => {
+  const platform = await createEmptyTestPlatform();
+  try {
+    await applyMigrations(platform.env.DB, await migrationTags());
+    const db = createDatabase(platform.env.DB);
+    const rows = await db
+      .select({ id: curriculumCourses.id, syllabus: curriculumCourses.syllabus })
+      .from(curriculumCourses);
+
+    const heading = /(?:^| )(?:[IVX]+\. (?:Kelompok )?Mata [Kk]uliah |MATA KULIAH |Minat [A-Z]).*$/;
+    const stray = rows.flatMap(({ id, syllabus }) =>
+      (syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [])
+        .flatMap((entry) => [entry.syllabus, ...entry.references])
+        .filter((text) => heading.test(text))
+        .map((text) => ({ id, text })),
+    );
+    expect(stray).toEqual([]);
+
+    const references = (id: string) => rows.find((row) => row.id === id)?.syllabus?.references;
+    expect(references("PAKF262105")?.at(-1)).toBe(
+      "Kernighan, B.W., & Dennis M. (2006). The C Programming Language (2nd ed.). Ritchie.",
+    );
+    // These two listed the next course's title as a book.
+    expect(references("UNU22-2012")).toEqual(["Pendidikan Kewarganegaraan, RISTEKDIKTI 2016."]);
+    expect(references("MII21-2001")).toHaveLength(3);
+  } finally {
+    await platform.dispose();
+  }
+}, 60_000);
+
 it("bootstraps teaching links from published reviews only", async () => {
   const platform = await createEmptyTestPlatform();
   try {

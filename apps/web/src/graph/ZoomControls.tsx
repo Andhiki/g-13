@@ -3,7 +3,6 @@ import { MapControlPanel } from "./Overlay";
 import { useLocale } from "../useLocale";
 import { Panel, useReactFlow, useStore } from "@xyflow/react";
 import { RiAddLine, RiSubtractLine, RiFocus3Line, RiKeyboardLine } from "@remixicon/react";
-import { useReducedMotion } from "motion/react";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { shortcuts } from "../ui/shortcuts";
@@ -61,7 +60,7 @@ export function ZoomControls({
   return (
     <Panel
       position="bottom-right"
-      className={`m-4! mb-[max(1rem,env(safe-area-inset-bottom))]! max-[1100px]:mb-[max(0.75rem,env(safe-area-inset-bottom))]! max-[1100px]:hidden ${className}`}
+      className={`absolute! right-0! bottom-0! m-4! mb-[max(1rem,env(safe-area-inset-bottom))]! max-[1100px]:mb-[max(0.75rem,env(safe-area-inset-bottom))]! max-[1100px]:hidden ${className}`}
     >
       <div className="flex items-end gap-2">
         <div className="relative size-10">
@@ -91,7 +90,8 @@ function ZoomButtons({ onReset }: { onReset: () => void }) {
   const percent = useStore((state) => Math.round(state.transform[2] * 100));
   const atMinimum = useStore((state) => state.transform[2] <= 0.05);
   const atMaximum = useStore((state) => state.transform[2] >= 1.35);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion =
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const options = { duration: reducedMotion ? 0 : 150 };
   return (
     <div
