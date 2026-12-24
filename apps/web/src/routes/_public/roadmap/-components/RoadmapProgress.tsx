@@ -6,7 +6,7 @@ import { Accordion } from "@/ui/accordion";
 import { Button } from "@/ui/button";
 import { CheckboxRow } from "@/ui/checkbox";
 import { Modal } from "@/ui/modal";
-import { Select } from "@/ui/select";
+import { SegmentedControl } from "@/ui/segmented-control";
 import { Typography } from "@/ui/typography";
 import type { Roadmap } from "../-shared/planner";
 import type { PlanningInput, Progress } from "../-shared/planning-input";
@@ -165,21 +165,24 @@ function ProgressForm({
             )}
           </Typography>
         </Modal.Description>
-        <Select.Root
+        <SegmentedControl.Root
           value={String(draft.semester)}
-          onValueChange={(value) => setDraft({ ...draft, semester: Number(value) })}
+          onValueChange={(value) => {
+            if (value !== null) setDraft({ ...draft, semester: Number(value) });
+          }}
+          aria-label={text("Current semester")}
         >
-          <Select.Trigger aria-label={text("Current semester")}>
-            <Select.Value>{text("Semester {{v0}}", { v0: draft.semester })}</Select.Value>
-          </Select.Trigger>
-          <Select.Content>
-            {semesters.map((semester) => (
-              <Select.Item key={semester} value={String(semester)}>
-                {text("Semester {{v0}}", { v0: semester })}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select.Root>
+          <SegmentedControl.Indicator />
+          {semesters.map((semester) => (
+            <SegmentedControl.Item
+              key={semester}
+              value={String(semester)}
+              aria-label={text("Semester {{v0}}", { v0: semester })}
+            >
+              {semester}
+            </SegmentedControl.Item>
+          ))}
+        </SegmentedControl.Root>
         {draft.semester > 1 && (
           <PassedCourses
             fromStart={fromStart}

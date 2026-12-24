@@ -2,21 +2,13 @@ import { Typography } from "@/ui/typography";
 import { RiBriefcaseLine, RiGraduationCapLine, RiLinkedinBoxFill } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
 import { Button } from "@/ui/button";
-import { alumniAvatarTone, alumniInitials } from "@/server/alumni/directory";
 import type { AlumniCard } from "@/server/alumni/directory";
 import { companyLogo } from "../-shared/company-logo";
 
 function AlumniCardHeader({ alumnus }: { alumnus: AlumniCard }) {
   const { text } = useLocale("alumni");
-  const tone = alumniAvatarTone(alumnus.id);
   return (
     <div className="flex min-h-10 items-center gap-3">
-      <div
-        aria-hidden="true"
-        className={`grid size-8 shrink-0 place-items-center rounded-full text-label-sm ${tone.solid}`}
-      >
-        {alumniInitials(alumnus.name)}
-      </div>
       <Typography
         as="h2"
         variant="subtitle2"

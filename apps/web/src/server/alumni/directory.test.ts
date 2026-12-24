@@ -1,11 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  alumniInitials,
-  collectAlumni,
-  filterAlumni,
-  normalizeLinkedIn,
-  sanitizeAlumni,
-} from "./directory";
+import { collectAlumni, filterAlumni, normalizeLinkedIn, sanitizeAlumni } from "./directory";
 
 test("private contact fields never survive sanitisation", () => {
   const upstream = {
@@ -136,11 +130,4 @@ test("filters combine batch and free text across name, employer, and position", 
   expect(filterAlumni(items, { batch: 2022 }).map((item) => item.id)).toEqual([2, 1]);
   expect(filterAlumni(items, { query: "  SHOPEE " }).map((item) => item.id)).toEqual([1]);
   expect(filterAlumni(items, { query: "dosen", batch: 2022 })).toEqual([]);
-});
-
-test("initials skip academic titles and stay at two letters", () => {
-  expect(alumniInitials("Haris Setyawan, S.Kom, M.S.E")).toBe("HS");
-  expect(alumniInitials("Anindito Baskoro Satrianto")).toBe("AS");
-  expect(alumniInitials("Rtbrl")).toBe("R");
-  expect(alumniInitials("  ")).toBe("?");
 });
