@@ -36,6 +36,9 @@ test("Unknown app URL leads back to the curriculum and the theme shortcut works"
   await expect
     .poll(() => browser.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(!initial);
+  expect(await browser.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(
+    initial ? "light" : "dark",
+  );
   await expect(curriculum).toBeVisible();
 });
 

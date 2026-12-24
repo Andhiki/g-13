@@ -34,6 +34,20 @@
   }
 }
 
+/* Scrollbars and native controls follow the theme. */
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* Browsers paint a frame opaque when its scheme differs from its document's. Keep the default. */
+iframe {
+  color-scheme: normal;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
