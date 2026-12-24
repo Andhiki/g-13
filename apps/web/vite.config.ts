@@ -5,11 +5,13 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { homeMapFiles } from "./scripts/lazy-chunk-preload";
+import { routingWorkerImports } from "./scripts/routing-worker-imports";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: { host: true },
   build: { sourcemap: true },
+  worker: { plugins: () => [routingWorkerImports()] },
   environments: {
     client: {
       build: {
