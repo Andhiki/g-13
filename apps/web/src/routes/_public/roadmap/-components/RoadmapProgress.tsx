@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CurriculumCourse } from "@g13/domain/curricula";
 import { creditsFor } from "@/courses/course-utils";
 import { useLocale } from "@/useLocale";
 import { Accordion } from "@/ui/accordion";
 import { Button } from "@/ui/button";
 import { CheckboxRow } from "@/ui/checkbox";
+import { useEarlyClick } from "@/ui/early-click";
 import { Modal } from "@/ui/modal";
 import { SegmentedControl } from "@/ui/segmented-control";
 import { Typography } from "@/ui/typography";
@@ -226,13 +227,24 @@ export function RoadmapProgress({
 }) {
   const { text } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEarlyClick(trigger);
   return (
     <Modal.Root open={open} onOpenChange={setOpen}>
-      <Modal.Trigger asChild>
-        <Button.Root variant="neutral" mode="stroke" className="pointer-events-auto">
-          {answers.semester
-            ? text("Now in semester {{v0}}", { v0: answers.semester })
-            : text("Set my semester")}
+      <Modal.Trigger ref={trigger} asChild>
+        <Button.Root variant="neutral" mode="stroke">
+          {answers.semester ? (
+            <>
+              <span className="max-[360px]:sr-only">
+                {text("Now in semester {{v0}}", { v0: answers.semester })}
+              </span>
+              <span aria-hidden="true" className="min-[361px]:hidden">
+                {text("Semester {{v0}}", { v0: answers.semester })}
+              </span>
+            </>
+          ) : (
+            text("Set my semester")
+          )}
         </Button.Root>
       </Modal.Trigger>
       <Modal.Content className="max-w-[560px]">

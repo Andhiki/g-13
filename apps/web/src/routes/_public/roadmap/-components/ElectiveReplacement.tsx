@@ -1,10 +1,18 @@
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@ui-sdk/react/combobox";
+import { RiSearchLine } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useState } from "react";
 import { Button } from "@/ui/button";
 import { Modal } from "@/ui/modal";
-import { Select } from "@/ui/select";
-import { creditsFor, requirementText, sourceLocation } from "@/courses/course-utils";
+import { creditsFor, requirementText, searchCourses, sourceLocation } from "@/courses/course-utils";
 import type { PlannedCourse, Roadmap } from "../-shared/planner";
 import type { PlanningInput } from "../-shared/planning-input";
 import { offeredReplacements } from "../-shared/replacements";
@@ -45,19 +53,80 @@ function dependentPlannedCourses(plan: Roadmap, courseId: string) {
   return dependents;
 }
 
+function ReplacementField({
+  available,
+  course,
+  onChange,
+}: {
+  available: PlannedCourse["course"][];
+  course?: PlannedCourse["course"];
+  onChange: (id: string | null) => void;
+}) {
+  const { text, courseName } = useLocale("roadmap");
+  const [field, setField] = useState<HTMLDivElement | null>(null);
+  return (
+    <Combobox
+      value={course ?? null}
+      itemToValue={(option) => option.id}
+      itemToLabel={courseName}
+      onValueChange={(next) => onChange(next?.id ?? null)}
+      filter={({ value }, query) => searchCourses([value], query).length > 0}
+      autoHighlight
+    >
+      <div
+        ref={setField}
+        className="flex h-10 items-center gap-2 rounded-10 border border-stroke-soft-200 px-3 transition-colors focus-within:border-stroke-strong-950"
+      >
+        <RiSearchLine aria-hidden="true" className="size-5 shrink-0 text-text-sub-600" />
+        <ComboboxInput
+          aria-label={text("Replacement course")}
+          placeholder={text("Choose a course")}
+          className="h-full w-full min-w-0 bg-transparent text-form-control text-text-strong-950 outline-none placeholder:text-text-sub-600"
+        />
+      </div>
+      <ComboboxContent
+        anchor={field}
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className="max-h-64 w-[var(--anchor-width)] overflow-y-auto overscroll-contain rounded-10 border border-stroke-soft-200 bg-bg-white-0 p-1 shadow-regular-md"
+      >
+        <ComboboxEmpty className="not-empty:p-3 text-paragraph-sm text-text-sub-600">
+          {text("No matching courses.")}
+        </ComboboxEmpty>
+        <ComboboxList>
+          {available.map((option) => (
+            <ComboboxItem
+              key={option.id}
+              value={option}
+              label={courseName(option)}
+              className="cursor-[var(--interactive-cursor)] rounded-md px-2 py-1.5 data-highlighted:bg-bg-weak-50"
+            >
+              <Typography as="span" variant="paragraph" color="strong" className="block">
+                {courseName(option)}
+              </Typography>
+              <Typography as="span" variant="caption" color="muted">
+                {option.code} · {creditsFor(option)} {text("Credits")}
+              </Typography>
+            </ComboboxItem>
+          ))}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  );
+}
+
 function ElectiveReplacementDialogBody({
   item,
   available,
-  choice,
   course,
   onChoiceChange,
   onConfirm,
 }: {
   item: PlannedCourse;
   available: PlannedCourse["course"][];
-  choice: string | null;
   course?: PlannedCourse["course"];
-  onChoiceChange: (value: string) => void;
+  onChoiceChange: (id: string | null) => void;
   onConfirm: () => void;
 }) {
   const { text, courseName } = useLocale("roadmap");
@@ -77,18 +146,7 @@ function ElectiveReplacementDialogBody({
             {text(". The plan’s credits and prerequisites will be recalculated.")}
           </Typography>
         </Modal.Description>
-        <Select.Root value={choice} onValueChange={onChoiceChange}>
-          <Select.Trigger aria-label={text("Replacement course")}>
-            <Select.Value placeholder={text("Choose a course")} />
-          </Select.Trigger>
-          <Select.Content>
-            {available.map((x) => (
-              <Select.Item key={x.id} value={x.id}>
-                {courseName(x)} · {creditsFor(x)} {text("Credits")}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select.Root>
+        <ReplacementField available={available} course={course} onChange={onChoiceChange} />
         {course && <ReplacementCourseSummary course={course} />}
       </Modal.Body>
       <Modal.Footer>
@@ -150,7 +208,6 @@ export function ElectiveReplacement({
         <ElectiveReplacementDialogBody
           item={item}
           available={available}
-          choice={choice}
           course={course}
           onChoiceChange={setChoice}
           onConfirm={() => {

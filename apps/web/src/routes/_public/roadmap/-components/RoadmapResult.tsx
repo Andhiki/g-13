@@ -3,6 +3,7 @@ import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { RiArrowLeftLine, RiFilter3Line } from "@remixicon/react";
 import { Overlay } from "@/graph/Overlay";
@@ -66,6 +67,8 @@ function RoadmapOverlay({
   lastSemester,
   onNavigate,
   update,
+  restart,
+  actions,
 }: {
   kurikulum: string;
   plan: Roadmap;
@@ -74,6 +77,8 @@ function RoadmapOverlay({
   lastSemester: number;
   onNavigate: (semester: number) => void;
   update: (next: RoadmapSearch) => void;
+  restart: () => void;
+  actions: ReactNode;
 }) {
   const { text } = useLocale("roadmap");
   return (
@@ -93,11 +98,11 @@ function RoadmapOverlay({
           className={buttonVariants({
             variant: "neutral",
             mode: "stroke",
-            className: "pointer-events-auto",
+            className: "pointer-events-auto max-[650px]:size-10 max-[650px]:p-2.5",
           })}
         >
           <RiArrowLeftLine className="size-5" aria-hidden="true" />
-          {text("Back")}
+          <span className="max-[650px]:sr-only">{text("Back")}</span>
         </Link>
       }
       navigation={
@@ -107,10 +112,10 @@ function RoadmapOverlay({
           lastSemester={lastSemester}
         />
       }
-      search={null}
+      primary={actions}
       viewControl={<RoadmapNotes plan={plan} target={answers.lulus} />}
     >
-      <RoadmapFilters answers={answers} update={update} />
+      <RoadmapFilters answers={answers} update={update} restart={restart} />
     </Overlay>
   );
 }
@@ -167,24 +172,33 @@ export function RoadmapResult({
   };
   return (
     <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
+      <RoadmapOverlay
+        kurikulum={data.id}
+        plan={plan}
+        answers={answers}
+        visibleSemesters={visibleSemesters}
+        lastSemester={lastSemester}
+        onNavigate={navigateToSemester}
+        update={update}
+        restart={restart}
+        actions={
+          <div className="flex justify-end gap-2">
+            <RoadmapProgress
+              input={input}
+              answers={answers}
+              update={update}
+              onSaved={(semester) => {
+                setSelectedId(null);
+                setNavigation(semester > 1 ? { semester } : null);
+              }}
+            />
+            <RoadmapShare selection={JSON.stringify(answers)} />
+          </div>
+        }
+      />
       <main className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden">
         <RoadmapGraph
           plan={plan}
-          restart={restart}
-          actions={
-            <>
-              <RoadmapProgress
-                input={input}
-                answers={answers}
-                update={update}
-                onSaved={(semester) => {
-                  setSelectedId(null);
-                  setNavigation(semester > 1 ? { semester } : null);
-                }}
-              />
-              <RoadmapShare selection={JSON.stringify(answers)} />
-            </>
-          }
           target={answers.lulus}
           current={input.progress?.semester}
           summary={text("roadmapSummary", {
@@ -220,15 +234,6 @@ export function RoadmapResult({
           onVisibleSemesters={reportSemesters}
         />
       </main>
-      <RoadmapOverlay
-        kurikulum={data.id}
-        plan={plan}
-        answers={answers}
-        visibleSemesters={visibleSemesters}
-        lastSemester={lastSemester}
-        onNavigate={navigateToSemester}
-        update={update}
-      />
       <CourseDetails
         modal={false}
         course={selected?.course ?? data.all.find((course) => course.id === selectedId) ?? null}
