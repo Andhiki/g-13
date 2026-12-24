@@ -21,7 +21,8 @@ export function quizQuestions(
     {
       key: "kurikulum",
       title: "Which curriculum do you follow?",
-      description: "The plan starts in semester 1. Use the curriculum version that applies to you.",
+      description:
+        "Use the curriculum version that applies to you. Already past semester 1? Set your semester once the roadmap opens.",
       choices: [...catalog].reverse().map((item) => ({
         value: item.curriculum.id,
         label: item.curriculum.edition,
@@ -138,6 +139,7 @@ export function answerQuestion(
     next.minat = undefined;
     next.durasi = undefined;
     next.ganti = undefined;
+    next.selesai = undefined;
   }
   if (key === "minat" && value !== answers.minat) next.ganti = undefined;
   return next;
