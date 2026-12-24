@@ -73,6 +73,61 @@ test("Empty and unknown lecturer profiles show their distinct recovery screens",
   await expect.poll(async () => new URL(await browser.url()).origin).toBe(app.baseUrl);
 });
 
+test("A lecturer page introduces the lecturer before scripts run and leaves reviews to the browser", async ({
+  app,
+  screen,
+}) => {
+  const load = async (path: string) => {
+    const response = await fetch(new URL(path, app.baseUrl), {
+      headers: { "accept-language": "en" },
+    });
+    return { response, html: await response.text() };
+  };
+  const { response, html } = await load(profile);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(html).toContain(`<title>${fixture.lecturer} · Lecturers &amp; Reviews · `);
+  expect(html).toMatch(
+    new RegExp(`<meta property="og:title" content="${fixture.lecturer} · [^"]+"`),
+  );
+  expect(html).toMatch(
+    new RegExp(`<meta name="description" content="[^"]*with ${fixture.lecturer} at `),
+  );
+  expect(html).toMatch(new RegExp(`<h1[^>]*>${fixture.lecturer}</h1>`));
+  expect(html).toContain(fixture.course);
+  // Neither published nor hidden reviews, nor who wrote them, reach crawlers and link previews.
+  for (const text of [
+    fixture.review,
+    fixture.otherReview,
+    "Hidden fixture review",
+    "Seed Author",
+    "Another Author",
+    "Hidden Author",
+  ]) {
+    expect(html).not.toContain(text);
+  }
+
+  const missing = await load("/lecturers/e2e-does-not-exist");
+  expect(missing.response.status).toBe(404);
+  expect(missing.html).not.toContain('rel="canonical"');
+
+  await app.open(profile);
+  await expect(screen.getByRole("article")).toHaveCount(2);
+  await expect(screen.getByText(fixture.review)).toBeVisible();
+});
+
+test("The tab title follows from the directory to a lecturer", async ({ app, browser, screen }) => {
+  const title = () => browser.evaluate(() => document.title);
+  await app.open("/lecturers");
+  await expect.poll(title).toMatch(/^(dosen & ulasan|lecturers & reviews) · /i);
+  await screen
+    .getByRole("link", { name: new RegExp(fixture.lecturer) })
+    .first()
+    .click();
+  await expect(screen.getByText(fixture.review)).toBeVisible();
+  await expect.poll(title).toMatch(new RegExp(`^${fixture.lecturer} · `));
+});
+
 for (const author of [undefined, "E2E Reviewer"]) {
   test(`Publish ${author ? "a named" : "an anonymous"} review and update the summary`, async ({
     app,

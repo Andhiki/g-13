@@ -21,7 +21,6 @@ import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAlumniRouteImport } from './routes/_public/alumni'
 import { Route as PublicExamRouteImport } from './routes/_public/exam'
 import { Route as PublicFaqRouteImport } from './routes/_public/faq'
-import { Route as PublicLecturersRouteImport } from './routes/_public/lecturers'
 import { Route as PublicResourcesRouteImport } from './routes/_public/resources'
 import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
@@ -102,11 +101,6 @@ const PublicFaqRoute = PublicFaqRouteImport.update({
   path: '/faq',
   getParentRoute: () => PublicRouteRoute,
 } as any)
-const PublicLecturersRoute = PublicLecturersRouteImport.update({
-  id: '/lecturers',
-  path: '/lecturers',
-  getParentRoute: () => PublicRouteRoute,
-} as any)
 const PublicResourcesRoute = PublicResourcesRouteImport.update({
   id: '/resources',
   path: '/resources',
@@ -138,15 +132,15 @@ const PublicAlumniAllRoute = PublicAlumniAllRouteImport.update({
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicLecturersIndexRoute = PublicLecturersIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PublicLecturersRoute,
+  id: '/lecturers/',
+  path: '/lecturers/',
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicLecturersLecturerIdRoute =
   PublicLecturersLecturerIdRouteImport.update({
-    id: '/$lecturerId',
-    path: '/$lecturerId',
-    getParentRoute: () => PublicLecturersRoute,
+    id: '/lecturers/$lecturerId',
+    path: '/lecturers/$lecturerId',
+    getParentRoute: () => PublicRouteRoute,
   } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -225,7 +219,6 @@ export interface FileRoutesByFullPath {
   '/alumni': typeof PublicAlumniRoute
   '/exam': typeof PublicExamRoute
   '/faq': typeof PublicFaqRoute
-  '/lecturers': typeof PublicLecturersRouteWithChildren
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
@@ -289,7 +282,6 @@ export interface FileRoutesById {
   '/_public/alumni': typeof PublicAlumniRoute
   '/_public/exam': typeof PublicExamRoute
   '/_public/faq': typeof PublicFaqRoute
-  '/_public/lecturers': typeof PublicLecturersRouteWithChildren
   '/_public/resources': typeof PublicResourcesRoute
   '/_public/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
@@ -324,7 +316,6 @@ export interface FileRouteTypes {
     | '/alumni'
     | '/exam'
     | '/faq'
-    | '/lecturers'
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
@@ -387,7 +378,6 @@ export interface FileRouteTypes {
     | '/_public/alumni'
     | '/_public/exam'
     | '/_public/faq'
-    | '/_public/lecturers'
     | '/_public/resources'
     | '/_public/roadmap'
     | '/api/alumni'
@@ -509,13 +499,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicFaqRouteImport
       parentRoute: typeof PublicRouteRoute
     }
-    '/_public/lecturers': {
-      id: '/_public/lecturers'
-      path: '/lecturers'
-      fullPath: '/lecturers'
-      preLoaderRoute: typeof PublicLecturersRouteImport
-      parentRoute: typeof PublicRouteRoute
-    }
     '/_public/resources': {
       id: '/_public/resources'
       path: '/resources'
@@ -560,17 +543,17 @@ declare module '@tanstack/react-router' {
     }
     '/_public/lecturers/': {
       id: '/_public/lecturers/'
-      path: '/'
+      path: '/lecturers'
       fullPath: '/lecturers/'
       preLoaderRoute: typeof PublicLecturersIndexRouteImport
-      parentRoute: typeof PublicLecturersRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/_public/lecturers/$lecturerId': {
       id: '/_public/lecturers/$lecturerId'
-      path: '/$lecturerId'
+      path: '/lecturers/$lecturerId'
       fullPath: '/lecturers/$lecturerId'
       preLoaderRoute: typeof PublicLecturersLecturerIdRouteImport
-      parentRoute: typeof PublicLecturersRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -652,40 +635,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface PublicLecturersRouteChildren {
-  PublicLecturersLecturerIdRoute: typeof PublicLecturersLecturerIdRoute
-  PublicLecturersIndexRoute: typeof PublicLecturersIndexRoute
-}
-
-const PublicLecturersRouteChildren: PublicLecturersRouteChildren = {
-  PublicLecturersLecturerIdRoute: PublicLecturersLecturerIdRoute,
-  PublicLecturersIndexRoute: PublicLecturersIndexRoute,
-}
-
-const PublicLecturersRouteWithChildren = PublicLecturersRoute._addFileChildren(
-  PublicLecturersRouteChildren,
-)
-
 interface PublicRouteRouteChildren {
   PublicAlumniRoute: typeof PublicAlumniRoute
   PublicExamRoute: typeof PublicExamRoute
   PublicFaqRoute: typeof PublicFaqRoute
-  PublicLecturersRoute: typeof PublicLecturersRouteWithChildren
   PublicResourcesRoute: typeof PublicResourcesRoute
   PublicRoadmapRoute: typeof PublicRoadmapRoute
   PublicIndexRoute: typeof PublicIndexRoute
   PublicAlumniAllRoute: typeof PublicAlumniAllRoute
+  PublicLecturersLecturerIdRoute: typeof PublicLecturersLecturerIdRoute
+  PublicLecturersIndexRoute: typeof PublicLecturersIndexRoute
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicAlumniRoute: PublicAlumniRoute,
   PublicExamRoute: PublicExamRoute,
   PublicFaqRoute: PublicFaqRoute,
-  PublicLecturersRoute: PublicLecturersRouteWithChildren,
   PublicResourcesRoute: PublicResourcesRoute,
   PublicRoadmapRoute: PublicRoadmapRoute,
   PublicIndexRoute: PublicIndexRoute,
   PublicAlumniAllRoute: PublicAlumniAllRoute,
+  PublicLecturersLecturerIdRoute: PublicLecturersLecturerIdRoute,
+  PublicLecturersIndexRoute: PublicLecturersIndexRoute,
 }
 
 const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
