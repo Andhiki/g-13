@@ -107,3 +107,27 @@ test("A prerequisite that may share the semester says so", async ({ app, screen 
     }),
   ).toBeVisible();
 });
+
+test("The GitHub star message sits in the middle of the screen", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await browser.addInitScript(() => {
+    if (location.protocol === "http:") {
+      // The fifth opened course shows the message.
+      localStorage.setItem("g13-star-nudge", '{"courses":["a","b","c","d"]}');
+    }
+  });
+  await app.open("/?kurikulum=%222026%22&mk=PACS262201");
+  await expect(screen.getByRole("link", { name: /beri bintang|star on github/i })).toBeVisible();
+  const box = await browser.evaluate(() => {
+    const toast = document.querySelector('[data-slot="toast"]');
+    if (!toast) return null;
+    const { left, right } = toast.getBoundingClientRect();
+    return { left, right: window.innerWidth - right };
+  });
+  expect(box?.left).toBeGreaterThanOrEqual(0);
+  // A scrollbar may take a few pixels on one side.
+  expect(Math.abs((box?.left ?? 0) - (box?.right ?? 0))).toBeLessThanOrEqual(20);
+});
