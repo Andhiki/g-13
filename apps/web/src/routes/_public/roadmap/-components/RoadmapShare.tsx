@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { useEarlyClick } from "@/ui/early-click";
 import { useSharedLink } from "@/ui/use-shared-link";
 import { useLocale } from "@/useLocale";
 import { Tooltip } from "@/ui/tooltip";
@@ -17,7 +19,7 @@ function ShareIconToggle({
   reducedMotion: boolean | null;
 }) {
   return (
-    <span className="relative size-5" aria-hidden="true">
+    <span className="relative size-5 shrink-0" aria-hidden="true">
       {[
         { Icon: RiShareLine, active: !copied },
         { Icon: RiCheckLine, active: copied },
@@ -81,6 +83,8 @@ export function RoadmapShare({ selection }: { selection: string }) {
   const { text } = useLocale("roadmap");
   const { share, copyLink, dismiss } = useSharedLink({ selection, copiedDuration: 2000 });
   const reducedMotion = useReducedMotion();
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEarlyClick(trigger);
   const copied = share?.status === "copied";
   async function sharePlan() {
     if (await copyLink()) {
@@ -94,13 +98,16 @@ export function RoadmapShare({ selection }: { selection: string }) {
           <Tooltip.Root>
             <Tooltip.Trigger asChild>
               <Button.Root
+                ref={trigger}
                 variant="neutral"
                 mode="stroke"
                 onClick={() => void sharePlan()}
-                className="pointer-events-auto"
+                className="max-[650px]:size-10"
               >
                 <ShareIconToggle copied={copied} reducedMotion={reducedMotion} />
-                <span>{copied ? text("Link copied") : text("Share")}</span>
+                <span className="max-[650px]:sr-only">
+                  {copied ? text("Link copied") : text("Share")}
+                </span>
               </Button.Root>
             </Tooltip.Trigger>
             <Tooltip.Content size="xsmall" side="bottom">

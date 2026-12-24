@@ -9,7 +9,7 @@ export function RoadmapRestart({ restart }: { restart: () => void }) {
   return (
     <Modal.Root>
       <Modal.Trigger asChild>
-        <Button.Root variant="primary" mode="filled" className="pointer-events-auto">
+        <Button.Root variant="neutral" mode="stroke">
           <RiRefreshLine className="size-5" aria-hidden="true" />
           {text("Start over")}
         </Button.Root>

@@ -1,14 +1,17 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { SegmentedControl } from "@/ui/segmented-control";
+import { RoadmapRestart } from "./RoadmapRestart";
 import type { RoadmapSearch } from "../-shared/search";
 
 export function RoadmapFilters({
   answers,
   update,
+  restart,
 }: {
   answers: RoadmapSearch;
   update: (next: RoadmapSearch) => void;
+  restart: () => void;
 }) {
   const { text } = useLocale("roadmap");
   return (
@@ -59,6 +62,7 @@ export function RoadmapFilters({
           </SegmentedControl.Root>
         </div>
       )}
+      <RoadmapRestart restart={restart} />
     </>
   );
 }

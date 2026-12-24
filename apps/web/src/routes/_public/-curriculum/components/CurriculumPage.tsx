@@ -71,8 +71,8 @@ function CurriculumOverlayBar({
           lastSemester={map.lastSemester}
         />
       }
-      searchLeading={<ViewSwitch view={view} onViewChange={explorer.setView} />}
-      search={
+      leading={<ViewSwitch view={view} onViewChange={explorer.setView} />}
+      primary={
         <CourseSearch
           key={curriculum}
           data={data}

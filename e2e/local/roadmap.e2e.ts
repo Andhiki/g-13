@@ -135,6 +135,7 @@ test("A supported elective replacement survives sharing and a reload", async ({
     name: /ganti mata kuliah pilihan|replace elective/i,
   });
   await dialog.getByRole("combobox").click();
+  await browser.keyboard.type("trading");
   await screen
     .getByRole("option", { name: /algoritma untuk trading|algorithms for trading/i })
     .click();
@@ -173,9 +174,12 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
     hasil: "true",
   });
   await app.open(`/roadmap?${search}`);
-  const share = screen.getByRole("button", { name: /^bagikan$|^share$/i });
-  await expect(share).toBeVisible();
-  await share.focus();
+  const notes = screen.getByRole("button", { name: /^(catatan roadmap|roadmap notes)$/i });
+  await expect(notes).toBeVisible();
+  await expect(
+    screen.getByRole("button", { name: /buka detail temu balik|open details information/i }),
+  ).toBeVisible();
+  await notes.focus();
   await browser.keyboard.press("Tab");
   const focusedCourse = () =>
     browser.evaluate(() => {

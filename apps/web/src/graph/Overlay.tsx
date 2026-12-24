@@ -272,8 +272,8 @@ export function MapControlPanel({
 }
 
 function OverlayControlsColumn({
-  search,
-  searchLeading,
+  primary,
+  leading,
   home,
   panelCopy,
   controlsLabel,
@@ -282,8 +282,8 @@ function OverlayControlsColumn({
   setPanelOpen,
   children,
 }: {
-  search: ReactNode;
-  searchLeading?: ReactNode;
+  primary: ReactNode;
+  leading?: ReactNode;
   home?: ReactNode;
   panelCopy: PanelCopy;
   controlsLabel: string;
@@ -296,8 +296,8 @@ function OverlayControlsColumn({
     <div className="relative flex min-w-0 flex-1 basis-0 flex-col items-end gap-3 max-[1100px]:contents">
       <div className="flex min-h-10 w-[348px] items-center gap-2 max-[1100px]:order-1 max-[1100px]:w-full">
         {home && <div className="pointer-events-auto shrink-0 min-[1100px]:hidden">{home}</div>}
-        {searchLeading && <div className="pointer-events-auto shrink-0">{searchLeading}</div>}
-        <div className="pointer-events-auto min-w-0 flex-1 min-[1100px]:order-2">{search}</div>
+        {leading && <div className="pointer-events-auto shrink-0">{leading}</div>}
+        <div className="pointer-events-auto min-w-0 flex-1 min-[1100px]:order-2">{primary}</div>
         <div className="pointer-events-auto size-10 shrink-0 min-[1100px]:hidden">
           <MapControlDrawer
             copy={panelCopy}
@@ -316,7 +316,7 @@ function OverlayControlsColumn({
           icon={panelCopy.icon}
           controlsId="desktop-map-controls"
           shortcut="F"
-          className={`${search || searchLeading ? "top-[52px]" : "top-0"} max-[1100px]:hidden`}
+          className="top-[52px] max-[1100px]:hidden"
           open={panelOpen}
           onOpenChange={setPanelOpen}
         >
@@ -329,8 +329,8 @@ function OverlayControlsColumn({
 
 export function Overlay({
   navigation,
-  search,
-  searchLeading,
+  primary,
+  leading,
   viewControl,
   children,
   controlsLabel,
@@ -339,8 +339,8 @@ export function Overlay({
   shortcutDescription,
 }: {
   navigation: ReactNode;
-  search: ReactNode;
-  searchLeading?: ReactNode;
+  primary: ReactNode;
+  leading?: ReactNode;
   viewControl?: ReactNode;
   children: ReactNode;
   controlsLabel: string;
@@ -365,18 +365,14 @@ export function Overlay({
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-[var(--app-header-height)] z-[9] h-28 bg-linear-to-b from-bg-white-0 from-40% via-bg-white-0/90 via-60% to-transparent max-[1100px]:h-32"
       />
-      <div
-        className={`pointer-events-none fixed inset-x-4 top-[calc(var(--app-header-height)+14px)] z-10 flex items-start text-text-strong-950 max-[1100px]:inset-x-3 max-[1100px]:top-[calc(var(--app-header-height)+12px)] max-[1100px]:flex-col max-[1100px]:gap-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${!search && !searchLeading ? "min-[650px]:max-[1100px]:flex-row" : ""}`}
-      >
+      <div className="pointer-events-none fixed inset-x-4 top-[calc(var(--app-header-height)+14px)] z-10 flex items-start text-text-strong-950 max-[1100px]:inset-x-3 max-[1100px]:top-[calc(var(--app-header-height)+12px)] max-[1100px]:flex-col max-[1100px]:gap-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <div className="min-w-0 flex-1 basis-0 max-[1100px]:hidden">{home}</div>
-        <div
-          className={`pointer-events-auto flex min-h-10 shrink-0 items-center justify-center max-[1100px]:order-2 max-[1100px]:w-full ${!search && !searchLeading ? "min-[650px]:max-[1100px]:absolute min-[650px]:max-[1100px]:left-1/2 min-[650px]:max-[1100px]:w-[360px] min-[650px]:max-[1100px]:-translate-x-1/2" : ""}`}
-        >
+        <div className="pointer-events-auto flex min-h-10 shrink-0 items-center justify-center max-[1100px]:order-2 max-[1100px]:w-full">
           {navigation}
         </div>
         <OverlayControlsColumn
-          search={search}
-          searchLeading={searchLeading}
+          primary={primary}
+          leading={leading}
           home={home}
           panelCopy={panelCopy}
           controlsLabel={controlsLabel}

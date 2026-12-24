@@ -3,7 +3,7 @@ import { withCourseFocus } from "@/graph/graph-builder";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { RefObject, ReactNode } from "react";
+import type { RefObject } from "react";
 import { Background, BackgroundVariant, useOnViewportChange, useReactFlow } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
 import { ZoomControls } from "@/graph/ZoomControls";
@@ -15,24 +15,19 @@ import { CourseNode, LaneNode } from "@/graph/MapNodes";
 import { mapConnections } from "@/graph/map-connections";
 import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
 import { courseLayout } from "@/courses/layout";
-import { RoadmapRestart } from "./RoadmapRestart";
 import type { Roadmap } from "../-shared/planner";
 import { getRoadmapGraph } from "../-shared/graph-layout";
 import type { ActivityNode, TitleNode, RoadmapNode } from "../-shared/graph-layout";
 
-const RoadmapTitleContext = createContext<{
-  heading: RefObject<HTMLHeadingElement | null>;
-  restart: () => void;
-  actions: ReactNode;
-} | null>(null);
+const RoadmapHeadingContext = createContext<RefObject<HTMLHeadingElement | null> | null>(null);
 
 function RoadmapTitle({ data }: NodeProps<TitleNode>) {
   const { text } = useLocale("roadmap");
-  const title = useContext(RoadmapTitleContext);
+  const heading = useContext(RoadmapHeadingContext);
   return (
     <div className="w-[540px]">
       <Typography
-        ref={title?.heading}
+        ref={heading}
         data-roadmap-title
         as="h1"
         variant="graphTitle"
@@ -44,10 +39,6 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
       <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-3">
         {data.summary}
       </Typography>
-      <div className="nodrag nopan mt-4 flex items-center gap-3">
-        {title && <RoadmapRestart restart={title.restart} />}
-        {title?.actions}
-      </div>
     </div>
   );
 }
@@ -260,8 +251,6 @@ function RoadmapFlowCanvas({
 
 export function RoadmapGraph({
   plan,
-  restart,
-  actions,
   target,
   current,
   summary,
@@ -273,8 +262,6 @@ export function RoadmapGraph({
   onVisibleSemesters,
 }: {
   plan: Roadmap;
-  restart: () => void;
-  actions: ReactNode;
   target: number;
   current?: number;
   summary: string;
@@ -322,14 +309,13 @@ export function RoadmapGraph({
       };
     });
   const revealedEdges = mapConnections(edges, selectedId, hoveredId);
-  const titleContext = { heading, restart, actions };
   return (
     <section
       ref={stage}
       className="absolute inset-0 overflow-hidden bg-bg-weak-25"
       aria-label={text("Personal roadmap graph")}
     >
-      <RoadmapTitleContext.Provider value={titleContext}>
+      <RoadmapHeadingContext.Provider value={heading}>
         <EdgeRouting>
           <RoadmapFlowCanvas
             plan={plan}
@@ -351,7 +337,7 @@ export function RoadmapGraph({
             setHoveredId={setHoveredId}
           />
         </EdgeRouting>
-      </RoadmapTitleContext.Provider>
+      </RoadmapHeadingContext.Provider>
     </section>
   );
 }
