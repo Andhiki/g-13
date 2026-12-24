@@ -12,6 +12,7 @@ const request = (path: string, method = "GET") =>
 test("only successful alumni page GETs and the existing API policy are cacheable", () => {
   expect(cachePolicy(request("/alumni/all"), new Response())).toEqual({
     "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+    "Cache-Tag": "announcements",
   });
   expect(cachePolicy(request("/alumni/all"), new Response(null, { status: 503 }))).toEqual({
     "Cache-Control": "no-store",
@@ -37,6 +38,7 @@ test("public pages cache at the edge to minimize Worker invocations", () => {
   const expectedEdge = {
     "Cache-Control": "public, max-age=0, must-revalidate",
     "CDN-Cache-Control": "max-age=86400, stale-while-revalidate=604800, stale-if-error=86400",
+    "Cache-Tag": "announcements",
   };
   for (const path of ["/exam", "/exam?course=basis-data", "/faq", "/alumni"]) {
     expect(cachePolicy(request(path), new Response())).toEqual(expectedEdge);

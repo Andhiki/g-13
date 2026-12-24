@@ -18,7 +18,7 @@ function AlumniCardHeader({ alumnus }: { alumnus: AlumniCard }) {
         {alumniInitials(alumnus.name)}
       </div>
       <Typography
-        as="h3"
+        as="h2"
         variant="subtitle2"
         color="strong"
         className="m-0 min-w-0 flex-1 break-words"

@@ -23,7 +23,7 @@ import { AdminUserList } from "./-components/AdminUserList";
 import { roleOptions } from "./-components/role-options";
 import type { AssignableRole } from "./-components/role-options";
 import { UserAccessInspector } from "./-components/UserAccessInspector";
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 export const Route = createFileRoute("/dashboard/_authenticated/users/")({
   loader: async ({ context }) => {

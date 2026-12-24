@@ -44,6 +44,11 @@
       "import": "./dist/reviews.mjs",
       "default": "./dist/reviews.mjs"
     },
+    "./roles": {
+      "types": "./dist/roles.d.mts",
+      "import": "./dist/roles.mjs",
+      "default": "./dist/roles.mjs"
+    },
     "./users": {
       "types": "./dist/users.d.mts",
       "import": "./dist/users.mjs",

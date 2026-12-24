@@ -45,7 +45,7 @@ import {
   reorderAdminResources,
   updateAdminResource,
 } from "@/server/resources/handler";
-import { failureCode, invalidInputMessage } from "@/server/http-failure";
+import { failureCode, invalidInputMessage } from "@/server/failure-code";
 import { resourceStatuses } from "@/server/resources/schemas";
 import type {
   ReorderResourcesInput,

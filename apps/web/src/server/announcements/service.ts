@@ -16,11 +16,8 @@ import {
   updateAnnouncementRecord,
 } from "./repository";
 import type { AnnouncementWrite } from "./repository";
-import {
-  announcementStatusCondition,
-  announcementStatuses,
-  hasValidScheduleWindow,
-} from "./schedule";
+import { announcementStatuses, hasValidScheduleWindow } from "./schedule";
+import { announcementStatusCondition } from "./schedule-conditions";
 import type { AnnouncementStatus } from "./schedule";
 import type {
   AnnouncementLifecycleInput,

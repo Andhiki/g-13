@@ -1,7 +1,7 @@
 import { FormInput, FormTextarea } from "@/ui/form-control";
 import { Typography } from "@/ui/typography";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RiArrowDownSLine, RiCheckLine, RiSpyLine, RiUserLine } from "@remixicon/react";
 import {
   Select,
@@ -20,6 +20,7 @@ import { useLocale } from "@/useLocale";
 import { StarRatingField } from "./StarRatingField";
 import { ReviewCourseField } from "./ReviewCourseField";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
+import type { ReviewDraft } from "../-shared/review-draft";
 import { TurnstileField } from "./TurnstileField";
 import type { TurnstileFieldHandle } from "./TurnstileField";
 import { submissionErrorMessage } from "../-client/submission-error-message";
@@ -29,7 +30,6 @@ import { getSubmissionErrors } from "../-shared/submission-errors";
 import type { SubmissionErrors } from "../-shared/submission-errors";
 import { publishLecturerReviewMutationOptions } from "../-client/mutations";
 import type { SubmittedReview } from "../-client/mutations";
-import { turnstileSiteKeyQueryOptions } from "../-client/queries";
 
 /** Focuses the first invalid field; a star rating marks its group, so focus goes to a star in it. */
 function focusFirstError(form: HTMLFormElement | null) {
@@ -41,7 +41,6 @@ function focusFirstError(form: HTMLFormElement | null) {
 }
 
 const row = "grid min-w-0 gap-2 sm:grid-cols-[240px_minmax(0,1fr)] sm:gap-6";
-const initialRatings = { clarity: 0, support: 0, organization: 0 };
 const metrics = [
   {
     name: "clarity",
@@ -58,7 +57,7 @@ const metrics = [
     label: "Organization",
     hint: "How well were the course materials and activities structured?",
   },
-] satisfies { name: keyof typeof initialRatings; label: string; hint: string }[];
+] satisfies { name: keyof ReviewDraft["ratings"]; label: string; hint: string }[];
 function FieldError({ name, error }: { name: keyof SubmissionErrors; error?: string }) {
   const { text } = useLocale("lecturers");
   if (!error) return null;
@@ -313,47 +312,26 @@ function ReviewFormFooter({
 }
 
 function ReviewFormFields({
-  initialCourse,
+  draft,
   taughtCourses,
-  anonymous,
-  authorName,
-  courseId,
-  termLabel,
   terms,
-  ratings,
-  body,
   errors,
   isSubmitting,
-  setAnonymous,
-  setAuthorName,
-  setCourseId,
-  setTermLabel,
-  setRatings,
-  setBody,
+  onDraftChange,
   clearError,
 }: {
-  initialCourse?: ReviewCourseOption;
+  draft: ReviewDraft;
   taughtCourses: readonly ReviewCourseOption[];
-  anonymous: boolean;
-  authorName: string;
-  courseId: string;
-  termLabel: string;
   terms: string[];
-  ratings: typeof initialRatings;
-  body: string;
   errors: SubmissionErrors;
   isSubmitting: boolean;
-  setAnonymous: (value: boolean) => void;
-  setAuthorName: (value: string) => void;
-  setCourseId: (value: string) => void;
-  setTermLabel: (value: string) => void;
-  setRatings: React.Dispatch<React.SetStateAction<typeof initialRatings>>;
-  setBody: (value: string) => void;
+  onDraftChange: (draft: ReviewDraft) => void;
   clearError: (name: keyof SubmissionErrors) => void;
 }) {
   const { text } = useLocale("lecturers");
+  const { course, anonymous, authorName, termLabel, body, ratings } = draft;
   const handleBodyChange = (value: string) => {
-    setBody(value);
+    onDraftChange({ ...draft, body: value });
     clearError("body");
   };
 
@@ -365,20 +343,19 @@ function ReviewFormFields({
           authorName={authorName}
           error={errors.authorName}
           onAnonymousChange={(checked) => {
-            setAnonymous(checked);
+            onDraftChange({ ...draft, anonymous: checked });
             clearError("authorName");
           }}
           onAuthorNameChange={(value) => {
-            setAuthorName(value);
+            onDraftChange({ ...draft, authorName: value });
             clearError("authorName");
           }}
         />
         <ReviewCourseField
-          initialCourse={initialCourse}
           taughtCourses={taughtCourses}
-          value={courseId}
+          value={course}
           onChange={(value) => {
-            setCourseId(value);
+            onDraftChange({ ...draft, course: value });
             clearError("courseId");
           }}
           error={errors.courseId ? text(errors.courseId) : undefined}
@@ -388,7 +365,7 @@ function ReviewFormFields({
           terms={terms}
           error={errors.termLabel}
           onChange={(value) => {
-            setTermLabel(value);
+            onDraftChange({ ...draft, termLabel: value });
             clearError("termLabel");
           }}
         />
@@ -401,7 +378,7 @@ function ReviewFormFields({
               hint={text(metric.hint)}
               value={ratings[metric.name]}
               onChange={(value) => {
-                setRatings((current) => ({ ...current, [metric.name]: value }));
+                onDraftChange({ ...draft, ratings: { ...ratings, [metric.name]: value } });
                 clearError(metric.name);
               }}
               error={errors[metric.name] ? text(errors[metric.name] ?? "") : undefined}
@@ -415,20 +392,20 @@ function ReviewFormFields({
 }
 
 export function ReviewSubmissionForm({
-  initialCourse,
+  draft,
+  onDraftChange,
   taughtCourses,
   lecturerId,
   lecturerName,
-  initialCourseId,
   browserId,
   onClose,
   onSubmitted,
 }: {
-  initialCourse?: ReviewCourseOption;
+  draft: ReviewDraft;
+  onDraftChange: (draft: ReviewDraft) => void;
   taughtCourses: readonly ReviewCourseOption[];
   lecturerId: string;
   lecturerName: string;
-  initialCourseId: string;
   browserId: string | null;
   onClose: () => void;
   onSubmitted: (result: SubmittedReview) => void;
@@ -436,17 +413,9 @@ export function ReviewSubmissionForm({
   const { text } = useLocale("lecturers");
   const queryClient = useQueryClient();
   const publishMutation = useMutation(publishLecturerReviewMutationOptions(queryClient));
-  const siteKeyQuery = useQuery(turnstileSiteKeyQueryOptions());
-  const siteKey = siteKeyQuery.data?.siteKey ?? "";
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [courseId, setCourseId] = useState(initialCourseId);
-  const [anonymous, setAnonymous] = useState(true);
-  const [authorName, setAuthorName] = useState("");
-  const [termLabel, setTermLabel] = useState("");
   const [terms, setTerms] = useState<string[]>([]);
-  const [body, setBody] = useState("");
-  const [ratings, setRatings] = useState(initialRatings);
   const [errors, setErrors] = useState<SubmissionErrors>({});
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -463,10 +432,16 @@ export function ReviewSubmissionForm({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
-    const submission = { lecturerId, courseId, termLabel, body, ...ratings };
-    const input: ReviewSubmissionInput = anonymous
+    const submission = {
+      lecturerId,
+      courseId: draft.course?.id ?? "",
+      termLabel: draft.termLabel,
+      body: draft.body,
+      ...draft.ratings,
+    };
+    const input: ReviewSubmissionInput = draft.anonymous
       ? { ...submission, anonymous: true }
-      : { ...submission, anonymous: false, authorName };
+      : { ...submission, anonymous: false, authorName: draft.authorName };
     const issues = getSubmissionErrors(input);
     setErrors(issues);
     setMessage("");
@@ -476,16 +451,19 @@ export function ReviewSubmissionForm({
     }
     setSubmitting(true);
     try {
-      let turnstileToken: string | null | undefined = "";
-      if (siteKey) {
-        const widget = turnstileRef.current;
-        if (widget) turnstileToken = await widget.execute();
-      }
-      if (!turnstileToken) {
-        setMessage(text("Complete the security check and try again."));
-      } else {
+      const challenge = await turnstileRef.current?.execute();
+      if (challenge?.status === "passed") {
+        const { token: turnstileToken } = challenge;
         const result = await publishMutation.mutateAsync({ ...input, turnstileToken, browserId });
         onSubmitted(result);
+      } else {
+        setMessage(
+          text(
+            challenge?.status === "unavailable"
+              ? "The security check could not load. Check your connection, turn off any ad blocker for this page, then submit again."
+              : "Complete the security check and try again.",
+          ),
+        );
       }
     } catch (error: unknown) {
       setMessage(submissionErrorMessage(error, text));
@@ -516,26 +494,15 @@ export function ReviewSubmissionForm({
         </Modal.Title>
       </Modal.Header>
       <ReviewFormFields
-        initialCourse={initialCourse}
+        draft={draft}
         taughtCourses={taughtCourses}
-        anonymous={anonymous}
-        authorName={authorName}
-        courseId={courseId}
-        termLabel={termLabel}
         terms={terms}
-        ratings={ratings}
-        body={body}
         errors={errors}
         isSubmitting={isSubmitting}
-        setAnonymous={setAnonymous}
-        setAuthorName={setAuthorName}
-        setCourseId={setCourseId}
-        setTermLabel={setTermLabel}
-        setRatings={setRatings}
-        setBody={setBody}
+        onDraftChange={onDraftChange}
         clearError={clearError}
       />
-      <TurnstileField ref={turnstileRef} siteKey={siteKey} />
+      <TurnstileField ref={turnstileRef} />
       <ReviewFormFooter message={message} isSubmitting={isSubmitting} onClose={onClose} />
     </form>
   );

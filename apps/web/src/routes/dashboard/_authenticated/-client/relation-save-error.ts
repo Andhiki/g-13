@@ -1,4 +1,4 @@
-import { failureCode } from "@/server/http-failure";
+import { failureCode } from "@/server/failure-code";
 
 /** The toast for a relation field whose save failed. */
 export function relationSaveError(error: unknown): string {
