@@ -156,3 +156,16 @@ test("Changing the language keeps keyboard focus on the chosen language", async 
   await expect(screen.getByRole("dialog", { name: "Settings" })).toBeVisible();
   await expect(english).toBeFocused();
 });
+
+test("Leaving a missing page gives the tab the next page's title", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/halaman-yang-tidak-ada");
+  const title = () => browser.evaluate(() => document.title);
+  await expect.poll(title).toMatch(/^(halaman tidak ditemukan|page not found)$/i);
+  await screen.getByRole("link", { name: "FAQ" }).first().click();
+  await expect(screen.getByRole("heading", { name: "FAQ", level: 1 })).toBeVisible();
+  await expect.poll(title).toMatch(/^(faq akademik|academic faq) · /i);
+});

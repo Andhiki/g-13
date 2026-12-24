@@ -50,5 +50,14 @@ test("every number that is not a whole number in range is reported on its own fi
     "semester",
   ]);
   expect(result.errors.credits).toContain("at least 0");
-  expect(result.errors.semester).toContain("at least 1");
+  expect(result.errors.printedPage).toContain("at least 1");
+});
+
+test("a semester past the end of the degree is reported, so a typo adds no map lanes", () => {
+  expect(placementFromDraft({ ...emptyPlacement, semester: "8" })).toMatchObject({
+    placement: { semester: 8 },
+  });
+  expect(placementFromDraft({ ...emptyPlacement, semester: "55" })).toEqual({
+    errors: { semester: "Enter a whole number from 1 to 8, or leave it empty." },
+  });
 });

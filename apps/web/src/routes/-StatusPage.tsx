@@ -14,7 +14,8 @@ export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?
     const previousTitle = document.title;
     document.title = title;
     return () => {
-      document.title = previousTitle;
+      // The next page may have set its own title already; only a retry in place needs the old one.
+      if (document.title === title) document.title = previousTitle;
     };
   }, [title]);
   return (
