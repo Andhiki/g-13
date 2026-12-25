@@ -147,7 +147,7 @@ export function CourseSearch({
             </div>
           ) : null}
         </CommandMenu.List>
-        <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 bg-bg-weak-50 px-5 py-3 text-text-sub-600 min-[650px]:flex">
+        <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 bg-bg-white-0 px-5 py-3 text-text-sub-600 min-[650px]:flex">
           {footerHints.map((hint) => (
             <span key={hint.key} className="flex items-center gap-1.5">
               <Kbd.Root aria-label={hint.ariaLabel ? text(hint.ariaLabel) : undefined}>
