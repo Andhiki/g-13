@@ -85,8 +85,8 @@ function MapTitleFallback({ selectedId }: { selectedId: string | null }) {
   const { text } = useLocale();
   if (selectedId !== null) return null;
   return (
-    <div className="pointer-events-none absolute top-1/3 left-[max(24px,7.5vw)] right-6 z-1 flex flex-col items-start gap-4 group-data-[overview-ready=true]/map:hidden">
-      <Typography as="h1" variant="graphTitle" color="strong" className="m-0">
+    <div className="pointer-events-none absolute top-1/3 left-[max(24px,7.5vw)] z-1 flex origin-top-left scale-[1.2] flex-col items-start gap-4 group-data-[overview-ready=true]/map:hidden max-[650px]:scale-[0.8]">
+      <Typography as="h1" variant="graphTitle" color="strong" className="m-0 whitespace-nowrap">
         {text("Everything CS UGM")}
       </Typography>
       <span className="pointer-events-auto">
