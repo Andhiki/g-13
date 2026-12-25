@@ -35,7 +35,6 @@ describe("sitemap helpers", () => {
     const locs = entries.map((entry) => entry.loc);
 
     expect(locs).toContain(`${siteOrigin}/`);
-    expect(locs).toContain(`${siteOrigin}/compare`);
     expect(locs).toContain(`${siteOrigin}/roadmap`);
     expect(locs).toContain(`${siteOrigin}/exam`);
     expect(locs).toContain(`${siteOrigin}/faq`);

@@ -47,7 +47,7 @@ const passthroughPaths = new Set([
   "/.well-known/ai-catalog.json",
   "/.well-known/ard.json",
 ]);
-const curriculumPages = new Set(["/", "/roadmap", "/compare"]);
+const curriculumPages = new Set(["/", "/roadmap"]);
 const publicEdgePages = new Set(["/exam", "/faq", "/privacy", "/alumni"]);
 const publicEdgeCacheHeaders = {
   "Cache-Control": "public, max-age=0, must-revalidate",

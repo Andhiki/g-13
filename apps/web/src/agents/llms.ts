@@ -36,7 +36,6 @@ export function buildLlmsTxt(): string {
     "## Guide & Tools",
     "",
     `- [Curriculum Map](${canonicalUrl("/")}): Interactive prerequisite graph and searchable course catalog for the 2021 and 2026 UGM Computer Science curricula.`,
-    `- [Curriculum Comparison](${canonicalUrl("/compare")}): Read-only diff comparing Curriculum 2021 (rev. 2023) and Curriculum 2026 — added, removed, changed, unchanged, and unlinked courses.`,
     `- [Study Roadmap Planner](${canonicalUrl("/roadmap")}): Personalized semester-by-semester study plan builder covering specializations, internships, IUP international exposure, and target graduation term.`,
     `- [Exam Archive](${canonicalUrl("/exam")}): Past UTS and UAS exam papers provided by Himakom UGM, indexed by course and year.`,
     `- [FAQ](${canonicalUrl("/faq")}): Frequently asked questions on SKS graduation requirements, specializations, thesis (TA) stages, and 2021-to-2026 curriculum transition rules.`,
