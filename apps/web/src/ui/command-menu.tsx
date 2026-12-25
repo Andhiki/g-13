@@ -58,7 +58,7 @@ function Dialog({
         showClose={false}
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
-          "mt-20 mb-auto flex max-h-[calc(100dvh-6rem)] max-w-[720px] flex-col overflow-hidden rounded-2xl",
+          "mt-20 mb-auto flex max-h-[calc(100dvh-6rem)] max-w-[720px] flex-col overflow-hidden rounded-2xl ring-1 ring-stroke-sub-300",
           className,
         )}
       >
