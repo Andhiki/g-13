@@ -31,6 +31,8 @@ test("namespace selection follows case-insensitive routes and trailing slashes",
     expect(messageNamespace(`/${namespace}`)).toBe(namespace);
     expect(messageNamespace(`/${namespace.toUpperCase()}/`)).toBe(namespace);
   }
+  expect(messageNamespace("/pra-krs")).toBe("praKrs");
+  expect(messageNamespace("/PRA-KRS/")).toBe("praKrs");
   expect(messageNamespace("/")).toBe("common");
   expect(messageNamespace("/missing-route")).toBe("common");
 });

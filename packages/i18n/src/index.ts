@@ -17,6 +17,7 @@ const resourcesData = {
         lecturers: "Dosen",
         resources: "Sumber Belajar",
         roadmap: "Roadmap",
+        praKrs: "Pra-KRS",
         faq: "FAQ",
         open: "Buka navigasi",
         close: "Tutup navigasi",
@@ -68,6 +69,7 @@ const resourcesData = {
         lecturers: "Lecturers",
         resources: "Learning resources",
         roadmap: "Roadmap",
+        praKrs: "Pra-KRS",
         faq: "FAQ",
         open: "Open navigation",
         close: "Close navigation",
@@ -144,6 +146,7 @@ declare module "i18next" {
       notifications: Record<string, string>;
       faq: Record<string, string>;
       privacy: Record<string, string>;
+      praKrs: Record<string, string>;
     };
   }
 }

@@ -49,6 +49,8 @@ export function messageNamespace(pathname: string): MessageNamespace {
   switch (path) {
     case "/roadmap":
       return "roadmap";
+    case "/pra-krs":
+      return "praKrs";
     case "/exam":
       return "exam";
     case "/resources":

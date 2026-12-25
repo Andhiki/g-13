@@ -14,6 +14,7 @@ const namespaces: MessageNamespace[] = [
   "notifications",
   "faq",
   "privacy",
+  "praKrs",
 ];
 for (const namespace of namespaces) {
   test(`${namespace} has matching ID/EN keys and interpolation values`, async () => {
@@ -58,6 +59,7 @@ const englishKeyedNamespaces: MessageNamespace[] = [
   "alumni",
   "faq",
   "lecturers",
+  "praKrs",
   "privacy",
   "resources",
 ];

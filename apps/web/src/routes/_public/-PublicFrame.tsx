@@ -8,7 +8,7 @@ import { GlobalSearch } from "./-search/GlobalSearch";
 
 export function PublicFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh pt-[var(--app-header-height)]">
+    <div className="min-h-dvh pt-[var(--app-header-height)] print:min-h-0 print:pt-0">
       <SkipLink />
       <AppHeader announcement={<AnnouncementBanner />} search={<GlobalSearch />} />
       {children}

@@ -36,6 +36,7 @@ describe("sitemap helpers", () => {
 
     expect(locs).toContain(`${siteOrigin}/`);
     expect(locs).toContain(`${siteOrigin}/roadmap`);
+    expect(locs).toContain(`${siteOrigin}/pra-krs`);
     expect(locs).toContain(`${siteOrigin}/exam`);
     expect(locs).toContain(`${siteOrigin}/faq`);
     expect(locs).toContain(`${siteOrigin}/privacy`);
