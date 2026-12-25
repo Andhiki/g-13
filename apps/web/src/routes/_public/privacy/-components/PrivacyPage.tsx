@@ -60,13 +60,21 @@ function PrivacySection({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="scroll-mt-24 border-t border-stroke-soft-200 pt-6"
+      className="flex scroll-mt-28 flex-col gap-4 border-t border-stroke-soft-200 pt-8"
     >
       <Typography as="h2" id={headingId} variant="subtitle1" color="strong" className="m-0">
         {title}
       </Typography>
       {children}
     </section>
+  );
+}
+
+function DisclosureCard({ children }: { children: ReactNode }) {
+  return (
+    <dl className="m-0 divide-y divide-stroke-soft-200 rounded-10 border border-stroke-soft-200">
+      {children}
+    </dl>
   );
 }
 
@@ -80,19 +88,19 @@ function StorageList({
   lifetimeLabel: string;
 }) {
   return (
-    <div className="mt-5">
+    <div className="flex flex-col gap-3 pt-2">
       <Typography as="h3" variant="subtitle2" color="strong" className="m-0">
         {title}
       </Typography>
-      <dl className="mb-0 mt-3 divide-y divide-stroke-soft-200 rounded-10 border border-stroke-soft-200">
+      <DisclosureCard>
         {entries.map((entry) => (
-          <div key={entry.key} className="space-y-1 p-4">
+          <div key={entry.key} className="flex flex-col gap-1.5 p-4 sm:p-5">
             <dt className="min-w-0">
               <Typography as="span" variant="code" color="strong" className="break-all">
                 {entry.key}
               </Typography>
             </dt>
-            <dd className="m-0 space-y-1">
+            <dd className="m-0 flex flex-col gap-1.5">
               <Typography as="p" variant="paragraph" color="muted" className="m-0">
                 {entry.purpose}
               </Typography>
@@ -102,7 +110,7 @@ function StorageList({
             </dd>
           </div>
         ))}
-      </dl>
+      </DisclosureCard>
     </div>
   );
 }
@@ -116,18 +124,18 @@ function ServicesSection() {
       headingId="privacy-services-heading"
       title={text("Services and data processed")}
     >
-      <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-3">
+      <Typography as="p" variant="paragraph" color="muted" className="m-0">
         {text(
           "Only the services below receive data during normal operation or when you take a specific action such as submitting a review or signing in to the moderation dashboard.",
         )}
       </Typography>
-      <dl className="mb-0 mt-5 space-y-5">
+      <DisclosureCard>
         {serviceDisclosures.map((service) => (
-          <div key={service.name}>
+          <div key={service.name} className="flex flex-col gap-1.5 p-4 sm:p-5">
             <Typography as="dt" variant="subtitle2" color="strong">
               {text(service.name)}
             </Typography>
-            <Typography as="dd" variant="paragraph" color="muted" className="m-0 mt-1">
+            <Typography as="dd" variant="paragraph" color="muted" className="m-0">
               {text(service.description)}
               {"link" in service && service.link ? (
                 <>
@@ -143,7 +151,7 @@ function ServicesSection() {
             </Typography>
           </div>
         ))}
-      </dl>
+      </DisclosureCard>
     </PrivacySection>
   );
 }
@@ -156,33 +164,33 @@ function HashingSection() {
       headingId="privacy-hashing-heading"
       title={text("Rate-limit hashing vs. review likes")}
     >
-      <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-3">
+      <Typography as="p" variant="paragraph" color="muted" className="m-0">
         {text(
           "Review abuse limits and review likes use separate identifiers stored in separate ways:",
         )}
       </Typography>
-      <dl className="mb-0 mt-5 space-y-5">
-        <div>
+      <DisclosureCard>
+        <div className="flex flex-col gap-1.5 p-4 sm:p-5">
           <Typography as="dt" variant="subtitle2" color="strong">
             {text("Rate-limit HMAC hashing and IPv6 /64 grouping")}
           </Typography>
-          <Typography as="dd" variant="paragraph" color="muted" className="m-0 mt-1">
+          <Typography as="dd" variant="paragraph" color="muted" className="m-0">
             {text(
               "Review submissions are capped at 3 per browser and 20 per IP per UTC hour (3 per IP if browser storage is unavailable). Review likes are capped at 60 per browser and 300 per IP per UTC hour (60 per IP fallback). Auth endpoints allow 100 requests per minute (10 per minute for OAuth sign-in start). Before writing to review_submission_limits or auth_rate_limits, identities are HMAC-SHA256 hashed with a server secret. IPv6 addresses are normalized and grouped by their /64 prefix so rotating privacy addresses share a quota, and IPv4-mapped IPv6 addresses share the IPv4 bucket. Raw IP addresses are never stored in review records.",
             )}
           </Typography>
         </div>
-        <div>
+        <div className="flex flex-col gap-1.5 p-4 sm:p-5">
           <Typography as="dt" variant="subtitle2" color="strong">
             {text("Anonymous browser ID for review likes (review_likes.browser_id)")}
           </Typography>
-          <Typography as="dd" variant="paragraph" color="muted" className="m-0 mt-1">
+          <Typography as="dd" variant="paragraph" color="muted" className="m-0">
             {text(
               "When you like a review, the random UUID from lecturer-review-browser-id is stored as-is in review_likes.browser_id alongside the review ID and timestamp so your browser can display and toggle its own likes after a reload. This UUID is generated locally in your browser and is not linked to any account, display name, email address, or IP address.",
             )}
           </Typography>
         </div>
-      </dl>
+      </DisclosureCard>
     </PrivacySection>
   );
 }
@@ -196,7 +204,7 @@ function StorageSection() {
       headingId="privacy-storage-heading"
       title={text("Cookies and browser storage")}
     >
-      <Typography as="p" variant="paragraph" color="muted" className="mb-0 mt-3">
+      <Typography as="p" variant="paragraph" color="muted" className="m-0">
         {text(
           "The list below lists every cookie and localStorage key set by this app. Application code does not use sessionStorage or IndexedDB.",
         )}
@@ -231,18 +239,18 @@ function RetentionSection() {
       headingId="privacy-retention-heading"
       title={text("Retention and deletion")}
     >
-      <dl className="mb-0 mt-5 space-y-4">
+      <DisclosureCard>
         {retentionEntries.map((entry) => (
-          <div key={entry.item}>
+          <div key={entry.item} className="flex flex-col gap-1.5 p-4 sm:p-5">
             <Typography as="dt" variant="subtitle2" color="strong">
               {text(entry.item)}
             </Typography>
-            <Typography as="dd" variant="paragraph" color="muted" className="m-0 mt-1">
+            <Typography as="dd" variant="paragraph" color="muted" className="m-0">
               {text(entry.rule)}
             </Typography>
           </div>
         ))}
-      </dl>
+      </DisclosureCard>
     </PrivacySection>
   );
 }
@@ -256,7 +264,7 @@ function ContactSection() {
       headingId="privacy-contact-heading"
       title={text("Contact and requests")}
     >
-      <div className="mt-3 space-y-3">
+      <div className="flex flex-col gap-3">
         <Typography as="p" variant="paragraph" color="muted" className="m-0">
           {text(
             "There is no dedicated privacy email address yet. Please use the appropriate GitHub channel below:",
@@ -306,26 +314,31 @@ export function PrivacyPage() {
     <PublicSplitPage
       title={text("Privacy Notice")}
       headerAction={
-        <div className="mt-4 space-y-5">
-          <Typography as="p" variant="caption" color="muted" className="m-0">
+        <div className="mt-4 flex flex-col gap-6">
+          <Typography as="p" variant="caption" color="soft" className="m-0">
             {effectiveLabel}
           </Typography>
-          <nav aria-label={text("On this page")} className="flex flex-col items-start gap-2">
-            {privacySections.map((section) => (
-              <LinkButton.Root
-                key={section.id}
-                asChild
-                variant="gray"
-                className="h-auto whitespace-normal text-left"
-              >
-                <a href={`#${section.id}`}>{text(section.title)}</a>
-              </LinkButton.Root>
-            ))}
-          </nav>
+          <div className="flex flex-col gap-3 border-t border-stroke-soft-200 pt-5">
+            <Typography as="span" variant="labelSmall" color="soft">
+              {text("On this page")}
+            </Typography>
+            <nav aria-label={text("On this page")} className="flex flex-col items-start gap-2.5">
+              {privacySections.map((section) => (
+                <LinkButton.Root
+                  key={section.id}
+                  asChild
+                  variant="gray"
+                  className="h-auto whitespace-normal py-0.5 text-left leading-snug"
+                >
+                  <a href={`#${section.id}`}>{text(section.title)}</a>
+                </LinkButton.Root>
+              ))}
+            </nav>
+          </div>
         </div>
       }
     >
-      <article className="grid max-w-3xl grid-cols-1 content-start gap-9">
+      <article className="flex max-w-3xl flex-col gap-10">
         <Typography as="p" variant="paragraph" className="m-0">
           {text(
             "This site is an unofficial, student-maintained guide to UGM Computer Science. You can browse curricula, exam archives, learning resources, alumni, and lecturer reviews without an account, and we do not run ads or third-party advertising trackers.",
@@ -333,7 +346,7 @@ export function PrivacyPage() {
         </Typography>
 
         <PrivacySection id="overview" headingId="privacy-overview-heading" title={text("Overview")}>
-          <div className="mt-3 space-y-3">
+          <div className="flex flex-col gap-3">
             <Typography as="p" variant="paragraph" color="muted" className="m-0">
               {text(
                 "This notice explains what data is processed when you visit or submit content to Everything CS UGM, which external services receive data, what stays in your browser, how long records are kept, and how to reach the maintainers.",
