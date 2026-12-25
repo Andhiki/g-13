@@ -3,8 +3,20 @@ import { randomUUID } from "node:crypto";
 import { fillReview, profile } from "../fixtures/review-form.ts";
 import { exhaustReviewLimit, fixture } from "../fixtures/database.ts";
 import { test } from "../fixtures/local-test.ts";
+import {
+  backButton,
+  courseCombobox,
+  experienceLabel,
+  lecturerSearchLabel,
+  likeReviewButton,
+  submitReviewButton,
+  termCombobox,
+  writeReviewButton,
+} from "../fixtures/locators.ts";
 import { notFound } from "../routes.ts";
 import { localOrigin } from "../local-worker.ts";
+
+const deferred = () => Promise.withResolvers<void>();
 
 function expectRetryAfter(response: { status: number; headers: Readonly<Record<string, string>> }) {
   expect(response.status).toBe(429);
@@ -19,7 +31,7 @@ test("Find a lecturer by course and filter and sort the published reviews", asyn
   screen,
 }) => {
   await app.open("/lecturers");
-  const search = screen.getByLabel(/cari dosen atau mata kuliah|search lecturers or courses/i);
+  const search = screen.getByLabel(lecturerSearchLabel);
   await search.fill("Unknown Lecturer E2E");
   await expect(screen.getByText(/tidak ada dosen atau|no lecturers or/i)).toBeVisible();
   await search.fill(fixture.course);
@@ -69,7 +81,7 @@ test("Empty and unknown lecturer profiles show their distinct recovery screens",
   await expect(screen.getByText(/belum ada ulasan|no reviews yet/i).first()).toBeVisible();
   await app.open("/lecturers/e2e-does-not-exist");
   await expect(screen.getByRole("heading", { name: notFound })).toBeVisible();
-  await screen.getByRole("link", { name: /^(kembali|back)$/i }).click();
+  await screen.getByRole("link", { name: backButton }).click();
   await expect.poll(async () => new URL(await browser.url()).origin).toBe(app.baseUrl);
 });
 
@@ -206,20 +218,15 @@ for (const failure of [
 
 test("Required review fields show validation and receive focus", async ({ app, screen }) => {
   await app.open(profile);
-  await screen
-    .getByRole("button", { name: /^(tulis ulasan|write a review)$/i })
-    .first()
-    .click();
+  await screen.getByRole("button", { name: writeReviewButton }).first().click();
   const dialog = screen.getByRole("dialog");
-  await dialog.getByRole("button", { name: /kirim ulasan|submit review/i }).click();
-  await expect(dialog.getByRole("combobox", { name: /^(mata kuliah|course)$/i })).toBeFocused();
-  await expect(
-    dialog.getByRole("combobox", { name: /^(semester|periode|term)$/i }),
-  ).toHaveAttribute("aria-invalid", "true");
-  await expect(dialog.getByLabel(/pengalamanmu|pengalaman anda|your experience/i)).toHaveAttribute(
+  await dialog.getByRole("button", { name: submitReviewButton }).click();
+  await expect(dialog.getByRole("combobox", { name: courseCombobox })).toBeFocused();
+  await expect(dialog.getByRole("combobox", { name: termCombobox })).toHaveAttribute(
     "aria-invalid",
     "true",
   );
+  await expect(dialog.getByLabel(experienceLabel)).toHaveAttribute("aria-invalid", "true");
   await expect(
     dialog.getByText(/pilih nilai dari 1 hingga 5|choose a rating from 1 to 5/i),
   ).toHaveCount(3);
@@ -251,14 +258,13 @@ test("A security check that needs a click can be reached and completed", async (
   await expect(screen.getByRole("article").filter({ hasText: body })).toBeVisible();
 });
 
-const like = /^(sukai ulasan|like review)$/i;
 const unlike = /^(batalkan suka ulasan|unlike review)$/i;
 
 test("Like, reload, and unlike a published review", async ({ app, browser, screen }) => {
   await app.open(profile);
   const review = screen.getByRole("article").filter({ hasText: fixture.review });
   await expect(screen.getByText("Hidden fixture review")).toBeHidden();
-  const likeButton = review.getByRole("button", { name: like });
+  const likeButton = review.getByRole("button", { name: likeReviewButton });
   await expect(likeButton).toBeEnabled();
   await expect(likeButton).toHaveText("0");
   const likeResponse = browser.waitForResponse("**/_serverFn/**");
@@ -271,7 +277,7 @@ test("Like, reload, and unlike a published review", async ({ app, browser, scree
   await browser.reload();
   await expect(review.getByRole("button", { name: unlike })).toHaveText("1");
   await review.getByRole("button", { name: unlike }).click();
-  await expect(review.getByRole("button", { name: like })).toHaveText("0");
+  await expect(review.getByRole("button", { name: likeReviewButton })).toHaveText("0");
 });
 
 test("Liking multiple reviews updates optimistically without disabling other reviews", async ({
@@ -282,35 +288,26 @@ test("Liking multiple reviews updates optimistically without disabling other rev
   await app.open(profile);
   const firstReview = screen.getByRole("article").filter({ hasText: fixture.review });
   const secondReview = screen.getByRole("article").filter({ hasText: fixture.otherReview });
-  const firstLike = firstReview.getByRole("button", { name: like });
-  const secondLike = secondReview.getByRole("button", { name: like });
+  const firstLike = firstReview.getByRole("button", { name: likeReviewButton });
+  const secondLike = secondReview.getByRole("button", { name: likeReviewButton });
   await expect(firstLike).toBeEnabled();
   await expect(secondLike).toBeEnabled();
 
-  let releaseFirst!: () => void;
-  const firstHeld = new Promise<void>((resolve) => {
-    releaseFirst = resolve;
-  });
+  const firstHeld = deferred();
+  const firstDone = deferred();
+  const secondDone = deferred();
   let requestCount = 0;
-  let resolveFirstDone!: () => void;
-  let resolveSecondDone!: () => void;
-  const firstDone = new Promise<void>((resolve) => {
-    resolveFirstDone = resolve;
-  });
-  const secondDone = new Promise<void>((resolve) => {
-    resolveSecondDone = resolve;
-  });
 
   await browser.route("**/_serverFn/**", async (route) => {
     requestCount += 1;
     if (requestCount === 1) {
-      await firstHeld;
+      await firstHeld.promise;
       await route.continue();
-      resolveFirstDone();
+      firstDone.resolve();
       return;
     }
     await route.continue();
-    if (requestCount === 2) resolveSecondDone();
+    if (requestCount === 2) secondDone.resolve();
   });
 
   await firstLike.click();
@@ -322,12 +319,12 @@ test("Liking multiple reviews updates optimistically without disabling other rev
   await secondLike.click();
   await expect(secondReview.getByRole("button", { name: unlike })).toHaveText("1");
   await secondResponse;
-  await secondDone;
+  await secondDone.promise;
 
   // Release the first like request and wait for its response before reloading.
   const firstResponse = browser.waitForResponse("**/_serverFn/**");
-  releaseFirst();
-  await firstDone;
+  firstHeld.resolve();
+  await firstDone.promise;
   await firstResponse;
   await browser.unroute("**/_serverFn/**");
 
@@ -344,7 +341,7 @@ test("A rate-limited like rolls back the count and pressed state", async ({
   await exhaustReviewLimit(localOrigin(app.baseUrl), "like");
   await app.open(profile);
   const review = screen.getByRole("article").filter({ hasText: fixture.review });
-  const likeButton = review.getByRole("button", { name: like });
+  const likeButton = review.getByRole("button", { name: likeReviewButton });
   await expect(likeButton).toBeEnabled();
   const response = browser.waitForResponse("**/_serverFn/**");
   await likeButton.click();
@@ -354,5 +351,5 @@ test("A rate-limited like rolls back the count and pressed state", async ({
       /like limit reached\. resets at \d{2}:\d{2}|batas suka tercapai\. diatur ulang pukul \d{2}:\d{2}/i,
     ),
   ).toBeVisible();
-  await expect(review.getByRole("button", { name: like })).toHaveText("0");
+  await expect(review.getByRole("button", { name: likeReviewButton })).toHaveText("0");
 });

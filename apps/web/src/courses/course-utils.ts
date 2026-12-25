@@ -5,19 +5,13 @@ export function isCore(course: CurriculumCourse) {
   return course.placements.some((placement) => placement.section === "core");
 }
 
-function coreSemesters(course: CurriculumCourse) {
-  return [
-    ...new Set(
-      course.placements
-        .filter((placement) => placement.section === "core")
-        .map((placement) => placement.semester)
-        .filter((value): value is number => value !== null),
-    ),
-  ].sort((a, b) => a - b);
-}
-
-export function assignedCoreSemester(course: CurriculumCourse) {
-  return coreSemesters(course)[0] ?? null;
+export function assignedCoreSemester(course: CurriculumCourse): number | null {
+  let earliest: number | null = null;
+  for (const placement of course.placements) {
+    if (placement.section !== "core" || placement.semester === null) continue;
+    if (earliest === null || placement.semester < earliest) earliest = placement.semester;
+  }
+  return earliest;
 }
 
 export function creditsFor(course: CurriculumCourse) {
@@ -67,23 +61,42 @@ export function sourceLocation(
 ) {
   const locations = new Set<string>();
   for (const placement of course.placements) {
-    if (placement.printedPage && placement.pdfPage) {
-      locations.add(
-        text("Printed p.") +
-          " " +
-          placement.printedPage +
-          " · " +
-          text("PDF p.") +
-          " " +
-          placement.pdfPage,
-      );
-    } else if (placement.printedPage) {
-      locations.add(text("Printed p.") + " " + placement.printedPage);
-    } else if (placement.pdfPage) {
-      locations.add(text("PDF p.") + " " + placement.pdfPage);
-    }
+    const parts = [
+      placement.printedPage ? `${text("Printed p.")} ${placement.printedPage}` : "",
+      placement.pdfPage ? `${text("PDF p.")} ${placement.pdfPage}` : "",
+    ].filter(Boolean);
+    if (parts.length > 0) locations.add(parts.join(" · "));
   }
   return [...locations];
+}
+
+export function syllabusPoints(text: string): string[] {
+  const numbered = /^1\.\s/.test(text);
+  return text
+    .split(numbered ? /;\s*|(?:^|\s)\d+\.\s+/ : /;\s*/)
+    .map((point) => point.trim())
+    .filter(Boolean);
+}
+
+export function formatLecturerRatingSummary(
+  lecturer: { reviewCount: number; overallAverage: number | null },
+  text: (key: string, values?: Record<string, unknown>) => string,
+  options: { emptyLabel?: string } = {},
+) {
+  const average = lecturer.reviewCount > 0 ? lecturer.overallAverage : null;
+  const ratingLabel = text("Rating for this course: {{rating}}", {
+    rating:
+      lecturer.overallAverage === null
+        ? text("Not rated")
+        : `${lecturer.overallAverage.toFixed(1)}/5`,
+  });
+  const reviewCountLabel =
+    lecturer.reviewCount === 0 && options.emptyLabel
+      ? text(options.emptyLabel)
+      : text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
+          count: lecturer.reviewCount,
+        });
+  return { average, ratingLabel, reviewCountLabel };
 }
 
 /** How well a course fits the query, lowest first, or `null` when it does not match. */

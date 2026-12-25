@@ -2,6 +2,7 @@ import { buildRoadmap } from "./planner";
 import type { PlannedCourse, Roadmap } from "./planner";
 import type { PlanningInput } from "./planning-input";
 import { replacementOptions } from "./options";
+import { prerequisiteSatisfied } from "./schedule";
 
 /** Prerequisites the plan does not place before the courses that need them. */
 function brokenPrerequisites({ courses, relations }: Roadmap) {
@@ -11,11 +12,7 @@ function brokenPrerequisites({ courses, relations }: Roadmap) {
       const before = byId.get(source);
       const after = byId.get(target);
       if (!after || after.passed) return [];
-      const inOrder =
-        before &&
-        (timing === "concurrent"
-          ? before.semester <= after.semester
-          : before.semester < after.semester);
+      const inOrder = before && prerequisiteSatisfied(before.semester, after.semester, timing);
       return inOrder ? [] : [`${source}>${target}`];
     }),
   );

@@ -6,6 +6,36 @@ import type { PlanningInput } from "./planning-input";
 export const planningLimit = 24;
 export const lastPlanningSemester = 8;
 
+type SchedulingRules = PlanningInput["edition"]["rules"]["scheduling"];
+const flexibleIdsCache = new WeakMap<SchedulingRules, Set<string | null | undefined>>();
+
+function flexibleCourseIds(rules: SchedulingRules) {
+  let ids = flexibleIdsCache.get(rules);
+  if (!ids) {
+    ids = new Set<string | null | undefined>([
+      ...rules.graduationIds,
+      ...rules.overflowCourseIds,
+      ...(rules.communityService?.companionIds ?? []),
+      rules.communityService?.courseId,
+      rules.proposalId,
+      rules.practicalWorkId,
+    ]);
+    flexibleIdsCache.set(rules, ids);
+  }
+  return ids;
+}
+
+/** Whether a prerequisite taken in `sourceSemester` satisfies a course in `targetSemester`. */
+export function prerequisiteSatisfied(
+  sourceSemester: number,
+  targetSemester: number,
+  timing: PrerequisiteRelation["timing"],
+) {
+  return timing === "concurrent"
+    ? sourceSemester <= targetSemester
+    : sourceSemester < targetSemester;
+}
+
 /** Total planned credits for one semester, combining courses and recommended activity credits. */
 export function semesterCredits(
   term: number,
@@ -62,11 +92,9 @@ export function earliestElectiveSemester(
     term <= lastPlanningSemester;
     term += step
   ) {
-    const follows = sources.every((r) => {
-      const semester = semesters.get(r.source) ?? 0;
-      return r.timing === "concurrent" ? semester <= term : semester < term;
-    });
-    if (follows) return term;
+    if (sources.every((r) => prerequisiteSatisfied(semesters.get(r.source) ?? 0, term, r.timing))) {
+      return term;
+    }
   }
   return null;
 }
@@ -79,15 +107,7 @@ export function earliestElectiveSemester(
 export function semesterStep(item: PlannedCourse, answers: PlanningInput) {
   const rules = answers.edition.rules.scheduling;
   if (item.kind === "elective" || item.kind === "interest") return rules.electiveSemesterStep;
-  const flexible = new Set<string | null | undefined>([
-    ...rules.graduationIds,
-    ...rules.overflowCourseIds,
-    ...(rules.communityService?.companionIds ?? []),
-    rules.communityService?.courseId,
-    rules.proposalId,
-    rules.practicalWorkId,
-  ]);
-  return item.kind === "internship" || flexible.has(item.course.id) ? 1 : 2;
+  return item.kind === "internship" || flexibleCourseIds(rules).has(item.course.id) ? 1 : 2;
 }
 
 export function scheduleCourses(
@@ -158,8 +178,8 @@ export function scheduleCourses(
         (blocked.has(term) ||
           semesterCredits(term, placed, activities) + (creditsFor(item.course) ?? 0) >
             planningLimit ||
-          prereqs.some(({ course, timing }) =>
-            timing === "concurrent" ? course.semester > term : course.semester >= term,
+          prereqs.some(
+            ({ course, timing }) => !prerequisiteSatisfied(course.semester, term, timing),
           ))
       ) {
         term += rules.electiveSemesterStep;
@@ -260,10 +280,12 @@ function catchUp(
       const source = r.target === item.course.id ? requiredById.get(r.source) : undefined;
       if (!source) return [];
       // The official tables list some pairs in one semester, so those may stay together.
-      const together =
+      const timing: PrerequisiteRelation["timing"] =
         r.timing === "concurrent" ||
-        assignedCoreSemester(source.course) === assignedCoreSemester(item.course);
-      return [{ source, together }];
+        assignedCoreSemester(source.course) === assignedCoreSemester(item.course)
+          ? "concurrent"
+          : "before";
+      return [{ source, timing }];
     });
     const step = semesterStep(item, answers);
     const terms: number[] = [];
@@ -277,9 +299,7 @@ function catchUp(
     const inOrder = terms.filter(
       (term) =>
         !blocked.has(term) &&
-        sources.every(({ source, together }) =>
-          together ? source.semester <= term : source.semester < term,
-        ),
+        sources.every(({ source, timing }) => prerequisiteSatisfied(source.semester, term, timing)),
     );
     item.semester =
       inOrder.find(

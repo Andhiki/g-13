@@ -3,10 +3,12 @@ import type { CurriculumCourseId, CurriculumId, PrerequisiteTiming } from "@g13/
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  AdminInspectorHeader,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
 import type { RelationOption } from "@/routes/dashboard/_authenticated/-components/RelationField";
 import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
@@ -19,7 +21,6 @@ import { notLinkedAppearance, timingChipTint } from "../-client/curriculum-enums
 import { textOnly } from "../-client/curriculum-course";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { curriculumEditInvalidation } from "../-client/queries";
-import { EnumBadge } from "./EnumBadge";
 
 const prerequisiteErrors = {
   unknown: "That course is not in this curriculum. Refresh and try again.",
@@ -83,14 +84,7 @@ export function CurriculumCourseInspector({
         />
       }
     >
-      <div>
-        <Typography as="h2" variant="label" className="break-words">
-          {course.title}
-        </Typography>
-        <Typography variant="caption" color="muted" className="mt-1 block break-words">
-          {course.englishTitle}
-        </Typography>
-      </div>
+      <AdminInspectorHeader title={course.title} subtitle={course.englishTitle} />
       <AdminInspectorMeta>
         <AdminInspectorMetaRow label="Code" valueClassName="break-words font-mono">
           {course.code || "—"}

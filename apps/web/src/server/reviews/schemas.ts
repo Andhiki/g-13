@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { CourseId } from "@g13/domain/courses";
 import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
-import { AdminPageFields } from "../admin/schemas";
+import { adminPageInput } from "../admin/schemas";
 import { reviewStates } from "./moderation";
 
 export const reviewOrders = ["newest", "oldest", "highest", "lowest"] as const;
@@ -138,9 +138,7 @@ export const PublishReviewInput = Schema.toStandardSchemaV1(
 
 export const reviewStatuses = ["all", ...reviewStates] as const;
 export type ReviewStatus = (typeof reviewStatuses)[number];
-export const ModerationPageInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ ...AdminPageFields, status: Schema.Literals(reviewStatuses) }),
-);
+export const ModerationPageInput = adminPageInput(reviewStatuses);
 
 export const ModerationReviewInput = Schema.toStandardSchemaV1(
   Schema.Struct({ reviewId: ReviewId }),

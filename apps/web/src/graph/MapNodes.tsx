@@ -3,7 +3,7 @@ import { memo } from "react";
 import { Typography } from "../ui/typography";
 import { Handle, Position } from "@xyflow/react";
 import type { Node, NodeProps } from "@xyflow/react";
-import { tv } from "tailwind-variants";
+import { tv } from "../ui/tv";
 import { courseLayout } from "../courses/layout";
 import { creditsFor, isCore } from "../courses/course-utils";
 import type { CourseNodeData, LaneNodeData } from "./model";

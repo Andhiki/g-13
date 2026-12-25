@@ -2,119 +2,22 @@ import { useState } from "react";
 import { Radio, RadioGroup } from "@ui-sdk/react/radio";
 import { RiCheckLine, RiCloseLine, RiUserFollowLine, RiUserSettingsLine } from "@remixicon/react";
 import { canManageUsers, canModerate } from "@g13/auth";
+import { formatMonthYear } from "@/date-format";
 import {
   AdminInspectorActions,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
+import type { AssignRoleInput } from "@/server/users/schemas";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
-import { formatMonthYear } from "@/date-format";
 import { Typography } from "@/ui/typography";
-import type { loadAdminUsers } from "@/server/users/handler";
-import type { AssignRoleInput } from "@/server/users/schemas";
+import { AccountAvatar } from "./AccountAvatar";
+import type { AdminUser } from "./AdminUserList";
 import { roleOptions } from "./role-options";
 import type { AssignableRole } from "./role-options";
-import { AccountAvatar } from "./AccountAvatar";
-
-type User = Awaited<ReturnType<typeof loadAdminUsers>>["rows"][number];
-
-function RoleChooserPanel({
-  options,
-  role,
-  approved,
-  currentRole,
-  onSelectRole,
-  onCancel,
-  onSave,
-}: {
-  options: typeof roleOptions;
-  role: AssignableRole;
-  approved: boolean;
-  currentRole: User["role"];
-  onSelectRole: (role: AssignableRole) => void;
-  onCancel: () => void;
-  onSave: () => void;
-}) {
-  return (
-    <div className="space-y-3 p-3 opacity-0 transition-opacity duration-150 group-data-[choosing=true]/role:opacity-100 motion-reduce:transition-none">
-      <Typography as="h3" variant="labelSmall" color="strong">
-        Choose role
-      </Typography>
-      <RadioGroup
-        aria-label="Choose role"
-        value={role}
-        onValueChange={(value) => {
-          if (value) onSelectRole(value);
-        }}
-        className="space-y-1.5"
-      >
-        {options.map((option) => (
-          <Radio
-            key={option.value}
-            value={option.value}
-            className="group/option w-full rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-2.5 text-left outline-none transition-colors hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-offset-1 focus-visible:outline-primary-base data-checked:border-primary-base data-checked:bg-primary-alpha-10"
-          >
-            <span className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <option.Icon aria-hidden="true" className="size-4 shrink-0 text-text-sub-600" />
-                <Typography as="span" variant="labelSmall" color="strong">
-                  {option.label}
-                </Typography>
-              </span>
-              <RiCheckLine
-                aria-hidden="true"
-                className="hidden size-3.5 text-primary-base group-data-checked/option:block"
-              />
-            </span>
-            <Typography variant="caption" color="muted" className="mt-0.5 block">
-              {option.description}
-            </Typography>
-          </Radio>
-        ))}
-      </RadioGroup>
-      <div className="grid grid-cols-2 gap-2">
-        <Button.Root
-          size="small"
-          variant="neutral"
-          mode="stroke"
-          compact
-          className="w-full"
-          onClick={onCancel}
-        >
-          Cancel
-        </Button.Root>
-        <FancyButton.Root
-          size="small"
-          compact
-          className="w-full"
-          disabled={approved && role === currentRole}
-          onClick={onSave}
-        >
-          {approved ? "Save role" : "Approve"}
-        </FancyButton.Root>
-      </div>
-    </div>
-  );
-}
-
-function RolePanelCollapse({
-  inert,
-  gridClassName,
-  children,
-}: {
-  inert: boolean;
-  gridClassName: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div inert={inert} className={gridClassName}>
-      <div className="min-h-0 overflow-clip">{children}</div>
-    </div>
-  );
-}
 
 function RoleAssignmentFooter({
   user,
@@ -126,7 +29,7 @@ function RoleAssignmentFooter({
   onCancel,
   onSave,
 }: {
-  user: User;
+  user: AdminUser;
   approved: boolean;
   choosing: boolean;
   role: AssignableRole;
@@ -138,44 +41,100 @@ function RoleAssignmentFooter({
   const options = roleOptions.filter((option) => approved || option.value !== "user");
   return (
     <div data-choosing={choosing} className="group/role">
-      <RolePanelCollapse
+      <div
         inert={choosing}
-        gridClassName="grid grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out group-data-[choosing=true]/role:grid-rows-[0fr] motion-reduce:transition-none"
+        className="grid grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out group-data-[choosing=true]/role:grid-rows-[0fr] motion-reduce:transition-none"
       >
-        <div className="p-3 transition-opacity duration-150 group-data-[choosing=true]/role:opacity-0 motion-reduce:transition-none">
-          <AdminInspectorActions
-            actions={[
-              approved
-                ? {
-                    label: "Change role",
-                    Icon: RiUserSettingsLine,
-                    tone: "neutral",
-                    onClick: onStartChoose,
-                  }
-                : {
-                    label: "Approve account",
-                    Icon: RiUserFollowLine,
-                    tone: "primary",
-                    onClick: onStartChoose,
-                  },
-            ]}
-          />
+        <div className="min-h-0 overflow-clip">
+          <div className="p-3 transition-opacity duration-150 group-data-[choosing=true]/role:opacity-0 motion-reduce:transition-none">
+            <AdminInspectorActions
+              actions={[
+                approved
+                  ? {
+                      label: "Change role",
+                      Icon: RiUserSettingsLine,
+                      tone: "neutral",
+                      onClick: onStartChoose,
+                    }
+                  : {
+                      label: "Approve account",
+                      Icon: RiUserFollowLine,
+                      tone: "primary",
+                      onClick: onStartChoose,
+                    },
+              ]}
+            />
+          </div>
         </div>
-      </RolePanelCollapse>
-      <RolePanelCollapse
+      </div>
+      <div
         inert={!choosing}
-        gridClassName="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out group-data-[choosing=true]/role:grid-rows-[1fr] motion-reduce:transition-none"
+        className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out group-data-[choosing=true]/role:grid-rows-[1fr] motion-reduce:transition-none"
       >
-        <RoleChooserPanel
-          options={options}
-          role={role}
-          approved={approved}
-          currentRole={user.role}
-          onSelectRole={onSelectRole}
-          onCancel={onCancel}
-          onSave={onSave}
-        />
-      </RolePanelCollapse>
+        <div className="min-h-0 overflow-clip">
+          <div className="space-y-3 p-3 opacity-0 transition-opacity duration-150 group-data-[choosing=true]/role:opacity-100 motion-reduce:transition-none">
+            <Typography as="h3" variant="labelSmall" color="strong">
+              Choose role
+            </Typography>
+            <RadioGroup
+              aria-label="Choose role"
+              value={role}
+              onValueChange={(value) => {
+                if (value) onSelectRole(value);
+              }}
+              className="space-y-1.5"
+            >
+              {options.map((option) => (
+                <Radio
+                  key={option.value}
+                  value={option.value}
+                  className="group/option w-full rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-2.5 text-left outline-none transition-colors hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-offset-1 focus-visible:outline-primary-base data-checked:border-primary-base data-checked:bg-primary-alpha-10"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <option.Icon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-text-sub-600"
+                      />
+                      <Typography as="span" variant="labelSmall" color="strong">
+                        {option.label}
+                      </Typography>
+                    </span>
+                    <RiCheckLine
+                      aria-hidden="true"
+                      className="hidden size-3.5 text-primary-base group-data-checked/option:block"
+                    />
+                  </span>
+                  <Typography variant="caption" color="muted" className="mt-0.5 block">
+                    {option.description}
+                  </Typography>
+                </Radio>
+              ))}
+            </RadioGroup>
+            <div className="grid grid-cols-2 gap-2">
+              <Button.Root
+                size="small"
+                variant="neutral"
+                mode="stroke"
+                compact
+                className="w-full"
+                onClick={onCancel}
+              >
+                Cancel
+              </Button.Root>
+              <FancyButton.Root
+                size="small"
+                compact
+                className="w-full"
+                disabled={approved && role === user.role}
+                onClick={onSave}
+              >
+                {approved ? "Save role" : "Approve"}
+              </FancyButton.Root>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -185,16 +144,15 @@ export function UserAccessInspector({
   identityId,
   onAssign,
 }: {
-  user: User;
+  user: AdminUser;
   identityId: string;
   onAssign: (input: AssignRoleInput, label: string) => void;
 }) {
   const approved = canModerate(user.role);
-  const [step, setStep] = useState<"idle" | "choose-role">("idle");
+  const [choosing, setChoosing] = useState(false);
   const [role, setRole] = useState<AssignableRole>(user.role === "admin" ? "admin" : "maintainer");
-  const choosing = step === "choose-role";
   const ownAccount = user.id === identityId;
-  const previewRole = ownAccount || step === "idle" ? user.role : role;
+  const previewRole = ownAccount || !choosing ? user.role : role;
   const permissions: [string, boolean][] = [
     ["Moderate reviews", canModerate(previewRole)],
     ["Manage user access", canManageUsers(previewRole)],
@@ -214,10 +172,10 @@ export function UserAccessInspector({
             role={role}
             onStartChoose={() => {
               setRole(approved && user.role === "admin" ? "admin" : "maintainer");
-              setStep("choose-role");
+              setChoosing(true);
             }}
             onSelectRole={setRole}
-            onCancel={() => setStep("idle")}
+            onCancel={() => setChoosing(false)}
             onSave={() => onAssign({ userId: user.id, role }, user.name)}
           />
         )
@@ -249,7 +207,7 @@ export function UserAccessInspector({
       </AdminInspectorMeta>
       <section className="border-t border-stroke-soft-200 pt-4">
         <Typography as="h3" variant="labelSmall">
-          {step === "choose-role" ? "Permissions after change" : "Permissions"}
+          {choosing ? "Permissions after change" : "Permissions"}
         </Typography>
         <dl className="mt-3 space-y-2.5 text-paragraph-xs">
           {permissions.map(([name, allowed]) => (

@@ -2,17 +2,21 @@ import type { Actor } from "@g13/domain/users";
 import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { learningResources } from "@g13/db/schema/learning-resources";
-import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
+import {
+  hasTableRows,
+  loadAdminList,
+  setSoftDeletedState,
+  softDeleteCondition,
+  softDeleteStatuses,
+} from "../admin/list";
 import { Forbidden } from "../http-failure";
 import { ResourceActionUnavailable } from "./errors";
 import {
   adminResourceSearchColumns,
   applyResourceSortOrders,
-  hasAdminResourceRows,
   createResourceRecord,
   listResourceSortOrders,
   selectAdminResourceRows,
-  setResourceDeletedState,
   updateResourceRecord,
 } from "./repository";
 import type { ResourceSortUpdate } from "./repository";
@@ -30,20 +34,18 @@ export const inspectResources = Effect.fn("inspectResources")(function* (
   status: ResourceStatus = "active",
   query: string = "",
 ) {
-  const data = yield* loadAdminList(
+  return yield* loadAdminList(
     {
       canView: canModerate,
       statuses: softDeleteStatuses,
       statusCondition: softDeleteCondition(learningResources.deletedAt),
       searchColumns: adminResourceSearchColumns,
       rows: selectAdminResourceRows,
-      hasRows: hasAdminResourceRows,
+      hasRows: hasTableRows(learningResources),
     },
     actor,
     { offset, status, query },
   );
-  if (!data) return yield* new Forbidden();
-  return data;
 });
 
 export const createResource = Effect.fn("createResource")(function* (
@@ -73,7 +75,12 @@ export const changeResourceLifecycle = Effect.fn("changeResourceLifecycle")(func
 ) {
   yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setResourceDeletedState(input, yield* Clock.currentTimeMillis))) {
+  const now = yield* Clock.currentTimeMillis;
+  if (
+    !(yield* setSoftDeletedState(learningResources, input.resourceId, input.action, now, {
+      updatedAt: new Date(now),
+    }))
+  ) {
     return yield* new ResourceActionUnavailable();
   }
   return input;

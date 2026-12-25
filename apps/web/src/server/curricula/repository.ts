@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { courses } from "@g13/db/schema/courses";
 import {
   coursePlacements,
@@ -19,7 +20,42 @@ import type {
 } from "@g13/domain/curricula";
 import { Database, listTable, listValues } from "../database";
 import type { DrizzleDatabase } from "../database";
+import { lecturerRatingColumns } from "../lecturers/repository";
 import { visibleReview } from "../reviews/repository";
+
+const placementColumns = {
+  section: coursePlacements.section,
+  label: coursePlacements.label,
+  group: coursePlacements.groupName,
+  groupKind: coursePlacements.groupKind,
+  semester: coursePlacements.semester,
+  semesterLabel: coursePlacements.semesterLabel,
+  credits: coursePlacements.credits,
+  prerequisiteRaw: coursePlacements.prerequisiteRaw,
+  printedPage: coursePlacements.printedPage,
+  pdfPage: coursePlacements.pdfPage,
+};
+
+const courseKey = (curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId) =>
+  and(
+    eq(curriculumCourses.curriculumId, curriculumId),
+    eq(curriculumCourses.id, curriculumCourseId),
+  );
+
+const placementKey = (curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId) =>
+  and(
+    eq(coursePlacements.curriculumId, curriculumId),
+    eq(coursePlacements.curriculumCourseId, curriculumCourseId),
+  );
+
+function placementRow(placement: Placement) {
+  const { group, ...rest } = placement;
+  return { ...rest, groupName: group };
+}
+
+function nextPosition(table: SQLiteTable, column: SQLWrapper, where: SQL | undefined) {
+  return sql<number>`(select coalesce(max(${column}), -1) + 1 from ${table} where ${where})`;
+}
 
 function selectPrerequisites(db: DrizzleDatabase, curriculumId: CurriculumId | SQL<CurriculumId>) {
   return db
@@ -61,18 +97,7 @@ export function getCurriculumEditionData(requested: CurriculumId | null) {
         .select({
           curriculumCourseId: coursePlacements.curriculumCourseId,
           position: coursePlacements.position,
-          placement: {
-            section: coursePlacements.section,
-            label: coursePlacements.label,
-            group: coursePlacements.groupName,
-            groupKind: coursePlacements.groupKind,
-            semester: coursePlacements.semester,
-            semesterLabel: coursePlacements.semesterLabel,
-            credits: coursePlacements.credits,
-            prerequisiteRaw: coursePlacements.prerequisiteRaw,
-            printedPage: coursePlacements.printedPage,
-            pdfPage: coursePlacements.pdfPage,
-          },
+          placement: placementColumns,
         })
         .from(coursePlacements)
         .where(eq(coursePlacements.curriculumId, curriculumId))
@@ -105,12 +130,7 @@ export function curriculumCourseExists(
     const [row] = await db
       .select({ id: curriculumCourses.id })
       .from(curriculumCourses)
-      .where(
-        and(
-          eq(curriculumCourses.curriculumId, curriculumId),
-          eq(curriculumCourses.id, curriculumCourseId),
-        ),
-      )
+      .where(courseKey(curriculumId, curriculumCourseId))
       .limit(1);
     return row !== undefined;
   });
@@ -136,12 +156,7 @@ export function setCatalogCourseLink(
     db
       .update(curriculumCourses)
       .set({ courseId })
-      .where(
-        and(
-          eq(curriculumCourses.curriculumId, curriculumId),
-          eq(curriculumCourses.id, curriculumCourseId),
-        ),
-      ),
+      .where(courseKey(curriculumId, curriculumCourseId)),
   );
 }
 
@@ -282,18 +297,7 @@ export const getCurriculumCatalogData = Database.query(async (db) => {
       .select({
         curriculumId: coursePlacements.curriculumId,
         curriculumCourseId: coursePlacements.curriculumCourseId,
-        placement: {
-          section: coursePlacements.section,
-          label: coursePlacements.label,
-          group: coursePlacements.groupName,
-          groupKind: coursePlacements.groupKind,
-          semester: coursePlacements.semester,
-          semesterLabel: coursePlacements.semesterLabel,
-          credits: coursePlacements.credits,
-          prerequisiteRaw: coursePlacements.prerequisiteRaw,
-          printedPage: coursePlacements.printedPage,
-          pdfPage: coursePlacements.pdfPage,
-        },
+        placement: placementColumns,
       })
       .from(coursePlacements)
       .orderBy(asc(coursePlacements.position)),
@@ -309,25 +313,6 @@ export const getCurriculumCatalogData = Database.query(async (db) => {
   ]);
   return { editions, entries, placements, prerequisites };
 });
-
-export function getCurriculumCourseSyllabus(
-  curriculumId: CurriculumId,
-  curriculumCourseId: CurriculumCourseId,
-) {
-  return Database.query(async (db) => {
-    const [row] = await db
-      .select({ syllabus: curriculumCourses.syllabus })
-      .from(curriculumCourses)
-      .where(
-        and(
-          eq(curriculumCourses.curriculumId, curriculumId),
-          eq(curriculumCourses.id, curriculumCourseId),
-        ),
-      )
-      .limit(1);
-    return row?.syllabus ?? null;
-  });
-}
 
 /**
  * A curriculum course's syllabus and the active lecturers relevant to its linked catalog course
@@ -358,14 +343,7 @@ export function getCurriculumCourseDetails(
         .where(courseKey(curriculumId, curriculumCourseId))
         .limit(1),
       db
-        .select({
-          id: lecturers.id,
-          name: lecturers.name,
-          reviewCount: sql<number>`count(${reviews.id})`,
-          clarityAverage: sql<number | null>`avg(${reviews.clarity})`,
-          supportAverage: sql<number | null>`avg(${reviews.support})`,
-          organizationAverage: sql<number | null>`avg(${reviews.organization})`,
-        })
+        .select(lecturerRatingColumns)
         .from(lecturers)
         .leftJoin(
           reviews,
@@ -401,23 +379,6 @@ export function getCurriculumCourseDetails(
   });
 }
 
-function placementRow(placement: Placement) {
-  const { group, ...rest } = placement;
-  return { ...rest, groupName: group };
-}
-
-const courseKey = (curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId) =>
-  and(
-    eq(curriculumCourses.curriculumId, curriculumId),
-    eq(curriculumCourses.id, curriculumCourseId),
-  );
-
-const placementKey = (curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId) =>
-  and(
-    eq(coursePlacements.curriculumId, curriculumId),
-    eq(coursePlacements.curriculumCourseId, curriculumCourseId),
-  );
-
 /** The edition's planning rules, or null when the edition does not exist. */
 export function getAcademicRules(curriculumId: CurriculumId) {
   return Database.query(async (db) => {
@@ -446,7 +407,11 @@ export function insertCurriculumCourse(
         .values({
           curriculumId,
           ...course,
-          position: sql<number>`(select coalesce(max(${curriculumCourses.position}), -1) + 1 from ${curriculumCourses} where ${curriculumCourses.curriculumId} = ${curriculumId})`,
+          position: nextPosition(
+            curriculumCourses,
+            curriculumCourses.position,
+            eq(curriculumCourses.curriculumId, curriculumId),
+          ),
         })
         .onConflictDoNothing()
         .returning({ id: curriculumCourses.id }),
@@ -523,7 +488,11 @@ export function insertPlacement(
     db.insert(coursePlacements).values({
       curriculumId,
       curriculumCourseId,
-      position: sql<number>`(select coalesce(max(${coursePlacements.position}), -1) + 1 from ${coursePlacements} where ${coursePlacements.curriculumId} = ${curriculumId} and ${coursePlacements.curriculumCourseId} = ${curriculumCourseId})`,
+      position: nextPosition(
+        coursePlacements,
+        coursePlacements.position,
+        placementKey(curriculumId, curriculumCourseId),
+      ),
       ...placementRow(placement),
     }),
   );

@@ -20,20 +20,20 @@ function oneTypoApart(query: string, title: string) {
     if (left[i] === right[j]) {
       i++;
       j++;
+      continue;
+    }
+    if (edits === 1) return false;
+    edits = 1;
+    if (left.length === right.length && left[i] === right[j + 1] && left[i + 1] === right[j]) {
+      i += 2;
+      j += 2;
+    } else if (left.length === right.length) {
+      i++;
+      j++;
+    } else if (left.length < right.length) {
+      j++;
     } else {
-      if (edits === 1) return false;
-      edits = 1;
-      if (left.length === right.length && left[i] === right[j + 1] && left[i + 1] === right[j]) {
-        i += 2;
-        j += 2;
-      } else if (left.length === right.length) {
-        i++;
-        j++;
-      } else if (left.length < right.length) {
-        j++;
-      } else {
-        i++;
-      }
+      i++;
     }
   }
   return edits + left.length - i + right.length - j <= 1;
@@ -129,20 +129,21 @@ export function browseArchive({
     { name: "Exam archive", location: [] },
   ];
   const course = openedCourse?.id === location[0] ? openedCourse : null;
-  let entries: ArchiveEntry[];
   if (!course) {
     const search = tokens(query, locale);
     const hasQuery = query.trim().length > 0;
-    entries = (searchIndex ?? prepareCourseSearch(catalog, displayName, locale))
+    const entries: ArchiveEntry[] = (
+      searchIndex ?? prepareCourseSearch(catalog, displayName, locale)
+    )
       .map((entry) => ({
         ...entry,
-        score: hasQuery
-          ? search.length
+        score: !hasQuery
+          ? 0
+          : search.length
             ? Math.min(
                 ...entry.names.map((name, index) => nameScore(search, name) + (index >= 2 ? 2 : 0)),
               )
-            : Infinity
-          : 0,
+            : Infinity,
       }))
       .filter((entry) => Number.isFinite(entry.score))
       .sort((a, b) => a.score - b.score || a.name.localeCompare(b.name, locale, { numeric: true }))
@@ -151,49 +152,50 @@ export function browseArchive({
         id: entry.course.id,
         name: entry.name,
         location: [entry.course.id],
-        createdAt: entry.course.createdAt,
+        createdAt: null,
       }));
     return { breadcrumbs, entries };
-  } else {
-    breadcrumbs.push({ name: displayName(course), location: [course.id] });
-    const year = course.years.find((entry) => entry.name === location[1]);
-    if (!year) {
-      entries = [...course.years]
-        .sort(
-          (a, b) =>
-            Number(a.name === "Tanpa tahun") - Number(b.name === "Tanpa tahun") ||
-            b.name.localeCompare(a.name, "id", { numeric: true }),
-        )
-        .map((entry) => ({
-          kind: "folder",
-          id: entry.name,
-          name: entry.name,
-          location: [course.id, entry.name],
-          createdAt: entry.createdAt,
-        }));
-      return { breadcrumbs, entries };
-    }
-    breadcrumbs.push({ name: year.name, location: [course.id, year.name] });
-    entries = year.papers.map((paper) => ({
-      kind: "paper",
+  }
+
+  breadcrumbs.push({ name: displayName(course), location: [course.id] });
+  const year = course.years.find((entry) => entry.name === location[1]);
+  if (!year) {
+    const entries: ArchiveEntry[] = [...course.years]
+      .sort(
+        (a, b) =>
+          Number(a.name === "Tanpa tahun") - Number(b.name === "Tanpa tahun") ||
+          b.name.localeCompare(a.name, "id", { numeric: true }),
+      )
+      .map((entry) => ({
+        kind: "folder",
+        id: entry.name,
+        name: entry.name,
+        location: [course.id, entry.name],
+        createdAt: entry.createdAt,
+      }));
+    return { breadcrumbs, entries };
+  }
+
+  breadcrumbs.push({ name: year.name, location: [course.id, year.name] });
+  const entries: ArchiveEntry[] = year.papers
+    .map((paper) => ({
+      kind: "paper" as const,
       id: paper.id,
       name: paper.name,
       paper,
       createdAt: paper.createdAt,
-    }));
-  }
-  return {
-    breadcrumbs,
-    entries: entries.sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true })),
-  };
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
+  return { breadcrumbs, entries };
 }
 
 export function paperLinks(paper: ExamPaper) {
-  const base = `https://drive.google.com/file/d/${encodeURIComponent(paper.id)}`;
+  const id = encodeURIComponent(paper.id);
+  const base = `https://drive.google.com/file/d/${id}`;
   return {
     preview: `${base}/preview`,
     drive: `${base}/view`,
-    download: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(paper.id)}`,
+    download: `https://drive.google.com/uc?export=download&id=${id}`,
   };
 }
 

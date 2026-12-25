@@ -39,7 +39,7 @@ export function LanguageSwitch() {
       }
     } catch {
       toast.error(t("language.loadFailed"), {
-        action: { label: t("language.reload"), onClick: () => window.location.reload() },
+        action: { label: t("language.reload"), onAction: () => window.location.reload() },
       });
     }
     setPending(false);

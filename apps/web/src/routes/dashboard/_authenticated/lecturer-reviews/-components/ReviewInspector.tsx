@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { RiLockLine } from "@remixicon/react";
 import {
   AdminInspectorActions,
+  AdminInspectorHeader,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Button } from "@/ui/button";
 import { RatingStars } from "@/ui/rating-stars";
 import { Typography } from "@/ui/typography";
@@ -15,8 +17,7 @@ import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderati
 import { formatAbsoluteTime, formatAge, formatDate } from "@/date-format";
 import { useLocale } from "@/useLocale";
 import type { loadModerationReviews } from "@/server/reviews/handler";
-import { reviewActionDisplay } from "./review-actions";
-import { ReviewStatusBadge } from "./ReviewStatusBadge";
+import { reviewActionDisplay, reviewStatusAppearance } from "./review-actions";
 
 type Review = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
 
@@ -149,17 +150,11 @@ export function ReviewInspector({
         />
       }
     >
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <Typography as="h2" variant="label" className="min-w-0">
-            {review.lecturerName}
-          </Typography>
-          <ReviewStatusBadge state={state} />
-        </div>
-        <Typography variant="caption" color="muted" className="mt-1 block">
-          {review.courseCode} · {review.termLabel}
-        </Typography>
-      </div>
+      <AdminInspectorHeader
+        title={review.lecturerName}
+        subtitle={`${review.courseCode} · ${review.termLabel}`}
+        badge={<EnumBadge appearance={reviewStatusAppearance[state]} />}
+      />
       <AdminInspectorMeta>
         <AdminInspectorMetaRow label="Author" valueClassName="break-words">
           {review.authorName}

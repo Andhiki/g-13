@@ -145,8 +145,12 @@ declare module "i18next" {
   }
 }
 
+function isLanguage(value: string | undefined): value is Language {
+  return value === "id" || value === "en";
+}
+
 export function resolveLanguage(cookie?: string, acceptLanguage = ""): Language {
-  if (cookie === "id" || cookie === "en") return cookie;
+  if (isLanguage(cookie)) return cookie;
   const preferences = acceptLanguage
     .split(",")
     .map((entry) => {
@@ -154,10 +158,13 @@ export function resolveLanguage(cookie?: string, acceptLanguage = ""): Language 
       const quality = parameters.find((parameter) => parameter.trim().startsWith("q="));
       return { code: code.split("-")[0], quality: quality ? Number(quality.trim().slice(2)) : 1 };
     })
-    .filter((entry) => Number.isFinite(entry.quality) && entry.quality > 0);
-  preferences.sort((left, right) => right.quality - left.quality);
-  for (const { code } of preferences) if (code === "id" || code === "en") return code;
-  return defaultLanguage;
+    .filter((entry) => Number.isFinite(entry.quality) && entry.quality > 0)
+    .sort((left, right) => right.quality - left.quality);
+  return (
+    preferences.find((entry): entry is { code: Language; quality: number } =>
+      isLanguage(entry.code),
+    )?.code ?? defaultLanguage
+  );
 }
 
 export function courseTitle(

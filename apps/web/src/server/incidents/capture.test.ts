@@ -13,31 +13,10 @@ import {
   routeTemplate,
 } from "./capture";
 import type { Incident } from "./capture";
+import { emptyIncidentClient, makeIncident } from "./incident.test-support";
 
 const request = (path: string, init?: RequestInit) =>
   new Request(`https://example.test${path}`, init);
-
-const emptyClient = { ip: null, country: null, city: null, colo: null, userAgent: null };
-
-function makeIncident(overrides: Partial<Incident> = {}): Incident {
-  return {
-    method: "GET",
-    path: "/exam",
-    url: "https://example.test/exam",
-    status: 500,
-    statusText: null,
-    rayId: null,
-    durationMs: 0,
-    referer: null,
-    serverFn: null,
-    user: null,
-    client: emptyClient,
-    input: null,
-    responseBody: null,
-    error: null,
-    ...overrides,
-  };
-}
 
 /** Runs `captureIncidents` with console output silenced, collecting what it reports. */
 async function capture(req: Request, handle: (request: Request) => Response | Promise<Response>) {
@@ -205,7 +184,7 @@ test("a 5xx without a recorded failure is still an incident", async () => {
     referer: null,
     serverFn: null,
     user: null,
-    client: emptyClient,
+    client: emptyIncidentClient,
     input: null,
     responseBody: "upstream down",
     error: null,

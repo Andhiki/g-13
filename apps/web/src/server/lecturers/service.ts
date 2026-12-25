@@ -13,16 +13,20 @@ import type {
 } from "./schemas";
 import {
   createLecturerRecord,
-  setLecturerDeletedState,
   updateLecturerRecord,
   adminLecturerSearchColumns,
-  hasAdminLecturerRows,
   getLecturerDetailData,
   getLecturerOptions,
   getLecturerDirectoryData,
   selectAdminLecturerRows,
 } from "./repository";
-import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
+import {
+  hasTableRows,
+  loadAdminList,
+  setSoftDeletedState,
+  softDeleteCondition,
+  softDeleteStatuses,
+} from "../admin/list";
 import { equalWeightAverage } from "../reviews/read.service";
 
 type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
@@ -90,20 +94,18 @@ export const inspectLecturers = Effect.fn("inspectLecturers")(function* (
   status: LecturerStatus = "active",
   query: string = "",
 ) {
-  const data = yield* loadAdminList(
+  return yield* loadAdminList(
     {
       canView: canModerate,
       statuses: softDeleteStatuses,
       statusCondition: softDeleteCondition(lecturers.deletedAt),
       searchColumns: adminLecturerSearchColumns,
       rows: selectAdminLecturerRows,
-      hasRows: hasAdminLecturerRows,
+      hasRows: hasTableRows(lecturers),
     },
     actor,
     { offset, status, query },
   );
-  if (!data) return yield* new Forbidden();
-  return data;
 });
 
 export const createLecturer = Effect.fn("createLecturer")(function* (
@@ -131,7 +133,14 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
 ) {
   yield* Effect.annotateCurrentSpan("lecturer.id", input.lecturerId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis))) {
+  if (
+    !(yield* setSoftDeletedState(
+      lecturers,
+      input.lecturerId,
+      input.action,
+      yield* Clock.currentTimeMillis,
+    ))
+  ) {
     return yield* new LecturerActionUnavailable();
   }
   return input;

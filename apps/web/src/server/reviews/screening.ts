@@ -1,10 +1,11 @@
-import { Cause, Clock, Context, Effect, Exit, Layer, Schema } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { Context, Effect, Exit, Layer, Schema } from "effect";
+import { HttpClient } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
 // oxlint-disable-next-line import/no-namespace -- the CommonJS fallback below needs the whole module object
 import * as indonesianBadwords from "indonesian-badwords";
 import { truncateTraceText } from "./langfuse";
 import type { OmniModerationObservation, OmniResultDetail } from "./langfuse";
+import { isRecord, postModerationJson, providerModel } from "./moderation-http";
 
 export const OMNI_MODEL = "omni-moderation-latest";
 const OMNI_ENDPOINT = "https://api.openai.com/v1/moderations";
@@ -85,124 +86,31 @@ function hasProfanity({ body, displayName }: ReviewScreeningInput): boolean {
   return [body, displayName ?? ""].some(hasReviewProfanity);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function extractOmniResults(parsed: unknown): OmniResultDetail[] {
   if (!isRecord(parsed) || !Array.isArray(parsed.results)) return [];
-  const details: OmniResultDetail[] = [];
-  for (const item of parsed.results) {
-    if (!isRecord(item) || !isRecord(item.categories)) continue;
-    const categories: Record<string, boolean> = {};
-    for (const [key, value] of Object.entries(item.categories)) {
-      if (typeof value === "boolean") categories[key] = value;
-    }
-    let categoryScores: Record<string, number> | undefined;
-    if (isRecord(item.category_scores)) {
-      const scores: Record<string, number> = {};
-      for (const [key, value] of Object.entries(item.category_scores)) {
-        if (typeof value === "number" && Number.isFinite(value)) scores[key] = value;
-      }
-      if (Object.keys(scores).length > 0) categoryScores = scores;
-    }
-    details.push({
-      ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : null),
-      categories,
-      ...(categoryScores ? { category_scores: categoryScores } : null),
-    });
-  }
-  return details;
-}
-
-function parseOmniJsonResult(
-  rawText: string,
-  textsLength: number,
-  requestPayload: { model: string; input: string[] },
-  httpStatus: number,
-  startedAtMs: number,
-  endedAtMs: number,
-): OmniModerationRun {
-  const latencyMs = Math.max(0, endedAtMs - startedAtMs);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    return {
-      result: "unscorable",
-      observation: {
-        model: OMNI_MODEL,
-        input: requestPayload,
-        output: { raw: truncateTraceText(rawText) },
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs,
-        httpStatus,
-        error: "invalid_provider_json",
+  return parsed.results.flatMap((item): OmniResultDetail[] => {
+    if (!isRecord(item) || !isRecord(item.categories)) return [];
+    const categories = Object.fromEntries(
+      Object.entries(item.categories).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+      ),
+    );
+    const scores = isRecord(item.category_scores)
+      ? Object.fromEntries(
+          Object.entries(item.category_scores).filter(
+            (entry): entry is [string, number] =>
+              typeof entry[1] === "number" && Number.isFinite(entry[1]),
+          ),
+        )
+      : undefined;
+    return [
+      {
+        ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : null),
+        categories,
+        ...(scores && Object.keys(scores).length > 0 ? { category_scores: scores } : null),
       },
-    };
-  }
-
-  const decoded = Schema.decodeUnknownExit(OmniResponse)(parsed);
-  if (Exit.isFailure(decoded)) {
-    return {
-      result: "unscorable",
-      observation: {
-        model: OMNI_MODEL,
-        input: requestPayload,
-        output: { raw: truncateTraceText(rawText) },
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs,
-        httpStatus,
-        error: "invalid_response_schema",
-      },
-    };
-  }
-
-  const model =
-    isRecord(parsed) && typeof parsed.model === "string" && parsed.model.trim()
-      ? parsed.model.trim()
-      : OMNI_MODEL;
-  const extractedResults = extractOmniResults(parsed);
-  if (decoded.value.results.length !== textsLength) {
-    return {
-      result: "unscorable",
-      observation: {
-        model,
-        input: requestPayload,
-        output: { results: extractedResults },
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs,
-        httpStatus,
-        error: "result_count_mismatch",
-      },
-    };
-  }
-
-  const verdict: ReviewScreeningResult = decoded.value.results.some(({ categories }) =>
-    Object.values(categories).some((flagged) => flagged === true),
-  )
-    ? "flagged"
-    : "clear";
-
-  return {
-    result: verdict,
-    observation: {
-      model,
-      input: requestPayload,
-      output: { results: extractedResults },
-      verdict,
-      startedAtMs,
-      endedAtMs,
-      latencyMs,
-      httpStatus,
-    },
-  };
+    ];
+  });
 }
 
 /**
@@ -214,87 +122,59 @@ export const classifyWithOmniDetailed = Effect.fn("classifyWithOmniDetailed")(fu
   { body, displayName }: ReviewScreeningInput,
   apiKey: string,
 ): Effect.fn.Return<OmniModerationRun, never, HttpClient.HttpClient> {
-  const startedAtMs = yield* Clock.currentTimeMillis;
   const texts = [body, ...(displayName ? [displayName] : [])];
   const requestPayload = { model: OMNI_MODEL, input: texts };
-  const trimmedKey = apiKey.trim();
+  const response = yield* postModerationJson({
+    endpoint: OMNI_ENDPOINT,
+    apiKey,
+    payload: requestPayload,
+    timeoutMs: OMNI_TIMEOUT_MS,
+  });
+  const run = (
+    verdict: ReviewScreeningResult,
+    extra: Pick<OmniModerationObservation, "output" | "error"> & { model?: string },
+  ): OmniModerationRun => ({
+    result: verdict,
+    observation: {
+      model: extra.model ?? OMNI_MODEL,
+      input: requestPayload,
+      output: extra.output,
+      verdict,
+      startedAtMs: response.startedAtMs,
+      endedAtMs: response.endedAtMs,
+      latencyMs: response.latencyMs,
+      ...(response.httpStatus !== undefined ? { httpStatus: response.httpStatus } : null),
+      ...(extra.error ? { error: extra.error } : null),
+    },
+  });
 
-  if (!trimmedKey) {
-    const endedAtMs = yield* Clock.currentTimeMillis;
-    return {
-      result: "unscorable",
-      observation: {
-        model: OMNI_MODEL,
-        input: requestPayload,
-        output: null,
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs: Math.max(0, endedAtMs - startedAtMs),
-        error: "missing_api_key",
-      },
-    };
+  if (!response.ok) {
+    return run("unscorable", {
+      output: response.rawText !== undefined ? { raw: truncateTraceText(response.rawText) } : null,
+      error: response.errorCode,
+    });
   }
 
-  const client = yield* HttpClient.HttpClient;
-  const request = HttpClientRequest.post(OMNI_ENDPOINT).pipe(
-    HttpClientRequest.bearerToken(trimmedKey),
-    HttpClientRequest.bodyJsonUnsafe(requestPayload),
-  );
+  const decoded = Schema.decodeUnknownExit(OmniResponse)(response.parsed);
+  if (Exit.isFailure(decoded)) {
+    return run("unscorable", {
+      output: { raw: truncateTraceText(response.rawText) },
+      error: "invalid_response_schema",
+    });
+  }
 
-  return yield* Effect.gen(function* () {
-    const response = yield* client.execute(request);
-    const ok = response.status >= 200 && response.status < 300;
-    // A failed status keeps its code even when the error body can't be read.
-    const rawText = ok
-      ? yield* response.text
-      : yield* response.text.pipe(Effect.orElseSucceed(() => ""));
-    const endedAtMs = yield* Clock.currentTimeMillis;
-    if (!ok) {
-      return {
-        result: "unscorable",
-        observation: {
-          model: OMNI_MODEL,
-          input: requestPayload,
-          output: { raw: truncateTraceText(rawText) },
-          verdict: "unscorable",
-          startedAtMs,
-          endedAtMs,
-          latencyMs: Math.max(0, endedAtMs - startedAtMs),
-          httpStatus: response.status,
-          error: `http_${response.status}`,
-        },
-      } satisfies OmniModerationRun;
-    }
-    return parseOmniJsonResult(
-      rawText,
-      texts.length,
-      requestPayload,
-      response.status,
-      startedAtMs,
-      endedAtMs,
-    );
-  }).pipe(
-    Effect.timeout(OMNI_TIMEOUT_MS),
-    Effect.catch((error) =>
-      Effect.gen(function* () {
-        const endedAtMs = yield* Clock.currentTimeMillis;
-        return {
-          result: "unscorable",
-          observation: {
-            model: OMNI_MODEL,
-            input: requestPayload,
-            output: null,
-            verdict: "unscorable",
-            startedAtMs,
-            endedAtMs,
-            latencyMs: Math.max(0, endedAtMs - startedAtMs),
-            error: Cause.isTimeoutError(error) ? "timeout" : "fetch_failed",
-          },
-        } satisfies OmniModerationRun;
-      }),
-    ),
-  );
+  const model = providerModel(response.parsed, OMNI_MODEL);
+  const results = extractOmniResults(response.parsed);
+  if (decoded.value.results.length !== texts.length) {
+    return run("unscorable", { model, output: { results }, error: "result_count_mismatch" });
+  }
+
+  const verdict: ReviewScreeningResult = decoded.value.results.some(({ categories }) =>
+    Object.values(categories).some((flagged) => flagged === true),
+  )
+    ? "flagged"
+    : "clear";
+  return run(verdict, { model, output: { results } });
 });
 
 /**

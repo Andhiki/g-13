@@ -105,42 +105,6 @@ function HoldConfirmButton({
   );
 }
 
-function ConfirmActionFooter({
-  destructive,
-  confirmLabel,
-  pending,
-  onClose,
-  onConfirm,
-}: {
-  destructive: boolean;
-  confirmLabel: string;
-  pending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <Modal.Footer>
-      <Button.Root
-        size="xsmall"
-        variant="neutral"
-        mode="stroke"
-        wide
-        disabled={pending}
-        onClick={onClose}
-      >
-        Cancel
-      </Button.Root>
-      {destructive ? (
-        <HoldConfirmButton confirmLabel={confirmLabel} pending={pending} onConfirm={onConfirm} />
-      ) : (
-        <FancyButton.Root size="xsmall" isLoading={pending} onClick={onConfirm}>
-          {confirmLabel}
-        </FancyButton.Root>
-      )}
-    </Modal.Footer>
-  );
-}
-
 export function ConfirmActionModal({
   open,
   title,
@@ -192,13 +156,29 @@ export function ConfirmActionModal({
             </Typography>
           )}
         </Modal.Body>
-        <ConfirmActionFooter
-          destructive={destructive}
-          confirmLabel={confirmLabel}
-          pending={pending}
-          onClose={onClose}
-          onConfirm={onConfirm}
-        />
+        <Modal.Footer>
+          <Button.Root
+            size="xsmall"
+            variant="neutral"
+            mode="stroke"
+            wide
+            disabled={pending}
+            onClick={onClose}
+          >
+            Cancel
+          </Button.Root>
+          {destructive ? (
+            <HoldConfirmButton
+              confirmLabel={confirmLabel}
+              pending={pending}
+              onConfirm={onConfirm}
+            />
+          ) : (
+            <FancyButton.Root size="xsmall" isLoading={pending} onClick={onConfirm}>
+              {confirmLabel}
+            </FancyButton.Root>
+          )}
+        </Modal.Footer>
       </Modal.Content>
     </Modal.Root>
   );

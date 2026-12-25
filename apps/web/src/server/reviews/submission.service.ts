@@ -83,30 +83,27 @@ export const submitReview = Effect.fn("submitReview")(function* (
     Effect.onExit((exit) =>
       Effect.gen(function* () {
         const endedAtMs = yield* Clock.currentTimeMillis;
+        const base = {
+          route: "publishLecturerReview",
+          pipeline: "lecturer-review-moderation",
+          input: screeningInput,
+          startedAtMs: moderationStartedAtMs,
+          endedAtMs,
+          ...(omniObservation ? { omni: omniObservation } : null),
+          ...(qwenObservation ? { qwen: qwenObservation } : null),
+        };
         const record: ModerationTraceRecord = Exit.isSuccess(exit)
           ? {
-              route: "publishLecturerReview",
-              pipeline: "lecturer-review-moderation",
-              input: screeningInput,
-              startedAtMs: moderationStartedAtMs,
-              endedAtMs,
+              ...base,
               screening: exit.value.screening,
               contextual: exit.value.screening === "clear" ? exit.value.contextual : "skipped",
               status: exit.value.status,
-              ...(omniObservation ? { omni: omniObservation } : null),
-              ...(qwenObservation ? { qwen: qwenObservation } : null),
             }
           : {
-              route: "publishLecturerReview",
-              pipeline: "lecturer-review-moderation",
-              input: screeningInput,
-              startedAtMs: moderationStartedAtMs,
-              endedAtMs,
+              ...base,
               screening: observedScreening ?? "unscorable",
               contextual: qwenObservation?.verdict ?? "skipped",
               status: "pending",
-              ...(omniObservation ? { omni: omniObservation } : null),
-              ...(qwenObservation ? { qwen: qwenObservation } : null),
               error: String(Cause.squash(exit.cause)),
             };
         yield* Effect.ignoreCause(tracing.record(record));

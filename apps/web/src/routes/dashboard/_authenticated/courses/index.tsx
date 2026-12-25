@@ -1,471 +1,100 @@
-import { AdminSearchHighlightScope } from "../-client/search-highlight";
-import { useAdminList } from "../-client/useAdminList";
-import { validateAdminListSearch } from "../-client/search-params";
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { RiBookOpenLine } from "@remixicon/react";
-import { Button } from "@/ui/button";
-import { FancyButton } from "@/ui/fancy-button";
-import { Typography } from "@/ui/typography";
-import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
-import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
-import { useAdminLayout } from "../-components/AdminLayoutContext";
-import { AdminPageHeader, DetailsToggleButton } from "../-components/AdminPageHeader";
-import { AdminPagination } from "../-components/AdminPagination";
-import { AdminTableHeader } from "../-components/AdminTable";
-import { DashboardEmptyState } from "../-components/DashboardEmptyState";
-import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
-import { adminCoursesQuery } from "./-client/queries";
-import { AdminCourseRow, courseTableColumns } from "./-components/AdminCourseRow";
-import type { AdminCourse } from "./-components/AdminCourseRow";
-import { CourseFormModal } from "./-components/CourseFormModal";
-import { CourseInspector } from "./-components/CourseInspector";
 import {
   changeAdminCourseLifecycle,
   createAdminCourse,
   updateAdminCourse,
 } from "@/server/courses/handler";
-import { courseStatuses } from "@/server/courses/schemas";
-import type { CourseFields, CourseLifecycleInput, CourseStatus } from "@/server/courses/schemas";
-import { failureCode } from "@/server/failure-code";
+import type { CourseFields, CourseLifecycleInput } from "@/server/courses/schemas";
+import { loadAdminRoute } from "../-client/admin-query";
+import { validateAdminListSearch } from "../-client/search-params";
+import { CatalogManagementPage } from "../-components/CatalogManagementPage";
+import { DashboardRoutePending } from "../-components/DashboardPending";
+import { adminCoursesQuery } from "./-client/queries";
+import { AdminCourseRow, courseTableColumns } from "./-components/AdminCourseRow";
+import { CourseForm } from "./-components/CourseFormModal";
+import { CourseInspector } from "./-components/CourseInspector";
 
 export const Route = createFileRoute("/dashboard/_authenticated/courses/")({
   validateSearch: validateAdminListSearch,
-  loader: async ({ context }) => {
-    try {
-      return await context.queryClient.fetchQuery(adminCoursesQuery());
-    } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
-        throw redirect({ to: "/dashboard/login" });
-      }
-      throw error;
-    }
-  },
+  loader: ({ context }) =>
+    loadAdminRoute(() => context.queryClient.fetchQuery(adminCoursesQuery())),
   pendingComponent: DashboardRoutePending,
   component: AdminCoursesPage,
 });
 
-function courseEmptyAction({
-  needle,
-  status,
-  activeHasRows,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-}: {
-  needle: string;
-  status: CourseStatus;
-  activeHasRows: boolean;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-}) {
-  if (needle) {
-    return (
-      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
-        Clear search
-      </Button.Root>
-    );
-  }
-  if (status === "deleted" && activeHasRows) {
-    return (
-      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
-        View active courses
-      </Button.Root>
-    );
-  }
-  if (status === "active") {
-    return (
-      <FancyButton.Root size="small" onClick={onCreate}>
-        Add course
-      </FancyButton.Root>
-    );
-  }
-  return undefined;
-}
-
-function CoursesListBody({
-  queryState,
-  visibleRows,
-  needle,
-  status,
-  activeHasRows,
-  selectedId,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
-}: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminCourse[];
-  needle: string;
-  status: CourseStatus;
-  activeHasRows: boolean;
-  selectedId?: string;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (course: AdminCourse) => void;
-  onLifecycle: (input: CourseLifecycleInput, label: string) => void;
-}) {
-  if (queryState.isError) {
-    return (
-      <div className="p-4">
-        <Typography role="alert">Could not load courses. Refresh or sign in again.</Typography>
-      </div>
-    );
-  }
-  if (queryState.isPending) return <DashboardPending />;
-  const emptyTitle = needle
-    ? "No matching courses"
-    : status === "active"
-      ? "No courses yet"
-      : "No deleted courses";
-  const emptyDescription = needle
-    ? "Try another search term or clear the search to see catalogue courses."
-    : status === "active"
-      ? "Courses available for students to select in public reviews are managed here. Add a course if one is missing."
-      : "Deleted courses are kept here and can be restored to the review form.";
+function AdminCoursesPage() {
+  const initialData = Route.useLoaderData();
 
   return (
-    <>
-      <AdminTableHeader
-        className={`hidden lg:sticky lg:top-0 lg:z-10 lg:grid ${courseTableColumns}`}
-      >
-        <span>Code</span>
-        <span>Course</span>
-        <span className="text-right">Reviews</span>
-        <span className="text-right">Actions</span>
-      </AdminTableHeader>
-      {visibleRows.length === 0 && (
-        <DashboardEmptyState
-          icon={<RiBookOpenLine />}
-          title={emptyTitle}
-          description={emptyDescription}
-          action={courseEmptyAction({
-            needle,
-            status,
-            activeHasRows,
-            onClearSearch,
-            onViewActive,
-            onCreate,
-          })}
-        />
-      )}
-      <AdminSearchHighlightScope needle={needle}>
-        {visibleRows.map((course) => (
-          <AdminCourseRow
-            key={course.id}
-            course={course}
-            selected={selectedId === course.id}
-            onSelect={() => onSelect(course.id)}
-            onEdit={onEdit}
-            onLifecycle={onLifecycle}
-          />
-        ))}
-      </AdminSearchHighlightScope>
-    </>
-  );
-}
-
-function CourseLifecycleModal({
-  confirmation,
-  isError,
-  isPending,
-  onClose,
-  onConfirm,
-}: {
-  confirmation: { input: CourseLifecycleInput; label: string } | null;
-  isError: boolean;
-  isPending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <RecordLifecycleModal
+    <CatalogManagementPage
+      title="Courses"
       record="course"
-      confirmation={confirmation}
+      pluralLabel="courses"
+      addLabel="Add course"
+      filterAriaLabel="Course status filters"
+      searchPlaceholder="Filter code or course name…"
+      searchAriaLabel="Filter courses"
+      inspectorTitle="Course details"
+      errorMessage="Could not load courses. Refresh or sign in again."
+      saveErrorMessage="Could not save course. Refresh and try again."
       deleteSummary="This hides the course from public catalogs and new review submissions. Existing reviews stay preserved and you can restore it anytime."
       restoreSummary="This restores the course to public catalogs and makes it available for new review submissions again."
-      isError={isError}
-      isPending={isPending}
-      onClose={onClose}
-      onConfirm={onConfirm}
-    />
-  );
-}
-
-function CoursesContent({
-  queryState,
-  visibleRows,
-  count,
-  offset,
-  hasNext,
-  needle,
-  status,
-  activeHasRows,
-  selectedCourse,
-  detailsVisible,
-  mobileDetailsOpen,
-  onMobileDetailsOpenChange,
-  onPreviousPage,
-  onNextPage,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
-}: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminCourse[];
-  count: number;
-  offset: number;
-  hasNext: boolean;
-  needle: string;
-  status: CourseStatus;
-  activeHasRows: boolean;
-  selectedCourse: AdminCourse | undefined;
-  detailsVisible: boolean;
-  mobileDetailsOpen: boolean;
-  onMobileDetailsOpenChange: (open: boolean) => void;
-  onPreviousPage: () => void;
-  onNextPage: () => void;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (course: AdminCourse) => void;
-  onLifecycle: (input: CourseLifecycleInput, label: string) => void;
-}) {
-  return (
-    <AdminInspectorLayout
-      title="Course details"
-      desktopOpen={detailsVisible}
-      pending={queryState.isPending}
-      mobileOpen={mobileDetailsOpen}
-      onMobileOpenChange={onMobileDetailsOpenChange}
-      details={
-        selectedCourse &&
-        !queryState.isPending &&
-        !queryState.isError && (
-          <CourseInspector
-            key={selectedCourse.id}
-            course={selectedCourse}
-            onEdit={onEdit}
-            onLifecycle={onLifecycle}
-          />
-        )
+      emptyIcon={<RiBookOpenLine />}
+      emptyCopy={{
+        searchTitle: "No matching courses",
+        searchDescription: "Try another search term or clear the search to see catalogue courses.",
+        activeTitle: "No courses yet",
+        activeDescription:
+          "Courses available for students to select in public reviews are managed here. Add a course if one is missing.",
+        deletedTitle: "No deleted courses",
+        deletedDescription: "Deleted courses are kept here and can be restored to the review form.",
+      }}
+      columns={courseTableColumns}
+      tableHeader={
+        <>
+          <span>Code</span>
+          <span>Course</span>
+          <span className="text-right">Reviews</span>
+          <span className="text-right">Actions</span>
+        </>
       }
-    >
-      {!queryState.isPending && !queryState.isError && (
-        <AdminPagination
-          count={count}
-          offset={offset}
-          label="courses"
-          hasNext={hasNext}
-          onPrevious={onPreviousPage}
-          onNext={onNextPage}
-        />
-      )}
-      <div
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-bg-white-0 ${count === 0 ? "flex flex-col" : ""}`}
-      >
-        <CoursesListBody
-          queryState={queryState}
-          visibleRows={visibleRows}
-          needle={needle}
-          status={status}
-          activeHasRows={activeHasRows}
-          selectedId={selectedCourse?.id}
-          onClearSearch={onClearSearch}
-          onViewActive={onViewActive}
-          onCreate={onCreate}
+      formModalClassName="max-w-[640px]"
+      initialHasRows={initialData.hasRows}
+      listQuery={adminCoursesQuery}
+      publicQueryKey={["lecturer-reviews"]}
+      create={(values: CourseFields) => createAdminCourse({ data: values })}
+      update={(courseId, values: CourseFields) =>
+        updateAdminCourse({ data: { courseId, ...values } })
+      }
+      changeLifecycle={(input: CourseLifecycleInput) => changeAdminCourseLifecycle({ data: input })}
+      renderRow={(course, { selected, onSelect, onEdit, onLifecycle }) => (
+        <AdminCourseRow
+          key={course.id}
+          course={course}
+          selected={selected}
           onSelect={onSelect}
           onEdit={onEdit}
           onLifecycle={onLifecycle}
         />
-      </div>
-    </AdminInspectorLayout>
-  );
-}
-
-function AdminCoursesPage() {
-  const initialData = Route.useLoaderData();
-  const { detailsOpen, setDetailsOpen } = useAdminLayout();
-  const {
-    query,
-    setQuery,
-    needle,
-    offset,
-    status,
-    setStatus,
-    hasRows,
-    listState,
-    rows: visibleRows,
-    page,
-  } = useAdminList("active", adminCoursesQuery, initialData.hasRows);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
-  const [formModal, setFormModal] = useState<{ open: boolean; course: AdminCourse | null }>({
-    open: false,
-    course: null,
-  });
-  const [confirmation, setConfirmation] = useState<{
-    input: CourseLifecycleInput;
-    label: string;
-  } | null>(null);
-
-  const queryClient = useQueryClient();
-
-  const count = visibleRows.length;
-  const selectedCourse = visibleRows.find((course) => course.id === selectedId) ?? visibleRows[0];
-  const detailsVisible =
-    detailsOpen && !listState.isError && (listState.isPending || !!selectedCourse);
-
-  async function invalidateCourseQueries() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["admin"] }),
-      queryClient.invalidateQueries({ queryKey: ["lecturer-reviews"] }),
-    ]);
-  }
-
-  const saveMutation = useMutation({
-    mutationFn: async (payload: { courseId?: string; values: CourseFields }) => {
-      if (payload.courseId) {
-        const updated = await updateAdminCourse({
-          data: { courseId: payload.courseId, ...payload.values },
-        });
-        return { id: updated.courseId, created: false };
-      }
-      const created = await createAdminCourse({ data: payload.values });
-      return { id: created.id, created: true };
-    },
-    onSuccess: async (result) => {
-      await invalidateCourseQueries();
-      setFormModal({ open: false, course: null });
-      if (result.created) {
-        setStatus("active");
-        setSelectedId(result.id);
-      }
-    },
-  });
-
-  const lifecycleMutation = useMutation({
-    mutationFn: (input: CourseLifecycleInput) => changeAdminCourseLifecycle({ data: input }),
-    onSuccess: async () => {
-      await invalidateCourseQueries();
-      setConfirmation(null);
-    },
-  });
-
-  function openCreateModal() {
-    saveMutation.reset();
-    setFormModal({ open: true, course: null });
-  }
-
-  function openEditModal(course: AdminCourse) {
-    saveMutation.reset();
-    setFormModal({ open: true, course });
-  }
-
-  function confirmLifecycle(input: CourseLifecycleInput, label: string) {
-    lifecycleMutation.reset();
-    setConfirmation({ input, label });
-  }
-
-  const searchAndDetails = (
-    <div className="flex w-full items-center gap-2 sm:w-auto">
-      <AdminSearchInput
-        value={query}
-        onChange={setQuery}
-        placeholder="Filter code or course name…"
-        ariaLabel="Filter courses"
-      />
-      <DetailsToggleButton
-        available={listState.isPending || !!selectedCourse}
-        visible={detailsVisible}
-        onToggle={() => setDetailsOpen((open) => !open)}
-      />
-    </div>
-  );
-
-  return (
-    <>
-      <AdminPageHeader
-        title="Courses"
-        action={
-          <FancyButton.Root size="xxsmall" onClick={openCreateModal}>
-            Add course
-          </FancyButton.Root>
-        }
-      />
-      <AdminFilterBar
-        ariaLabel="Course status filters"
-        tabs={courseStatuses.map((value) => ({
-          value,
-          label: value === "active" ? "Active" : "Deleted",
-          has: hasRows[value],
-        }))}
-        activeTab={status}
-        onTabChange={(value) => {
-          setStatus(value);
-          setSelectedId(null);
-        }}
-      >
-        {searchAndDetails}
-      </AdminFilterBar>
-      <CoursesContent
-        queryState={listState}
-        visibleRows={visibleRows}
-        count={count}
-        offset={offset}
-        needle={needle}
-        status={status}
-        activeHasRows={hasRows.active}
-        selectedCourse={selectedCourse}
-        detailsVisible={detailsVisible}
-        mobileDetailsOpen={mobileDetailsOpen}
-        onMobileDetailsOpenChange={setMobileDetailsOpen}
-        hasNext={page.hasNext}
-        onPreviousPage={page.previous}
-        onNextPage={page.next}
-        onClearSearch={() => setQuery("")}
-        onViewActive={() => {
-          setStatus("active");
-          setSelectedId(null);
-        }}
-        onCreate={openCreateModal}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setDetailsOpen(true);
-          setMobileDetailsOpen(!window.matchMedia(desktopInspectorQuery).matches);
-        }}
-        onEdit={openEditModal}
-        onLifecycle={confirmLifecycle}
-      />
-      <CourseFormModal
-        open={formModal.open}
-        course={formModal.course}
-        pending={saveMutation.isPending}
-        error={saveMutation.isError ? "Could not save course. Refresh and try again." : undefined}
-        onClose={() => setFormModal({ open: false, course: null })}
-        onSubmit={(values) => saveMutation.mutate({ courseId: formModal.course?.id, values })}
-      />
-      <CourseLifecycleModal
-        confirmation={confirmation}
-        isError={lifecycleMutation.isError}
-        isPending={lifecycleMutation.isPending}
-        onClose={() => setConfirmation(null)}
-        onConfirm={() => {
-          if (confirmation) lifecycleMutation.mutate(confirmation.input);
-        }}
-      />
-    </>
+      )}
+      renderInspector={(course, { onEdit, onLifecycle }) => (
+        <CourseInspector
+          key={course.id}
+          course={course}
+          onEdit={onEdit}
+          onLifecycle={onLifecycle}
+        />
+      )}
+      renderForm={({ item, pending, error, onClose, onSubmit }) => (
+        <CourseForm
+          course={item}
+          pending={pending}
+          error={error}
+          onClose={onClose}
+          onSubmit={onSubmit}
+        />
+      )}
+    />
   );
 }

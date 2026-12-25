@@ -11,32 +11,30 @@ export function ViewSwitch({
   onViewChange: (view: "map" | "list") => void;
 }) {
   const { text } = useLocale();
-  const label = view === "map" ? text("Show list") : text("Show map");
+  const label = text(view === "map" ? "Show list" : "Show map");
   const Icon = view === "map" ? RiListUnordered : RiNodeTree;
 
   return (
-    <Tooltip.Provider>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <Button.Root
-            variant="neutral"
-            mode="stroke"
-            size="medium"
-            iconOnly
-            aria-pressed={view === "list"}
-            aria-keyshortcuts="V"
-            aria-label={text(label)}
-            onClick={() => onViewChange(view === "map" ? "list" : "map")}
-          >
-            <span className="flex" aria-hidden="true">
-              <Icon className="size-5" />
-            </span>
-          </Button.Root>
-        </Tooltip.Trigger>
-        <Tooltip.Content size="xsmall" side="bottom">
-          {text(label)}
-        </Tooltip.Content>
-      </Tooltip.Root>
-    </Tooltip.Provider>
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <Button.Root
+          variant="neutral"
+          mode="stroke"
+          size="medium"
+          iconOnly
+          aria-pressed={view === "list"}
+          aria-keyshortcuts="V"
+          aria-label={label}
+          onClick={() => onViewChange(view === "map" ? "list" : "map")}
+        >
+          <span className="flex" aria-hidden="true">
+            <Icon className="size-5" />
+          </span>
+        </Button.Root>
+      </Tooltip.Trigger>
+      <Tooltip.Content size="xsmall" side="bottom">
+        {label}
+      </Tooltip.Content>
+    </Tooltip.Root>
   );
 }

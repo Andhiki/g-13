@@ -3,6 +3,7 @@ import {
   AdminFormField,
   AdminFormRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Select } from "@/ui/select";
 import {
   categoryAppearance,
@@ -11,7 +12,6 @@ import {
 } from "../-client/curriculum-enums";
 import type { EnumAppearance } from "../-client/curriculum-enums";
 import type { PlacementDraft, PlacementErrors } from "../-client/placement-draft";
-import { EnumBadge } from "./EnumBadge";
 import { Typography } from "@/ui/typography";
 
 function Choice<T extends string>({

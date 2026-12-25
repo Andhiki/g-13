@@ -1,5 +1,6 @@
 import { test } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { backButton, focusWithSlash, settingsButton } from "../fixtures/locators.ts";
 import { notFound, publicRoutes } from "../routes.ts";
 
 for (const route of publicRoutes) {
@@ -28,7 +29,7 @@ test("Unknown app URL leads back to the curriculum and the theme shortcut works"
 }) => {
   await app.open("/unknown-e2e-route");
   await expect(screen.getByRole("heading", { name: notFound })).toBeVisible();
-  await screen.getByRole("link", { name: /^(kembali|back)$/i }).click();
+  await screen.getByRole("link", { name: backButton }).click();
   const curriculum = screen.getByRole("button", { name: publicRoutes[0].primary });
   await expect(curriculum).toBeVisible();
   const initial = await browser.evaluate(() => document.documentElement.classList.contains("dark"));
@@ -49,16 +50,9 @@ test("FAQ topic and case-insensitive answer search recover from an empty query r
 }) => {
   await app.open("/faq");
   const search = screen.getByRole("searchbox");
-  await expect
-    .poll(async () => {
-      if (await browser.evaluate(() => document.activeElement?.getAttribute("type") === "search")) {
-        return true;
-      }
-      await browser.keyboard.press("/");
-      return browser.evaluate(() => document.activeElement?.getAttribute("type") === "search");
-    })
-    .toBe(true);
-  await expect(search).toBeFocused();
+  await focusWithSlash(browser, search, () =>
+    browser.evaluate(() => document.activeElement?.getAttribute("type") === "search"),
+  );
   await screen
     .getByRole("group", { name: /filter topik faq|faq topic filters/i })
     .getByRole("button", { name: /ketentuan peralihan|transition rules/i })
@@ -105,11 +99,11 @@ test("Settings paints its panel above the backdrop and restores focus on close",
   screen,
 }) => {
   await app.open("/faq");
-  const trigger = screen.getByRole("button", { name: /^(pengaturan|settings)$/i }).first();
+  const trigger = screen.getByRole("button", { name: settingsButton }).first();
   await trigger.focus();
   await browser.keyboard.press("Enter");
 
-  const dialog = screen.getByRole("dialog", { name: /^(pengaturan|settings)$/i });
+  const dialog = screen.getByRole("dialog", { name: settingsButton });
   const close = dialog.getByRole("button", { name: /tutup dialog|close dialog/i });
   await expect(close).toBeVisible();
   await expect
@@ -151,10 +145,7 @@ test("Changing the language keeps keyboard focus on the chosen language", async 
   screen,
 }) => {
   await app.open("/faq");
-  await screen
-    .getByRole("button", { name: /^(pengaturan|settings)$/i })
-    .first()
-    .click();
+  await screen.getByRole("button", { name: settingsButton }).first().click();
   const english = screen.getByRole("radio", { name: "English" });
   await english.focus();
   await browser.keyboard.press("Space");

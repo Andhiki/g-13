@@ -1,27 +1,54 @@
 import { expect } from "e2e";
+import type { TestFixtures } from "e2e";
+import type { WebFixtures } from "@e2e-dev/web";
 import { randomUUID } from "node:crypto";
+import { courseFilter, holdToConfirm, lecturerFilter } from "../fixtures/dashboard.ts";
 import { fixture } from "../fixtures/database.ts";
+import type { Role } from "../fixtures/database.ts";
 import { test } from "../fixtures/local-test.ts";
+import { courseCombobox, lecturerSearchLabel, writeReviewButton } from "../fixtures/locators.ts";
 import { profile } from "../fixtures/review-form.ts";
+import { notFound } from "../routes.ts";
 
-for (const catalog of [
-  {
+const catalogs = {
+  course: {
     path: "courses",
     kind: "course",
     heading: "Courses",
-    filter: /filter code or course name/i,
+    filter: courseFilter,
     group: "Name",
     label: "Indonesian",
   },
-  {
+  lecturer: {
     path: "lecturers",
     kind: "lecturer",
     heading: "Lecturers",
-    filter: /filter lecturer name or slug/i,
+    filter: lecturerFilter,
     group: undefined,
     label: "Full name",
   },
-]) {
+} as const;
+
+type CatalogConfig = (typeof catalogs)[keyof typeof catalogs];
+
+async function deleteCatalogRecord(
+  {
+    app,
+    screen,
+    signIn,
+  }: Pick<TestFixtures & WebFixtures, "app" | "screen"> & { signIn: (role: Role) => Promise<void> },
+  catalog: CatalogConfig,
+  query: string,
+) {
+  await signIn("maintainer");
+  await app.open(`/dashboard/${catalog.path}`);
+  await screen.getByPlaceholder(catalog.filter).fill(query);
+  await screen.getByRole("button", { name: "Delete", exact: true }).first().click();
+  await holdToConfirm(screen, "Confirm delete", `Hold to Delete ${catalog.kind}`);
+  await expect(screen.getByText(`No matching ${catalog.path}`)).toBeVisible();
+}
+
+for (const catalog of Object.values(catalogs)) {
   test(`Create, edit, delete, and restore a ${catalog.kind}`, async ({
     app,
     browser,
@@ -76,8 +103,9 @@ for (const catalog of [
     // The exit overlay still eats pointer clicks; activate the trigger by keyboard.
     await edit.press("Enter");
     await field(editForm).fill(revised);
-    if (catalog.kind === "course")
+    if (catalog.kind === "course") {
       await editForm.getByRole("group", { name: "Name" }).getByLabel("English").fill(revised);
+    }
     await editForm.getByRole("button", { name: "Save changes" }).click();
     await expect(editForm).toBeHidden();
     await browser.reload();
@@ -92,9 +120,7 @@ for (const catalog of [
     await expect(remove).toBeVisible();
     // The exit overlay still eats pointer clicks; reopen by keyboard.
     await remove.press("Enter");
-    await confirmDelete
-      .getByRole("button", { name: `Hold to Delete ${catalog.kind}` })
-      .longPress({ duration: 1_000 });
+    await holdToConfirm(screen, "Confirm delete", `Hold to Delete ${catalog.kind}`);
     await expect(
       screen.getByRole("button", { name: /inspect.*e2e disposable record/i }),
     ).toBeHidden();
@@ -116,24 +142,11 @@ test("A deleted course is unavailable for new reviews and its published reviews 
   screen,
   signIn,
 }) => {
-  await signIn("maintainer");
-  await app.open("/dashboard/courses");
-  await screen.getByPlaceholder(/filter code or course name/i).fill("E2E101");
-  await screen.getByRole("button", { name: "Delete", exact: true }).first().click();
-  await screen
-    .getByRole("dialog", { name: "Confirm delete" })
-    .getByRole("button", { name: "Hold to Delete course" })
-    .longPress({ duration: 1_000 });
-  await expect(screen.getByText("No matching courses")).toBeVisible();
+  await deleteCatalogRecord({ app, screen, signIn }, catalogs.course, "E2E101");
   await app.open(profile);
   await expect(screen.getByText(fixture.review)).toBeVisible();
-  await screen
-    .getByRole("button", { name: /^(tulis ulasan|write a review)$/i })
-    .first()
-    .click();
-  const course = screen
-    .getByRole("dialog")
-    .getByRole("combobox", { name: /^(mata kuliah|course)$/i });
+  await screen.getByRole("button", { name: writeReviewButton }).first().click();
+  const course = screen.getByRole("dialog").getByRole("combobox", { name: courseCombobox });
   await course.fill("E2E");
   await expect(screen.getByRole("option", { name: /E2E102/i })).toBeVisible();
   await expect(screen.getByRole("option", { name: /E2E101/i })).toBeHidden();
@@ -144,25 +157,13 @@ test("A deleted lecturer is removed from public search and the profile review en
   screen,
   signIn,
 }) => {
-  await signIn("maintainer");
-  await app.open("/dashboard/lecturers");
-  await screen.getByPlaceholder(/filter lecturer name or slug/i).fill(fixture.lecturerId);
-  await screen.getByRole("button", { name: "Delete", exact: true }).first().click();
-  await screen
-    .getByRole("dialog", { name: "Confirm delete" })
-    .getByRole("button", { name: "Hold to Delete lecturer" })
-    .longPress({ duration: 1_000 });
-  await expect(screen.getByText("No matching lecturers")).toBeVisible();
+  await deleteCatalogRecord({ app, screen, signIn }, catalogs.lecturer, fixture.lecturerId);
   await app.open("/lecturers");
-  await screen
-    .getByLabel(/cari dosen atau mata kuliah|search lecturers or courses/i)
-    .fill(fixture.lecturer);
+  await screen.getByLabel(lecturerSearchLabel).fill(fixture.lecturer);
   await expect(
     screen.getByRole("link", { name: new RegExp(`^${fixture.lecturer}\\b`, "i") }),
   ).toBeHidden();
   await app.open(profile);
-  await expect(
-    screen.getByRole("heading", { name: /halaman tidak ditemukan|page not found/i }),
-  ).toBeVisible();
-  await expect(screen.getByRole("button", { name: /tulis ulasan|write a review/i })).toBeHidden();
+  await expect(screen.getByRole("heading", { name: notFound })).toBeVisible();
+  await expect(screen.getByRole("button", { name: writeReviewButton })).toBeHidden();
 });

@@ -1,6 +1,6 @@
 import type { CurriculumEdition } from "@g13/domain/curricula";
 import { canonicalUrl, siteOrigin } from "@/seo/site";
-import { creditsFor, requirementText, semesterLabel } from "@/courses/course-utils";
+import { courseLabels, creditsFor, requirementText, semesterLabel } from "@/courses/course-utils";
 
 export type ExamArchiveIndexEntry = {
   id: string;
@@ -80,9 +80,7 @@ function formatCourseLine(
   const credits = creditsFor(course);
   const creditsLabel = credits !== null ? `${credits} SKS` : "—";
   const semester = semesterLabel(course);
-  const categories = [
-    ...new Set(course.placements.map((placement) => placement.label).filter(Boolean)),
-  ].join(", ");
+  const categories = courseLabels(course).join(", ");
   const groups = [
     ...new Set(course.placements.map((placement) => placement.group).filter(Boolean)),
   ].join(", ");

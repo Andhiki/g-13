@@ -14,6 +14,11 @@ const minute = 60 * second;
 const hour = 60 * minute;
 const day = 24 * hour;
 
+const compoundUnits = [
+  { major: "day", majorMs: day, minor: "hour", minorMs: hour },
+  { major: "hour", majorMs: hour, minor: "minute", minorMs: minute },
+] as const;
+
 export function resolveAnnouncementCountdown(
   countdownAt: number,
   now: number,
@@ -21,35 +26,22 @@ export function resolveAnnouncementCountdown(
   const remaining = countdownAt - now;
   if (remaining <= 0) return { state: "happening-now" };
 
-  if (remaining >= day) {
-    const days = Math.floor(remaining / day);
-    const hours = Math.floor((remaining % day) / hour);
+  for (const { major, majorMs, minor, minorMs } of compoundUnits) {
+    if (remaining < majorMs) continue;
+    const majorValue = Math.floor(remaining / majorMs);
+    const minorValue = Math.floor((remaining % majorMs) / minorMs);
     return {
       state: "countdown",
       parts: [
-        { unit: "day", value: days },
-        ...(hours > 0 ? [{ unit: "hour" as const, value: hours }] : []),
+        { unit: major, value: majorValue },
+        ...(minorValue > 0 ? [{ unit: minor, value: minorValue }] : []),
       ],
-      summary: { unit: "day", value: days },
-    };
-  }
-
-  if (remaining >= hour) {
-    const hours = Math.floor(remaining / hour);
-    const minutes = Math.floor((remaining % hour) / minute);
-    return {
-      state: "countdown",
-      parts: [
-        { unit: "hour", value: hours },
-        ...(minutes > 0 ? [{ unit: "minute" as const, value: minutes }] : []),
-      ],
-      summary: { unit: "hour", value: hours },
+      summary: { unit: major, value: majorValue },
     };
   }
 
   if (remaining >= minute) {
-    const minutes = Math.floor(remaining / minute);
-    const part = { unit: "minute" as const, value: minutes };
+    const part = { unit: "minute" as const, value: Math.floor(remaining / minute) };
     return { state: "countdown", parts: [part], summary: part };
   }
 

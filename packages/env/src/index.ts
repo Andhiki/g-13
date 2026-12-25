@@ -3,7 +3,6 @@ import { Schema } from "effect";
 const hostPattern =
   /^(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{2,5})?$/i;
 const emailPattern = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
-
 const DEFAULT_LANGFUSE_BASE_URL = "https://cloud.langfuse.com";
 
 /** HTTPS, or plain HTTP on localhost for local development. */
@@ -12,7 +11,7 @@ function isAuthUrl(value: string): boolean {
     const url = new URL(value);
     return (
       url.protocol === "https:" ||
-      (url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))
+      (url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1"))
     );
   } catch {
     return false;
@@ -27,6 +26,8 @@ function parseLangfuseBaseUrl(value: string | undefined): string | null {
 
 const required = Schema.String.check(Schema.isMinLength(1));
 const secret = Schema.String.check(Schema.isMinLength(32));
+const optionalString = Schema.optional(Schema.String);
+const trimmed = (value: string | undefined) => value?.trim() ?? "";
 
 const RawAuthEnvironment = Schema.Struct({
   BETTER_AUTH_SECRET: secret,
@@ -35,28 +36,37 @@ const RawAuthEnvironment = Schema.Struct({
       isAuthUrl(value) ? undefined : "Use a valid URL with HTTPS except on localhost",
     ),
   ),
-  BETTER_AUTH_ALLOWED_HOSTS: Schema.optional(Schema.String),
-  ADMIN_EMAILS: Schema.optional(Schema.String),
+  BETTER_AUTH_ALLOWED_HOSTS: optionalString,
+  ADMIN_EMAILS: optionalString,
   GITHUB_CLIENT_ID: required,
   GITHUB_CLIENT_SECRET: required,
 });
 
 const RawSubmissionEnvironment = Schema.Struct({
   REVIEW_RATE_LIMIT_SECRET: secret,
-  TURNSTILE_SITE_KEY: Schema.optional(Schema.String),
-  TURNSTILE_SECRET_KEY: Schema.optional(Schema.String),
-  OPENAI_API_KEY: Schema.optional(Schema.String),
-  GROQ_API_KEY: Schema.optional(Schema.String),
-  LANGFUSE_PUBLIC_KEY: Schema.optional(Schema.String),
-  LANGFUSE_SECRET_KEY: Schema.optional(Schema.String),
-  LANGFUSE_BASE_URL: Schema.optional(Schema.String),
+  TURNSTILE_SITE_KEY: optionalString,
+  TURNSTILE_SECRET_KEY: optionalString,
+  OPENAI_API_KEY: optionalString,
+  GROQ_API_KEY: optionalString,
+  LANGFUSE_PUBLIC_KEY: optionalString,
+  LANGFUSE_SECRET_KEY: optionalString,
+  LANGFUSE_BASE_URL: optionalString,
 });
 
-function commaList(value: string | undefined, normalize: (entry: string) => string): string[] {
-  return (value ?? "")
+function parseValidatedList(
+  value: string | undefined,
+  pattern: RegExp,
+  name: string,
+  fallback: string[] = [],
+): string[] {
+  const configured = (value ?? "")
     .split(",")
-    .map((entry) => normalize(entry.trim()))
+    .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
+  const items = configured.length > 0 ? configured : fallback;
+  const invalid = items.filter((entry) => !pattern.test(entry));
+  if (invalid.length > 0) throw new Error(`Invalid ${name} entry: ${invalid.join(", ")}`);
+  return items;
 }
 
 export type AuthEnvironment = {
@@ -71,23 +81,16 @@ export type AuthEnvironment = {
 /** Parses the auth bindings; throws on anything missing or malformed. */
 export function parseAuthEnvironment(input: unknown): AuthEnvironment {
   const parsed = Schema.decodeUnknownSync(RawAuthEnvironment)(input);
-  const configuredHosts = commaList(parsed.BETTER_AUTH_ALLOWED_HOSTS, (host) => host.toLowerCase());
-  const allowedHosts =
-    configuredHosts.length > 0 ? configuredHosts : [new URL(parsed.BETTER_AUTH_URL).host];
-  const invalidHosts = allowedHosts.filter((host) => !hostPattern.test(host));
-  if (invalidHosts.length > 0) {
-    throw new Error(`Invalid BETTER_AUTH_ALLOWED_HOSTS entry: ${invalidHosts.join(", ")}`);
-  }
-  const adminEmails = commaList(parsed.ADMIN_EMAILS, (email) => email.toLowerCase());
-  const invalidEmails = adminEmails.filter((email) => !emailPattern.test(email));
-  if (invalidEmails.length > 0) {
-    throw new Error(`Invalid ADMIN_EMAILS entry: ${invalidEmails.join(", ")}`);
-  }
   return {
     BETTER_AUTH_SECRET: parsed.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: parsed.BETTER_AUTH_URL,
-    BETTER_AUTH_ALLOWED_HOSTS: allowedHosts,
-    ADMIN_EMAILS: adminEmails,
+    BETTER_AUTH_ALLOWED_HOSTS: parseValidatedList(
+      parsed.BETTER_AUTH_ALLOWED_HOSTS,
+      hostPattern,
+      "BETTER_AUTH_ALLOWED_HOSTS",
+      [new URL(parsed.BETTER_AUTH_URL).host],
+    ),
+    ADMIN_EMAILS: parseValidatedList(parsed.ADMIN_EMAILS, emailPattern, "ADMIN_EMAILS"),
     GITHUB_CLIENT_ID: parsed.GITHUB_CLIENT_ID,
     GITHUB_CLIENT_SECRET: parsed.GITHUB_CLIENT_SECRET,
   };
@@ -105,18 +108,18 @@ export function parseSubmissionEnvironment(input: unknown): {
   LANGFUSE_BASE_URL: string;
 } {
   const parsed = Schema.decodeUnknownSync(RawSubmissionEnvironment)(input);
-  const langfusePublicKey = parsed.LANGFUSE_PUBLIC_KEY?.trim() ?? "";
-  const langfuseSecretKey = parsed.LANGFUSE_SECRET_KEY?.trim() ?? "";
+  const langfusePublicKey = trimmed(parsed.LANGFUSE_PUBLIC_KEY);
+  const langfuseSecretKey = trimmed(parsed.LANGFUSE_SECRET_KEY);
   const langfuseBaseUrl = parseLangfuseBaseUrl(parsed.LANGFUSE_BASE_URL);
   const langfuseEnabled =
     langfusePublicKey.length > 0 && langfuseSecretKey.length > 0 && langfuseBaseUrl !== null;
 
   return {
     REVIEW_RATE_LIMIT_SECRET: parsed.REVIEW_RATE_LIMIT_SECRET,
-    TURNSTILE_SITE_KEY: parsed.TURNSTILE_SITE_KEY?.trim() ?? "",
-    TURNSTILE_SECRET_KEY: parsed.TURNSTILE_SECRET_KEY?.trim() ?? "",
-    OPENAI_API_KEY: parsed.OPENAI_API_KEY?.trim() ?? "",
-    GROQ_API_KEY: parsed.GROQ_API_KEY?.trim() ?? "",
+    TURNSTILE_SITE_KEY: trimmed(parsed.TURNSTILE_SITE_KEY),
+    TURNSTILE_SECRET_KEY: trimmed(parsed.TURNSTILE_SECRET_KEY),
+    OPENAI_API_KEY: trimmed(parsed.OPENAI_API_KEY),
+    GROQ_API_KEY: trimmed(parsed.GROQ_API_KEY),
     LANGFUSE_PUBLIC_KEY: langfuseEnabled ? langfusePublicKey : "",
     LANGFUSE_SECRET_KEY: langfuseEnabled ? langfuseSecretKey : "",
     LANGFUSE_BASE_URL: langfuseEnabled ? langfuseBaseUrl : "",

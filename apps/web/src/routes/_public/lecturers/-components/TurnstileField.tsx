@@ -1,11 +1,5 @@
-import {
-  forwardRef,
-  useEffect,
-  useEffectEvent,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
+import type { Ref } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "@/useLocale";
 import { turnstileSiteKeyQueryOptions } from "../-client/queries";
@@ -92,116 +86,114 @@ export type TurnstileFieldHandle = {
 
 const CHALLENGE_TIMEOUT_MS = 15_000;
 
-export const TurnstileField = forwardRef<TurnstileFieldHandle>(
-  function TurnstileField(_props, ref) {
-    const { text } = useLocale("lecturers");
-    const queryClient = useQueryClient();
-    const [interactive, setInteractive] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
-    const widgetIdRef = useRef<string | null>(null);
-    const pendingRef = useRef<{
-      resolve: (result: ChallengeResult) => void;
-      timer: ReturnType<typeof setTimeout>;
-    } | null>(null);
+export function TurnstileField({ ref }: { ref?: Ref<TurnstileFieldHandle> }) {
+  const { text } = useLocale("lecturers");
+  const queryClient = useQueryClient();
+  const [interactive, setInteractive] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | null>(null);
+  const pendingRef = useRef<{
+    resolve: (result: ChallengeResult) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
 
-    function settle(result: ChallengeResult) {
-      const pending = pendingRef.current;
-      if (!pending) return;
-      clearTimeout(pending.timer);
-      pendingRef.current = null;
-      setInteractive(false);
-      pending.resolve(result);
+  function settle(result: ChallengeResult) {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingRef.current = null;
+    setInteractive(false);
+    pending.resolve(result);
+  }
+
+  // Someone has to act on the widget now, so only its own timeout may end the challenge.
+  function startInteraction() {
+    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
+    setInteractive(true);
+  }
+
+  function endInteraction() {
+    const pending = pendingRef.current;
+    if (pending) {
+      pending.timer = setTimeout(() => settle({ status: "incomplete" }), CHALLENGE_TIMEOUT_MS);
     }
+    setInteractive(false);
+  }
 
-    // Someone has to act on the widget now, so only its own timeout may end the challenge.
-    function startInteraction() {
-      if (pendingRef.current) clearTimeout(pendingRef.current.timer);
-      setInteractive(true);
-    }
+  useEffect(() => {
+    if (interactive) containerRef.current?.focus();
+  }, [interactive]);
 
-    function endInteraction() {
-      const pending = pendingRef.current;
-      if (pending) {
-        pending.timer = setTimeout(() => settle({ status: "incomplete" }), CHALLENGE_TIMEOUT_MS);
-      }
-      setInteractive(false);
-    }
-
-    useEffect(() => {
-      if (interactive) containerRef.current?.focus();
-    }, [interactive]);
-
-    /** Renders the widget once; after a failed load, calling it again retries. */
-    async function mountWidget() {
-      const { siteKey } = await queryClient.ensureQueryData(turnstileSiteKeyQueryOptions());
-      const api = await loadTurnstile();
-      if (!containerRef.current) throw new Error("The review form was closed");
-      widgetIdRef.current ??= api.render(containerRef.current, {
-        sitekey: siteKey,
-        execution: "execute",
-        appearance: "interaction-only",
-        "response-field": false,
-        callback: (token) => settle({ status: "passed", token }),
-        "error-callback": () => settle({ status: "incomplete" }),
-        "expired-callback": () => settle({ status: "incomplete" }),
-        "timeout-callback": () => settle({ status: "incomplete" }),
-        "before-interactive-callback": startInteraction,
-        "after-interactive-callback": endInteraction,
-      });
-      return { api, widgetId: widgetIdRef.current };
-    }
-
-    const mountOnOpen = useEffectEvent(() => {
-      // Submitting retries a failed load and reports it.
-      mountWidget().catch(() => {});
+  /** Renders the widget once; after a failed load, calling it again retries. */
+  async function mountWidget() {
+    const { siteKey } = await queryClient.ensureQueryData(turnstileSiteKeyQueryOptions());
+    const api = await loadTurnstile();
+    if (!containerRef.current) throw new Error("The review form was closed");
+    widgetIdRef.current ??= api.render(containerRef.current, {
+      sitekey: siteKey,
+      execution: "execute",
+      appearance: "interaction-only",
+      "response-field": false,
+      callback: (token) => settle({ status: "passed", token }),
+      "error-callback": () => settle({ status: "incomplete" }),
+      "expired-callback": () => settle({ status: "incomplete" }),
+      "timeout-callback": () => settle({ status: "incomplete" }),
+      "before-interactive-callback": startInteraction,
+      "after-interactive-callback": endInteraction,
     });
-    const unmount = useEffectEvent(() => {
-      if (widgetIdRef.current && window.turnstile) {
-        try {
-          window.turnstile.remove(widgetIdRef.current);
-        } catch {
-          // Widget already gone; nothing to clean up.
-        }
+    return { api, widgetId: widgetIdRef.current };
+  }
+
+  const mountOnOpen = useEffectEvent(() => {
+    // Submitting retries a failed load and reports it.
+    mountWidget().catch(() => {});
+  });
+  const unmount = useEffectEvent(() => {
+    if (widgetIdRef.current && window.turnstile) {
+      try {
+        window.turnstile.remove(widgetIdRef.current);
+      } catch {
+        // Widget already gone; nothing to clean up.
       }
-      widgetIdRef.current = null;
-      settle({ status: "incomplete" });
-    });
-    useEffect(() => {
-      mountOnOpen();
-      return () => unmount();
-    }, []);
+    }
+    widgetIdRef.current = null;
+    settle({ status: "incomplete" });
+  });
+  useEffect(() => {
+    mountOnOpen();
+    return () => unmount();
+  }, []);
 
-    useImperativeHandle(ref, () => ({
-      execute: () =>
-        new Promise<ChallengeResult>((resolve) => {
-          // Drop any earlier pending challenge before starting a new one.
-          settle({ status: "incomplete" });
-          const timer = setTimeout(
-            () => settle({ status: widgetIdRef.current ? "incomplete" : "unavailable" }),
-            CHALLENGE_TIMEOUT_MS,
-          );
-          const pending = { resolve, timer };
-          pendingRef.current = pending;
-          mountWidget()
-            .then(({ api, widgetId }) => {
-              if (pendingRef.current !== pending) return;
-              api.reset(widgetId);
-              api.execute(widgetId);
-            })
-            .catch(() => {
-              if (pendingRef.current === pending) settle({ status: "unavailable" });
-            });
-        }),
-    }));
+  useImperativeHandle(ref, () => ({
+    execute: () =>
+      new Promise<ChallengeResult>((resolve) => {
+        // Drop any earlier pending challenge before starting a new one.
+        settle({ status: "incomplete" });
+        const timer = setTimeout(
+          () => settle({ status: widgetIdRef.current ? "incomplete" : "unavailable" }),
+          CHALLENGE_TIMEOUT_MS,
+        );
+        const pending = { resolve, timer };
+        pendingRef.current = pending;
+        mountWidget()
+          .then(({ api, widgetId }) => {
+            if (pendingRef.current !== pending) return;
+            api.reset(widgetId);
+            api.execute(widgetId);
+          })
+          .catch(() => {
+            if (pendingRef.current === pending) settle({ status: "unavailable" });
+          });
+      }),
+  }));
 
-    // The container has no visual footprint until Cloudflare asks for a click.
-    return (
-      <div
-        ref={containerRef}
-        tabIndex={-1}
-        role={interactive ? "group" : undefined}
-        aria-label={interactive ? text("Security check") : undefined}
-      />
-    );
-  },
-);
+  // The container has no visual footprint until Cloudflare asks for a click.
+  return (
+    <div
+      ref={containerRef}
+      tabIndex={-1}
+      role={interactive ? "group" : undefined}
+      aria-label={interactive ? text("Security check") : undefined}
+    />
+  );
+}

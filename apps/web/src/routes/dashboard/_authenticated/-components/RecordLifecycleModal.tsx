@@ -1,6 +1,6 @@
 import { ConfirmActionModal } from "./ConfirmActionModal";
 import { ConfirmationChange } from "./ConfirmationChange";
-import { RecordStatusBadge } from "./RecordStatusBadge";
+import { RecordStatusBadge } from "./EnumBadge";
 
 /** Confirms deleting or restoring a soft-deleted record. */
 export function RecordLifecycleModal({

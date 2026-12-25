@@ -4,7 +4,7 @@ import {
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { CatalogRowActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
-import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
+import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Typography } from "@/ui/typography";
 import type { loadAdminLecturers } from "@/server/lecturers/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
@@ -33,11 +33,7 @@ export function AdminLecturerRow({
   const deleted = lecturer.deletedAt !== null;
 
   return (
-    <AdminTableRow
-      selected={selected}
-      onSelect={onSelect}
-      className={`${lecturerTableColumns} lg:items-center`}
-    >
+    <AdminTableRow selected={selected} onSelect={onSelect} className={lecturerTableColumns}>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <AdminTableInspectButton

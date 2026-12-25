@@ -1,5 +1,6 @@
 import { HalftoneIllustration } from "@/ui/halftone";
 import { Typography } from "@/ui/typography";
+import { getFirstName } from "../../-client/identity";
 import { waitingSummary } from "./waiting-summary";
 
 export function WelcomeBanner({
@@ -11,7 +12,7 @@ export function WelcomeBanner({
   pendingReviews: number;
   accessRequests: number;
 }) {
-  const firstName = name.trim().split(/\s+/)[0] || name;
+  const firstName = getFirstName(name);
   return (
     <section className="flex items-center gap-4">
       <HalftoneIllustration

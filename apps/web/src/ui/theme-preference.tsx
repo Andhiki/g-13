@@ -1,9 +1,9 @@
 import { Preferences, usePreference } from "@ui-sdk/react/preferences";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
-import { cursorPreference } from "./cursor-preference";
 import {
   blurPreference,
+  cursorPreference,
   darkThemePreference,
   lightThemePreference,
   themeMode,

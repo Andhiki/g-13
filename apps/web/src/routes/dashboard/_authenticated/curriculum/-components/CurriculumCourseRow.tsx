@@ -4,6 +4,7 @@ import {
   AdminTableMeta,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Typography } from "@/ui/typography";
 import { createSearchHighlight } from "../../-client/search-highlight";
 import {
@@ -14,7 +15,6 @@ import {
 } from "../-client/curriculum-course";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { textOnlyAppearance } from "../-client/curriculum-enums";
-import { EnumBadge } from "./EnumBadge";
 
 const Highlight = createSearchHighlight(curriculumSearchFields);
 
@@ -35,11 +35,7 @@ export function CurriculumCourseRow({
   const semesters = placementSummary(course, "semesterLabel") || "—";
   const prerequisites = course.prerequisites.length;
   return (
-    <AdminTableRow
-      selected={selected}
-      onSelect={onSelect}
-      className={`${curriculumTableColumns} lg:items-center`}
-    >
+    <AdminTableRow selected={selected} onSelect={onSelect} className={curriculumTableColumns}>
       <Typography
         variant="code"
         color="strong"

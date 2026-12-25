@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { runWithFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
 import { GROQ_ENDPOINT, GROQ_MODEL, ReviewContextualScreening } from "./contextual";
+import { groqResponse } from "./review.test-support";
 import type { ReviewScreeningInput } from "./screening";
 
 /** Screens with the live Groq client, answering its requests with `stub`. */
@@ -12,13 +13,6 @@ function screen(input: ReviewScreeningInput, stub: FetchStub, apiKey = "fake-tes
       return yield* (yield* ReviewContextualScreening).screen(input);
     }).pipe(Effect.provide(ReviewContextualScreening.layer(() => apiKey))),
     stub,
-  );
-}
-
-function groqResponse(content: unknown) {
-  return new Response(
-    JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }),
-    { status: 200 },
   );
 }
 

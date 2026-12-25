@@ -2,51 +2,33 @@ import { CourseId } from "@g13/domain/courses";
 import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
 import { UserId } from "@g13/domain/users";
-import type { UserRole } from "@g13/domain/users";
 import { expect, it } from "bun:test";
 import { Effect } from "effect";
-import { createDatabase } from "@g13/db/client";
 import { authUser } from "@g13/db/schema/auth";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
 import { lecturers } from "@g13/db/schema/lecturers";
-import { createTestPlatformProxy } from "@/test/database";
-import { runDatabase } from "../database.test-support";
+import { nonModeratorRoles } from "../actor.test-support";
+import { withTestDatabase } from "../database.test-support";
+import { makeAuthUser, makeReviewRow } from "../fixtures.test-support";
 import { inspectDashboardHome } from "./service";
 
 const now = Date.UTC(2026, 10, 28);
 
 function review(id: string, status: "pending" | "published", createdAt: number) {
-  return {
-    id: ReviewId.make(id),
-    lecturerId: LecturerId.make("lecturer"),
-    courseId: CourseId.make("course"),
+  return makeReviewRow({
+    id,
+    lecturerId: "lecturer",
+    courseId: "course",
     termLabel: "2026",
-    authorName: "Anonymous",
-    clarity: 4,
-    support: 4,
-    organization: 4,
     body: `Review ${id}`,
     status,
     createdAt: new Date(createdAt),
-  };
+  });
 }
 
-function user(id: string, role: UserRole, createdAt: number, name = id) {
-  return {
-    id: UserId.make(id),
-    name,
-    email: `${id}@example.com`,
-    role,
-    createdAt: new Date(createdAt),
-    updatedAt: new Date(createdAt),
-  };
-}
-
-it("lists the newest pending reviews and shows access requests only to admins", async () => {
-  const platform = await createTestPlatformProxy();
-  try {
-    const db = createDatabase(platform.env.DB);
+it("lists the newest pending reviews and shows access requests only to admins", () =>
+  withTestDatabase(async (db, { run }) => {
     await db.insert(lecturers).values({ id: LecturerId.make("lecturer"), name: "Lecturer" });
     await db
       .insert(courses)
@@ -60,24 +42,24 @@ it("lists the newest pending reviews and shows access requests only to admins", 
         review("published", "published", now),
         { ...review("deleted", "pending", now + 1), deletedAt: new Date(now) },
       ]);
-    await db
-      .insert(authUser)
-      .values([
-        user("admin", "admin", now + 10),
-        user("maintainer", "maintainer", now + 10),
-        ...Array.from({ length: 6 }, (_, index) =>
-          user(`applicant-${index}`, "user", now - index, `Applicant ${5 - index}`),
-        ),
-      ]);
+    await db.insert(authUser).values([
+      makeAuthUser("admin", { role: "admin", createdAt: new Date(now + 10) }),
+      makeAuthUser("maintainer", { role: "maintainer", createdAt: new Date(now + 10) }),
+      ...Array.from({ length: 6 }, (_, index) =>
+        makeAuthUser(`applicant-${index}`, {
+          name: `Applicant ${5 - index}`,
+          createdAt: new Date(now - index),
+        }),
+      ),
+    ]);
 
     const inspect = (role: string | null | undefined) =>
-      runDatabase(
-        db,
+      run(
         inspectDashboardHome({ role }).pipe(
           Effect.catchTag("Forbidden", () => Effect.succeed(null)),
         ),
       );
-    for (const role of [undefined, null, "user", "moderator"]) {
+    for (const role of [...nonModeratorRoles, "moderator"]) {
       expect(await inspect(role)).toBeNull();
     }
 
@@ -101,7 +83,4 @@ it("lists the newest pending reviews and shows access requests only to admins", 
       UserId.make("applicant-3"),
       UserId.make("applicant-4"),
     ]);
-  } finally {
-    await platform.dispose();
-  }
-});
+  }));

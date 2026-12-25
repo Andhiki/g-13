@@ -42,54 +42,6 @@ function describeCourseRow(
   };
 }
 
-function CourseCodeCell({ code }: { code: string }) {
-  const { text } = useLocale();
-  return (
-    <Table.Cell className="h-10 max-[640px]:hidden">
-      <div className="flex items-center gap-1 whitespace-nowrap">
-        {code && <CopyCourseButton value={code} label={text("course code")} />}
-        <Typography as="span" variant="caption" color="muted">
-          {code || "—"}
-        </Typography>
-      </div>
-    </Table.Cell>
-  );
-}
-
-function CourseMobileMeta({
-  code,
-  categoryLabels,
-  groups,
-}: {
-  code: string;
-  categoryLabels: string[];
-  groups: string;
-}) {
-  const { text } = useLocale();
-  return (
-    <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 min-[640px]:hidden">
-      {code && (
-        <div className="inline-flex items-center gap-1">
-          <CopyCourseButton value={code} label={text("course code")} />
-          <Typography as="span" variant="code" color="muted">
-            {code}
-          </Typography>
-        </div>
-      )}
-      {categoryLabels.map((label) => (
-        <Badge.Root key={label} variant="light" size="medium" shape="tag">
-          {label}
-        </Badge.Root>
-      ))}
-      {groups && (
-        <Typography as="span" variant="caption" color="muted">
-          {groups}
-        </Typography>
-      )}
-    </div>
-  );
-}
-
 function CourseTableRow({
   course,
   sectionKind,
@@ -115,7 +67,14 @@ function CourseTableRow({
         onSelect();
       }}
     >
-      <CourseCodeCell code={course.code} />
+      <Table.Cell className="h-10 max-[640px]:hidden">
+        <div className="flex items-center gap-1 whitespace-nowrap">
+          {course.code && <CopyCourseButton value={course.code} label={text("course code")} />}
+          <Typography as="span" variant="caption" color="muted">
+            {course.code || "—"}
+          </Typography>
+        </div>
+      </Table.Cell>
       <Table.Cell className="h-10">
         <Button.Root
           variant="link"
@@ -129,7 +88,26 @@ function CourseTableRow({
             {courseName(course)}
           </Typography>
         </Button.Root>
-        <CourseMobileMeta code={course.code} categoryLabels={categoryLabels} groups={groups} />
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 min-[640px]:hidden">
+          {course.code && (
+            <div className="inline-flex items-center gap-1">
+              <CopyCourseButton value={course.code} label={text("course code")} />
+              <Typography as="span" variant="code" color="muted">
+                {course.code}
+              </Typography>
+            </div>
+          )}
+          {categoryLabels.map((label) => (
+            <Badge.Root key={label} variant="light" size="medium" shape="tag">
+              {label}
+            </Badge.Root>
+          ))}
+          {groups && (
+            <Typography as="span" variant="caption" color="muted">
+              {groups}
+            </Typography>
+          )}
+        </div>
         {showSemesters && (
           <Typography as="span" variant="caption" color="muted" className="mb-1 block">
             {semesterLabel(course, text)}

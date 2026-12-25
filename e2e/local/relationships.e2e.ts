@@ -1,6 +1,8 @@
 import { expect } from "e2e";
+import { courseFilter, holdToConfirm, lecturerFilter } from "../fixtures/dashboard.ts";
 import { fixture } from "../fixtures/database.ts";
 import { test } from "../fixtures/local-test.ts";
+import { courseCombobox, writeReviewButton } from "../fixtures/locators.ts";
 
 test("A teaching link edited on a course shows on its lecturer and can be removed there", async ({
   app,
@@ -11,7 +13,7 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   const teacher = { id: fixture.emptyLecturerId, name: fixture.emptyLecturer };
   await signIn("maintainer");
   await app.open("/dashboard/courses");
-  await screen.getByPlaceholder(/filter code or course name/i).fill("E2E101");
+  await screen.getByPlaceholder(courseFilter).fill("E2E101");
   await screen.getByRole("button", { name: /inspect.*E2E101/i }).click();
   const course = screen.getByRole("complementary", { name: "Selected course details" });
   const lecturers = course.getByRole("combobox", { name: "Lecturers" });
@@ -25,18 +27,15 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   await expect(
     screen.getByRole("region", { name: taughtSection }).getByText("E2E101"),
   ).toBeVisible();
-  await screen
-    .getByRole("button", { name: /^(write a review|tulis ulasan)$/i })
-    .first()
-    .click();
-  await screen.getByRole("combobox", { name: /^(mata kuliah|course)$/i }).click();
+  await screen.getByRole("button", { name: writeReviewButton }).first().click();
+  await screen.getByRole("combobox", { name: courseCombobox }).click();
   const taughtGroup = screen.getByRole("group", {
     name: /^(taught by this lecturer|diampu dosen ini)$/i,
   });
   await expect(taughtGroup.getByRole("option", { name: /E2E101/ })).toBeVisible();
 
   await app.open("/dashboard/lecturers");
-  await screen.getByPlaceholder(/filter lecturer name or slug/i).fill(teacher.name);
+  await screen.getByPlaceholder(lecturerFilter).fill(teacher.name);
   await screen.getByRole("button", { name: `Inspect ${teacher.name}` }).click();
   const lecturer = screen.getByRole("complementary", { name: "Selected lecturer details" });
   const remove = lecturer.getByRole("button", { name: `Remove ${fixture.course}` });
@@ -47,7 +46,7 @@ test("A teaching link edited on a course shows on its lecturer and can be remove
   await expect(screen.getByRole("region", { name: taughtSection })).toBeHidden();
 
   await app.open("/dashboard/courses");
-  await screen.getByPlaceholder(/filter code or course name/i).fill("E2E101");
+  await screen.getByPlaceholder(courseFilter).fill("E2E101");
   await screen.getByRole("button", { name: /inspect.*E2E101/i }).click();
   await expect(
     screen
@@ -169,19 +168,17 @@ test("A curriculum course is added, edited, placed and deleted", async ({
   await placementForm.getByRole("button", { name: "Add placement" }).click();
   await expect(inspector.getByText("Sem 6")).toBeVisible();
   await expect(placementForm).toBeHidden();
-  const confirmRemove = screen.getByRole("dialog", { name: "Remove placement?" });
   await inspector.getByRole("button", { name: "Remove placement" }).first().press("Enter");
-  await confirmRemove
-    .getByRole("button", { name: "Hold to Remove placement" })
-    .longPress({ duration: 1_000 });
+  const confirmRemove = await holdToConfirm(
+    screen,
+    "Remove placement?",
+    "Hold to Remove placement",
+  );
   await expect(inspector.getByText("Sem 4 · 2 SKS")).toBeHidden();
   await expect(confirmRemove).toBeHidden();
   await expect(inspector.getByRole("button", { name: "Remove placement" })).toBeDisabled();
 
   await inspector.getByRole("button", { name: "Delete", exact: true }).press("Enter");
-  await screen
-    .getByRole("dialog", { name: "Delete course?" })
-    .getByRole("button", { name: "Hold to Delete course" })
-    .longPress({ duration: 1_000 });
+  await holdToConfirm(screen, "Delete course?", "Hold to Delete course");
   await expect(screen.getByRole("button", { name: "Inspect Kursus Uji Dua" })).toBeHidden();
 });

@@ -10,19 +10,23 @@ export const sitemapCacheTag = "sitemap";
 /** Workers Cache tag of every public page, since each shows the banner; an edit purges it. */
 export const announcementsCacheTag = "announcements";
 
+const taggedEdgeCacheHeaders = {
+  "Cache-Control": "public, max-age=0, must-revalidate",
+  "CDN-Cache-Control": "max-age=604800, stale-if-error=86400",
+};
+
 /**
  * Curriculum responses stay at the edge until a dashboard edit purges them, while browsers
  * revalidate each visit so they see the edit on the next load.
  */
 export const curriculumCacheHeaders = {
-  "Cache-Control": "public, max-age=0, must-revalidate",
-  "CDN-Cache-Control": "max-age=604800, stale-if-error=86400",
+  ...taggedEdgeCacheHeaders,
   "Cache-Tag": `${curriculumCacheTag},${announcementsCacheTag}`,
 };
 
 /** The sitemap lists curriculum courses and lecturers, so an edit to either purges it. */
 export const sitemapCacheHeaders = {
-  ...curriculumCacheHeaders,
+  ...taggedEdgeCacheHeaders,
   "Cache-Tag": `${curriculumCacheTag},${sitemapCacheTag}`,
 };
 
@@ -31,8 +35,7 @@ export const sitemapCacheHeaders = {
  * revalidate each visit so they see the edit on the next load.
  */
 export const resourcesCacheHeaders = {
-  "Cache-Control": "public, max-age=0, must-revalidate",
-  "CDN-Cache-Control": "max-age=604800, stale-if-error=86400",
+  ...taggedEdgeCacheHeaders,
   "Cache-Tag": `${resourcesCacheTag},${announcementsCacheTag}`,
 };
 
@@ -61,14 +64,14 @@ export function cachePolicy(request: Request, response: Response): Record<string
   if (passthroughPaths.has(path)) {
     return { "Cache-Control": response.headers.get("Cache-Control") ?? "no-store" };
   }
-  const cacheable = request.method === "GET" && response.ok;
-  if (cacheable && path === "/robots.txt") return staticDocumentCacheHeaders;
-  if (cacheable && path === "/alumni/all") {
+  if (request.method !== "GET" || !response.ok) return { "Cache-Control": "no-store" };
+  if (path === "/robots.txt") return staticDocumentCacheHeaders;
+  if (path === "/alumni/all") {
     return { ...staticDocumentCacheHeaders, "Cache-Tag": announcementsCacheTag };
   }
-  if (cacheable && path === "/sitemap.xml") return sitemapCacheHeaders;
-  if (cacheable && path === "/resources") return resourcesCacheHeaders;
-  if (cacheable && publicEdgePages.has(path)) return publicEdgeCacheHeaders;
-  if (cacheable && curriculumPages.has(path)) return curriculumCacheHeaders;
+  if (path === "/sitemap.xml") return sitemapCacheHeaders;
+  if (path === "/resources") return resourcesCacheHeaders;
+  if (publicEdgePages.has(path)) return publicEdgeCacheHeaders;
+  if (curriculumPages.has(path)) return curriculumCacheHeaders;
   return { "Cache-Control": "no-store" };
 }

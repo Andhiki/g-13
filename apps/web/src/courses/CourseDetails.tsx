@@ -9,11 +9,12 @@ import { Badge } from "../ui/badge";
 import { Loading } from "../ui/loading";
 import { Typography } from "../ui/typography";
 import { useLocale } from "../useLocale";
-import { lazy, useEffect, useSyncExternalStore, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { DeferredContent } from "../ui/deferred-content";
 import { Drawer } from "../ui/drawer";
 import { CompactButton } from "../ui/compact-button";
+import { useMediaQuery } from "../ui/media-query";
 import { RiCloseLine } from "@remixicon/react";
 import { CopyCourseButton } from "./CopyCourseButton";
 import { courseLabels, creditsFor } from "./course-utils";
@@ -77,12 +78,6 @@ function CoursePanelHeader({
 }
 
 const sheetSnapPoints = courseLayout.sheetHeights.map((height) => height / 100);
-
-function subscribeToPhone(onChange: () => void) {
-  const query = window.matchMedia(courseLayout.phoneQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
 
 function CourseDrawerToolbar({
   courseId,
@@ -163,11 +158,7 @@ export function CourseDetails({
 }: CourseDetailsProps) {
   const { text } = useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
-  const phone = useSyncExternalStore<boolean | null>(
-    subscribeToPhone,
-    () => window.matchMedia(courseLayout.phoneQuery).matches,
-    () => null,
-  );
+  const phone = useMediaQuery(courseLayout.phoneQuery, null);
   const selection = course ? { course, data, relations } : null;
   // Retain the content while ui-sdk runs the close animation.
   const [lastSelection, setLastSelection] = useState(selection);

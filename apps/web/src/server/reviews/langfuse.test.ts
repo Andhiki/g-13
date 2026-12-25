@@ -22,6 +22,13 @@ import type {
   OtlpAttribute,
   OtlpExportTraceServiceRequest,
 } from "./langfuse";
+import {
+  clearOmniCategories,
+  groqResponse,
+  omniResponse,
+  spanNames,
+  spansOf,
+} from "./review.test-support";
 import { classifyWithOmniDetailed, OMNI_MODEL } from "./screening";
 
 function attrMap(attributes: OtlpAttribute[]): Record<string, unknown> {
@@ -65,22 +72,12 @@ function sampleTrace(overrides: Partial<ModerationTraceRecord> = {}): Moderation
         results: [
           {
             flagged: false,
-            categories: {
-              harassment: false,
-              "harassment/threatening": false,
-              hate: false,
-              "hate/threatening": false,
-            },
+            categories: { ...clearOmniCategories },
             category_scores: { harassment: 0.0012, hate: 0.0003 },
           },
           {
             flagged: false,
-            categories: {
-              harassment: false,
-              "harassment/threatening": false,
-              hate: false,
-              "hate/threatening": false,
-            },
+            categories: { ...clearOmniCategories },
             category_scores: { harassment: 0.0001, hate: 0.0001 },
           },
         ],
@@ -134,6 +131,19 @@ function recordWithStub(
   );
 }
 
+/** Records a trace, capturing scheduled promises so the test can assert or flush them. */
+async function recordAndCollect(
+  trace: ModerationTraceRecord,
+  config: LangfuseConfig | undefined,
+  stub: FetchStub,
+) {
+  const scheduled: Promise<unknown>[] = [];
+  await recordWithStub(trace, config, stub, (promise) => {
+    scheduled.push(promise);
+  });
+  return { scheduled, flush: () => Promise.all(scheduled) };
+}
+
 it("maps Vite build modes to Langfuse environments", () => {
   expect(resolveLangfuseEnvironment("production")).toBe("production");
   expect(resolveLangfuseEnvironment("staging")).toBe("staging");
@@ -164,26 +174,17 @@ it("disables tracing with zero scheduled work when credentials are missing or in
     ),
   ).toBeUndefined();
 
-  const scheduled: Promise<unknown>[] = [];
   const requests: Request[] = [];
-  await recordWithStub(
-    sampleTrace(),
-    undefined,
-    async (request) => {
-      requests.push(request);
-      return new Response(null, { status: 200 });
-    },
-    (promise) => {
-      scheduled.push(promise);
-    },
-  );
+  const { scheduled } = await recordAndCollect(sampleTrace(), undefined, async (request) => {
+    requests.push(request);
+    return new Response(null, { status: 200 });
+  });
 
   expect(scheduled).toHaveLength(0);
   expect(requests).toHaveLength(0);
 });
 
 it("posts a valid OTLP v4 payload with Basic auth and parent/child observation spans", async () => {
-  const scheduled: Promise<unknown>[] = [];
   const captured: {
     url: string;
     method: string;
@@ -191,7 +192,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
     body: OtlpExportTraceServiceRequest;
   }[] = [];
 
-  await recordWithStub(
+  const { scheduled, flush } = await recordAndCollect(
     sampleTrace(),
     sampleConfig({ baseUrl: "https://us.cloud.langfuse.com", environment: "production" }),
     async (request) => {
@@ -203,13 +204,10 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
       });
       return new Response("{}", { status: 200 });
     },
-    (promise) => {
-      scheduled.push(promise);
-    },
   );
 
   expect(scheduled).toHaveLength(1);
-  await Promise.all(scheduled);
+  await flush();
   expect(captured).toHaveLength(1);
 
   const req = captured[0];
@@ -227,7 +225,7 @@ it("posts a valid OTLP v4 payload with Basic auth and parent/child observation s
     "deployment.environment.name": "production",
   });
 
-  const spans = resourceSpan.scopeSpans[0].spans;
+  const spans = spansOf(req.body);
   expect(spans).toHaveLength(3);
   const [rootSpan, omniSpan, qwenSpan] = spans;
 
@@ -297,14 +295,10 @@ it("emits only expected child spans and outcome tags across screening branches",
     }),
     "staging",
   );
-  expect(blockedPayload.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
-    "lecturer-review-moderation",
+  expect(spanNames(blockedPayload)).toEqual(["lecturer-review-moderation"]);
+  expect(attrMap(spansOf(blockedPayload)[0].attributes)["langfuse.trace.tags"]).toEqual([
+    "blocked",
   ]);
-  expect(
-    attrMap(blockedPayload.resourceSpans[0].scopeSpans[0].spans[0].attributes)[
-      "langfuse.trace.tags"
-    ],
-  ).toEqual(["blocked"]);
 
   const flaggedPayload = buildOtlpTracePayload(
     sampleTrace({
@@ -315,15 +309,10 @@ it("emits only expected child spans and outcome tags across screening branches",
     }),
     "staging",
   );
-  expect(flaggedPayload.resourceSpans[0].scopeSpans[0].spans.map((s) => s.name)).toEqual([
-    "lecturer-review-moderation",
-    "omni-moderation",
+  expect(spanNames(flaggedPayload)).toEqual(["lecturer-review-moderation", "omni-moderation"]);
+  expect(attrMap(spansOf(flaggedPayload)[0].attributes)["langfuse.trace.tags"]).toEqual([
+    "flagged",
   ]);
-  expect(
-    attrMap(flaggedPayload.resourceSpans[0].scopeSpans[0].spans[0].attributes)[
-      "langfuse.trace.tags"
-    ],
-  ).toEqual(["flagged"]);
 
   expect(moderationOutcomeTag({ screening: "profanity", contextual: "skipped" })).toBe("flagged");
   expect(moderationOutcomeTag({ screening: "clear", contextual: "contextual" })).toBe("flagged");
@@ -336,37 +325,21 @@ it("flushes asynchronously via schedule without blocking and fails open on error
   const fetchGate = new Promise<void>((resolve) => {
     resolveFetch = resolve;
   });
-  const scheduled: Promise<unknown>[] = [];
 
   // Returns immediately before the deferred HTTP response finishes.
-  await recordWithStub(
-    sampleTrace(),
-    sampleConfig(),
-    async () => {
-      await fetchGate;
-      return new Response("upstream error", { status: 500 });
-    },
-    (promise) => {
-      scheduled.push(promise);
-    },
-  );
-  expect(scheduled).toHaveLength(1);
+  const deferred = await recordAndCollect(sampleTrace(), sampleConfig(), async () => {
+    await fetchGate;
+    return new Response("upstream error", { status: 500 });
+  });
+  expect(deferred.scheduled).toHaveLength(1);
   resolveFetch?.();
-  await Promise.all(scheduled);
+  await deferred.flush();
 
   // Rejecting fetch never throws from record() or the scheduled flush.
-  const rejectedScheduled: Promise<unknown>[] = [];
-  await recordWithStub(
-    sampleTrace(),
-    sampleConfig(),
-    async () => {
-      throw new Error("network down");
-    },
-    (promise) => {
-      rejectedScheduled.push(promise);
-    },
-  );
-  await Promise.all(rejectedScheduled);
+  const rejected = await recordAndCollect(sampleTrace(), sampleConfig(), async () => {
+    throw new Error("network down");
+  });
+  await rejected.flush();
 
   // Throwing waitUntil scheduler fails open without propagating.
   await recordWithStub(
@@ -383,29 +356,20 @@ it("records Omni category_scores on success and ERROR level on failure", async (
   const okRun = await runWithFetch(
     classifyWithOmniDetailed({ body: "Helpful lecture." }, "sk-test"),
     async () =>
-      new Response(
-        JSON.stringify({
-          model: "omni-moderation-latest",
-          results: [
-            {
-              flagged: true,
-              categories: {
-                harassment: false,
-                "harassment/threatening": false,
-                hate: false,
-                "hate/threatening": false,
-                violence: true,
-              },
-              category_scores: { harassment: 0.02, violence: 0.91 },
-            },
-          ],
-        }),
-        { status: 200 },
+      omniResponse(
+        [
+          {
+            flagged: true,
+            categories: { ...clearOmniCategories, violence: true },
+            category_scores: { harassment: 0.02, violence: 0.91 },
+          },
+        ],
+        { model: OMNI_MODEL },
       ),
   );
   expect(okRun.result).toBe("clear");
   expect(okRun.observation).toMatchObject({
-    model: "omni-moderation-latest",
+    model: OMNI_MODEL,
     httpStatus: 200,
     verdict: "clear",
     output: {
@@ -447,7 +411,7 @@ it("records Omni category_scores on success and ERROR level on failure", async (
     }),
     "staging",
   );
-  const [rootSpan, omniSpan] = errorPayload.resourceSpans[0].scopeSpans[0].spans;
+  const [rootSpan, omniSpan] = spansOf(errorPayload);
   expect(attrMap(rootSpan.attributes)["langfuse.trace.tags"]).toEqual(["error"]);
   expect(attrMap(rootSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
   expect(attrMap(omniSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
@@ -462,13 +426,12 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
     }),
     async (request) => {
       expect(request.url).toBe(GROQ_ENDPOINT);
-      return new Response(
-        JSON.stringify({
+      return groqResponse(
+        { review: "clear", chosen_name: "clear" },
+        {
           model: "qwen/qwen3.8-27b",
-          choices: [{ message: { content: '{"review":"clear","chosen_name":"clear"}' } }],
           usage: { prompt_tokens: 150, completion_tokens: 12, total_tokens: 162 },
-        }),
-        { status: 200 },
+        },
       );
     },
   );
@@ -484,12 +447,9 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
   const badSchemaRun = await runWithFetch(
     classifyWithGroqDetailed({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5000 }),
     async () =>
-      new Response(
-        JSON.stringify({
-          choices: [{ message: { content: '{"review":"maybe","chosen_name":null}' } }],
-          usage: { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 },
-        }),
-        { status: 200 },
+      groqResponse(
+        { review: "maybe", chosen_name: null },
+        { usage: { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 } },
       ),
   );
   expect(badSchemaRun.classification.status).toBe("validation_error");
@@ -517,7 +477,7 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
     }),
     "staging",
   );
-  const qwenSpan = errorPayload.resourceSpans[0].scopeSpans[0].spans[2];
+  const qwenSpan = spansOf(errorPayload)[2];
   expect(attrMap(qwenSpan.attributes)["langfuse.observation.level"]).toBe("ERROR");
   expect(attrMap(qwenSpan.attributes)["langfuse.observation.status_message"]).toBe(
     "invalid_decision",
@@ -538,33 +498,38 @@ it("redacts sensitive headers, tokens, keys, emails, phones, and IPs while keepi
   ].join("\n");
 
   const clean = redactSensitiveText(dirty);
-  expect(clean).not.toContain("secret-jwt-token-1234");
-  expect(clean).not.toContain("session=abc123");
-  expect(clean).not.toContain("203.0.113.45");
-  expect(clean).not.toContain("cGstbGYtdGVzdDpzay1sZi10ZXN0");
-  expect(clean).not.toContain("pk-lf-1234abcd");
-  expect(clean).not.toContain("sk-lf-5678efgh");
-  expect(clean).not.toContain("sk-proj-abcdefghijklmnop");
-  expect(clean).not.toContain("gsk_1234567890abcdef1234");
-  expect(clean).not.toContain("student@ugm.ac.id");
-  expect(clean).not.toContain("0812-3456-7890");
-  expect(clean).not.toContain("+1 415 555 0199");
-  expect(clean).not.toContain("192.0.2.10");
-  expect(clean).not.toContain("2001:db8::1");
-  expect(clean).not.toContain("192.0.2.1");
+  for (const leaked of [
+    "secret-jwt-token-1234",
+    "session=abc123",
+    "203.0.113.45",
+    "cGstbGYtdGVzdDpzay1sZi10ZXN0",
+    "pk-lf-1234abcd",
+    "sk-lf-5678efgh",
+    "sk-proj-abcdefghijklmnop",
+    "gsk_1234567890abcdef1234",
+    "student@ugm.ac.id",
+    "0812-3456-7890",
+    "+1 415 555 0199",
+    "192.0.2.10",
+    "2001:db8::1",
+    "192.0.2.1",
+  ]) {
+    expect(clean).not.toContain(leaked);
+  }
 
-  expect(clean).toContain("authorization: [REDACTED]");
-  expect(clean).toContain("cookie: [REDACTED]");
-  expect(clean).toContain("cf-connecting-ip: [REDACTED]");
-  expect(clean).toContain("[REDACTED_AUTH]");
-  expect(clean).toContain("[REDACTED_KEY]");
-  expect(clean).toContain("[REDACTED_EMAIL]");
-  expect(clean).toContain("[REDACTED_PHONE]");
-  expect(clean).toContain("[REDACTED_IP]");
-
-  expect(clean).toContain(
+  for (const marker of [
+    "authorization: [REDACTED]",
+    "cookie: [REDACTED]",
+    "cf-connecting-ip: [REDACTED]",
+    "[REDACTED_AUTH]",
+    "[REDACTED_KEY]",
+    "[REDACTED_EMAIL]",
+    "[REDACTED_PHONE]",
+    "[REDACTED_IP]",
     "Keep CS101 tanggal 02-11-2026 nilai 3.75 jam 17:15:23 Pak Budi, S.Kom., Basic programming Basic CS101",
-  );
+  ]) {
+    expect(clean).toContain(marker);
+  }
 });
 
 it("scrubs PII and keys from serialized OTLP trace payloads", () => {
@@ -590,10 +555,14 @@ it("scrubs PII and keys from serialized OTLP trace payloads", () => {
     "staging",
   );
   const serialized = JSON.stringify(payload);
-  expect(serialized).not.toContain("student@example.com");
-  expect(serialized).not.toContain("081234567890");
-  expect(serialized).not.toContain("198.51.100.7");
-  expect(serialized).not.toContain("my-secret-token-value");
-  expect(serialized).not.toContain("sk-proj-abcdefghijklmnop");
-  expect(serialized).not.toContain("sk-lf-secret1234");
+  for (const leaked of [
+    "student@example.com",
+    "081234567890",
+    "198.51.100.7",
+    "my-secret-token-value",
+    "sk-proj-abcdefghijklmnop",
+    "sk-lf-secret1234",
+  ]) {
+    expect(serialized).not.toContain(leaked);
+  }
 });

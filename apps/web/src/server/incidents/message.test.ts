@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { IncidentFingerprint } from "@g13/domain/incidents";
 import type { ServerIncident } from "@g13/domain/incidents";
-import type { Incident } from "./capture";
+import { makeIncident } from "./incident.test-support";
 import { incidentMessage, noticeFor } from "./message";
 
 const row: ServerIncident = {
@@ -18,22 +18,7 @@ const row: ServerIncident = {
   messageUpdatedAt: null,
 };
 
-const baseIncident: Incident = {
-  method: "GET",
-  path: "/exam",
-  url: "https://example.test/exam",
-  status: 500,
-  statusText: null,
-  rayId: null,
-  durationMs: 42,
-  referer: null,
-  serverFn: null,
-  user: null,
-  client: { ip: null, country: null, city: null, colo: null, userAgent: null },
-  input: null,
-  responseBody: null,
-  error: null,
-};
+const baseIncident = makeIncident({ durationMs: 42 });
 
 test("a stack containing a code fence cannot close the report's code block", () => {
   const message = incidentMessage(

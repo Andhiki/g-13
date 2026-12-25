@@ -1,10 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { Effect } from "effect";
 import { sitemapCacheTag } from "@/cache-policy";
-import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
 import { runAndPurge } from "../edge-cache";
-import { runHandler, validateRequest } from "../runtime";
+import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import {
   CreateLecturerInput,
   LecturerDetailInput,
@@ -34,10 +32,8 @@ export const loadAdminLecturers = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(LecturerPageInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(
-      inspectLecturers(session.user, data.offset, data.status, data.query).pipe(
-        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
-      ),
+    runAdminPage(
+      inspectLecturers(session.user, data.offset, data.status, data.query),
       session.user,
     ),
   );

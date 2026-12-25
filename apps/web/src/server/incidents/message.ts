@@ -45,23 +45,29 @@ function headline(notice: Notice, occurrences: number): string {
 }
 
 /** Discord renders this in each reader's time zone. */
-function when(epochMs: number): string {
-  return `<t:${Math.floor(epochMs / 1000)}:R>`;
-}
+const when = (epochMs: number) => `<t:${Math.floor(epochMs / 1000)}:R>`;
 
 function clamp(text: string, limit: number): string {
-  if (text.length <= limit) return text;
-  const suffix = "…";
-  return text.slice(0, Math.max(0, limit - suffix.length)) + suffix;
+  return text.length <= limit ? text : `${text.slice(0, Math.max(0, limit - 1))}…`;
 }
 
 /** A zero-width space after the first backtick keeps a ``` in the payload from closing the block. */
 function codeBlock(text: string, maxLength: number): string {
-  const wrapperLength = 8; // "```\n" + "\n```"
-  const bodyLimit = Math.max(0, maxLength - wrapperLength);
-  const body = clamp(text.replaceAll("```", "`\u200b``"), bodyLimit);
+  const body = clamp(text.replaceAll("```", "`\u200b``"), Math.max(0, maxLength - 8));
   return `\`\`\`\n${body}\n\`\`\``;
 }
+
+const field = (name: string, value: string, inline = false): EmbedField => ({
+  name,
+  value: clamp(value, MAX_FIELD_LENGTH),
+  inline,
+});
+
+const blockField = (name: string, value: string): EmbedField => ({
+  name,
+  value: codeBlock(value, MAX_INLINE_BLOCK_LENGTH),
+  inline: false,
+});
 
 function formatErrorSummary(incident: Incident): string {
   const { error } = incident;
@@ -85,11 +91,8 @@ function formatUser(user: IncidentUser | null): string {
 }
 
 function formatClient(client: IncidentClient): string {
-  const parts: string[] = [];
-  if (client.ip) parts.push(client.ip);
   const location = [client.city, client.country].filter(Boolean).join(", ");
-  if (location) parts.push(location);
-  const base = parts.join(" · ");
+  const base = [client.ip, location].filter(Boolean).join(" · ");
   if (client.colo) return base ? `${base} (${client.colo})` : client.colo;
   return base || "Unknown";
 }
@@ -109,69 +112,32 @@ export function incidentMessage(
   const descriptionSource = error?.stack || incident.responseBody || null;
   const responseInDescription = !error?.stack && Boolean(incident.responseBody);
 
-  const fields: EmbedField[] = [
-    { name: "Error", value: clamp(formatErrorSummary(incident), MAX_FIELD_LENGTH), inline: false },
-    { name: "URL", value: clamp(incident.url, MAX_FIELD_LENGTH), inline: false },
-  ];
-
-  if (incident.serverFn) {
-    fields.push({
-      name: "Server Fn",
-      value: clamp(
-        `\`${incident.serverFn.name}\` (\`${incident.serverFn.filename}\`)`,
-        MAX_FIELD_LENGTH,
-      ),
-      inline: false,
-    });
-  }
-  if (incident.referer) {
-    fields.push({
-      name: "Referer",
-      value: clamp(incident.referer, MAX_FIELD_LENGTH),
-      inline: false,
-    });
-  }
-
-  fields.push(
-    { name: "User", value: clamp(formatUser(incident.user), MAX_FIELD_LENGTH), inline: true },
-    { name: "Client", value: clamp(formatClient(incident.client), MAX_FIELD_LENGTH), inline: true },
-    { name: "Duration", value: `${incident.durationMs}ms`, inline: true },
-  );
-
-  if (incident.client.userAgent) {
-    fields.push({
-      name: "User-Agent",
-      value: clamp(incident.client.userAgent, MAX_FIELD_LENGTH),
-      inline: false,
-    });
-  }
-  if (incident.input) {
-    fields.push({
-      name: "Input",
-      value: codeBlock(incident.input, MAX_INLINE_BLOCK_LENGTH),
-      inline: false,
-    });
-  }
-  if (incident.responseBody && !responseInDescription) {
-    fields.push({
-      name: "Response",
-      value: codeBlock(incident.responseBody, MAX_INLINE_BLOCK_LENGTH),
-      inline: false,
-    });
-  }
-
-  fields.push(
-    { name: "Occurrences", value: String(row.occurrences), inline: true },
-    { name: "Since", value: when(row.openedAt), inline: true },
-    { name: "Last seen", value: when(row.lastSeenAt), inline: true },
-    { name: "First seen", value: when(row.firstSeenAt), inline: true },
-    { name: "Ray ID", value: incident.rayId ?? "none", inline: true },
-  );
+  const fields = [
+    field("Error", formatErrorSummary(incident)),
+    field("URL", incident.url),
+    incident.serverFn
+      ? field("Server Fn", `\`${incident.serverFn.name}\` (\`${incident.serverFn.filename}\`)`)
+      : null,
+    incident.referer ? field("Referer", incident.referer) : null,
+    field("User", formatUser(incident.user), true),
+    field("Client", formatClient(incident.client), true),
+    field("Duration", `${incident.durationMs}ms`, true),
+    incident.client.userAgent ? field("User-Agent", incident.client.userAgent) : null,
+    incident.input ? blockField("Input", incident.input) : null,
+    incident.responseBody && !responseInDescription
+      ? blockField("Response", incident.responseBody)
+      : null,
+    field("Occurrences", String(row.occurrences), true),
+    field("Since", when(row.openedAt), true),
+    field("Last seen", when(row.lastSeenAt), true),
+    field("First seen", when(row.firstSeenAt), true),
+    field("Ray ID", incident.rayId ?? "none", true),
+  ].filter((entry): entry is EmbedField => entry !== null);
 
   const usedChars =
     title.length +
     footer.length +
-    fields.reduce((total, field) => total + field.name.length + field.value.length, 0);
+    fields.reduce((total, item) => total + item.name.length + item.value.length, 0);
   const descriptionBudget = Math.min(
     MAX_DESCRIPTION_LENGTH,
     Math.max(0, MAX_EMBED_TOTAL_LENGTH - usedChars),

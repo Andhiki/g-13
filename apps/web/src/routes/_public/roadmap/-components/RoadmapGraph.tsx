@@ -1,33 +1,23 @@
-import "@xyflow/react/dist/style.css";
-import { withCourseFocus } from "@/graph/graph-builder";
+import { focusNeighborPositions, withCourseFocus } from "@/graph/graph-builder";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { Background, BackgroundVariant, useOnViewportChange, useReactFlow } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
+import { CourseGraph } from "@/graph/CourseGraph";
 import { ZoomControls } from "@/graph/ZoomControls";
-import { MotionGraph } from "@/graph/MotionGraph";
-import { GraphFocus } from "@/graph/GraphFocus";
-import { EdgeRouting } from "@/graph/EdgeRouting";
-import { routedEdgeTypes } from "@/graph/edge-types";
+import { GraphFocus, useVisibleSemesters } from "@/graph/GraphFocus";
 import { CourseNode, LaneNode } from "@/graph/MapNodes";
-import { mapConnections } from "@/graph/map-connections";
-import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
 import { courseLayout } from "@/courses/layout";
 import type { Roadmap } from "../-shared/planner";
 import { getRoadmapGraph } from "../-shared/graph-layout";
 import type { ActivityNode, TitleNode, RoadmapNode } from "../-shared/graph-layout";
 
-const RoadmapHeadingContext = createContext<RefObject<HTMLHeadingElement | null> | null>(null);
-
 function RoadmapTitle({ data }: NodeProps<TitleNode>) {
   const { text } = useLocale("roadmap");
-  const heading = useContext(RoadmapHeadingContext);
   return (
     <div className="w-[540px]">
       <Typography
-        ref={heading}
         data-roadmap-title
         as="h1"
         variant="graphTitle"
@@ -40,56 +30,6 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
         {data.summary}
       </Typography>
     </div>
-  );
-}
-function RoadmapFocus({
-  selectedId,
-  navigation,
-  heading,
-  stage,
-  resetVersion,
-}: {
-  resetVersion: number;
-  heading: RefObject<HTMLHeadingElement | null>;
-  stage: RefObject<HTMLElement | null>;
-  selectedId: string | null;
-  navigation: { semester: number } | null;
-}) {
-  const { setViewport, setCenter, getNode } = useReactFlow();
-  return (
-    <GraphFocus
-      selectedId={selectedId}
-      navigation={navigation}
-      resetKey={`roadmap:${resetVersion}`}
-      onSemester={(semester) => {
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        void setCenter(LANE_X + (semester - 1) * LANE_STEP + LANE_WIDTH / 2, 420, {
-          zoom: 0.72,
-          duration: reducedMotion ? 0 : 600,
-        });
-      }}
-      onOverview={() => {
-        const titleElement = heading.current;
-        const title = getNode("roadmap-title");
-        if (!titleElement || !stage.current || !title) return;
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const bounds = stage.current.getBoundingClientRect();
-        const phone = window.matchMedia(courseLayout.phoneQuery).matches;
-        const left = Math.max(24, bounds.width * 0.075);
-        const zoom = Math.min(
-          phone ? 0.8 : 1.2,
-          (bounds.width - left - 24) / titleElement.offsetWidth,
-        );
-        void setViewport(
-          {
-            x: left - title.position.x * zoom,
-            y: bounds.height / 3 - title.position.y * zoom,
-            zoom,
-          },
-          { duration: reducedMotion ? 0 : 1000 },
-        );
-      }}
-    />
   );
 }
 
@@ -123,6 +63,7 @@ function ActivityCards({ data }: NodeProps<ActivityNode>) {
     </div>
   );
 }
+
 const nodeTypes = {
   course: CourseNode,
   lane: LaneNode,
@@ -130,123 +71,39 @@ const nodeTypes = {
   title: RoadmapTitle,
 };
 
-function computeFocusLayout(graphNodes: RoadmapNode[], selectedId: string | null) {
-  const selectedCourse = graphNodes.find(
-    (node) => node.id === selectedId && node.type === "course",
-  );
-  const focusIds = new Set<string>();
-  const focusPositions = new Map<string, { x: number; y: number }>();
-  if (!selectedCourse || selectedCourse.type !== "course") return { focusIds, focusPositions };
-  focusIds.add(selectedCourse.id);
-  focusPositions.set(selectedCourse.id, selectedCourse.position);
-  for (const [side, ids] of [
-    ["source", selectedCourse.data.incoming],
-    ["target", selectedCourse.data.outgoing],
-  ] as const) {
-    const neighbors = ids
-      .map((id) => graphNodes.find((node) => node.id === id))
-      .filter((node): node is RoadmapNode => node?.type === "course")
-      .sort((a, b) => a.position.y - b.position.y);
-    neighbors.forEach((neighbor, index) => {
-      focusIds.add(neighbor.id);
-      focusPositions.set(neighbor.id, {
-        x: selectedCourse.position.x + (side === "source" ? -LANE_STEP : LANE_STEP),
-        y: selectedCourse.position.y + (index - (neighbors.length - 1) / 2) * 120,
-      });
-    });
-  }
-  return { focusIds, focusPositions };
-}
+const roadmapOverview = {
+  titleSelector: "[data-roadmap-title]",
+  anchor: (
+    _title: HTMLElement,
+    getNode: (id: string) => { position: { x: number; y: number } } | undefined,
+  ) => getNode("roadmap-title")?.position ?? null,
+  duration: 1000,
+};
 
-function RoadmapFlowCanvas({
-  plan,
-  target,
-  resetVersion,
-  selectedId,
-  navigation,
-  nodes,
-  edges,
+function RoadmapSemesterViewport({
+  stageRef,
   semesters,
-  heading,
-  stage,
-  close,
-  onReset,
+  enabled,
   onVisibleSemesters,
-  setHoveredId,
 }: {
-  plan: Roadmap;
-  target: number;
-  resetVersion: number;
-  selectedId: string | null;
-  navigation: { semester: number } | null;
-  nodes: RoadmapNode[];
-  edges: ReturnType<typeof mapConnections>;
+  stageRef: RefObject<HTMLElement | null>;
   semesters: number[];
-  heading: RefObject<HTMLHeadingElement | null>;
-  stage: RefObject<HTMLElement | null>;
-  close: () => void;
-  onReset: () => void;
+  enabled: boolean;
   onVisibleSemesters: (semesters: number[]) => void;
-  setHoveredId: (id: string | null) => void;
 }) {
-  const { text } = useLocale("roadmap");
-  return (
-    <MotionGraph<RoadmapNode>
-      selectedId={selectedId}
-      resetKey={`roadmap:${resetVersion}`}
-      navigation={navigation}
-      className="absolute! inset-0"
-      key={`${target}:${plan.activities.map((a) => a.semester).join()}`}
-      nodes={nodes}
-      edges={edges}
-      nodeTypes={nodeTypes}
-      edgeTypes={routedEdgeTypes}
-      onPaneClick={close}
-      onNodeMouseEnter={(_, node) => {
-        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-          setHoveredId(node.type === "course" ? node.id : null);
-        }
-      }}
-      onNodeMouseLeave={() => setHoveredId(null)}
-      onFocusCapture={(event) =>
-        setHoveredId(event.target.closest<HTMLElement>("[data-course]")?.dataset.course ?? null)
-      }
-      onBlurCapture={() => setHoveredId(null)}
-      defaultViewport={{ x: 10, y: 0, zoom: 0.68 }}
-      minZoom={0.05}
-      maxZoom={1.35}
-      nodesDraggable={false}
-      nodesConnectable={false}
-      elementsSelectable={false}
-      zoomOnDoubleClick={false}
-      panOnScroll
-      zoomOnScroll={false}
-      fitView={false}
-      proOptions={{ hideAttribution: true }}
-      aria-label={text("Course roadmap by semester")}
-    >
-      <RoadmapFocus
-        resetVersion={resetVersion}
-        heading={heading}
-        stage={stage}
-        selectedId={selectedId}
-        navigation={navigation}
-      />
-      <RoadmapSemesterViewport
-        stageRef={stage}
-        semesters={semesters}
-        enabled={selectedId === null}
-        onVisibleSemesters={onVisibleSemesters}
-      />
-      <ZoomControls className="right-12!" selected={selectedId !== null} onReset={onReset} />
-      <Background
-        variant={BackgroundVariant.Dots}
-        color="var(--color-stroke-sub-300)"
-        gap={24}
-        size={1}
-      />
-    </MotionGraph>
-  );
+  const measure = useCallback(() => {
+    const root = stageRef.current;
+    if (!root) return [];
+    const bounds = root.getBoundingClientRect();
+    return semesters.filter((term) => {
+      const lane = root.querySelector(`[data-id="semester-${term}"]`);
+      if (!lane) return false;
+      const box = lane.getBoundingClientRect();
+      return Math.min(bounds.right, box.right) - Math.max(bounds.left, box.left) >= box.width / 2;
+    });
+  }, [semesters, stageRef]);
+  useVisibleSemesters(enabled, measure, onVisibleSemesters);
+  return null;
 }
 
 export function RoadmapGraph({
@@ -274,14 +131,30 @@ export function RoadmapGraph({
 }) {
   const { text, language } = useLocale("roadmap");
   const [resetVersion, setResetVersion] = useState(0);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const stage = useRef<HTMLElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
   const graph = getRoadmapGraph({ plan, target, current, summary, text }, language);
-  const { semesters } = graph;
-  const { focusIds, focusPositions } = computeFocusLayout(graph.nodes, selectedId);
+  const selectedCourse = graph.nodes.find(
+    (node) => node.id === selectedId && node.type === "course",
+  );
+  const focusPositions = new Map<string, { x: number; y: number }>();
+  if (selectedCourse?.type === "course") {
+    const courseNodes = new Map(
+      graph.nodes
+        .filter((node): node is Extract<RoadmapNode, { type: "course" }> => node.type === "course")
+        .map((node) => [node.id, node]),
+    );
+    focusPositions.set(selectedCourse.id, selectedCourse.position);
+    for (const [id, position] of focusNeighborPositions(
+      selectedCourse.position,
+      selectedCourse.data.incoming.filter((id) => courseNodes.has(id)),
+      selectedCourse.data.outgoing.filter((id) => courseNodes.has(id)),
+      (id) => courseNodes.get(id)?.position.y ?? 0,
+    )) {
+      focusPositions.set(id, position);
+    }
+  }
   const nodes = graph.nodes.map((node): RoadmapNode => {
-    if (selectedId !== null && (node.type !== "course" || !focusIds.has(node.id))) {
+    if (selectedId !== null && (node.type !== "course" || !focusPositions.has(node.id))) {
       return { ...node, hidden: true };
     }
     if (node.type !== "course") return node;
@@ -294,7 +167,8 @@ export function RoadmapGraph({
   });
   const edges = graph.edges
     .filter(
-      (edge) => selectedId === null || (focusIds.has(edge.source) && focusIds.has(edge.target)),
+      (edge) =>
+        selectedId === null || (focusPositions.has(edge.source) && focusPositions.has(edge.target)),
     )
     .map((edge) => {
       const focused = selectedId === edge.source || selectedId === edge.target;
@@ -308,78 +182,48 @@ export function RoadmapGraph({
         zIndex: focused ? 3 : 0,
       };
     });
-  const revealedEdges = mapConnections(edges, selectedId, hoveredId);
+  const resetKey = `roadmap:${resetVersion}`;
+
   return (
     <section
       ref={stage}
       className="absolute inset-0 overflow-hidden bg-bg-weak-25"
       aria-label={text("Personal roadmap graph")}
     >
-      <RoadmapHeadingContext.Provider value={heading}>
-        <EdgeRouting>
-          <RoadmapFlowCanvas
-            plan={plan}
-            target={target}
-            resetVersion={resetVersion}
-            selectedId={selectedId}
-            navigation={navigation}
-            nodes={nodes}
-            edges={revealedEdges}
-            semesters={semesters}
-            heading={heading}
-            stage={stage}
-            close={close}
-            onReset={() => {
-              onReset();
-              setResetVersion((version) => version + 1);
-            }}
-            onVisibleSemesters={onVisibleSemesters}
-            setHoveredId={setHoveredId}
-          />
-        </EdgeRouting>
-      </RoadmapHeadingContext.Provider>
+      <CourseGraph<RoadmapNode>
+        graphKey={`${target}:${plan.activities.map((a) => a.semester).join()}`}
+        selectedId={selectedId}
+        resetKey={resetKey}
+        navigation={navigation}
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        defaultViewport={{ x: 10, y: 0, zoom: 0.68 }}
+        ariaLabel={text("Course roadmap by semester")}
+        onClose={close}
+      >
+        <GraphFocus
+          resetKey={resetKey}
+          stage={stage}
+          selectedId={selectedId}
+          navigation={navigation}
+          overview={roadmapOverview}
+        />
+        <RoadmapSemesterViewport
+          stageRef={stage}
+          semesters={graph.semesters}
+          enabled={selectedId === null}
+          onVisibleSemesters={onVisibleSemesters}
+        />
+        <ZoomControls
+          className="right-12!"
+          selected={selectedId !== null}
+          onReset={() => {
+            onReset();
+            setResetVersion((version) => version + 1);
+          }}
+        />
+      </CourseGraph>
     </section>
   );
-}
-
-function RoadmapSemesterViewport({
-  stageRef,
-  semesters,
-  enabled,
-  onVisibleSemesters,
-}: {
-  stageRef: RefObject<HTMLElement | null>;
-  semesters: number[];
-  enabled: boolean;
-  onVisibleSemesters: (semesters: number[]) => void;
-}) {
-  const lastVisible = useRef<string | null>(null);
-  const update = useCallback(() => {
-    const root = stageRef.current;
-    if (!root) return;
-    const bounds = root.getBoundingClientRect();
-    const next = semesters.filter((term) => {
-      const lane = root.querySelector(`[data-id="semester-${term}"]`);
-      if (!lane) return false;
-      const box = lane.getBoundingClientRect();
-      return Math.min(bounds.right, box.right) - Math.max(bounds.left, box.left) >= box.width / 2;
-    });
-    const key = next.join(",");
-    if (lastVisible.current !== key) {
-      lastVisible.current = key;
-      onVisibleSemesters(next);
-    }
-  }, [onVisibleSemesters, semesters, stageRef]);
-
-  useOnViewportChange({ onChange: enabled ? update : undefined });
-
-  useEffect(() => {
-    if (!enabled) return;
-    lastVisible.current = null;
-    // Reports which semester lanes are on screen, measured from the DOM after render.
-    // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent
-    update();
-  }, [enabled, update]);
-
-  return null;
 }

@@ -1,14 +1,9 @@
+import type { EnumAppearance } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import type { AnnouncementStatus } from "@/server/announcements/schedule";
 
-export function announcementStatusLabel(status: AnnouncementStatus): string {
-  switch (status) {
-    case "live":
-      return "Live";
-    case "scheduled":
-      return "Scheduled";
-    case "expired":
-      return "Expired";
-    case "disabled":
-      return "Disabled";
-  }
-}
+export const announcementStatusAppearance = {
+  live: { label: "Live", tone: "success" },
+  scheduled: { label: "Scheduled", tone: "information" },
+  expired: { label: "Expired", tone: "light" },
+  disabled: { label: "Disabled", tone: "light" },
+} as const satisfies Record<AnnouncementStatus, EnumAppearance>;

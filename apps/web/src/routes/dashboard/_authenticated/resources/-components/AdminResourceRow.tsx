@@ -7,7 +7,7 @@ import {
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { CatalogRowActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
-import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
+import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { formatRelativeTime } from "@/date-format";
 import { Typography } from "@/ui/typography";
 import type { loadAdminResources } from "@/server/resources/handler";
@@ -86,11 +86,7 @@ export function AdminResourceRow({
       style={style}
       className={isDragging ? "relative z-20 opacity-80" : undefined}
     >
-      <AdminTableRow
-        selected={selected}
-        onSelect={onSelect}
-        className={`${resourceTableColumns} lg:items-center`}
-      >
+      <AdminTableRow selected={selected} onSelect={onSelect} className={resourceTableColumns}>
         {resourceIdentity}
 
         <ResourceRowLink url={resource.url} host={host} label={label} />

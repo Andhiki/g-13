@@ -14,6 +14,10 @@ export type DashboardIdentity = {
   image: string | null;
 };
 
+export function getFirstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || name;
+}
+
 const dashboardIdentityQueryKey = ["dashboard", "identity"] as const;
 const identityQueryFilter = { queryKey: dashboardIdentityQueryKey, exact: true };
 

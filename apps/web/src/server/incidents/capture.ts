@@ -147,45 +147,37 @@ function safeStringify(value: unknown, limit: number): string {
 function describeCauseChain(initialCause: unknown): string | undefined {
   const parts: string[] = [];
   const seen = new Set<unknown>();
-  let current: unknown = initialCause;
   for (
-    let depth = 0;
-    depth < MAX_CAUSE_DEPTH && current !== undefined && current !== null;
-    depth++
+    let current: unknown = initialCause;
+    parts.length < MAX_CAUSE_DEPTH &&
+    current !== undefined &&
+    current !== null &&
+    !seen.has(current);
   ) {
-    if (seen.has(current)) break;
     seen.add(current);
-    if (current instanceof Error) {
-      const label = current.name || "Error";
-      parts.push(current.message ? `${label}: ${current.message}` : label);
-      current = current.cause;
-    } else {
+    if (!(current instanceof Error)) {
       parts.push(safeStringify(current, 256));
       break;
     }
+    const label = current.name || "Error";
+    parts.push(current.message ? `${label}: ${current.message}` : label);
+    current = current.cause;
   }
-  if (parts.length === 0) return undefined;
-  return truncate(parts.join(" -> "), MAX_CAUSE_LENGTH);
+  return parts.length ? truncate(parts.join(" -> "), MAX_CAUSE_LENGTH) : undefined;
 }
 
 export function describeError(error: unknown): IncidentError {
-  if (error instanceof Error) {
-    const name = error.name || "Error";
-    const code =
-      "code" in error && typeof error.code === "string" && error.code ? `code=${error.code}` : "";
-    const rawMessage = error.message || code;
-    const cause = describeCauseChain(error.cause);
-    return {
-      name,
-      message: truncate(rawMessage, MAX_MESSAGE_LENGTH),
-      stack: truncate(error.stack ?? "", MAX_STACK_LENGTH),
-      ...(cause ? { cause } : null),
-    };
+  if (!(error instanceof Error)) {
+    return { name: "UnknownError", message: safeStringify(error, MAX_MESSAGE_LENGTH), stack: "" };
   }
+  const code =
+    "code" in error && typeof error.code === "string" && error.code ? `code=${error.code}` : "";
+  const cause = describeCauseChain(error.cause);
   return {
-    name: "UnknownError",
-    message: safeStringify(error, MAX_MESSAGE_LENGTH),
-    stack: "",
+    name: error.name || "Error",
+    message: truncate(error.message || code, MAX_MESSAGE_LENGTH),
+    stack: truncate(error.stack ?? "", MAX_STACK_LENGTH),
+    ...(cause ? { cause } : null),
   };
 }
 
@@ -194,8 +186,7 @@ function describeUnexpectedError(cause: Cause.Cause<unknown>): IncidentError {
   const defect = Cause.findDefect(cause);
   if (Result.isSuccess(defect)) return describeError(defect.success);
   const failure = Cause.findErrorOption(cause);
-  if (Option.isSome(failure)) return describeError(failure.value);
-  return describeError(new Error(Cause.pretty(cause)));
+  return describeError(Option.isSome(failure) ? failure.value : new Error(Cause.pretty(cause)));
 }
 
 type IncidentStore = {
@@ -206,6 +197,11 @@ type IncidentStore = {
 };
 
 const scope = new AsyncLocalStorage<IncidentStore>();
+
+function updateStore(update: (store: IncidentStore) => void): void {
+  const store = scope.getStore();
+  if (store) update(store);
+}
 
 /**
  * Records an undeclared or 5xx failure for the response `captureIncidents` is
@@ -222,51 +218,48 @@ export function recordUnexpectedFailure(cause: Cause.Cause<unknown>): void {
  * request (for handled 5xx paths such as upstream outages).
  */
 export function recordIncidentError(error: unknown): void {
-  const store = scope.getStore();
-  if (!store) return;
-  store.error ??= describeError(error);
+  updateStore((store) => {
+    store.error ??= describeError(error);
+  });
 }
 
 /** Records the TanStack Start server function metadata and input for the current request. */
 export function recordIncidentServerFn(meta: IncidentServerFn, input?: unknown): void {
-  const store = scope.getStore();
-  if (!store) return;
-  store.serverFn ??= meta;
-  if (input !== undefined && store.input === null) {
-    store.input = safeStringify(input, MAX_BODY_LENGTH);
-  }
+  updateStore((store) => {
+    store.serverFn ??= meta;
+    if (input !== undefined && store.input === null) {
+      store.input = safeStringify(input, MAX_BODY_LENGTH);
+    }
+  });
 }
 
 /** Records the signed-in user for the current request, preserving richer fields already captured. */
 export function recordIncidentUser(user: IncidentUser): void {
-  const store = scope.getStore();
-  if (!store) return;
-  store.user = {
-    id: user.id,
-    name: user.name ?? store.user?.name ?? null,
-    email: user.email ?? store.user?.email ?? null,
-    role: user.role ?? store.user?.role ?? null,
-  };
+  updateStore((store) => {
+    store.user = {
+      id: user.id,
+      name: user.name ?? store.user?.name ?? null,
+      email: user.email ?? store.user?.email ?? null,
+      role: user.role ?? store.user?.role ?? null,
+    };
+  });
 }
 
+const skippedBodyMethods = new Set(["GET", "HEAD", "OPTIONS"]);
+const binaryContentPrefixes = [
+  "image/",
+  "video/",
+  "audio/",
+  "application/octet-stream",
+  "multipart/form-data",
+];
+
 function shouldCaptureRequestBody(request: Request): boolean {
-  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") {
-    return false;
-  }
-  if (!request.body) return false;
+  if (skippedBodyMethods.has(request.method) || !request.body) return false;
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BODY_BYTES) return false;
   const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
-  if (
-    contentType.startsWith("image/") ||
-    contentType.startsWith("video/") ||
-    contentType.startsWith("audio/") ||
-    contentType.startsWith("application/octet-stream") ||
-    contentType.startsWith("multipart/form-data")
-  ) {
-    return false;
-  }
-  return true;
+  return !binaryContentPrefixes.some((prefix) => contentType.startsWith(prefix));
 }
 
 type BodySource = {
@@ -274,17 +267,9 @@ type BodySource = {
   text(): Promise<string>;
 };
 
-function cloneRequestSafely(request: Request): BodySource | null {
+function cloneBody(source: Request | Response): BodySource | null {
   try {
-    return request.clone();
-  } catch {
-    return null;
-  }
-}
-
-function cloneResponseSafely(response: Response): BodySource | null {
-  try {
-    return response.clone();
+    return source.clone();
   } catch {
     return null;
   }
@@ -305,14 +290,15 @@ function extractClient(request: Request, rayId: string | null): IncidentClient {
   const cfString = (key: string): string | null =>
     cf && typeof cf[key] === "string" && cf[key].trim() ? cf[key].trim() : null;
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
-  const ip = request.headers.get("cf-connecting-ip")?.trim() || forwarded;
-  const country = request.headers.get("cf-ipcountry")?.trim() || cfString("country");
-  const city = cfString("city");
   const rayColo = rayId?.includes("-") ? (rayId.split("-").at(-1) ?? null) : null;
-  const colo = cfString("colo") || rayColo;
   const rawUa = request.headers.get("user-agent")?.trim() || null;
-  const userAgent = rawUa ? truncate(rawUa, MAX_USER_AGENT_LENGTH) : null;
-  return { ip, country, city, colo, userAgent };
+  return {
+    ip: request.headers.get("cf-connecting-ip")?.trim() || forwarded,
+    country: request.headers.get("cf-ipcountry")?.trim() || cfString("country"),
+    city: cfString("city"),
+    colo: cfString("colo") || rayColo,
+    userAgent: rawUa ? truncate(rawUa, MAX_USER_AGENT_LENGTH) : null,
+  };
 }
 
 /**
@@ -325,7 +311,7 @@ export async function captureIncidents(
   report: (incident: Incident) => void,
 ): Promise<Response> {
   const startedAt = Date.now();
-  const bodyClone = shouldCaptureRequestBody(request) ? cloneRequestSafely(request) : null;
+  const bodyClone = shouldCaptureRequestBody(request) ? cloneBody(request) : null;
   const store: IncidentStore = { error: null, serverFn: null, user: null, input: null };
   let response: Response;
   try {
@@ -348,10 +334,9 @@ export async function captureIncidents(
   } else {
     void bodyClone?.body?.cancel().catch(() => {});
   }
-  const responseBody = await readBodySnippet(cloneResponseSafely(response));
+  const responseBody = await readBodySnippet(cloneBody(response));
 
-  const parsedUrl = new URL(request.url);
-  const templatePath = routeTemplate(parsedUrl.pathname);
+  const templatePath = routeTemplate(new URL(request.url).pathname);
   const path =
     templatePath === "/_serverFn/$serverFn" && store.serverFn
       ? `/_serverFn/${store.serverFn.name}`

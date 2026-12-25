@@ -4,14 +4,13 @@ import { planningInput } from "./planning-input";
 import { offeredReplacements } from "./replacements";
 import { answerQuestion } from "./quiz";
 import { interests } from "./options";
-import { buildRoadmap, conflictMessages } from "./planner.test-support";
+import { buildRoadmap, conflictMessages, planFor } from "./planner.test-support";
 import { passedCredits } from "./progress";
 import { validateRoadmapSearch } from "./search";
 import type { Roadmap } from "./planner";
 
 const regular2026 = { kurikulum: "2026", minat: "Analisis Data", iup: "tidak", magang: "tidak" };
 const regular2021 = { ...regular2026, kurikulum: "2021", minat: "Lab Sistem Cerdas" };
-const planFor = (search: Record<string, unknown>) => buildRoadmap(validateRoadmapSearch(search));
 const semesterOf = (plan: Roadmap, id: string) =>
   plan.courses.find((item) => item.course.id === id)?.semester;
 const placements = (plan: Roadmap) =>

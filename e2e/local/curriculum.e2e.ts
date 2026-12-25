@@ -1,9 +1,9 @@
 import { test } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { closeCourseDetails, focusedCourseButton, focusWithSlash } from "../fixtures/locators.ts";
 
 const courseTitle = /^(algoritma dan struktur data|algorithms and data structures)$/i;
 const courseTrigger = /cari mata kuliah|search courses/i;
-const closeDetails = /tutup detail mata kuliah|close course details/i;
 
 for (const { edition, code } of [
   { edition: "2021", code: "MII21-1203" },
@@ -17,14 +17,7 @@ for (const { edition, code } of [
     await app.open(`/?kurikulum=${encodeURIComponent(JSON.stringify(edition))}`);
     await expect(screen.getByRole("button", { name: courseTrigger })).toBeVisible();
     const search = screen.getByRole("combobox", { name: courseTrigger });
-    await expect
-      .poll(async () => {
-        if (await search.isVisible()) return true;
-        await browser.keyboard.press("/");
-        return search.isVisible();
-      })
-      .toBe(true);
-    await expect(search).toBeFocused();
+    await focusWithSlash(browser, search);
     await search.fill("E2E_MISSING_COURSE");
     await expect(screen.getByText(/tidak ada mata kuliah|no courses match/i)).toBeVisible();
     await search.clear();
@@ -45,14 +38,14 @@ for (const { edition, code } of [
     expect(new URL(await browser.url()).searchParams.get("kurikulum")).toContain(edition);
     await app.open(link);
     await expect(title).toBeVisible();
-    await expect(screen.getByRole("button", { name: closeDetails })).toBeVisible();
+    await expect(screen.getByRole("button", { name: closeCourseDetails })).toBeVisible();
   });
 }
 
 test("An unknown course deep link leaves the explorer usable", async ({ app, browser, screen }) => {
   await app.open("/?kurikulum=%222026%22&mk=E2E_UNKNOWN");
   const trigger = screen.getByRole("button", { name: courseTrigger });
-  await expect(screen.getByRole("button", { name: closeDetails })).toBeHidden();
+  await expect(screen.getByRole("button", { name: closeCourseDetails })).toBeHidden();
   await trigger.click();
   await screen.getByRole("combobox", { name: courseTrigger }).fill("PACS262201");
   await screen.getByRole("option", { name: /PACS262201/i }).click();
@@ -60,7 +53,7 @@ test("An unknown course deep link leaves the explorer usable", async ({ app, bro
   await screen.getByRole("button", { name: /pilih kurikulum|choose curriculum/i }).click();
   await screen.getByRole("radio", { name: /^2021/ }).click();
   await expect(browser).toHaveURL(/kurikulum=2021(?=&|$)/);
-  await expect(screen.getByRole("button", { name: closeDetails })).toBeHidden();
+  await expect(screen.getByRole("button", { name: closeCourseDetails })).toBeHidden();
 });
 
 test("The keyboard reaches courses outside the map's view", async ({ app, browser, screen }) => {
@@ -75,15 +68,8 @@ test("The keyboard reaches courses outside the map's view", async ({ app, browse
   const course = screen.getByRole("button", {
     name: /^(?:buka detail|open details) (?:temu balik informasi|information retrieval)$/i,
   });
-  const box = () =>
-    browser.evaluate(() => {
-      const button = document.activeElement;
-      if (!button?.matches("[data-course-button]")) return null;
-      const { left, top, right, bottom } = button.getBoundingClientRect();
-      return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
-    });
   await course.focus();
-  await expect.poll(box).toBe(true);
+  await expect.poll(async () => (await focusedCourseButton(browser))?.inside ?? null).toBe(true);
   await browser.keyboard.press("Enter");
   await expect(
     screen.getByRole("heading", { name: /^(temu balik informasi|information retrieval)$/i }),

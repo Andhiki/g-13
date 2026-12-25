@@ -1,3 +1,5 @@
+import { searchText } from "@/search";
+
 /**
  * The one public origin. `csugm.andhiki.tech` and the workers.dev hosts redirect here or are
  * staging, so every canonical, sitemap, Open Graph, and agent URL is built from this value.
@@ -14,11 +16,6 @@ const canonicalSearchKeys: Readonly<Record<string, readonly string[]>> = {
   "/exam": ["course"],
 };
 
-function searchValue(value: unknown): string | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  return typeof value === "string" && value !== "" ? value : undefined;
-}
-
 /** A path without its trailing slash; the root stays `/`. */
 export function canonicalPath(pathname: string): string {
   const trimmed = pathname.replace(/\/+$/, "");
@@ -30,9 +27,9 @@ export function canonicalUrl(pathname: string, search: Record<string, unknown> =
   const path = canonicalPath(pathname);
   const params = new URLSearchParams();
   for (const key of canonicalSearchKeys[path] ?? []) {
-    const value = searchValue(search[key]);
+    const value = searchText(search[key]);
     if (value !== undefined) params.set(key, value);
   }
   const query = params.toString();
-  return `${siteOrigin}${path === "/" ? "/" : path}${query ? `?${query}` : ""}`;
+  return `${siteOrigin}${path}${query ? `?${query}` : ""}`;
 }

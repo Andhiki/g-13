@@ -38,26 +38,21 @@ export type AuthConfiguration = {
   }) => Promise<void> | void;
 };
 
-function originForHost(host: string) {
-  const local = host.startsWith("localhost") || host.startsWith("127.0.0.1");
-  return `${local ? "http" : "https"}://${host}`;
-}
-
-function defaultTrustedOrigins(baseURL: AuthBaseURL) {
-  return typeof baseURL === "string"
-    ? [new URL(baseURL).origin]
-    : baseURL.allowedHosts.map(originForHost);
-}
-
-function isHttpsUrl(url: string) {
-  return new URL(url).protocol === "https:";
-}
+const isHttpsUrl = (url: string) => new URL(url).protocol === "https:";
+const originForHost = (host: string) =>
+  `${host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https"}://${host}`;
+const defaultTrustedOrigins = (baseURL: AuthBaseURL) =>
+  typeof baseURL === "string" ? [new URL(baseURL).origin] : baseURL.allowedHosts.map(originForHost);
 
 function defaultSecureCookies(baseURL: AuthBaseURL) {
   if (typeof baseURL === "string") return isHttpsUrl(baseURL);
   if (baseURL.protocol && baseURL.protocol !== "auto") return baseURL.protocol === "https";
   return baseURL.fallback ? isHttpsUrl(baseURL.fallback) : true;
 }
+
+const stripSessionClientMeta = <T extends Record<string, unknown>>(session: T) => ({
+  data: { ...session, ipAddress: null, userAgent: null },
+});
 
 export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthConfiguration) {
   const adminEmails = (config.adminEmails ?? [])
@@ -138,11 +133,11 @@ export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthCo
         create: {
           before: async (session) => {
             await promoteAllowlistedAdmin(UserId.make(session.userId));
-            return { data: { ...session, ipAddress: null, userAgent: null } };
+            return stripSessionClientMeta(session);
           },
         },
         update: {
-          before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }),
+          before: async (session) => stripSessionClientMeta(session),
         },
       },
     },

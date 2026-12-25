@@ -1,14 +1,14 @@
-import { adminSearchColumns } from "../admin/search";
-import { courseSearchFields } from "./schemas";
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
-import type { CourseLifecycleInput, CreateCourseInput, UpdateCourseInput } from "./schemas";
-import { Database } from "../database";
-import type { DrizzleDatabase } from "../database";
 import { CourseId } from "@g13/domain/courses";
 import type { Course } from "@g13/domain/courses";
+import { adminSearchColumns } from "../admin/search";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
+import { courseSearchFields } from "./schemas";
+import type { CreateCourseInput, UpdateCourseInput } from "./schemas";
 
 export const adminCourseSearchColumns = adminSearchColumns(courseSearchFields, {
   code: courses.code,
@@ -38,10 +38,6 @@ export function selectAdminCourseRows(
     .orderBy(asc(courses.code), asc(courses.id))
     .limit(page.limit)
     .offset(page.offset);
-}
-
-export function hasAdminCourseRows(db: DrizzleDatabase, where: SQL | undefined) {
-  return db.select({ present: courses.id }).from(courses).where(where).limit(1);
 }
 
 /** Returns null when the code is taken; the insert decides, so two moderators cannot both add it. */
@@ -76,22 +72,6 @@ export function updateCourseRecord(input: UpdateCourseInput) {
         nameEn: input.nameEn,
       })
       .where(and(eq(courses.id, input.courseId), isNull(courses.deletedAt)))
-      .returning({ id: courses.id });
-    return updated !== undefined;
-  });
-}
-
-export function setCourseDeletedState(input: CourseLifecycleInput, now: number) {
-  return Database.query(async (db) => {
-    const [updated] = await db
-      .update(courses)
-      .set({ deletedAt: input.action === "delete" ? new Date(now) : null })
-      .where(
-        and(
-          eq(courses.id, input.courseId),
-          input.action === "delete" ? isNull(courses.deletedAt) : isNotNull(courses.deletedAt),
-        ),
-      )
       .returning({ id: courses.id });
     return updated !== undefined;
   });

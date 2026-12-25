@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { AnySQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import type { DrizzleDatabase } from "../database";
 
 function slugifyCatalogText(text: string, fallbackPrefix: string): string {
   const slug = text
@@ -12,11 +14,11 @@ function slugifyCatalogText(text: string, fallbackPrefix: string): string {
 }
 
 /** IDs starting with `prefix`. Not LIKE: D1 rejects patterns over 50 bytes, and slugs run longer. */
-export function hasIdPrefix(id: SQLWrapper, prefix: string): SQL {
+function hasIdPrefix(id: SQLWrapper, prefix: string): SQL {
   return sql`substr(${id}, 1, ${prefix.length}) = ${prefix}`;
 }
 
-export async function allocateCatalogId(
+async function allocateCatalogId(
   sourceText: string,
   fallbackPrefix: string,
   findByPrefix: (prefix: string) => Promise<{ id: string }[]>,
@@ -30,4 +32,19 @@ export async function allocateCatalogId(
     if (!used.has(candidate)) return candidate;
   }
   return `${base}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+type TableWithStringId = SQLiteTable & { id: AnySQLiteColumn<{ data: string }> };
+
+/** Allocates a unique slug ID for a catalog table, appending `-2`, `-3`, ... on collisions. */
+export function allocateTableId<T extends TableWithStringId>(
+  db: DrizzleDatabase,
+  table: T,
+  sourceText: string,
+  fallbackPrefix: string,
+): Promise<string> {
+  return allocateCatalogId(sourceText, fallbackPrefix, async (prefix) => {
+    const rows = await db.select({ id: table.id }).from(table).where(hasIdPrefix(table.id, prefix));
+    return rows.map((row) => ({ id: String(row.id) }));
+  });
 }

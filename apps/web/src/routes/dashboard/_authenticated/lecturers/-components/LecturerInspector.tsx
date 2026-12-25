@@ -1,12 +1,12 @@
 import {
+  AdminInspectorHeader,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
+  AdminInspectorTimeRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
 import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
-import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
-import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
-import { Typography } from "@/ui/typography";
+import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import type { LecturerLifecycleInput } from "@/server/lecturers/schemas";
 import { setAdminLecturerCourses } from "@/server/teaching/handler";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,12 +64,7 @@ export function LecturerInspector({
         />
       }
     >
-      <div className="flex items-start justify-between gap-2">
-        <Typography as="h2" variant="label" className="min-w-0 break-words">
-          {lecturer.name}
-        </Typography>
-        <RecordStatusBadge deleted={deleted} />
-      </div>
+      <AdminInspectorHeader title={lecturer.name} badge={<RecordStatusBadge deleted={deleted} />} />
       <AdminInspectorMeta>
         <AdminInspectorMetaRow label="Slug" valueClassName="break-all font-mono text-text-sub-600">
           {lecturer.id}
@@ -77,14 +72,7 @@ export function LecturerInspector({
         <AdminInspectorMetaRow label="Reviews" valueClassName="tabular-nums">
           {lecturer.reviewCount}
         </AdminInspectorMetaRow>
-        {lecturer.deletedAt && (
-          <AdminInspectorMetaRow
-            label="Deleted"
-            title={formatAbsoluteTime(lecturer.deletedAt.getTime(), "en")}
-          >
-            {formatRelativeTime(lecturer.deletedAt.getTime(), "en")}
-          </AdminInspectorMetaRow>
-        )}
+        {lecturer.deletedAt && <AdminInspectorTimeRow label="Deleted" date={lecturer.deletedAt} />}
       </AdminInspectorMeta>
       {!deleted && <LecturerCourses lecturer={lecturer} />}
     </AdminInspectorPanel>

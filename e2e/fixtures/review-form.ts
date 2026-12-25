@@ -2,6 +2,13 @@ import { expect } from "e2e";
 import type { TestFixtures } from "e2e";
 import type { WebFixtures } from "@e2e-dev/web";
 import { fixture } from "./database.ts";
+import {
+  courseCombobox,
+  experienceLabel,
+  submitReviewButton,
+  termCombobox,
+  writeReviewButton,
+} from "./locators.ts";
 
 export const profile = `/lecturers/${fixture.lecturerId}`;
 
@@ -38,14 +45,11 @@ export async function fillReview(
     }),
   );
   await app.open(profile);
-  await screen
-    .getByRole("button", { name: /^(tulis ulasan|write a review)$/i })
-    .first()
-    .click();
+  await screen.getByRole("button", { name: writeReviewButton }).first().click();
   const dialog = screen.getByRole("dialog");
-  await dialog.getByRole("combobox", { name: /^(mata kuliah|course)$/i }).fill("E2E101");
+  await dialog.getByRole("combobox", { name: courseCombobox }).fill("E2E101");
   await dialog.getByRole("option", { name: /E2E101/i }).click();
-  await dialog.getByRole("combobox", { name: /^(semester|periode|term)$/i }).click();
+  await dialog.getByRole("combobox", { name: termCombobox }).click();
   await dialog.getByRole("option").first().click();
   await expect(dialog).toBeVisible();
   const metrics = [/kejelasan|clarity/i, /dukungan|support/i, /pengorganisasian|organization/i];
@@ -55,11 +59,11 @@ export async function fillReview(
     });
     await rating.click();
   }
-  await dialog.getByLabel(/pengalamanmu|pengalaman anda|your experience/i).fill(body);
+  await dialog.getByLabel(experienceLabel).fill(body);
   if (options.author !== undefined) {
     await dialog.getByLabel(/kirim sebagai anonim|submit anonymously/i).click();
     await dialog.getByLabel(/nama tampilan|display name/i).fill(options.author);
   }
   await expect.poll(() => browser.evaluate(() => "turnstile" in window)).toBe(true);
-  return dialog.getByRole("button", { name: /kirim ulasan|submit review/i });
+  return dialog.getByRole("button", { name: submitReviewButton });
 }
