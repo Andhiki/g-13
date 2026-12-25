@@ -79,6 +79,7 @@ const routes = {
   "/api/alumni": null,
   "/api/curriculum": null,
   "/api/auth/$": null,
+  "/compare": null,
   "/dashboard": null,
   "/dashboard/announcements": null,
   "/dashboard/courses": null,

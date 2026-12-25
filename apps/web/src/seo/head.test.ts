@@ -126,6 +126,7 @@ describe("rootSeoHead", () => {
       "SiteNavigationElement",
       "SiteNavigationElement",
       "SiteNavigationElement",
+      "SiteNavigationElement",
     ]);
   });
 

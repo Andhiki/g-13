@@ -25,6 +25,7 @@ export type SitemapData = {
 
 const staticPublicPaths = [
   "/",
+  "/compare",
   "/roadmap",
   "/pra-krs",
   "/exam",

@@ -20,6 +20,7 @@ test("exam courses are searchable in either language", async () => {
 
 test("namespace selection follows case-insensitive routes and trailing slashes", () => {
   for (const namespace of [
+    "compare",
     "roadmap",
     "exam",
     "resources",

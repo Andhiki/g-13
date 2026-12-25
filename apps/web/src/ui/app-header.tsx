@@ -20,6 +20,7 @@ const MobileNavDrawer = lazy(loadMobileNavDrawer);
 
 export const NAV_ITEMS = [
   { to: "/", labelKey: "navigation.curriculum", search: {}, mobileOnly: true },
+  { to: "/compare", labelKey: "navigation.compare", mobileOnly: true },
   { to: "/exam", labelKey: "navigation.examArchive" },
   { to: "/alumni", labelKey: "navigation.alumni" },
   { to: "/lecturers", labelKey: "navigation.lecturers" },

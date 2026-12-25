@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { CourseId } from "./courses";
 import { IdString } from "./id";
 
 /** A curriculum edition, such as `2026`. */
@@ -123,6 +124,8 @@ export type Placement = typeof Placement.Type;
 /** A course as one edition lists it, with the code and titles that edition prints. */
 export const CurriculumCourse = Schema.Struct({
   id: CurriculumCourseId,
+  /** Catalog course link, when mapped; null for unlinked entries such as slots or activities. */
+  courseId: Schema.optionalKey(Schema.NullOr(CourseId)),
   code: Schema.String,
   title: Schema.String,
   englishTitle: Schema.String,
