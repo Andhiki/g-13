@@ -4,6 +4,7 @@ export const notFound = /halaman tidak ditemukan|page not found/i;
 export const publicRoutes = [
   { path: "/", primary: courseSearch },
   { path: "/roadmap", primary: /kurikulum mana|which curriculum/i, navigation: /^roadmap$/i },
+  { path: "/pra-krs", primary: /^pra-krs$/i, navigation: /^pra-krs$/i },
   { path: "/exam", primary: /arsip ujian|exam archive/i, navigation: /arsip ujian|exam archive/i },
   { path: "/alumni", primary: /kenali alumni|meet our alumni/i, navigation: /^alumni$/i },
   { path: "/faq", primary: /^faq$/i, navigation: /^faq$/i },
