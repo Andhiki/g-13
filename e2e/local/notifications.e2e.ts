@@ -1,6 +1,7 @@
 import { expect } from "e2e";
 import { fixture } from "../fixtures/database.ts";
 import { test } from "../fixtures/local-test.ts";
+import { likeReviewButton } from "../fixtures/locators.ts";
 import { fillReview, profile } from "../fixtures/review-form.ts";
 
 const path = "/dashboard/notifications";
@@ -84,7 +85,7 @@ test("A pending review stays private and its notification opens the moderation i
   await expect(
     review.getByText(/menunggu pemeriksaan moderator|pending moderator review/i),
   ).toBeVisible();
-  await expect(review.getByRole("button", { name: /sukai ulasan|like review/i })).toHaveCount(0);
+  await expect(review.getByRole("button", { name: likeReviewButton })).toHaveCount(0);
 
   await app.clearState();
   await app.open(profile);

@@ -1,16 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { cache, env } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 import { Effect, Schema } from "effect";
 import { CurriculumEdition } from "@g13/domain/curricula";
 import { curriculumCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
-import type { Actor } from "@g13/domain/users";
-import type { HttpFailure } from "../http-failure";
+import { runAndPurge } from "../edge-cache";
 import { runHandler, validateRequest } from "../runtime";
-import type { AppServices } from "../runtime";
 import {
   CourseCurriculaInput,
-  CourseSyllabusInput,
   CreateCurriculumCourseInput,
   CurriculumCourseInput,
   CurriculumEditionInput,
@@ -51,29 +48,8 @@ export const loadCurriculumCatalog = createServerFn({ method: "GET" }).handler((
   ),
 );
 
-/** Drops the cached curriculum pages and endpoint everywhere, so the next load shows an edit. */
-async function purgeCurriculumCache() {
-  if (import.meta.env.DEV || import.meta.env.MODE === "local-e2e") return;
-  // The edit is already saved; a failed purge only delays it until the edge entry expires.
-  const result = await cache.purge({ tags: [curriculumCacheTag] }).catch((error: unknown) => ({
-    success: false,
-    errors: [error],
-  }));
-  if (!result.success) console.error("Curriculum cache purge failed", result.errors);
-}
-
-/** Runs a curriculum edit, then purges the cache so the public map shows it. */
-async function runAndPurge<A, E extends HttpFailure>(
-  program: Effect.Effect<A, E, AppServices>,
-  actor: Actor,
-) {
-  const result = await runHandler(program, actor);
-  await purgeCurriculumCache();
-  return result;
-}
-
 export const loadCourseDetails = createServerFn({ method: "GET" })
-  .validator(validateRequest(CourseSyllabusInput))
+  .validator(validateRequest(CurriculumCourseInput))
   .handler(({ data }) => runHandler(getCourseDetails(data.curriculumId, data.curriculumCourseId)));
 
 export const loadAdminCurriculum = createServerFn({ method: "GET" })
@@ -94,47 +70,47 @@ export const linkAdminCatalogCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(LinkCatalogCourseInput))
   .handler(({ data, context: { session } }) =>
-    runAndPurge(linkCatalogCourse(session.user, data), session.user),
+    runAndPurge(curriculumCacheTag, linkCatalogCourse(session.user, data), session.user),
   );
 
 export const setAdminPrerequisites = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(SetPrerequisitesInput))
   .handler(({ data, context: { session } }) =>
-    runAndPurge(setPrerequisites(session.user, data), session.user),
+    runAndPurge(curriculumCacheTag, setPrerequisites(session.user, data), session.user),
   );
 
 export const createAdminCurriculumCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(CreateCurriculumCourseInput))
   .handler(({ data, context: { session } }) =>
-    runAndPurge(createCurriculumCourse(session.user, data), session.user),
+    runAndPurge(curriculumCacheTag, createCurriculumCourse(session.user, data), session.user),
   );
 
 export const updateAdminCurriculumCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(UpdateCurriculumCourseInput))
   .handler(({ data, context: { session } }) =>
-    runAndPurge(editCurriculumCourse(session.user, data), session.user),
+    runAndPurge(curriculumCacheTag, editCurriculumCourse(session.user, data), session.user),
   );
 
 export const deleteAdminCurriculumCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(CurriculumCourseInput))
   .handler(({ data, context: { session } }) =>
-    runAndPurge(removeCurriculumCourse(session.user, data), session.user),
+    runAndPurge(curriculumCacheTag, removeCurriculumCourse(session.user, data), session.user),
   );
 
 export const saveAdminCoursePlacement = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(SavePlacementInput))
   .handler(({ data, context: { session } }) =>
-    runAndPurge(saveCoursePlacement(session.user, data), session.user),
+    runAndPurge(curriculumCacheTag, saveCoursePlacement(session.user, data), session.user),
   );
 
 export const deleteAdminCoursePlacement = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(DeletePlacementInput))
   .handler(({ data, context: { session } }) =>
-    runAndPurge(removeCoursePlacement(session.user, data), session.user),
+    runAndPurge(curriculumCacheTag, removeCoursePlacement(session.user, data), session.user),
   );

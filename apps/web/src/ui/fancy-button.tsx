@@ -1,11 +1,8 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import type { ComponentProps, MouseEvent, MouseEventHandler } from "react";
-import { Children, isValidElement } from "react";
-import { Button } from "@ui-sdk/react/button";
 import type { VariantProps } from "tailwind-variants";
+import { ActionButton } from "./button-spinner";
+import type { ActionButtonBaseProps } from "./button-spinner";
 import { tv } from "./tv";
-import { ButtonContent } from "./button-spinner";
-import type { ButtonContentProps } from "./button-spinner";
 
 const fancyButton = tv({
   base: [
@@ -34,81 +31,23 @@ const fancyButton = tv({
     compact: { true: "" },
   },
   compoundVariants: [
-    {
-      size: "small",
-      compact: true,
-      class: "gap-1.5 text-label-xs",
-    },
-    {
-      size: "medium",
-      compact: true,
-      class: "gap-2 px-3",
-    },
+    { size: "small", compact: true, class: "gap-1.5 text-label-xs" },
+    { size: "medium", compact: true, class: "gap-2 px-3" },
   ],
   defaultVariants: { size: "medium" },
 });
 
-// With asChild the click lands on the child element, not necessarily a button.
-type FancyButtonProps = Omit<ComponentProps<"button">, "onClick"> &
-  VariantProps<typeof fancyButton> &
-  ButtonContentProps & {
-    asChild?: boolean;
-    isLoading?: boolean;
-    onClick?: MouseEventHandler<HTMLElement>;
-  };
+type FancyButtonProps = ActionButtonBaseProps & VariantProps<typeof fancyButton>;
 
-function Root({
-  asChild = false,
-  size,
-  compact,
-  className,
-  type = "button",
-  isLoading = false,
-  icon,
-  iconPosition,
-  disabled,
-  children,
-  onClick,
-  ...props
-}: FancyButtonProps) {
-  const classes = fancyButton({ size, compact, className });
-  const handleClick = onClick ? (event: MouseEvent<HTMLElement>) => onClick(event) : undefined;
-  if (asChild) {
-    const child = Children.toArray(children);
-    if (child.length !== 1 || !isValidElement(child[0])) {
-      throw new Error("FancyButton.Root with asChild takes exactly one child element.");
-    }
-    return (
-      <Button
-        render={child[0]}
-        className={classes}
-        disabled={disabled || isLoading}
-        aria-busy={isLoading || undefined}
-        onClick={handleClick}
-        {...props}
-      />
-    );
-  }
-  const spinnerSize = size === "xxsmall" || size === "xsmall" ? "sm" : "md";
+function FancyButtonRoot({ size, compact, className, ...props }: FancyButtonProps) {
   return (
-    <Button
-      className={classes}
-      type={type}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
-      onClick={handleClick}
+    <ActionButton
+      asChildName="FancyButton.Root"
+      classes={fancyButton({ size, compact, className })}
+      spinnerSize={size === "xxsmall" || size === "xsmall" ? "sm" : "md"}
       {...props}
-    >
-      <ButtonContent
-        icon={icon}
-        iconPosition={iconPosition}
-        isLoading={isLoading}
-        size={spinnerSize}
-      >
-        {children}
-      </ButtonContent>
-    </Button>
+    />
   );
 }
 
-export const FancyButton = { Root };
+export const FancyButton = { Root: FancyButtonRoot };

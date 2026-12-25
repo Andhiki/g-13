@@ -1,33 +1,50 @@
-import { adminSearchColumns } from "../admin/search";
-import { lecturerSearchFields } from "./schemas";
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { courses } from "@g13/db/schema/courses";
 import { lecturerCourses } from "@g13/db/schema/curricula";
 import { lecturers } from "@g13/db/schema/lecturers";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
-import { allocateCatalogId, hasIdPrefix } from "../admin/slug";
-import { Database } from "../database";
-import type { DrizzleDatabase } from "../database";
 import { LecturerId } from "@g13/domain/lecturers";
 import type { Lecturer } from "@g13/domain/lecturers";
-import type { CreateLecturerInput, LecturerLifecycleInput, UpdateLecturerInput } from "./schemas";
-
+import { adminSearchColumns } from "../admin/search";
+import { allocateTableId } from "../admin/slug";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
 import { visibleReview } from "../reviews/repository";
+import { lecturerSearchFields } from "./schemas";
+import type { CreateLecturerInput, UpdateLecturerInput } from "./schemas";
 
 const activeLecturer = isNull(lecturers.deletedAt);
+
+const courseSummaryColumns = {
+  id: courses.id,
+  code: courses.code,
+  nameId: courses.nameId,
+  nameEn: courses.nameEn,
+};
+
+export const lecturerRatingColumns = {
+  id: lecturers.id,
+  name: lecturers.name,
+  reviewCount: sql<number>`count(${reviews.id})`,
+  clarityAverage: sql<number | null>`avg(${reviews.clarity})`,
+  supportAverage: sql<number | null>`avg(${reviews.support})`,
+  organizationAverage: sql<number | null>`avg(${reviews.organization})`,
+};
+
+function selectLecturerRatings(db: DrizzleDatabase, where: SQL | undefined) {
+  return db
+    .select(lecturerRatingColumns)
+    .from(lecturers)
+    .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
+    .where(where)
+    .groupBy(lecturers.id);
+}
 
 export const adminLecturerSearchColumns = adminSearchColumns(lecturerSearchFields, {
   name: lecturers.name,
   id: lecturers.id,
 });
-
-async function allocateLecturerId(db: DrizzleDatabase, name: string): Promise<LecturerId> {
-  const id = await allocateCatalogId(name, "lecturer", (prefix) =>
-    db.select({ id: lecturers.id }).from(lecturers).where(hasIdPrefix(lecturers.id, prefix)),
-  );
-  return LecturerId.make(id);
-}
 
 export function selectAdminLecturerRows(
   db: DrizzleDatabase,
@@ -50,25 +67,14 @@ export function selectAdminLecturerRows(
     .offset(page.offset);
 }
 
-/** A tab is non-empty: one indexed row, never an aggregate over the table. */
-export function hasAdminLecturerRows(db: DrizzleDatabase, where: SQL | undefined) {
-  return db.select({ present: lecturers.id }).from(lecturers).where(where).limit(1);
-}
-
 export function createLecturerRecord(input: CreateLecturerInput) {
   return Database.query(async (db) => {
-    const id = await allocateLecturerId(db, input.name);
-    const [created] = await db
-      .insert(lecturers)
-      .values({
-        id,
-        name: input.name,
-      })
-      .returning({
-        id: lecturers.id,
-        name: lecturers.name,
-        deletedAt: lecturers.deletedAt,
-      });
+    const id = LecturerId.make(await allocateTableId(db, lecturers, input.name, "lecturer"));
+    const [created] = await db.insert(lecturers).values({ id, name: input.name }).returning({
+      id: lecturers.id,
+      name: lecturers.name,
+      deletedAt: lecturers.deletedAt,
+    });
     return created;
   });
 }
@@ -84,39 +90,10 @@ export function updateLecturerRecord(input: UpdateLecturerInput) {
   });
 }
 
-export function setLecturerDeletedState(input: LecturerLifecycleInput, now: number) {
-  return Database.query(async (db) => {
-    const [updated] = await db
-      .update(lecturers)
-      .set({ deletedAt: input.action === "delete" ? new Date(now) : null })
-      .where(
-        and(
-          eq(lecturers.id, input.lecturerId),
-          input.action === "delete" ? isNull(lecturers.deletedAt) : isNotNull(lecturers.deletedAt),
-        ),
-      )
-      .returning({ id: lecturers.id });
-    return updated !== undefined;
-  });
-}
-
 export const getLecturerDirectoryData = Database.query(async (db) => {
   // One D1 round trip: the batch runs both aggregates together.
   const [lecturerRows, courseReviewRows] = await db.batch([
-    db
-      .select({
-        id: lecturers.id,
-        name: lecturers.name,
-        reviewCount: sql<number>`count(${reviews.id})`,
-        clarityAverage: sql<number | null>`avg(${reviews.clarity})`,
-        supportAverage: sql<number | null>`avg(${reviews.support})`,
-        organizationAverage: sql<number | null>`avg(${reviews.organization})`,
-      })
-      .from(lecturers)
-      .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
-      .where(activeLecturer)
-      .groupBy(lecturers.id)
-      .orderBy(asc(lecturers.name)),
+    selectLecturerRatings(db, activeLecturer).orderBy(asc(lecturers.name)),
     db
       .select({
         lecturerId: reviews.lecturerId,
@@ -145,38 +122,16 @@ export const getLecturerDirectoryData = Database.query(async (db) => {
 export function getLecturerDetailData(lecturerId: LecturerId) {
   return Database.query(async (db) => {
     const [summary, courseRows, taughtRows] = await db.batch([
+      selectLecturerRatings(db, and(eq(lecturers.id, lecturerId), activeLecturer)),
       db
-        .select({
-          id: lecturers.id,
-          name: lecturers.name,
-          reviewCount: sql<number>`count(${reviews.id})`,
-          clarityAverage: sql<number | null>`avg(${reviews.clarity})`,
-          supportAverage: sql<number | null>`avg(${reviews.support})`,
-          organizationAverage: sql<number | null>`avg(${reviews.organization})`,
-        })
-        .from(lecturers)
-        .leftJoin(reviews, and(eq(reviews.lecturerId, lecturers.id), visibleReview))
-        .where(and(eq(lecturers.id, lecturerId), activeLecturer))
-        .groupBy(lecturers.id),
-      db
-        .select({
-          id: courses.id,
-          code: courses.code,
-          nameId: courses.nameId,
-          nameEn: courses.nameEn,
-        })
+        .select(courseSummaryColumns)
         .from(reviews)
         .innerJoin(courses, eq(courses.id, reviews.courseId))
         .where(and(eq(reviews.lecturerId, lecturerId), visibleReview))
         .groupBy(courses.id)
         .orderBy(asc(sql`min(${reviews.createdAt})`), asc(courses.id)),
       db
-        .select({
-          id: courses.id,
-          code: courses.code,
-          nameId: courses.nameId,
-          nameEn: courses.nameEn,
-        })
+        .select(courseSummaryColumns)
         .from(lecturerCourses)
         .innerJoin(courses, eq(courses.id, lecturerCourses.courseId))
         .where(and(eq(lecturerCourses.lecturerId, lecturerId), isNull(courses.deletedAt)))

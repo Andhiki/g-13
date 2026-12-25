@@ -1,19 +1,14 @@
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { RiCloseLine, RiStackLine } from "@remixicon/react";
 import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
+import { useMediaQuery } from "../ui/media-query";
 import { useKeyboardShortcuts } from "../ui/shortcuts";
 
 const compactQuery = "(width < 1100px)";
-
-function subscribeToCompactControls(onChange: () => void) {
-  const query = window.matchMedia(compactQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
 
 type PanelCopy = {
   title: string;
@@ -214,6 +209,8 @@ export function MapControlPanel({
       : {},
   );
 
+  const isBottom = anchor === "bottom";
+  const anchorEdge = isBottom ? "bottom-0" : "top-0";
   const toggleLabel =
     !open && openLabel
       ? text(openLabel)
@@ -232,7 +229,7 @@ export function MapControlPanel({
         style={{
           clipPath: open
             ? "inset(0 0 0 0 round 10px)"
-            : anchor === "bottom"
+            : isBottom
               ? `inset(calc(100% - 40px) 0 0 ${width - 40}px round 10px)`
               : `inset(0 0 calc(100% - 40px) ${width - 40}px round 10px)`,
         }}
@@ -241,14 +238,14 @@ export function MapControlPanel({
       <div
         aria-hidden="true"
         style={{ opacity: open ? 0 : 1 }}
-        className={`absolute right-0 ${anchor === "bottom" ? "bottom-0" : "top-0"} size-10 rounded-10 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 transition-opacity duration-100 motion-reduce:transition-none`}
+        className={`absolute right-0 ${anchorEdge} size-10 rounded-10 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 transition-opacity duration-100 motion-reduce:transition-none`}
       />
       <Button.Root
         ref={toggle}
         variant="neutral"
         mode="ghost"
         size="medium"
-        className={`pointer-events-auto absolute right-0 ${anchor === "bottom" ? "bottom-0" : "top-0"} z-10 size-10 p-2.5`}
+        className={`pointer-events-auto absolute right-0 ${anchorEdge} z-10 size-10 p-2.5`}
         aria-label={toggleLabel}
         title={!open && openLabel ? text(openLabel) : undefined}
         aria-expanded={open}
@@ -268,62 +265,6 @@ export function MapControlPanel({
         {children}
       </MapControlPanelBody>
     </section>
-  );
-}
-
-function OverlayControlsColumn({
-  primary,
-  leading,
-  home,
-  panelCopy,
-  controlsLabel,
-  compact,
-  panelOpen,
-  setPanelOpen,
-  children,
-}: {
-  primary: ReactNode;
-  leading?: ReactNode;
-  home?: ReactNode;
-  panelCopy: PanelCopy;
-  controlsLabel: string;
-  compact: boolean;
-  panelOpen: boolean;
-  setPanelOpen: (open: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="relative flex min-w-0 flex-1 basis-0 flex-col items-end gap-3 max-[1100px]:contents">
-      <div className="flex min-h-10 w-[348px] items-center gap-2 max-[1100px]:order-1 max-[1100px]:w-full">
-        {home && <div className="pointer-events-auto shrink-0 min-[1100px]:hidden">{home}</div>}
-        {leading && <div className="pointer-events-auto shrink-0">{leading}</div>}
-        <div className="pointer-events-auto min-w-0 flex-1 min-[1100px]:order-2">{primary}</div>
-        <div className="pointer-events-auto size-10 shrink-0 min-[1100px]:hidden">
-          <MapControlDrawer
-            copy={panelCopy}
-            open={compact && panelOpen}
-            onOpenChange={setPanelOpen}
-          >
-            {children}
-          </MapControlDrawer>
-        </div>
-      </div>
-      {!compact && (
-        <MapControlPanel
-          label={controlsLabel}
-          title={panelCopy.title}
-          openLabel={panelCopy.openLabel}
-          icon={panelCopy.icon}
-          controlsId="desktop-map-controls"
-          shortcut="F"
-          className="top-[52px] max-[1100px]:hidden"
-          open={panelOpen}
-          onOpenChange={setPanelOpen}
-        >
-          {children}
-        </MapControlPanel>
-      )}
-    </div>
   );
 }
 
@@ -352,12 +293,7 @@ export function Overlay({
   useKeyboardShortcuts({
     f: { run: () => setPanelOpen((open) => !open), description: shortcutDescription },
   });
-
-  const compact = useSyncExternalStore(
-    subscribeToCompactControls,
-    () => window.matchMedia(compactQuery).matches,
-    () => false,
-  );
+  const compact = useMediaQuery(compactQuery);
 
   return (
     <>
@@ -370,18 +306,37 @@ export function Overlay({
         <div className="pointer-events-auto flex min-h-10 shrink-0 items-center justify-center max-[1100px]:order-2 max-[1100px]:w-full">
           {navigation}
         </div>
-        <OverlayControlsColumn
-          primary={primary}
-          leading={leading}
-          home={home}
-          panelCopy={panelCopy}
-          controlsLabel={controlsLabel}
-          compact={compact}
-          panelOpen={panelOpen}
-          setPanelOpen={setPanelOpen}
-        >
-          {children}
-        </OverlayControlsColumn>
+        <div className="relative flex min-w-0 flex-1 basis-0 flex-col items-end gap-3 max-[1100px]:contents">
+          <div className="flex min-h-10 w-[348px] items-center gap-2 max-[1100px]:order-1 max-[1100px]:w-full">
+            {home && <div className="pointer-events-auto shrink-0 min-[1100px]:hidden">{home}</div>}
+            {leading && <div className="pointer-events-auto shrink-0">{leading}</div>}
+            <div className="pointer-events-auto min-w-0 flex-1 min-[1100px]:order-2">{primary}</div>
+            <div className="pointer-events-auto size-10 shrink-0 min-[1100px]:hidden">
+              <MapControlDrawer
+                copy={panelCopy}
+                open={compact && panelOpen}
+                onOpenChange={setPanelOpen}
+              >
+                {children}
+              </MapControlDrawer>
+            </div>
+          </div>
+          {!compact && (
+            <MapControlPanel
+              label={controlsLabel}
+              title={panelCopy.title}
+              openLabel={panelCopy.openLabel}
+              icon={panelCopy.icon}
+              controlsId="desktop-map-controls"
+              shortcut="F"
+              className="top-[52px] max-[1100px]:hidden"
+              open={panelOpen}
+              onOpenChange={setPanelOpen}
+            >
+              {children}
+            </MapControlPanel>
+          )}
+        </div>
       </div>
       {viewControl && (
         <div className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 max-[1100px]:right-[max(0.75rem,env(safe-area-inset-right))] max-[1100px]:bottom-[max(0.75rem,env(safe-area-inset-bottom))]">

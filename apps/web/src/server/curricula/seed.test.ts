@@ -7,10 +7,10 @@ import { CourseId } from "@g13/domain/courses";
 import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import type { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { applyMigrations, createEmptyTestPlatform, migrationTags } from "@/test/database";
 import { runDatabase } from "../database.test-support";
-import { getCourseSyllabus, getCurriculumCatalog, ruleCourseIds } from "./service";
+import { getCurriculumCatalog, ruleCourseIds } from "./service";
 
 const seedMigration = "0012_workable_rictor";
 
@@ -24,28 +24,25 @@ it("seeds both editions as the curriculum documents list them", async () => {
     const db = createDatabase(platform.env.DB);
     const catalog = await runDatabase(db, getCurriculumCatalog);
 
-    const facts = await Promise.all(
-      catalog.map(async ({ curriculum, rules, relations }) => {
-        let syllabi = 0;
-        for (const course of curriculum.all) {
-          if (await runDatabase(db, getCourseSyllabus(curriculum.id, course.id))) syllabi++;
-        }
-        return {
-          id: curriculum.id,
-          all: curriculum.all.length,
-          core: curriculum.core.length,
-          electives: curriculum.electives.length,
-          groups: curriculum.groups.length,
-          placements: curriculum.all.reduce((sum, course) => sum + course.placements.length, 0),
-          relations: relations.length,
-          concurrent: relations.filter((relation) => relation.timing === "concurrent").length,
-          syllabi,
-          requiredCredits: curriculum.requiredCredits,
-          totalCredits: curriculum.totalCredits,
-          interestMode: rules.interestMode,
-        };
-      }),
-    );
+    const syllabusRows = await db
+      .select({ curriculumId: curriculumCourses.curriculumId })
+      .from(curriculumCourses)
+      .where(isNotNull(curriculumCourses.syllabus));
+
+    const facts = catalog.map(({ curriculum, rules, relations }) => ({
+      id: curriculum.id,
+      all: curriculum.all.length,
+      core: curriculum.core.length,
+      electives: curriculum.electives.length,
+      groups: curriculum.groups.length,
+      placements: curriculum.all.reduce((sum, course) => sum + course.placements.length, 0),
+      relations: relations.length,
+      concurrent: relations.filter((relation) => relation.timing === "concurrent").length,
+      syllabi: syllabusRows.filter((row) => row.curriculumId === curriculum.id).length,
+      requiredCredits: curriculum.requiredCredits,
+      totalCredits: curriculum.totalCredits,
+      interestMode: rules.interestMode,
+    }));
     expect(facts).toEqual([
       {
         id: CurriculumId.make("2021"),

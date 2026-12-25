@@ -3,10 +3,9 @@ import { getRequest } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { Effect } from "effect";
 import { parseSubmissionEnvironment } from "@g13/env";
-import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
 import { ClientIp, RequestIdentity } from "../request-identity";
-import { runHandler, validateRequest } from "../runtime";
+import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import { setReviewLike } from "./likes.service";
 import { ModerateReviewInput } from "./moderation";
 import { inspectReview, inspectReviews, moderateLecturerReview } from "./moderation.service";
@@ -65,12 +64,7 @@ export const loadModerationReviews = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(ModerationPageInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(
-      inspectReviews(session.user, data.offset, data.status, data.query).pipe(
-        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
-      ),
-      session.user,
-    ),
+    runAdminPage(inspectReviews(session.user, data.offset, data.status, data.query), session.user),
   );
 
 export const loadModerationReview = createServerFn({ method: "GET" })

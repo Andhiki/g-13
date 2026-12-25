@@ -1,31 +1,10 @@
-import type { AnnouncementId } from "@g13/domain/announcements";
-import { AdminSearchHighlightScope } from "../-client/search-highlight";
-import { useAdminList } from "../-client/useAdminList";
-import { validateAdminListSearch } from "../-client/search-params";
-import { RiMegaphoneLine } from "@remixicon/react";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { RiMegaphoneLine } from "@remixicon/react";
+import type { AnnouncementId } from "@g13/domain/announcements";
 import { formatAbsoluteTime } from "@/date-format";
-import { Button } from "@/ui/button";
-import { FancyButton } from "@/ui/fancy-button";
-import { Typography } from "@/ui/typography";
-import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
-import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
-import { useAdminLayout } from "../-components/AdminLayoutContext";
-import { AdminPageHeader, DetailsToggleButton } from "../-components/AdminPageHeader";
-import { AdminPagination } from "../-components/AdminPagination";
-import { AdminTableHeader } from "../-components/AdminTable";
-import { ConfirmActionModal } from "../-components/ConfirmActionModal";
-import { DashboardEmptyState } from "../-components/DashboardEmptyState";
-import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { announcementTableColumns } from "./-components/AdminAnnouncementRow";
-import { adminAnnouncementsQuery } from "./-client/queries";
-import { AdminAnnouncementRow } from "./-components/AdminAnnouncementRow";
-import type { AdminAnnouncement } from "./-components/AdminAnnouncementRow";
-import { AnnouncementFormModal } from "./-components/AnnouncementFormModal";
-import { AnnouncementInspector } from "./-components/AnnouncementInspector";
+import type { AnnouncementConflict } from "@/server/announcements/errors";
 import {
   changeAdminAnnouncementLifecycle,
   createAdminAnnouncement,
@@ -37,9 +16,24 @@ import type {
   AnnouncementLifecycleInput,
   AnnouncementStatus,
 } from "@/server/announcements/schemas";
-import type { AnnouncementConflict } from "@/server/announcements/errors";
-import { announcementStatusLabel } from "./-shared/status";
-import { failureCode } from "@/server/failure-code";
+import { Button } from "@/ui/button";
+import { FancyButton } from "@/ui/fancy-button";
+import { Typography } from "@/ui/typography";
+import { loadAdminRoute } from "../-client/admin-query";
+import { validateAdminListSearch } from "../-client/search-params";
+import { useAdminList } from "../-client/useAdminList";
+import { useAdminSelection } from "../-client/useAdminSelection";
+import { AdminFilterBar } from "../-components/AdminFilterBar";
+import { AdminListView } from "../-components/AdminListView";
+import { AdminPageHeader } from "../-components/AdminPageHeader";
+import { ConfirmActionModal } from "../-components/ConfirmActionModal";
+import { DashboardRoutePending } from "../-components/DashboardPending";
+import { adminAnnouncementsQuery } from "./-client/queries";
+import { AdminAnnouncementRow, announcementTableColumns } from "./-components/AdminAnnouncementRow";
+import type { AdminAnnouncement } from "./-components/AdminAnnouncementRow";
+import { AnnouncementFormModal } from "./-components/AnnouncementFormModal";
+import { AnnouncementInspector } from "./-components/AnnouncementInspector";
+import { announcementStatusAppearance } from "./-shared/status";
 
 const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: string }> = {
   live: {
@@ -61,21 +55,6 @@ const emptyStateCopy: Record<AnnouncementStatus, { title: string; description: s
       "Disabled announcements are hidden from the site while keeping their content and schedule for later.",
   },
 };
-
-export const Route = createFileRoute("/dashboard/_authenticated/announcements/")({
-  validateSearch: validateAdminListSearch,
-  loader: async ({ context }) => {
-    try {
-      return await context.queryClient.fetchQuery(adminAnnouncementsQuery());
-    } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED") throw redirect({ to: "/dashboard/login" });
-      if (failureCode(error) === "FORBIDDEN") throw redirect({ to: "/dashboard/lecturer-reviews" });
-      throw error;
-    }
-  },
-  pendingComponent: DashboardRoutePending,
-  component: AdminAnnouncementsPage,
-});
 
 const CONFIRM_COPY: Record<
   AnnouncementLifecycleInput["action"],
@@ -100,215 +79,15 @@ const CONFIRM_COPY: Record<
   },
 };
 
-function AnnouncementsListBody({
-  queryState,
-  visibleRows,
-  needle,
-  status,
-  selectedId,
-  onClearSearch,
-  onOpenCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
-}: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminAnnouncement[];
-  needle: string;
-  status: AnnouncementStatus;
-  selectedId?: string;
-  onClearSearch: () => void;
-  onOpenCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (announcement: AdminAnnouncement) => void;
-  onLifecycle: (input: AnnouncementLifecycleInput, label: string) => void;
-}) {
-  if (queryState.isError) {
-    return (
-      <div className="p-4">
-        <Typography role="alert">
-          Could not load announcements. Refresh or sign in again.
-        </Typography>
-      </div>
-    );
-  }
-  if (queryState.isPending) return <DashboardPending />;
-  const emptyAction = needle ? (
-    <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
-      Clear search
-    </Button.Root>
-  ) : status === "live" ? (
-    <FancyButton.Root size="small" onClick={onOpenCreate}>
-      Add announcement
-    </FancyButton.Root>
-  ) : undefined;
-
-  return (
-    <>
-      <AdminTableHeader
-        className={`hidden lg:sticky lg:top-0 lg:z-10 lg:grid ${announcementTableColumns}`}
-      >
-        <span>Announcement</span>
-        <span>Schedule</span>
-        <span>Status</span>
-        <span className="text-right">Actions</span>
-      </AdminTableHeader>
-      {visibleRows.length === 0 && (
-        <DashboardEmptyState
-          icon={<RiMegaphoneLine />}
-          title={needle ? "No matching announcements" : emptyStateCopy[status].title}
-          description={
-            needle
-              ? "Try another search term or clear the search to see announcements."
-              : emptyStateCopy[status].description
-          }
-          action={emptyAction}
-        />
-      )}
-      <AdminSearchHighlightScope needle={needle}>
-        {visibleRows.map((announcement) => (
-          <AdminAnnouncementRow
-            key={announcement.id}
-            announcement={announcement}
-            selected={selectedId === announcement.id}
-            onSelect={() => onSelect(announcement.id)}
-            onEdit={onEdit}
-            onLifecycle={onLifecycle}
-          />
-        ))}
-      </AdminSearchHighlightScope>
-    </>
-  );
-}
-
-function AnnouncementsContent({
-  queryState,
-  visibleRows,
-  count,
-  offset,
-  hasNext,
-  needle,
-  status,
-  selectedAnnouncement,
-  detailsVisible,
-  mobileDetailsOpen,
-  onMobileDetailsOpenChange,
-  onPreviousPage,
-  onNextPage,
-  onClearSearch,
-  onOpenCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
-}: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminAnnouncement[];
-  count: number;
-  offset: number;
-  hasNext: boolean;
-  needle: string;
-  status: AnnouncementStatus;
-  selectedAnnouncement: AdminAnnouncement | undefined;
-  detailsVisible: boolean;
-  mobileDetailsOpen: boolean;
-  onMobileDetailsOpenChange: (open: boolean) => void;
-  onPreviousPage: () => void;
-  onNextPage: () => void;
-  onClearSearch: () => void;
-  onOpenCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (announcement: AdminAnnouncement) => void;
-  onLifecycle: (input: AnnouncementLifecycleInput, label: string) => void;
-}) {
-  return (
-    <AdminInspectorLayout
-      title="Announcement details"
-      desktopOpen={detailsVisible}
-      pending={queryState.isPending}
-      mobileOpen={mobileDetailsOpen}
-      onMobileOpenChange={onMobileDetailsOpenChange}
-      details={
-        selectedAnnouncement &&
-        !queryState.isPending &&
-        !queryState.isError && (
-          <AnnouncementInspector
-            key={selectedAnnouncement.id}
-            announcement={selectedAnnouncement}
-            onEdit={onEdit}
-            onLifecycle={onLifecycle}
-          />
-        )
-      }
-    >
-      {!queryState.isPending && !queryState.isError && (
-        <AdminPagination
-          count={count}
-          offset={offset}
-          label="announcements"
-          hasNext={hasNext}
-          onPrevious={onPreviousPage}
-          onNext={onNextPage}
-        />
-      )}
-      <div
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-bg-white-0 ${count === 0 ? "flex flex-col" : ""}`}
-      >
-        <AnnouncementsListBody
-          queryState={queryState}
-          visibleRows={visibleRows}
-          needle={needle}
-          status={status}
-          selectedId={selectedAnnouncement?.id}
-          onClearSearch={onClearSearch}
-          onOpenCreate={onOpenCreate}
-          onSelect={onSelect}
-          onEdit={onEdit}
-          onLifecycle={onLifecycle}
-        />
-      </div>
-    </AdminInspectorLayout>
-  );
-}
-
-function AnnouncementLifecycleModal({
-  children,
-  confirmation,
-  isError,
-  isPending,
-  onClose,
-  onConfirm,
-}: {
-  children?: ReactNode;
-  confirmation: { input: AnnouncementLifecycleInput; label: string } | null;
-  isError: boolean;
-  isPending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  const confirmCopy = confirmation ? CONFIRM_COPY[confirmation.input.action] : null;
-  const description = (
-    <span>
-      <strong className="text-text-strong-950">{confirmation?.label}</strong>.{" "}
-      {confirmCopy?.description}
-    </span>
-  );
-
-  return (
-    <ConfirmActionModal
-      open={confirmation !== null}
-      destructive={confirmation?.input.action === "delete"}
-      title={confirmCopy?.title ?? ""}
-      description={description}
-      confirmLabel={confirmCopy?.confirmLabel ?? ""}
-      error={isError ? "Update failed. Refresh and try again." : undefined}
-      pending={isPending}
-      onClose={onClose}
-      onConfirm={onConfirm}
-    >
-      {children}
-    </ConfirmActionModal>
-  );
-}
+export const Route = createFileRoute("/dashboard/_authenticated/announcements/")({
+  validateSearch: validateAdminListSearch,
+  loader: ({ context }) =>
+    loadAdminRoute(() => context.queryClient.fetchQuery(adminAnnouncementsQuery()), {
+      forbiddenTo: "/dashboard/lecturer-reviews",
+    }),
+  pendingComponent: DashboardRoutePending,
+  component: AdminAnnouncementsPage,
+});
 
 type SavePayload = {
   announcementId?: string;
@@ -361,49 +140,19 @@ function AnnouncementReplacementModal({
   );
 }
 
-function AdminAnnouncementsPage() {
-  const initialData = Route.useLoaderData();
-  const { detailsOpen, setDetailsOpen } = useAdminLayout();
-  const {
-    query,
-    setQuery,
-    needle,
-    offset,
-    status,
-    setStatus,
-    result: announcementsQuery,
-    hasRows,
-    listState,
-    rows: visibleRows,
-    page,
-  } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
+function useAnnouncementMutations(onCreated: (id: string) => void) {
+  const queryClient = useQueryClient();
   const [formModal, setFormModal] = useState<{
     open: boolean;
     announcement: AdminAnnouncement | null;
-  }>({
-    open: false,
-    announcement: null,
-  });
+  }>({ open: false, announcement: null });
   const [confirmation, setConfirmation] = useState<{
     input: AnnouncementLifecycleInput;
     label: string;
   } | null>(null);
-
   const [replacement, setReplacement] = useState<Replacement | null>(null);
 
-  const queryClient = useQueryClient();
-
-  const count = visibleRows.length;
-  const selectedAnnouncement =
-    visibleRows.find((announcement) => announcement.id === selectedId) ?? visibleRows[0];
-  const detailsVisible =
-    detailsOpen &&
-    !announcementsQuery.isError &&
-    (announcementsQuery.isPending || !!selectedAnnouncement);
-
-  async function invalidateAnnouncementQueries() {
+  async function invalidate() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["admin"] }),
       queryClient.invalidateQueries({ queryKey: ["announcements"] }),
@@ -426,12 +175,9 @@ function AdminAnnouncementsPage() {
         return;
       }
       setReplacement(null);
-      await invalidateAnnouncementQueries();
+      await invalidate();
       setFormModal({ open: false, announcement: null });
-      if (result.created) {
-        setStatus("live");
-        setSelectedId(result.id);
-      }
+      if (result.created) onCreated(result.id);
     },
   });
 
@@ -444,134 +190,79 @@ function AdminAnnouncementsPage() {
         return;
       }
       setReplacement(null);
-      await invalidateAnnouncementQueries();
+      await invalidate();
       setConfirmation(null);
     },
   });
 
-  function openCreateModal() {
-    saveMutation.reset();
-    setFormModal({ open: true, announcement: null });
-  }
-
-  function openEditModal(announcement: AdminAnnouncement) {
-    saveMutation.reset();
-    setFormModal({ open: true, announcement });
-  }
-
-  function confirmLifecycle(input: AnnouncementLifecycleInput, label: string) {
-    lifecycleMutation.reset();
-    setConfirmation({ input, label });
-  }
-
-  const searchAndDetails = (
-    <div className="flex w-full items-center gap-2 sm:w-auto">
-      <AdminSearchInput
-        value={query}
-        onChange={setQuery}
-        placeholder="Filter announcement or title…"
-        ariaLabel="Filter announcements"
-      />
-      <DetailsToggleButton
-        available={announcementsQuery.isPending || !!selectedAnnouncement}
-        visible={detailsVisible}
-        onToggle={() => setDetailsOpen((open) => !open)}
-      />
-    </div>
-  );
-
-  return (
-    <>
-      <AdminPageHeader
-        title="Announcements"
-        action={
-          <FancyButton.Root size="xxsmall" onClick={openCreateModal}>
-            Add announcement
-          </FancyButton.Root>
-        }
-      />
-      <AdminFilterBar
-        ariaLabel="Announcement status filters"
-        tabs={announcementStatuses.map((value) => ({
-          value,
-          label: announcementStatusLabel(value),
-          has: hasRows[value],
-        }))}
-        activeTab={status}
-        onTabChange={(value) => {
-          setStatus(value);
-          setSelectedId(null);
-        }}
-      >
-        {searchAndDetails}
-      </AdminFilterBar>
-      <AnnouncementsContent
-        queryState={listState}
-        visibleRows={visibleRows}
-        count={count}
-        offset={offset}
-        needle={needle}
-        status={status}
-        selectedAnnouncement={selectedAnnouncement}
-        detailsVisible={detailsVisible}
-        mobileDetailsOpen={mobileDetailsOpen}
-        onMobileDetailsOpenChange={setMobileDetailsOpen}
-        hasNext={page.hasNext}
-        onPreviousPage={page.previous}
-        onNextPage={page.next}
-        onClearSearch={() => setQuery("")}
-        onOpenCreate={openCreateModal}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setDetailsOpen(true);
-          setMobileDetailsOpen(!window.matchMedia(desktopInspectorQuery).matches);
-        }}
-        onEdit={openEditModal}
-        onLifecycle={confirmLifecycle}
-      />
-      <AnnouncementMutationModals
-        formModal={formModal}
-        confirmation={confirmation}
-        replacement={replacement}
-        onCancelReplacement={() => setReplacement(null)}
-        saveMutation={saveMutation}
-        lifecycleMutation={lifecycleMutation}
-        onCloseForm={() => setFormModal({ open: false, announcement: null })}
-        onCloseLifecycle={() => setConfirmation(null)}
-      />
-    </>
-  );
+  return {
+    formModal,
+    confirmation,
+    replacement,
+    saveMutation,
+    lifecycleMutation,
+    openCreate: () => {
+      saveMutation.reset();
+      setFormModal({ open: true, announcement: null });
+    },
+    openEdit: (announcement: AdminAnnouncement) => {
+      saveMutation.reset();
+      setFormModal({ open: true, announcement });
+    },
+    closeForm: () => setFormModal({ open: false, announcement: null }),
+    confirmLifecycle: (input: AnnouncementLifecycleInput, label: string) => {
+      lifecycleMutation.reset();
+      setConfirmation({ input, label });
+    },
+    closeConfirmation: () => setConfirmation(null),
+    clearReplacement: () => setReplacement(null),
+  };
 }
 
-function AnnouncementMutationModals({
-  formModal,
-  confirmation,
-  replacement,
-  onCancelReplacement,
-  saveMutation,
-  lifecycleMutation,
-  onCloseForm,
-  onCloseLifecycle,
+function announcementEmptyAction({
+  needle,
+  status,
+  onClearSearch,
+  onCreate,
 }: {
-  formModal: { open: boolean; announcement: AdminAnnouncement | null };
-  confirmation: { input: AnnouncementLifecycleInput; label: string } | null;
-  replacement: Replacement | null;
-  onCancelReplacement: () => void;
-  saveMutation: {
-    isPending: boolean;
-    isError: boolean;
-    reset: () => void;
-    mutate: (payload: SavePayload) => void;
-  };
-  lifecycleMutation: {
-    isPending: boolean;
-    isError: boolean;
-    reset: () => void;
-    mutate: (input: AnnouncementLifecycleInput) => void;
-  };
-  onCloseForm: () => void;
-  onCloseLifecycle: () => void;
+  needle: string;
+  status: AnnouncementStatus;
+  onClearSearch: () => void;
+  onCreate: () => void;
 }) {
+  if (needle) {
+    return (
+      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
+        Clear search
+      </Button.Root>
+    );
+  }
+  if (status === "live") {
+    return (
+      <FancyButton.Root size="small" onClick={onCreate}>
+        Add announcement
+      </FancyButton.Root>
+    );
+  }
+  return undefined;
+}
+
+function AnnouncementModals({
+  mutations,
+}: {
+  mutations: ReturnType<typeof useAnnouncementMutations>;
+}) {
+  const {
+    formModal,
+    confirmation,
+    replacement,
+    saveMutation,
+    lifecycleMutation,
+    closeForm,
+    closeConfirmation,
+    clearReplacement,
+  } = mutations;
+
   const replacementMutation = replacement?.kind === "save" ? saveMutation : lifecycleMutation;
   const replacementModal = replacement && (
     <AnnouncementReplacementModal
@@ -580,7 +271,7 @@ function AnnouncementMutationModals({
       isError={replacementMutation.isError}
       onClose={() => {
         replacementMutation.reset();
-        onCancelReplacement();
+        clearReplacement();
       }}
       onConfirm={(confirmedConflictIds) => {
         if (replacement.kind === "save") {
@@ -591,6 +282,8 @@ function AnnouncementMutationModals({
       }}
     />
   );
+
+  const confirmCopy = confirmation ? CONFIRM_COPY[confirmation.input.action] : null;
 
   return (
     <>
@@ -603,24 +296,158 @@ function AnnouncementMutationModals({
             ? "Could not save announcement. Refresh and try again."
             : undefined
         }
-        onClose={onCloseForm}
+        onClose={closeForm}
         onSubmit={(values) =>
           saveMutation.mutate({ announcementId: formModal.announcement?.id, values })
         }
       >
         {replacement?.kind === "save" && replacementModal}
       </AnnouncementFormModal>
-      <AnnouncementLifecycleModal
-        confirmation={confirmation}
-        isError={lifecycleMutation.isError && !replacement}
-        isPending={lifecycleMutation.isPending}
-        onClose={onCloseLifecycle}
+      <ConfirmActionModal
+        open={confirmation !== null}
+        destructive={confirmation?.input.action === "delete"}
+        title={confirmCopy?.title ?? ""}
+        description={
+          <span>
+            <strong className="text-text-strong-950">{confirmation?.label}</strong>.{" "}
+            {confirmCopy?.description}
+          </span>
+        }
+        confirmLabel={confirmCopy?.confirmLabel ?? ""}
+        error={
+          lifecycleMutation.isError && !replacement
+            ? "Update failed. Refresh and try again."
+            : undefined
+        }
+        pending={lifecycleMutation.isPending}
+        onClose={closeConfirmation}
         onConfirm={() => {
           if (confirmation) lifecycleMutation.mutate(confirmation.input);
         }}
       >
         {replacement?.kind === "enable" && replacementModal}
-      </AnnouncementLifecycleModal>
+      </ConfirmActionModal>
+    </>
+  );
+}
+
+function AdminAnnouncementsPage() {
+  const initialData = Route.useLoaderData();
+  const {
+    query,
+    setQuery,
+    needle,
+    offset,
+    status,
+    setStatus,
+    hasRows,
+    listState,
+    rows: visibleRows,
+    page,
+  } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
+  const selection = useAdminSelection(visibleRows, listState);
+  const mutations = useAnnouncementMutations((id) => {
+    setStatus("live");
+    selection.setSelectedId(id);
+  });
+
+  return (
+    <>
+      <AdminPageHeader
+        title="Announcements"
+        action={
+          <FancyButton.Root size="xxsmall" onClick={mutations.openCreate}>
+            Add announcement
+          </FancyButton.Root>
+        }
+      />
+      <AdminFilterBar
+        ariaLabel="Announcement status filters"
+        tabs={announcementStatuses.map((value) => ({
+          value,
+          label: announcementStatusAppearance[value].label,
+          has: hasRows[value],
+        }))}
+        activeTab={status}
+        onTabChange={(value) => {
+          setStatus(value);
+          selection.setSelectedId(null);
+        }}
+        search={{
+          value: query,
+          onChange: setQuery,
+          placeholder: "Filter announcement or title…",
+          ariaLabel: "Filter announcements",
+        }}
+        detailsToggle={{
+          available: listState.isPending || !!selection.selected,
+          visible: selection.detailsVisible,
+          onToggle: selection.toggleDetails,
+        }}
+      />
+      <AdminListView
+        inspectorTitle="Announcement details"
+        detailsVisible={selection.detailsVisible}
+        mobileDetailsOpen={selection.mobileDetailsOpen}
+        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
+        details={
+          selection.selected && (
+            <AnnouncementInspector
+              key={selection.selected.id}
+              announcement={selection.selected}
+              onEdit={mutations.openEdit}
+              onLifecycle={mutations.confirmLifecycle}
+            />
+          )
+        }
+        isPending={listState.isPending}
+        isError={listState.isError}
+        errorMessage="Could not load announcements. Refresh or sign in again."
+        pagination={{
+          count: visibleRows.length,
+          offset,
+          label: "announcements",
+          hasNext: page.hasNext,
+          onPrevious: page.previous,
+          onNext: page.next,
+        }}
+        columns={announcementTableColumns}
+        header={
+          <>
+            <span>Announcement</span>
+            <span>Schedule</span>
+            <span>Status</span>
+            <span className="text-right">Actions</span>
+          </>
+        }
+        isEmpty={visibleRows.length === 0}
+        emptyState={{
+          icon: <RiMegaphoneLine />,
+          title: needle ? "No matching announcements" : emptyStateCopy[status].title,
+          description: needle
+            ? "Try another search term or clear the search to see announcements."
+            : emptyStateCopy[status].description,
+          action: announcementEmptyAction({
+            needle,
+            status,
+            onClearSearch: () => setQuery(""),
+            onCreate: mutations.openCreate,
+          }),
+        }}
+        needle={needle}
+      >
+        {visibleRows.map((announcement) => (
+          <AdminAnnouncementRow
+            key={announcement.id}
+            announcement={announcement}
+            selected={selection.selected?.id === announcement.id}
+            onSelect={() => selection.select(announcement.id)}
+            onEdit={mutations.openEdit}
+            onLifecycle={mutations.confirmLifecycle}
+          />
+        ))}
+      </AdminListView>
+      <AnnouncementModals mutations={mutations} />
     </>
   );
 }

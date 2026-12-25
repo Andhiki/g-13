@@ -1,6 +1,11 @@
 import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
-import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
+import {
+  buildCourseGraph,
+  createLaneNode,
+  crossSemesterRelations,
+  focusNeighborPositions,
+} from "@/graph/graph-builder";
 import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
 import type { MapNode } from "@/graph/model";
 
@@ -215,19 +220,22 @@ export function buildMap(
     (relation) => visibleIds.has(relation.source) && visibleIds.has(relation.target),
   );
   const center = selectedId ? positions.get(selectedId) : undefined;
-  if (center) {
+  if (center && selectedId) {
     nodes.length = 0;
-    for (const side of ["source", "target"] as const) {
-      const neighbors = focusedRelations
-        .filter((relation) => relation[side] !== selectedId)
-        .map((relation) => relation[side])
-        .sort((a, b) => (positions.get(a)?.y ?? 0) - (positions.get(b)?.y ?? 0));
-      neighbors.forEach((id, index) => {
-        positions.set(id, {
-          x: center.x + (side === "source" ? -LANE_STEP : LANE_STEP),
-          y: center.y + (index - (neighbors.length - 1) / 2) * ROW_STEP,
-        });
-      });
+    const incoming = focusedRelations
+      .filter((relation) => relation.source !== selectedId)
+      .map((relation) => relation.source);
+    const outgoing = focusedRelations
+      .filter((relation) => relation.target !== selectedId)
+      .map((relation) => relation.target);
+    for (const [id, position] of focusNeighborPositions(
+      center,
+      incoming,
+      outgoing,
+      (id) => positions.get(id)?.y ?? 0,
+      ROW_STEP,
+    )) {
+      positions.set(id, position);
     }
   }
   const connections = selectedId ? focusedRelations : availableRelations;

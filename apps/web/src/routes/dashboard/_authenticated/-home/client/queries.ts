@@ -1,15 +1,10 @@
-import { queryOptions } from "@tanstack/react-query";
 import { loadDashboardHome } from "@/server/dashboard/handler";
 import {
-  ADMIN_STALE_TIME,
+  adminQueryOptions,
   adminRefetchOnFocus,
 } from "@/routes/dashboard/_authenticated/-client/admin-query";
 
 export const dashboardHomeQuery = () =>
-  queryOptions({
-    queryKey: ["admin", "home"],
-    queryFn: () => loadDashboardHome(),
-    staleTime: ADMIN_STALE_TIME,
+  adminQueryOptions(["admin", "home"] as const, () => loadDashboardHome(), {
     refetchOnWindowFocus: adminRefetchOnFocus,
-    retry: false,
   });

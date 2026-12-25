@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { animate, motion as m, useMotionValue, useReducedMotion, useTransform } from "motion/react";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   RiArchiveLine,
   RiCheckDoubleLine,
@@ -9,140 +10,38 @@ import {
   RiExternalLinkLine,
   RiNotification3Line,
 } from "@remixicon/react";
+import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
+import type { NotificationItem } from "@/server/notifications/repository";
+import { getNotificationPresentation, notificationFilters } from "@/server/notifications/schemas";
+import type { NotificationFilter } from "@/server/notifications/schemas";
 import { Button } from "@/ui/button";
+import { useMediaQuery } from "@/ui/media-query";
+import { SmallLoading } from "@/ui/small-loading";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
+import { loadAdminRoute } from "../-client/admin-query";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { AdminPageHeader } from "../-components/AdminPageHeader";
 import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { SmallLoading } from "@/ui/small-loading";
-import { notificationsQuery } from "./-client/queries";
-import { useNotificationActions } from "./-client/useNotificationActions";
-import { usePendingNotificationReadIds } from "./-client/usePendingNotificationReads";
-import type { NotificationItem } from "@/server/notifications/repository";
-import { getNotificationPresentation, notificationFilters } from "@/server/notifications/schemas";
-import type { NotificationFilter } from "@/server/notifications/schemas";
-import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
-import { failureCode } from "@/server/failure-code";
+import { notificationReadMutationKey, notificationsQuery } from "./-client/queries";
+import { useNotificationActions, usePendingMutationIds } from "./-client/useNotificationActions";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({
-  loader: async ({ context }) => {
-    try {
+  loader: ({ context }) =>
+    loadAdminRoute(async () => {
       const result = await context.queryClient.fetchInfiniteQuery(notificationsQuery());
       return result.pages[0];
-    } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED") throw redirect({ to: "/dashboard/login" });
-      throw error;
-    }
-  },
+    }),
   pendingComponent: DashboardRoutePending,
   component: NotificationsPage,
 });
 
-const coarsePointerQuery = "(pointer: coarse)";
-
-function subscribeCoarsePointer(onChange: () => void) {
-  const query = window.matchMedia(coarsePointerQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function NotificationRowActions({
-  itemId,
-  archived,
-  unread,
-  linkTarget,
-  busy,
-  archiving,
-  onMarkRead,
-  onArchive,
-}: {
-  itemId: string;
-  archived: boolean;
-  unread: boolean;
-  linkTarget: ReturnType<typeof getNotificationPresentation>["linkTarget"];
-  busy: boolean;
-  archiving: boolean;
-  onMarkRead: (id: string) => void;
-  onArchive: (id: string) => void;
-}) {
-  const { text } = useLocale("notifications");
-  return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-      {linkTarget && (
-        <Button.Root asChild size="xxsmall" variant="neutral" mode="stroke" compact>
-          <Link to={linkTarget.to} search={linkTarget.search}>
-            <RiExternalLinkLine className="size-3.5" />
-            {text("action.open")}
-          </Link>
-        </Button.Root>
-      )}
-      {unread && (
-        <Button.Root
-          size="xxsmall"
-          variant="neutral"
-          mode="ghost"
-          compact
-          icon={<RiCheckLine className="size-3.5" />}
-          disabled={busy}
-          onClick={() => onMarkRead(itemId)}
-        >
-          {text("action.markRead")}
-        </Button.Root>
-      )}
-      {!archived && (
-        <Button.Root
-          size="xxsmall"
-          variant="neutral"
-          mode="ghost"
-          compact
-          isLoading={archiving}
-          icon={<RiArchiveLine className="size-3.5" />}
-          disabled={busy}
-          onClick={() => onArchive(itemId)}
-        >
-          {text("action.archive")}
-        </Button.Root>
-      )}
-    </div>
-  );
-}
-
-function NotificationRowContent({
-  unread,
-  title,
-  body,
-  createdAt,
-}: {
-  unread: boolean;
-  title: string;
-  body: string;
-  createdAt: number;
-}) {
-  const { text, language } = useLocale("notifications");
-  return (
-    <div className="min-w-0 flex-1 space-y-0.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {unread && (
-          <span
-            className="inline-block size-2 shrink-0 rounded-full bg-primary-base"
-            aria-label={text("status.unread")}
-          />
-        )}
-        <Typography as="p" variant="label" color="strong">
-          {title}
-        </Typography>
-        <Typography variant="caption" color="muted" title={formatAbsoluteTime(createdAt, language)}>
-          · {formatRelativeTime(createdAt, language)}
-        </Typography>
-      </div>
-      <Typography variant="paragraph" color="muted">
-        {body}
-      </Typography>
-    </div>
-  );
-}
+const EMPTY_NOTIFICATION_ICONS = {
+  archived: <RiArchiveLine className="size-5" />,
+  unread: <RiCheckDoubleLine className="size-5" />,
+  all: <RiNotification3Line className="size-5" />,
+} as const;
 
 function NotificationRow({
   item,
@@ -159,16 +58,13 @@ function NotificationRow({
   onMarkRead: (id: string) => void;
   onArchive: (id: string) => void;
 }) {
-  const { text } = useLocale("notifications");
+  const { text, language } = useLocale("notifications");
   const { titleKey, bodyKey, interpolation, linkTarget } = getNotificationPresentation(item);
   const unread = !optimisticallyRead && item.readAt === null && item.archivedAt === null;
+  const archived = item.archivedAt !== null;
   const reducedMotion = useReducedMotion();
-  const coarsePointer = useSyncExternalStore(
-    subscribeCoarsePointer,
-    () => window.matchMedia(coarsePointerQuery).matches,
-    () => false,
-  );
-  const canSwipe = item.archivedAt === null && !busy && !reducedMotion && coarsePointer;
+  const coarsePointer = useMediaQuery("(pointer: coarse)");
+  const canSwipe = !archived && !busy && !reducedMotion && coarsePointer;
   const swipeX = useMotionValue(0);
   const revealOpacity = useTransform(swipeX, [-96, -24, 0], [1, 0.65, 0]);
 
@@ -180,7 +76,7 @@ function NotificationRow({
 
   return (
     <li className="relative overflow-hidden border-b border-stroke-soft-200">
-      {item.archivedAt === null && (
+      {!archived && (
         <m.div
           aria-hidden="true"
           style={{ opacity: revealOpacity }}
@@ -206,76 +102,108 @@ function NotificationRow({
           unread ? "bg-bg-weak-50/70" : "bg-bg-white-0"
         }`}
       >
-        <NotificationRowContent
-          unread={unread}
-          title={text(titleKey, interpolation)}
-          body={text(bodyKey, interpolation)}
-          createdAt={item.createdAt}
-        />
-        <NotificationRowActions
-          itemId={item.id}
-          archived={item.archivedAt !== null}
-          unread={unread}
-          linkTarget={linkTarget}
-          busy={busy}
-          archiving={archiving}
-          onMarkRead={onMarkRead}
-          onArchive={onArchive}
-        />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {unread && (
+              <span
+                className="inline-block size-2 shrink-0 rounded-full bg-primary-base"
+                aria-label={text("status.unread")}
+              />
+            )}
+            <Typography as="p" variant="label" color="strong">
+              {text(titleKey, interpolation)}
+            </Typography>
+            <Typography
+              variant="caption"
+              color="muted"
+              title={formatAbsoluteTime(item.createdAt, language)}
+            >
+              · {formatRelativeTime(item.createdAt, language)}
+            </Typography>
+          </div>
+          <Typography variant="paragraph" color="muted">
+            {text(bodyKey, interpolation)}
+          </Typography>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          {linkTarget && (
+            <Button.Root asChild size="xxsmall" variant="neutral" mode="stroke" compact>
+              <Link to={linkTarget.to} search={linkTarget.search}>
+                <RiExternalLinkLine className="size-3.5" />
+                {text("action.open")}
+              </Link>
+            </Button.Root>
+          )}
+          {unread && (
+            <Button.Root
+              size="xxsmall"
+              variant="neutral"
+              mode="ghost"
+              compact
+              icon={<RiCheckLine className="size-3.5" />}
+              disabled={busy}
+              onClick={() => onMarkRead(item.id)}
+            >
+              {text("action.markRead")}
+            </Button.Root>
+          )}
+          {!archived && (
+            <Button.Root
+              size="xxsmall"
+              variant="neutral"
+              mode="ghost"
+              compact
+              isLoading={archiving}
+              icon={<RiArchiveLine className="size-3.5" />}
+              disabled={busy}
+              onClick={() => onArchive(item.id)}
+            >
+              {text("action.archive")}
+            </Button.Root>
+          )}
+        </div>
       </m.div>
     </li>
   );
 }
 
-const EMPTY_NOTIFICATION_ICONS = {
-  archived: <RiArchiveLine className="size-5" />,
-  unread: <RiCheckDoubleLine className="size-5" />,
-  all: <RiNotification3Line className="size-5" />,
-} as const;
-
-function NotificationsFeed({
+function NotificationsListBody({
+  filter,
+  rows,
   isPending,
+  canViewAll,
+  hasNextPage,
   isFetchingNextPage,
   isFetchNextPageError,
-  hasNextPage,
-  hasInitialRows,
-  filter,
-  displayedRows,
-  pendingReadIdSet,
-  isBusy,
-  isArchiving,
   nextPageRef,
+  pendingReadIds,
+  actions,
   onViewAll,
-  onMarkRead,
-  onArchive,
   onRetryNextPage,
 }: {
+  filter: NotificationFilter;
+  rows: NotificationItem[];
   isPending: boolean;
+  canViewAll: boolean;
+  hasNextPage: boolean;
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
-  hasNextPage: boolean;
-  hasInitialRows: boolean;
-  filter: NotificationFilter;
-  displayedRows: NotificationItem[];
-  pendingReadIdSet: Set<string>;
-  isBusy: (id: string) => boolean;
-  isArchiving: (id: string) => boolean;
-  nextPageRef: React.RefObject<HTMLDivElement | null>;
+  nextPageRef: RefObject<HTMLDivElement | null>;
+  pendingReadIds: ReadonlySet<string>;
+  actions: ReturnType<typeof useNotificationActions>;
   onViewAll: () => void;
-  onMarkRead: (id: string) => void;
-  onArchive: (id: string) => void;
   onRetryNextPage: () => void;
 }) {
   const { text } = useLocale("notifications");
   if (isPending) return <DashboardPending />;
-  if (displayedRows.length === 0) {
+  if (rows.length === 0) {
     return (
       <DashboardEmptyState
         icon={EMPTY_NOTIFICATION_ICONS[filter]}
         title={text(`empty.${filter}.title`)}
         description={text(`empty.${filter}.contextDescription`)}
         action={
-          filter !== "all" && hasInitialRows ? (
+          canViewAll ? (
             <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewAll}>
               {text("action.viewAll")}
             </Button.Root>
@@ -284,19 +212,18 @@ function NotificationsFeed({
       />
     );
   }
-
   return (
     <>
       <ul>
-        {displayedRows.map((item) => (
+        {rows.map((item) => (
           <NotificationRow
             key={item.id}
             item={item}
-            busy={isBusy(item.id)}
-            optimisticallyRead={pendingReadIdSet.has(item.id)}
-            archiving={isArchiving(item.id)}
-            onMarkRead={onMarkRead}
-            onArchive={onArchive}
+            busy={actions.isBusy(item.id)}
+            optimisticallyRead={pendingReadIds.has(item.id)}
+            archiving={actions.isArchiving(item.id)}
+            onMarkRead={(id) => actions.readMutation.mutate(id)}
+            onArchive={(id) => actions.archiveMutation.mutate(id)}
           />
         ))}
       </ul>
@@ -322,13 +249,12 @@ function NotificationsPage() {
   const nextPage = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<NotificationFilter>("all");
   const list = useInfiniteQuery(notificationsQuery(filter));
-  const pendingReadIdSet = usePendingNotificationReadIds();
+  const pendingReadIds = usePendingMutationIds(notificationReadMutationKey);
+  const actions = useNotificationActions();
 
   const visibleRows = list.data?.pages.flatMap((page) => page.rows) ?? [];
   const displayedRows =
-    filter === "unread"
-      ? visibleRows.filter((item) => !pendingReadIdSet.has(item.id))
-      : visibleRows;
+    filter === "unread" ? visibleRows.filter((item) => !pendingReadIds.has(item.id)) : visibleRows;
   const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } = list;
 
   useEffect(() => {
@@ -344,13 +270,13 @@ function NotificationsPage() {
     return () => observer.disconnect();
   }, [filter, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError]);
 
-  const { readMutation, readAllMutation, archiveMutation, isBusy, isArchiving } =
-    useNotificationActions();
-  const mutationError = readMutation.isError || readAllMutation.isError || archiveMutation.isError;
-  const errorMessage =
-    list.isError && !isFetchNextPageError ? text("error.load") : text("error.update");
-  const handleViewAll = () => {
-    setFilter("all");
+  const loadFailed = list.isError && !isFetchNextPageError;
+  const mutationError =
+    actions.readMutation.isError ||
+    actions.readAllMutation.isError ||
+    actions.archiveMutation.isError;
+  const selectFilter = (next: NotificationFilter) => {
+    setFilter(next);
     scrollArea.current?.scrollTo({ top: 0 });
   };
 
@@ -364,20 +290,17 @@ function NotificationsPage() {
           label: text(`filter.${value}`),
         }))}
         activeTab={filter}
-        onTabChange={(value) => {
-          setFilter(value);
-          scrollArea.current?.scrollTo({ top: 0 });
-        }}
+        onTabChange={selectFilter}
       >
         <Button.Root
           size="xxsmall"
           variant="neutral"
           mode="ghost"
           compact
-          isLoading={readAllMutation.isPending}
+          isLoading={actions.readAllMutation.isPending}
           icon={<RiCheckDoubleLine className="size-3.5" />}
-          disabled={readAllMutation.isPending}
-          onClick={() => readAllMutation.mutate()}
+          disabled={actions.readAllMutation.isPending}
+          onClick={() => actions.readAllMutation.mutate()}
         >
           {text("action.markAllRead")}
         </Button.Root>
@@ -386,28 +309,25 @@ function NotificationsPage() {
         ref={scrollArea}
         className={`min-h-0 flex-1 overflow-y-auto ${displayedRows.length === 0 ? "flex flex-col" : ""}`}
       >
-        {((list.isError && !isFetchNextPageError) || mutationError) && (
+        {(loadFailed || mutationError) && (
           <div className="border-b border-stroke-soft-200 bg-error-lighter px-4 py-2.5">
             <Typography role="alert" variant="caption" color="danger">
-              {errorMessage}
+              {loadFailed ? text("error.load") : text("error.update")}
             </Typography>
           </div>
         )}
-        <NotificationsFeed
+        <NotificationsListBody
+          filter={filter}
+          rows={displayedRows}
           isPending={list.isPending}
+          canViewAll={filter !== "all" && initialData.rows.length > 0}
+          hasNextPage={hasNextPage}
           isFetchingNextPage={list.isFetchingNextPage}
           isFetchNextPageError={isFetchNextPageError}
-          hasNextPage={Boolean(hasNextPage)}
-          hasInitialRows={initialData.rows.length > 0}
-          filter={filter}
-          displayedRows={displayedRows}
-          pendingReadIdSet={pendingReadIdSet}
-          isBusy={isBusy}
-          isArchiving={isArchiving}
           nextPageRef={nextPage}
-          onViewAll={handleViewAll}
-          onMarkRead={(id) => readMutation.mutate(id)}
-          onArchive={(id) => archiveMutation.mutate(id)}
+          pendingReadIds={pendingReadIds}
+          actions={actions}
+          onViewAll={() => selectFilter("all")}
           onRetryNextPage={() => void fetchNextPage({ cancelRefetch: false })}
         />
       </div>

@@ -1,4 +1,3 @@
-import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnnouncementBannerRow } from "@/ui/announcement-banner";
@@ -6,18 +5,29 @@ import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
 import { useLocale } from "@/useLocale";
 import { activeAnnouncementsQuery } from "./queries";
-import { dismissAnnouncement, parseDismissedAnnouncements } from "./dismissals";
+import {
+  DISMISSAL_RETENTION_MS,
+  DISMISSED_ANNOUNCEMENTS_KEY,
+  dismissAnnouncement,
+  parseDismissedAnnouncements,
+} from "./dismissals";
 import {
   readDismissals,
   readServerDismissals,
   subscribeDismissals,
   writeDismissals,
 } from "./dismissal-store";
-import { bannerSetupScript } from "./setup-script";
 import { nextVisibilityChange, visibleAnnouncements } from "./visibility";
 
 // setTimeout overflows above 2^31-1 ms; re-arm in steps for far-off windows.
 const maxTimerDelay = 2_147_483_647;
+
+/**
+ * Runs right after the server-rendered banner, before the first paint. Cached HTML cannot know
+ * what this visitor dismissed or what has since ended, so it hides those rows, then reserves
+ * the height of the rest. The banner component takes over once React loads.
+ */
+const bannerSetupScript = `(function(){var bar=document.currentScript.previousElementSibling,dismissed={},now=Date.now();try{dismissed=JSON.parse(localStorage.getItem("${DISMISSED_ANNOUNCEMENTS_KEY}"))||{}}catch(e){}bar.querySelectorAll("[data-announcement]").forEach(function(row){var end=row.dataset.endsAt;if(now-dismissed[row.dataset.announcement]<${DISMISSAL_RETENTION_MS}||(end&&end<=now))row.hidden=true});if(bar.offsetHeight)document.documentElement.style.setProperty("--app-banner-height",bar.getBoundingClientRect().height+"px")})()`;
 
 export function AnnouncementBanner() {
   const { text, language } = useLocale();
@@ -76,10 +86,6 @@ export function AnnouncementBanner() {
     };
   }, [visible, rows.length]);
 
-  function dismiss(announcementId: string) {
-    writeDismissals(JSON.stringify(dismissAnnouncement(dismissed, announcementId)));
-  }
-
   if (data === undefined) return null;
 
   return (
@@ -95,82 +101,36 @@ export function AnnouncementBanner() {
           rows.map((row) => {
             const copy = resolveAnnouncementCopy(row, language, text("Learn more"));
             return (
-              <AnnouncementRow
+              <div
                 key={row.id}
-                id={row.id}
-                endsAt={row.endsAt?.getTime()}
-                variant={row.variant}
-                title={copy.title}
-                body={copy.body}
-                ctaLabel={copy.ctaLabel}
-                ctaHref={copy.ctaHref}
-                ctaOpenInNewTab={copy.ctaOpenInNewTab}
-                closeLabel={text("Dismiss announcement")}
-                countdownAt={row.countdownAt?.getTime() ?? null}
-                countdownNow={countdownNow}
-                countdownText={text}
-                onDismiss={() => dismiss(row.id)}
-              />
+                className="group overflow-hidden"
+                data-announcement={row.id}
+                data-ends-at={row.endsAt?.getTime()}
+                // The setup script may have hidden the row before React loads.
+                suppressHydrationWarning
+              >
+                <AnnouncementBannerRow
+                  className="border-t border-static-white/20 group-first:border-t-0"
+                  variant={row.variant}
+                  title={copy.title}
+                  body={copy.body}
+                  ctaLabel={copy.ctaLabel}
+                  ctaHref={copy.ctaHref}
+                  ctaOpenInNewTab={copy.ctaOpenInNewTab}
+                  closeLabel={text("Dismiss announcement")}
+                  countdownAt={row.countdownAt?.getTime() ?? null}
+                  countdownNow={countdownNow}
+                  countdownText={text}
+                  onDismiss={() =>
+                    writeDismissals(JSON.stringify(dismissAnnouncement(dismissed, row.id)))
+                  }
+                />
+              </div>
             );
           })}
       </section>
       {/* A constant script, not user input. */}
       <script dangerouslySetInnerHTML={{ __html: bannerSetupScript }} />
     </>
-  );
-}
-
-function AnnouncementRow({
-  id,
-  endsAt,
-  variant,
-  title,
-  body,
-  ctaLabel,
-  ctaHref,
-  ctaOpenInNewTab,
-  closeLabel,
-  countdownAt,
-  countdownNow,
-  countdownText,
-  onDismiss,
-}: {
-  id: string;
-  endsAt?: number;
-  variant: AnnouncementVariant;
-  title: string;
-  body: string;
-  ctaLabel: string | null;
-  ctaHref: string | null;
-  ctaOpenInNewTab: boolean;
-  closeLabel: string;
-  countdownAt: number | null;
-  countdownNow: number | null;
-  countdownText: (key: string) => string;
-  onDismiss: () => void;
-}) {
-  return (
-    <div
-      className="group overflow-hidden"
-      data-announcement={id}
-      data-ends-at={endsAt}
-      // The setup script may have hidden the row before React loads.
-      suppressHydrationWarning
-    >
-      <AnnouncementBannerRow
-        className="border-t border-static-white/20 group-first:border-t-0"
-        variant={variant}
-        title={title}
-        body={body}
-        ctaLabel={ctaLabel}
-        ctaHref={ctaHref}
-        ctaOpenInNewTab={ctaOpenInNewTab}
-        closeLabel={closeLabel}
-        countdownAt={countdownAt}
-        countdownNow={countdownNow}
-        countdownText={countdownText}
-        onDismiss={onDismiss}
-      />
-    </div>
   );
 }

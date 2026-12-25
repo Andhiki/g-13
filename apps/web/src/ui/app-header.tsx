@@ -1,5 +1,5 @@
 import { lazy, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { RiRouteLine, RiSettings3Line } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 import { useThemeMode } from "./theme-preference";
@@ -18,9 +18,50 @@ const loadMobileNavDrawer = () =>
 const SettingsModal = lazy(loadSettingsModal);
 const MobileNavDrawer = lazy(loadMobileNavDrawer);
 
+export const NAV_ITEMS = [
+  { to: "/", labelKey: "navigation.curriculum", search: {}, mobileOnly: true },
+  { to: "/exam", labelKey: "navigation.examArchive" },
+  { to: "/alumni", labelKey: "navigation.alumni" },
+  { to: "/lecturers", labelKey: "navigation.lecturers" },
+  { to: "/resources", labelKey: "navigation.resources" },
+  {
+    to: "/roadmap",
+    labelKey: "navigation.roadmap",
+    search: { lulus: 8, semesterPaparan: 6 },
+    mobileOnly: true,
+  },
+  { to: "/faq", labelKey: "navigation.faq" },
+] as const;
+
+export const ACTIVE_NAV_PROPS = {
+  className: "decoration-current",
+  "aria-current": "page" as const,
+};
+
+export function SettingsIconButton(
+  props: Omit<ComponentProps<typeof Button.Root>, "variant" | "mode" | "className" | "aria-label">,
+) {
+  const { t } = useTranslation();
+  return (
+    <Button.Root
+      variant="neutral"
+      mode="stroke"
+      className="size-10 p-2.5"
+      aria-label={t("settings.title")}
+      {...props}
+    >
+      <RiSettings3Line aria-hidden="true" className="size-5" />
+    </Button.Root>
+  );
+}
+
+const MENU_LINES = [
+  { y: 7, openStyle: { transform: "translateY(5px) rotate(45deg)" } },
+  { y: 12, openStyle: { opacity: 0, transform: "scaleX(0)" } },
+  { y: 17, openStyle: { transform: "translateY(-5px) rotate(-45deg)" } },
+] as const;
+
 function MenuIcon({ open }: { open: boolean }) {
-  const lineClass =
-    "origin-center transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none";
   return (
     <svg
       aria-hidden="true"
@@ -31,33 +72,44 @@ function MenuIcon({ open }: { open: boolean }) {
       strokeWidth="2"
       strokeLinecap="round"
     >
-      <line
-        x1="4"
-        y1="7"
-        x2="20"
-        y2="7"
-        className={lineClass}
-        style={open ? { transform: "translateY(5px) rotate(45deg)" } : undefined}
-      />
-      <line
-        x1="4"
-        y1="12"
-        x2="20"
-        y2="12"
-        className={lineClass}
-        style={open ? { opacity: 0, transform: "scaleX(0)" } : undefined}
-      />
-      <line
-        x1="4"
-        y1="17"
-        x2="20"
-        y2="17"
-        className={lineClass}
-        style={open ? { transform: "translateY(-5px) rotate(-45deg)" } : undefined}
-      />
+      {MENU_LINES.map(({ y, openStyle }) => (
+        <line
+          key={y}
+          x1="4"
+          y1={y}
+          x2="20"
+          y2={y}
+          className="origin-center transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
+          style={open ? openStyle : undefined}
+        />
+      ))}
     </svg>
   );
 }
+
+const BRAND_LOGOS = [
+  {
+    base: "/brand/omahti",
+    ext: "svg",
+    alt: "OmahTI",
+    width: 54,
+    height: 21,
+    className: "h-[21px] w-[54px] shrink-0",
+  },
+  {
+    base: "/brand/himakom",
+    ext: "png",
+    alt: "HIMAKOM UGM",
+    width: 25,
+    height: 32,
+    className: "h-8 w-[25px] shrink-0 object-contain",
+  },
+] as const;
+
+const THEME_VARIANTS = [
+  { mode: "light", visibility: "dark:hidden" },
+  { mode: "dark", visibility: "hidden dark:block" },
+] as const;
 
 function BrandLogo({ onClick }: { onClick?: () => void }) {
   const { t } = useTranslation();
@@ -69,55 +121,24 @@ function BrandLogo({ onClick }: { onClick?: () => void }) {
       aria-label={t("navigation.home")}
       className="pointer-events-auto flex h-10 w-fit shrink-0 items-center gap-1 rounded md:gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-base"
     >
-      <img
-        src="/brand/omahti-light.svg"
-        alt="OmahTI"
-        width={54}
-        height={21}
-        decoding="async"
-        className="h-[21px] w-[54px] shrink-0 dark:hidden"
-      />
-      <img
-        src="/brand/omahti-dark.svg"
-        alt="OmahTI"
-        width={54}
-        height={21}
-        decoding="async"
-        className="hidden h-[21px] w-[54px] shrink-0 dark:block"
-      />
-
-      <img
-        src="/brand/himakom-light.png"
-        alt="HIMAKOM UGM"
-        width={25}
-        height={32}
-        decoding="async"
-        className="h-8 w-[25px] shrink-0 object-contain dark:hidden"
-      />
-      <img
-        src="/brand/himakom-dark.png"
-        alt="HIMAKOM UGM"
-        width={25}
-        height={32}
-        decoding="async"
-        className="hidden h-8 w-[25px] shrink-0 object-contain dark:block"
-      />
+      {BRAND_LOGOS.flatMap((logo) =>
+        THEME_VARIANTS.map(({ mode, visibility }) => (
+          <img
+            key={`${logo.base}-${mode}`}
+            src={`${logo.base}-${mode}.${logo.ext}`}
+            alt={logo.alt}
+            width={logo.width}
+            height={logo.height}
+            decoding="async"
+            className={`${logo.className} ${visibility}`}
+          />
+        )),
+      )}
     </Link>
   );
 }
 
-const DESKTOP_NAV_ITEMS = [
-  { to: "/exam", labelKey: "navigation.examArchive" },
-  { to: "/alumni", labelKey: "navigation.alumni" },
-  { to: "/lecturers", labelKey: "navigation.lecturers" },
-  { to: "/resources", labelKey: "navigation.resources" },
-  { to: "/faq", labelKey: "navigation.faq" },
-] as const;
-
-const ACTIVE_NAV_PROPS = {
-  className: "decoration-current",
-  "aria-current": "page" as const,
-};
+const DESKTOP_NAV_ITEMS = NAV_ITEMS.filter((item) => !("mobileOnly" in item));
 
 function DesktopNav() {
   const { t } = useTranslation();
@@ -135,25 +156,18 @@ function DesktopNav() {
 }
 
 function LazySettingsTrigger() {
-  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   return (
     <>
-      <Button.Root
-        variant="neutral"
-        mode="stroke"
-        className="size-10 p-2.5"
-        aria-label={t("settings.title")}
+      <SettingsIconButton
         onPointerEnter={() => void loadSettingsModal()}
         onFocus={() => void loadSettingsModal()}
         onClick={() => {
           setMounted(true);
           setOpen(true);
         }}
-      >
-        <RiSettings3Line aria-hidden="true" className="size-5" />
-      </Button.Root>
+      />
       {mounted && (
         <DeferredContent fallback={null}>
           <SettingsModal open={open} onOpenChange={setOpen} />

@@ -29,3 +29,14 @@ export function listTable(values: readonly (string | number)[]): SQL {
 export function listValues(values: readonly (string | number)[]): SQL {
   return sql`(select value from ${listTable(values)})`;
 }
+
+/** Slices a `limit(pageSize + 1)` keyset query into one page and its next cursor. */
+export function sliceKeysetPage<Row, Cursor>(
+  rows: Row[],
+  pageSize: number,
+  cursor: (last: Row) => Cursor,
+): { rows: Row[]; nextCursor: Cursor | null } {
+  const page = rows.slice(0, pageSize);
+  const last = page.at(-1);
+  return { rows: page, nextCursor: last && rows.length > page.length ? cursor(last) : null };
+}

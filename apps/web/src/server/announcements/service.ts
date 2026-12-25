@@ -2,12 +2,12 @@ import type { AnnouncementId } from "@g13/domain/announcements";
 import type { Actor } from "@g13/domain/users";
 import { Clock, Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
-import { loadAdminList } from "../admin/list";
+import { announcements } from "@g13/db/schema/announcements";
+import { hasTableRows, loadAdminList } from "../admin/list";
 import { Forbidden } from "../http-failure";
 import { AnnouncementUnavailable, InvalidSchedule } from "./errors";
 import {
   adminAnnouncementSearchColumns,
-  hasAdminAnnouncementRows,
   createAnnouncementRecord,
   deleteAnnouncement,
   listActiveAnnouncements,
@@ -45,20 +45,18 @@ export const inspectAnnouncements = Effect.fn("inspectAnnouncements")(function* 
   query: string = "",
 ) {
   const now = yield* Clock.currentTimeMillis;
-  const data = yield* loadAdminList(
+  return yield* loadAdminList(
     {
       canView: canManageUsers,
       statuses: announcementStatuses,
       statusCondition: (tab) => announcementStatusCondition(tab, now),
       searchColumns: adminAnnouncementSearchColumns,
       rows: selectAdminAnnouncements,
-      hasRows: hasAdminAnnouncementRows,
+      hasRows: hasTableRows(announcements),
     },
     actor,
     { offset, status, query },
   );
-  if (!data) return yield* new Forbidden();
-  return data;
 });
 
 export const createAnnouncement = Effect.fn("createAnnouncement")(function* (

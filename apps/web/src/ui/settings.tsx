@@ -1,15 +1,13 @@
 import type { ReactNode } from "react";
-import { RiSettings3Line } from "@remixicon/react";
 import { useTranslation } from "react-i18next";
 import { usePreference } from "@ui-sdk/react/preferences";
-import { Button } from "./button";
+import { SettingsIconButton } from "./app-header";
 import { LanguageSwitch } from "./language-switch";
 import { LinkButton } from "./link-button";
 import { Modal } from "./modal";
 import { ThemeSwitch } from "./theme-switch";
 import { Switch } from "./switch";
-import { useCursorPreference } from "./cursor-preference";
-import { blurPreference } from "./theme-preferences";
+import { blurPreference, cursorPreference } from "./theme-preferences";
 import { Typography } from "./typography";
 
 function SettingsSwitchRow({
@@ -35,7 +33,7 @@ function SettingsSwitchRow({
 
 function SettingsBody() {
   const { t } = useTranslation();
-  const { cursor, setCursor } = useCursorPreference();
+  const { value: cursor } = usePreference(cursorPreference);
   const { value: blur } = usePreference(blurPreference);
 
   return (
@@ -75,7 +73,7 @@ function SettingsBody() {
           id="pointer-cursor"
           label={t("settings.pointerCursor")}
           checked={cursor === "pointer"}
-          onCheckedChange={(checked) => setCursor(checked ? "pointer" : "default")}
+          onCheckedChange={(checked) => cursorPreference.set(checked ? "pointer" : "default")}
         />
       </section>
     </Modal.Body>
@@ -133,19 +131,10 @@ export function SettingsModal({
 }
 
 export function Settings() {
-  const { t } = useTranslation();
-
   return (
     <SettingsModal>
       <Modal.Trigger asChild>
-        <Button.Root
-          variant="neutral"
-          mode="stroke"
-          className="size-10 p-2.5"
-          aria-label={t("settings.title")}
-        >
-          <RiSettings3Line aria-hidden="true" className="size-5" />
-        </Button.Root>
+        <SettingsIconButton />
       </Modal.Trigger>
     </SettingsModal>
   );

@@ -1,17 +1,14 @@
 import { Schema } from "effect";
 import { LecturerId } from "@g13/domain/lecturers";
-import { AdminPageFields } from "../admin/schemas";
+import { adminPageInput, softDeleteLifecycleInput, softDeleteStatuses } from "../admin/schemas";
 
 export const LecturerDetailInput = Schema.toStandardSchemaV1(
   Schema.Struct({ lecturerId: LecturerId }),
 );
 
-export const lecturerStatuses = ["active", "deleted"] as const;
-export type LecturerStatus = (typeof lecturerStatuses)[number];
+export type LecturerStatus = (typeof softDeleteStatuses)[number];
 
-export const LecturerPageInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ ...AdminPageFields, status: Schema.Literals(lecturerStatuses) }),
-);
+export const LecturerPageInput = adminPageInput(softDeleteStatuses);
 
 const lecturerFields = {
   name: Schema.Trim.check(
@@ -31,9 +28,7 @@ export const UpdateLecturerInput = Schema.toStandardSchemaV1(
 );
 export type UpdateLecturerInput = typeof UpdateLecturerInput.Type;
 
-export const LecturerLifecycleInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ lecturerId: LecturerId, action: Schema.Literals(["delete", "restore"]) }),
-);
+export const LecturerLifecycleInput = softDeleteLifecycleInput("lecturerId", LecturerId);
 export type LecturerLifecycleInput = typeof LecturerLifecycleInput.Type;
 
 /** Fields the admin search matches; the UI may highlight only these. */

@@ -25,7 +25,7 @@ import {
   announcementActiveAtCondition,
 } from "./schedule-conditions";
 import type { AnnouncementConflict } from "./errors";
-import { Database } from "../database";
+import { Database, listValues } from "../database";
 import type { DrizzleDatabase } from "../database";
 
 export type AnnouncementWrite = { id: AnnouncementId } | { conflicts: AnnouncementConflict[] };
@@ -48,10 +48,6 @@ export function selectAdminAnnouncements(
     .orderBy(desc(announcements.startsAt), desc(announcements.id))
     .limit(page.limit)
     .offset(page.offset);
-}
-
-export function hasAdminAnnouncementRows(db: DrizzleDatabase, where: SQL | undefined) {
-  return db.select({ present: announcements.id }).from(announcements).where(where).limit(1);
 }
 
 function announcementValues(input: CreateAnnouncementInput) {
@@ -93,8 +89,7 @@ async function writeClearOfConflicts(
   const targetExists = window.target
     ? exists(db.select({ id: announcements.id }).from(announcements).where(window.target))
     : sql`true`;
-  // json_each binds the whole confirmed set with one D1 parameter.
-  const confirmed = sql`(select value from json_each(${JSON.stringify(window.confirmedIds ?? [])}))`;
+  const confirmed = listValues(window.confirmedIds ?? []);
   const conflicts = db
     .select({
       id: announcements.id,
@@ -160,30 +155,44 @@ export function createAnnouncementRecord(
   });
 }
 
-export function updateAnnouncementRecord(input: UpdateAnnouncementInput, now: number) {
+function updateAnnouncementWithWindow(
+  id: AnnouncementId,
+  set: Partial<typeof announcements.$inferInsert>,
+  now: number,
+  window?: {
+    startsAt: number | SQL;
+    endsAt: number | null | SQL;
+    confirmedIds?: readonly AnnouncementId[];
+  },
+) {
   return Database.query(async (db) => {
-    const { announcementId: id } = input;
     const target = eq(announcements.id, id);
     const updatedAt = new Date(now);
-    const update = db.update(announcements).set({ ...announcementValues(input), updatedAt });
+    const update = db.update(announcements).set({ ...set, updatedAt });
     const returning = { id: announcements.id };
-    if (!input.enabled) {
+    if (!window) {
       const [updated] = await update.where(target).returning(returning);
       return updated;
     }
-    return writeClearOfConflicts(
-      db,
-      {
-        id,
-        updatedAt,
-        startsAt: input.startsAt,
-        endsAt: input.endsAt,
-        confirmedIds: input.confirmedConflictIds,
-        target,
-      },
-      (clear) => update.where(and(target, clear)).returning(returning),
+    return writeClearOfConflicts(db, { id, updatedAt, ...window, target }, (clear) =>
+      update.where(and(target, clear)).returning(returning),
     );
   });
+}
+
+export function updateAnnouncementRecord(input: UpdateAnnouncementInput, now: number) {
+  return updateAnnouncementWithWindow(
+    input.announcementId,
+    announcementValues(input),
+    now,
+    input.enabled
+      ? {
+          startsAt: input.startsAt,
+          endsAt: input.endsAt,
+          confirmedIds: input.confirmedConflictIds,
+        }
+      : undefined,
+  );
 }
 
 export function setAnnouncementEnabled(
@@ -192,30 +201,20 @@ export function setAnnouncementEnabled(
   now: number,
   confirmedIds?: readonly AnnouncementId[],
 ) {
-  return Database.query(async (db) => {
-    const target = eq(announcements.id, id);
-    const updatedAt = new Date(now);
-    const update = db.update(announcements).set({ enabled, updatedAt });
-    const returning = { id: announcements.id };
-    if (!enabled) {
-      const [updated] = await update.where(target).returning(returning);
-      return updated;
-    }
-    const column = (value: typeof announcements.startsAt | typeof announcements.endsAt) =>
-      sql`(${db.select({ value }).from(announcements).where(target)})`;
-    return writeClearOfConflicts(
-      db,
-      {
-        id,
-        updatedAt,
-        startsAt: column(announcements.startsAt),
-        endsAt: column(announcements.endsAt),
-        confirmedIds,
-        target,
-      },
-      (clear) => update.where(and(target, clear)).returning(returning),
-    );
-  });
+  const storedColumn = (col: typeof announcements.startsAt | typeof announcements.endsAt) =>
+    sql`(select ${col} from ${announcements} where ${eq(announcements.id, id)})`;
+  return updateAnnouncementWithWindow(
+    id,
+    { enabled },
+    now,
+    enabled
+      ? {
+          startsAt: storedColumn(announcements.startsAt),
+          endsAt: storedColumn(announcements.endsAt),
+          confirmedIds,
+        }
+      : undefined,
+  );
 }
 
 export function deleteAnnouncement(announcementId: AnnouncementId) {

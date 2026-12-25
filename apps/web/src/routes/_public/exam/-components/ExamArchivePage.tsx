@@ -1,9 +1,9 @@
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { PaperPreview } from "./PaperPreview";
-import { formatAge } from "@/date-format";
+import { formatAge, formatLongDateTime } from "@/date-format";
 import { useLocale } from "@/useLocale";
-import { formatLongDateTime } from "@/date-format";
 import { Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import { RiFilePdf2Line, RiFileTextLine, RiFolder3Line, RiArrowRightSLine } from "@remixicon/react";
 import { Breadcrumb } from "@/ui/breadcrumb";
@@ -20,53 +20,36 @@ import { archiveUpdatedAt } from "../-shared/metadata";
 import { Route } from "@/routes/_public/exam";
 import type { ArchiveLocation } from "../-shared/contracts";
 
-function ExamBadge({ exam }: { exam: "UTS" | "UAS" }) {
-  const { text } = useLocale("exam");
-  return (
-    <Badge.Root variant={exam === "UTS" ? "information" : "warning"} size="small">
-      {text(exam)}
-    </Badge.Root>
-  );
+type ArchiveFolder = ReturnType<typeof browseArchive>;
+
+const keyboardTips: readonly { keys: readonly string[]; label: string }[] = [
+  { keys: ["/"], label: "Search courses" },
+  { keys: ["j", "arrowdown"], label: "Move down" },
+  { keys: ["k", "arrowup"], label: "Move up" },
+  { keys: ["enter", "arrowright"], label: "Open folder or file" },
+  { keys: ["-", "arrowleft"], label: "Up one folder" },
+];
+
+function KeyHint({ shortcut }: { shortcut: string }) {
+  return <Kbd.Root>{useShortcutHint(shortcut).text}</Kbd.Root>;
 }
 
-function ExamKeyboardTips({ searchText }: { searchText: string }) {
+function ExamKeyboardTips() {
   const { text } = useLocale("exam");
-  const jHint = useShortcutHint("j");
-  const downHint = useShortcutHint("arrowdown");
-  const kHint = useShortcutHint("k");
-  const upHint = useShortcutHint("arrowup");
-  const enterHint = useShortcutHint("enter");
-  const rightHint = useShortcutHint("arrowright");
-  const minusHint = useShortcutHint("-");
-  const leftHint = useShortcutHint("arrowleft");
-  const pairs = [
-    { keys: [searchText], label: text("Search courses"), prefix: " — " },
-    { keys: [jHint.text, downHint.text], label: text("Move down"), prefix: " — " },
-    { keys: [kHint.text, upHint.text], label: text("Move up"), prefix: " — " },
-    {
-      keys: [enterHint.text, rightHint.text],
-      label: text("Open folder or file"),
-      prefix: "— ",
-    },
-    { keys: [minusHint.text, leftHint.text], label: text("Up one folder"), prefix: " — " },
-  ];
   return (
     <div className="mt-8 hidden text-text-sub-600 min-[650px]:block">
       <ul className="m-0 list-none space-y-1 p-0">
-        {pairs.map((tip) => (
+        {keyboardTips.map((tip) => (
           <li key={tip.label}>
             <span className="flex items-center gap-1.5">
-              <Kbd.Root>{tip.keys[0]}</Kbd.Root>
+              <KeyHint shortcut={tip.keys[0]} />
               {tip.keys[1] && (
                 <>
                   {" / "}
-                  <Kbd.Root>{tip.keys[1]}</Kbd.Root>
+                  <KeyHint shortcut={tip.keys[1]} />
                 </>
               )}
-              <Typography as="span">
-                {tip.prefix}
-                {tip.label}
-              </Typography>
+              <Typography as="span"> — {text(tip.label)}</Typography>
             </span>
           </li>
         ))}
@@ -75,11 +58,7 @@ function ExamKeyboardTips({ searchText }: { searchText: string }) {
   );
 }
 
-function ExamBreadcrumbs({
-  breadcrumbs,
-}: {
-  breadcrumbs: ReturnType<typeof browseArchive>["breadcrumbs"];
-}) {
+function ExamBreadcrumbs({ breadcrumbs }: { breadcrumbs: ArchiveFolder["breadcrumbs"] }) {
   const { text } = useLocale("exam");
   return (
     <Breadcrumb.Root asChild>
@@ -113,52 +92,7 @@ function ExamBreadcrumbs({
   );
 }
 
-function ExamFolderSearch({
-  searchInput,
-  query,
-  hintText,
-  onChange,
-  onFocusList,
-}: {
-  searchInput: React.RefObject<HTMLInputElement | null>;
-  query: string;
-  hintText: string;
-  onChange: (value: string) => void;
-  onFocusList: () => void;
-}) {
-  const { text } = useLocale("exam");
-  return (
-    <form
-      role="search"
-      className="ml-auto sm:w-72"
-      {...webMcpFormProps(
-        "search_exam_courses",
-        "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
-      )}
-      action={() => {}}
-    >
-      <SearchField
-        inputRef={searchInput}
-        name="query"
-        toolParamDescription="Course name or alias (for example Basis Data or basdat)."
-        label={text("Search courses")}
-        placeholder={text("Courses")}
-        clearLabel={text("Clear search")}
-        hint={hintText}
-        value={query}
-        onValueChange={onChange}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            onFocusList();
-          }
-        }}
-      />
-    </form>
-  );
-}
-
-function ExamEntryIcon({ entry }: { entry: ReturnType<typeof browseArchive>["entries"][number] }) {
+function ExamEntryIcon({ entry }: { entry: ArchiveFolder["entries"][number] }) {
   if (entry.kind === "folder") {
     return (
       <svg
@@ -171,15 +105,27 @@ function ExamEntryIcon({ entry }: { entry: ReturnType<typeof browseArchive>["ent
       </svg>
     );
   }
-  if (entry.paper.mimeType === "application/pdf") {
-    return <RiFilePdf2Line className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
-  }
-  return <RiFileTextLine className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
+  const Icon = entry.paper.mimeType === "application/pdf" ? RiFilePdf2Line : RiFileTextLine;
+  return <Icon className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
 }
 
 /** Only files have a creation date, an exam and a type worth a column. */
-function hasPapers(folder: ReturnType<typeof browseArchive>) {
+function hasPapers(folder: ArchiveFolder) {
   return folder.entries.some((entry) => entry.kind === "paper");
+}
+
+const isDesktopSearch = () => window.matchMedia("(min-width: 640px)").matches;
+
+function listLinks(list: RefObject<HTMLDivElement | null>) {
+  return Array.from(list.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []);
+}
+
+function focusLink(list: RefObject<HTMLDivElement | null>, position: "first" | "last" = "first") {
+  const target =
+    position === "first"
+      ? list.current?.querySelector<HTMLAnchorElement>("a")
+      : listLinks(list).at(-1);
+  target?.focus();
 }
 
 function ExamEntryRow({
@@ -187,7 +133,7 @@ function ExamEntryRow({
   location,
   showDetails,
 }: {
-  entry: ReturnType<typeof browseArchive>["entries"][number];
+  entry: ArchiveFolder["entries"][number];
   location: ArchiveLocation;
   showDetails: boolean;
 }) {
@@ -232,7 +178,12 @@ function ExamEntryRow({
           </Typography>
           <span className="flex justify-center text-text-sub-600">
             {entry.kind === "paper" && entry.paper.exam ? (
-              <ExamBadge exam={entry.paper.exam} />
+              <Badge.Root
+                variant={entry.paper.exam === "UTS" ? "information" : "warning"}
+                size="small"
+              >
+                {text(entry.paper.exam)}
+              </Badge.Root>
             ) : (
               <Typography as="span" variant="caption">
                 —
@@ -251,7 +202,7 @@ function ExamEntryRow({
 function handleArchiveListKeyDown(
   event: React.KeyboardEvent<HTMLDivElement>,
   parentLocation: ArchiveLocation | undefined,
-  focusNextFolder: React.MutableRefObject<boolean>,
+  focusNextFolder: RefObject<boolean>,
   openFolder: (next: ArchiveLocation) => void,
 ) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -294,11 +245,11 @@ function ExamArchiveList({
   focusNextFolder,
   onOpenFolder,
 }: {
-  folder: ReturnType<typeof browseArchive>;
+  folder: ArchiveFolder;
   location: ArchiveLocation;
   query: string;
-  list: React.RefObject<HTMLDivElement | null>;
-  focusNextFolder: React.MutableRefObject<boolean>;
+  list: RefObject<HTMLDivElement | null>;
+  focusNextFolder: RefObject<boolean>;
   onOpenFolder: (next: ArchiveLocation) => void;
 }) {
   const { text } = useLocale("exam");
@@ -349,75 +300,6 @@ function ExamArchiveList({
   );
 }
 
-function ExamArchiveExplorer({
-  folder,
-  location,
-  query,
-  searchHintText,
-  searchInput,
-  list,
-  focusNextFolder,
-  onQueryChange,
-  onOpenFolder,
-}: {
-  folder: ReturnType<typeof browseArchive>;
-  location: ArchiveLocation;
-  query: string;
-  searchHintText: string;
-  searchInput: React.RefObject<HTMLInputElement | null>;
-  list: React.RefObject<HTMLDivElement | null>;
-  focusNextFolder: React.MutableRefObject<boolean>;
-  onQueryChange: (value: string) => void;
-  onOpenFolder: (next: ArchiveLocation) => void;
-}) {
-  const { text } = useLocale("exam");
-  return (
-    <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Exam archive browser")}>
-      <div className="flex min-h-0 flex-1 flex-col border-t border-stroke-soft-200 lg:overflow-hidden lg:border-l lg:border-t-0">
-        <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-3 py-2 lg:static">
-          <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} />
-          {location.length === 0 && (
-            <ExamFolderSearch
-              searchInput={searchInput}
-              query={query}
-              hintText={searchHintText}
-              onChange={onQueryChange}
-              onFocusList={() => list.current?.querySelector<HTMLAnchorElement>("a")?.focus()}
-            />
-          )}
-        </div>
-        {hasPapers(folder) && (
-          <div
-            className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600 sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-4"
-            aria-hidden="true"
-          >
-            <Typography as="span" variant="caption" className="flex items-center">
-              {text("Name")}
-            </Typography>
-            <Typography as="span" variant="caption" className="hidden text-center sm:block">
-              {text("Created")}
-            </Typography>
-            <Typography as="span" variant="caption" className="text-center">
-              {text("Exam")}
-            </Typography>
-            <Typography as="span" variant="caption" className="text-center">
-              {text("Type")}
-            </Typography>
-          </div>
-        )}
-        <ExamArchiveList
-          folder={folder}
-          location={location}
-          query={query}
-          list={list}
-          focusNextFolder={focusNextFolder}
-          onOpenFolder={onOpenFolder}
-        />
-      </div>
-    </section>
-  );
-}
-
 export function ExamArchivePage() {
   const { text, language } = useLocale("exam");
   const archiveUpdatedLabel = formatLongDateTime(archiveUpdatedAt, language);
@@ -436,21 +318,19 @@ export function ExamArchivePage() {
   const goFirstLink = (event: KeyboardEvent) => {
     lastGAt.current = null;
     if (event.target instanceof Node && list.current?.contains(event.target)) return;
-    list.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+    focusLink(list, "first");
   };
   const goListTop = () => {
     if (lastGAt.current !== null && performance.now() - lastGAt.current < 1000) {
       lastGAt.current = null;
-      list.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+      focusLink(list, "first");
     } else {
       lastGAt.current = performance.now();
     }
   };
   const goListEnd = () => {
     lastGAt.current = null;
-    Array.from(list.current?.querySelectorAll<HTMLAnchorElement>("a") ?? [])
-      .at(-1)
-      ?.focus();
+    focusLink(list, "last");
   };
   const focusCourseSearch = () => {
     lastGAt.current = null;
@@ -473,15 +353,8 @@ export function ExamArchivePage() {
     arrowup: { run: goFirstLink, description: "Move up" },
     g: goListTop,
     "shift+g": goListEnd,
-    "/": {
-      run: focusCourseSearch,
-      description: "Search courses",
-      when: () => window.matchMedia("(min-width: 640px)").matches,
-    },
-    "shift+/": {
-      run: focusCourseSearch,
-      when: () => window.matchMedia("(min-width: 640px)").matches,
-    },
+    "/": { run: focusCourseSearch, description: "Search courses", when: isDesktopSearch },
+    "shift+/": { run: focusCourseSearch, when: isDesktopSearch },
   });
   const searchHint = useShortcutHint("/");
   // Runs after each folder change; it reads the current location without re-running for it.
@@ -497,7 +370,7 @@ export function ExamArchivePage() {
     ) {
       focusNextFolder.current = false;
       const childLocationKey = JSON.stringify(previous.slice(0, location.length + 1));
-      const links = Array.from(list.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []);
+      const links = listLinks(list);
       const child = links.find((link) => link.dataset.location === childLocationKey);
       (child ?? links[0] ?? list.current)?.focus();
     } else if (focusNextFolder.current) {
@@ -509,13 +382,13 @@ export function ExamArchivePage() {
   const searchIndex =
     course?.id === location[0]
       ? undefined
-      : prepareCourseSearch(examCourses, (course) => text(course.name), language);
+      : prepareCourseSearch(examCourses, (item) => text(item.name), language);
   const folder = browseArchive({
     location,
     query,
     course,
     searchIndex,
-    displayName: (course) => text(course.name),
+    displayName: (item) => text(item.name),
     locale: language,
   });
   const openFolder = (next: ArchiveLocation) => {
@@ -542,19 +415,71 @@ export function ExamArchivePage() {
           </time>
           .
         </Typography>
-        <ExamKeyboardTips searchText={searchHint.text} />
+        <ExamKeyboardTips />
       </header>
-      <ExamArchiveExplorer
-        folder={folder}
-        location={location}
-        query={query}
-        searchHintText={searchHint.text}
-        searchInput={searchInput}
-        list={list}
-        focusNextFolder={focusNextFolder}
-        onQueryChange={setQuery}
-        onOpenFolder={openFolder}
-      />
+      <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Exam archive browser")}>
+        <div className="flex min-h-0 flex-1 flex-col border-t border-stroke-soft-200 lg:overflow-hidden lg:border-l lg:border-t-0">
+          <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-3 py-2 lg:static">
+            <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} />
+            {location.length === 0 && (
+              <form
+                role="search"
+                className="ml-auto sm:w-72"
+                {...webMcpFormProps(
+                  "search_exam_courses",
+                  "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
+                )}
+                action={() => {}}
+              >
+                <SearchField
+                  inputRef={searchInput}
+                  name="query"
+                  toolParamDescription="Course name or alias (for example Basis Data or basdat)."
+                  label={text("Search courses")}
+                  placeholder={text("Courses")}
+                  clearLabel={text("Clear search")}
+                  hint={searchHint.text}
+                  value={query}
+                  onValueChange={setQuery}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      focusLink(list, "first");
+                    }
+                  }}
+                />
+              </form>
+            )}
+          </div>
+          {hasPapers(folder) && (
+            <div
+              className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600 sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-4"
+              aria-hidden="true"
+            >
+              <Typography as="span" variant="caption" className="flex items-center">
+                {text("Name")}
+              </Typography>
+              <Typography as="span" variant="caption" className="hidden text-center sm:block">
+                {text("Created")}
+              </Typography>
+              <Typography as="span" variant="caption" className="text-center">
+                {text("Exam")}
+              </Typography>
+              <Typography as="span" variant="caption" className="text-center">
+                {text("Type")}
+              </Typography>
+            </div>
+          )}
+          <ExamArchiveList
+            folder={folder}
+            location={location}
+            query={query}
+            list={list}
+            focusNextFolder={focusNextFolder}
+            onOpenFolder={openFolder}
+          />
+        </div>
+      </section>
       <PaperPreview
         paper={paper}
         location={location}

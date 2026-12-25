@@ -4,11 +4,28 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { WebhookMessage } from "./message";
 
 const timeoutMs = 5000;
-
 const PostedMessage = Schema.Struct({ id: Schema.String });
 
 function errorWebhookUrl(): string | undefined {
   return process.env.DISCORD_ERROR_WEBHOOK_URL?.trim() || undefined;
+}
+
+function sendWebhook<A, E>(
+  request: HttpClientRequest.HttpClientRequest,
+  message: WebhookMessage,
+  parse: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<A, E>,
+  failureLog: string,
+  fallback: A,
+): Effect.Effect<A, never, HttpClient.HttpClient> {
+  return HttpClient.HttpClient.use((client) =>
+    client.execute(HttpClientRequest.bodyJsonUnsafe(request, message)),
+  ).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.flatMap(parse),
+    Effect.timeout(timeoutMs),
+    Effect.tapError((error) => Effect.logWarning(failureLog, error)),
+    Effect.orElseSucceed(() => fallback),
+  );
 }
 
 /** Returns the posted message's ID, or null on failure. `wait=true` makes Discord return the message. */
@@ -18,17 +35,14 @@ export const postIncidentMessage = Effect.fn("postIncidentMessage")(function* (
 ) {
   const url = new URL(webhook);
   url.searchParams.set("wait", "true");
-  const client = yield* HttpClient.HttpClient;
-  return yield* client
-    .execute(HttpClientRequest.post(url).pipe(HttpClientRequest.bodyJsonUnsafe(message)))
-    .pipe(
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.flatMap(HttpClientResponse.schemaBodyJson(PostedMessage)),
-      Effect.map(({ id }) => id),
-      Effect.timeout(timeoutMs),
-      Effect.tapError((error) => Effect.logWarning("Incident message was not posted", error)),
-      Effect.orElseSucceed(() => null),
-    );
+  return yield* sendWebhook(
+    HttpClientRequest.post(url),
+    message,
+    (response) =>
+      HttpClientResponse.schemaBodyJson(PostedMessage)(response).pipe(Effect.map(({ id }) => id)),
+    "Incident message was not posted",
+    null,
+  );
 });
 
 export const editIncidentMessage = Effect.fn("editIncidentMessage")(function* (
@@ -38,15 +52,13 @@ export const editIncidentMessage = Effect.fn("editIncidentMessage")(function* (
 ) {
   const url = new URL(webhook);
   url.pathname += `/messages/${encodeURIComponent(messageId)}`;
-  const client = yield* HttpClient.HttpClient;
-  yield* client
-    .execute(HttpClientRequest.patch(url).pipe(HttpClientRequest.bodyJsonUnsafe(message)))
-    .pipe(
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.timeout(timeoutMs),
-      Effect.tapError((error) => Effect.logWarning("Incident message was not edited", error)),
-      Effect.ignore,
-    );
+  yield* sendWebhook(
+    HttpClientRequest.patch(url),
+    message,
+    () => Effect.void,
+    "Incident message was not edited",
+    undefined,
+  );
 });
 
 /** Neither call fails, so a Discord outage never fails a request. */
@@ -62,22 +74,21 @@ export class ErrorWebhook extends Context.Service<
   /** Discord over HTTP. Needs `HttpClient`. */
   static readonly layer = Layer.effect(
     ErrorWebhook,
-    Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const withClient = <A>(program: Effect.Effect<A, never, HttpClient.HttpClient>) =>
-        program.pipe(Effect.provideService(HttpClient.HttpClient, client));
+    Effect.map(HttpClient.HttpClient, (client) => {
+      const whenConfigured = <A>(
+        run: (webhook: string) => Effect.Effect<A, never, HttpClient.HttpClient>,
+        fallback: A,
+      ) => {
+        const webhook = errorWebhookUrl();
+        return webhook
+          ? run(webhook).pipe(Effect.provideService(HttpClient.HttpClient, client))
+          : Effect.succeed(fallback);
+      };
       return ErrorWebhook.of({
         enabled: () => errorWebhookUrl() !== undefined,
-        post: (message) => {
-          const webhook = errorWebhookUrl();
-          return webhook ? withClient(postIncidentMessage(webhook, message)) : Effect.succeed(null);
-        },
-        edit: (messageId, message) => {
-          const webhook = errorWebhookUrl();
-          return webhook
-            ? withClient(editIncidentMessage(webhook, messageId, message))
-            : Effect.void;
-        },
+        post: (message) => whenConfigured((webhook) => postIncidentMessage(webhook, message), null),
+        edit: (messageId, message) =>
+          whenConfigured((webhook) => editIncidentMessage(webhook, messageId, message), undefined),
       });
     }),
   );

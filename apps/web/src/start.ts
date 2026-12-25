@@ -1,5 +1,7 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
+import { ardLinkHeader } from "./agents/ard";
 import { cachePolicy } from "./cache-policy";
+import { isNoIndexEnvironment } from "./seo/head";
 
 const cacheHeaders = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
@@ -13,9 +15,9 @@ const cacheHeaders = createMiddleware().server(async ({ next, request }) => {
     !pathname.startsWith("/dashboard") &&
     !pathname.startsWith("/__e2e")
   ) {
-    result.response.headers.append("Link", '</.well-known/ai-catalog.json>; rel="ai-catalog"');
+    result.response.headers.append("Link", ardLinkHeader);
   }
-  if (import.meta.env.MODE === "staging" || import.meta.env.MODE === "local-e2e") {
+  if (isNoIndexEnvironment) {
     result.response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
   if (import.meta.env.MODE === "local-e2e") {

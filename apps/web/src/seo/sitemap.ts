@@ -18,7 +18,7 @@ type SitemapEdition = {
 
 export type SitemapData = {
   editions: readonly SitemapEdition[];
-  examCourses: readonly { id: string; createdAt: string | null }[];
+  examCourses: readonly { id: string; createdAt?: string | null }[];
   examUpdatedAt?: string;
   lecturers: readonly { id: string }[];
 };
@@ -87,30 +87,21 @@ export function buildSitemapEntries(data: SitemapData): SitemapEntry[] {
   return entries;
 }
 
-function renderSitemapUrlset(entries: readonly SitemapEntry[]): string {
+function renderXmlDocument(
+  rootTag: "urlset" | "sitemapindex",
+  itemTag: "url" | "sitemap",
+  entries: readonly SitemapEntry[],
+): string {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    `<${rootTag} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+    ...entries.map((entry) => {
+      const lastmod = entry.lastmod ? `<lastmod>${escapeXml(entry.lastmod)}</lastmod>` : "";
+      return `  <${itemTag}><loc>${escapeXml(entry.loc)}</loc>${lastmod}</${itemTag}>`;
+    }),
+    `</${rootTag}>`,
+    "",
   ];
-  for (const entry of entries) {
-    const lastmod = entry.lastmod ? `<lastmod>${escapeXml(entry.lastmod)}</lastmod>` : "";
-    lines.push(`  <url><loc>${escapeXml(entry.loc)}</loc>${lastmod}</url>`);
-  }
-  lines.push("</urlset>", "");
-  return lines.join("\n");
-}
-
-function renderSitemapIndex(pageCount: number, lastmod?: string): string {
-  const lastmodTag = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : "";
-  const lines = [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ];
-  for (let page = 1; page <= pageCount; page++) {
-    const loc = `${canonicalUrl("/sitemap.xml")}?page=${page}`;
-    lines.push(`  <sitemap><loc>${escapeXml(loc)}</loc>${lastmodTag}</sitemap>`);
-  }
-  lines.push("</sitemapindex>", "");
   return lines.join("\n");
 }
 
@@ -125,11 +116,15 @@ export function buildSitemapXml(
   const maxUrls = options.maxUrls ?? MAX_SITEMAP_URLS;
   if (options.page !== undefined) {
     const start = (options.page - 1) * maxUrls;
-    return renderSitemapUrlset(entries.slice(start, start + maxUrls));
+    return renderXmlDocument("urlset", "url", entries.slice(start, start + maxUrls));
   }
   if (entries.length > maxUrls) {
     const pageCount = Math.ceil(entries.length / maxUrls);
-    return renderSitemapIndex(pageCount);
+    const sitemapUrl = canonicalUrl("/sitemap.xml");
+    const indexEntries = Array.from({ length: pageCount }, (_, i) => ({
+      loc: `${sitemapUrl}?page=${i + 1}`,
+    }));
+    return renderXmlDocument("sitemapindex", "sitemap", indexEntries);
   }
-  return renderSitemapUrlset(entries);
+  return renderXmlDocument("urlset", "url", entries);
 }

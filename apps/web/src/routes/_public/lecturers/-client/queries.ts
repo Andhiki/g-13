@@ -1,7 +1,3 @@
-import type { ReviewOrder } from "@/server/reviews/schemas";
-
-const defaultReviewOrder: ReviewOrder = "newest";
-const pendingReviewBatchSize = 90;
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
 import type { Language } from "@g13/i18n";
@@ -13,10 +9,16 @@ import {
   loadTurnstileSiteKey,
 } from "@/server/reviews/handler";
 import { loadLecturerDetail, loadLecturerDirectory } from "@/server/lecturers/handler";
-import type { CoursePickerCursor, LecturerReviewCursor } from "@/server/reviews/schemas";
+import type {
+  CoursePickerCursor,
+  LecturerReviewCursor,
+  ReviewOrder,
+} from "@/server/reviews/schemas";
 
-const publicDataStaleTime = 5 * 60 * 1000;
+const defaultReviewOrder: ReviewOrder = "newest";
+const pendingReviewBatchSize = 90;
 const firstPage: CoursePickerCursor | null = null;
+const publicQueryDefaults = { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false } as const;
 
 export function coursePickerQueryOptions(query: string, language: Language) {
   return infiniteQueryOptions({
@@ -25,8 +27,7 @@ export function coursePickerQueryOptions(query: string, language: Language) {
       loadCoursePickerPage({ data: { cursor: pageParam, query, language } }),
     initialPageParam: firstPage,
     getNextPageParam: (page) => page.nextCursor,
-    staleTime: publicDataStaleTime,
-    refetchOnWindowFocus: false,
+    ...publicQueryDefaults,
   });
 }
 
@@ -34,8 +35,7 @@ export function turnstileSiteKeyQueryOptions() {
   return queryOptions({
     queryKey: ["turnstile", "site-key"],
     queryFn: () => loadTurnstileSiteKey(),
-    staleTime: publicDataStaleTime,
-    refetchOnWindowFocus: false,
+    ...publicQueryDefaults,
   });
 }
 
@@ -47,8 +47,7 @@ export function lecturerDirectoryQueryOptions() {
       if (!data) throw notFound();
       return data;
     },
-    staleTime: publicDataStaleTime,
-    refetchOnWindowFocus: false,
+    ...publicQueryDefaults,
   });
 }
 
@@ -60,8 +59,7 @@ export function lecturerDetailQueryOptions(lecturerId: string) {
       if (!data) throw notFound();
       return data;
     },
-    staleTime: publicDataStaleTime,
-    refetchOnWindowFocus: false,
+    ...publicQueryDefaults,
   });
 }
 
@@ -79,8 +77,7 @@ export function lecturerReviewsQueryOptions(
       loadLecturerReviewsPage({ data: { lecturerId, courseId, order, cursor: pageParam } }),
     initialPageParam: null,
     getNextPageParam: (page) => page.nextCursor,
-    staleTime: publicDataStaleTime,
-    refetchOnWindowFocus: false,
+    ...publicQueryDefaults,
   });
 }
 
@@ -108,7 +105,6 @@ export function lecturerBrowserLikesQueryOptions(browserId: string) {
   return queryOptions({
     queryKey: ["lecturer-reviews", "likes", browserId],
     queryFn: () => loadBrowserLikes({ data: { browserId } }),
-    staleTime: publicDataStaleTime,
-    refetchOnWindowFocus: false,
+    ...publicQueryDefaults,
   });
 }

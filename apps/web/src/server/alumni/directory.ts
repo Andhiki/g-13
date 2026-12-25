@@ -2,37 +2,23 @@
 // No network access here: the route fetches, this module only transforms and filters.
 import { Option, Schema } from "effect";
 
-export type AlumniCard = {
-  id: number;
-  name: string;
-  batch: number;
-  employer: string;
-  position: string;
-  education?: string;
-  linkedin: string | null;
-};
-
-export type AlumniDirectoryData = {
-  items: AlumniCard[];
-  batches: number[];
-  total: number;
-};
+const AlumniCard = Schema.Struct({
+  id: Schema.Finite,
+  name: Schema.String,
+  batch: Schema.Int,
+  employer: Schema.String,
+  position: Schema.String,
+  education: Schema.optional(Schema.String),
+  linkedin: Schema.NullOr(Schema.String),
+});
+export type AlumniCard = typeof AlumniCard.Type;
 
 const AlumniDirectory = Schema.Struct({
-  items: Schema.Array(
-    Schema.Struct({
-      id: Schema.Finite,
-      name: Schema.String,
-      batch: Schema.Int,
-      employer: Schema.String,
-      position: Schema.String,
-      education: Schema.optional(Schema.String),
-      linkedin: Schema.NullOr(Schema.String),
-    }),
-  ),
-  batches: Schema.Array(Schema.Int),
+  items: Schema.mutable(Schema.Array(AlumniCard)),
+  batches: Schema.mutable(Schema.Array(Schema.Int)),
   total: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
+export type AlumniDirectoryData = typeof AlumniDirectory.Type;
 const decodeAlumniDirectory = Schema.decodeUnknownOption(AlumniDirectory);
 
 /**
@@ -40,10 +26,7 @@ const decodeAlumniDirectory = Schema.decodeUnknownOption(AlumniDirectory);
  * cache or proxy could replace). Returns null for anything else.
  */
 export function parseAlumniDirectory(value: unknown): AlumniDirectoryData | null {
-  return Option.match(decodeAlumniDirectory(value), {
-    onNone: () => null,
-    onSome: ({ items, batches, total }) => ({ items: [...items], batches: [...batches], total }),
-  });
+  return Option.getOrNull(decodeAlumniDirectory(value));
 }
 
 // Shape of one Strapi record we request. Every field is optional because Strapi
@@ -159,7 +142,7 @@ export function collectAlumni(pages: StrapiAlumniResponse[]): AlumniDirectoryDat
 
 export type AlumniFilter = { batch?: number; query?: string };
 
-export function filterAlumni(items: AlumniCard[], filter: AlumniFilter): AlumniCard[] {
+export function filterAlumni(items: readonly AlumniCard[], filter: AlumniFilter): AlumniCard[] {
   const query = text(filter.query).toLowerCase();
   return items.filter((item) => {
     if (filter.batch !== undefined && item.batch !== filter.batch) return false;

@@ -1,5 +1,6 @@
 import type { CurriculumCourse } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
+import { prefersReducedMotion } from "@/ui/media-query";
 import { Typography } from "@/ui/typography";
 import { useEffect } from "react";
 import { groupCoursesForList } from "../shared/list-groups";
@@ -68,9 +69,7 @@ export function CourseList({
     window.scrollTo({
       top: target,
       left: 0,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
     });
     const stop = () => window.scrollTo({ top: window.scrollY, behavior: "instant" });
     window.addEventListener("wheel", stop, { passive: true });

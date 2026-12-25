@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
@@ -6,15 +6,44 @@ import { Modal } from "@/ui/modal";
 import { FormInput, FormTextarea } from "@/ui/form-control";
 import { Typography } from "@/ui/typography";
 
+export function useFormFields<T extends Record<string, unknown>>(initial: T | (() => T)) {
+  const [values, setValues] = useState<T>(initial);
+  const [errors, setErrors] = useState<Partial<Record<keyof T, string>>>({});
+
+  const clearError = <K extends keyof T>(field: K) =>
+    setErrors((current) =>
+      current[field] === undefined ? current : { ...current, [field]: undefined },
+    );
+
+  const setValue = <K extends keyof T>(field: K, value: T[K]) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    clearError(field);
+  };
+
+  const setError = <K extends keyof T>(field: K, message: string | undefined) =>
+    setErrors((current) => ({ ...current, [field]: message }));
+
+  const field = <K extends keyof T>(name: K) => ({
+    name: String(name),
+    value: values[name],
+    error: errors[name],
+    onChange: (value: T[K]) => setValue(name, value),
+  });
+
+  return { values, errors, setErrors, setValue, setError, clearError, field };
+}
+
 export function AdminFormModal({
   open,
   pending,
+  formKey,
   contentClassName = "max-w-[460px]",
   onClose,
   children,
 }: {
   open: boolean;
   pending: boolean;
+  formKey?: string;
   contentClassName?: string;
   onClose: () => void;
   children: ReactNode;
@@ -27,7 +56,7 @@ export function AdminFormModal({
       }}
     >
       <Modal.Content className={contentClassName} aria-describedby={undefined}>
-        {open && children}
+        {open && <Fragment key={formKey}>{children}</Fragment>}
       </Modal.Content>
     </Modal.Root>
   );
@@ -198,6 +227,53 @@ export function AdminFormField({
           {error}
         </Typography>
       )}
+    </div>
+  );
+}
+
+type BilingualFieldProps = {
+  id: string;
+  name: string;
+  placeholder: string;
+  value: string;
+  error?: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+};
+
+export function BilingualFormFields({
+  idField,
+  enField,
+  maxLength,
+  multiline,
+  rows,
+  showCounter,
+}: {
+  idField: BilingualFieldProps;
+  enField: BilingualFieldProps;
+  maxLength: number;
+  multiline?: boolean;
+  rows?: number;
+  showCounter?: boolean;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <AdminFormField
+        {...idField}
+        label="Indonesian"
+        maxLength={maxLength}
+        multiline={multiline}
+        rows={rows}
+        showCounter={showCounter}
+      />
+      <AdminFormField
+        {...enField}
+        label="English"
+        maxLength={maxLength}
+        multiline={multiline}
+        rows={rows}
+        showCounter={showCounter}
+      />
     </div>
   );
 }

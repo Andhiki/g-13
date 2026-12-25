@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, isNull, sql, or, isNotNull } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 import type { Effect } from "effect";
 import { courses } from "@g13/db/schema/courses";
 import { lecturers } from "@g13/db/schema/lecturers";
@@ -14,7 +15,7 @@ import type {
 } from "./schemas";
 import type { ReviewCourseOption } from "./course-search";
 import { adminSearchColumns } from "../admin/search";
-import { Database } from "../database";
+import { Database, sliceKeysetPage } from "../database";
 import type { DrizzleDatabase } from "../database";
 import { reviewSearchFields } from "./schemas";
 import { reviewTransitions } from "./moderation";
@@ -60,15 +61,10 @@ export function getCoursePickerPage(
       .orderBy(asc(sortName), asc(courses.id))
       .limit(COURSE_PICKER_PAGE_SIZE + 1);
 
-    const page = rows.slice(0, COURSE_PICKER_PAGE_SIZE);
-    const last = page.at(-1);
-    return {
-      rows: page,
-      nextCursor:
-        last && rows.length > page.length
-          ? { name: input.language === "en" ? last.nameEn : last.nameId, id: last.id }
-          : null,
-    };
+    return sliceKeysetPage(rows, COURSE_PICKER_PAGE_SIZE, (last) => ({
+      name: input.language === "en" ? last.nameEn : last.nameId,
+      id: last.id,
+    }));
   });
 }
 
@@ -142,19 +138,12 @@ export function getLecturerReviewRows(input: LecturerReviewsInput) {
       )
       .orderBy(...sortKeys)
       .limit(LECTURER_REVIEW_PAGE_SIZE + 1);
-    const reviewsPage = page.slice(0, LECTURER_REVIEW_PAGE_SIZE);
-    const last = reviewsPage.at(-1);
-    return {
-      reviews: reviewsPage,
-      nextCursor:
-        last && page.length > reviewsPage.length
-          ? {
-              id: last.id,
-              rating: last.clarity + last.support + last.organization,
-              createdAt: last.createdAt.getTime(),
-            }
-          : null,
-    };
+    const { rows, nextCursor } = sliceKeysetPage(page, LECTURER_REVIEW_PAGE_SIZE, (last) => ({
+      id: last.id,
+      rating: last.clarity + last.support + last.organization,
+      createdAt: last.createdAt.getTime(),
+    }));
+    return { reviews: rows, nextCursor };
   });
 }
 
@@ -264,16 +253,18 @@ const moderationReviewColumns = {
   createdAt: reviews.createdAt,
 };
 
+function withModerationJoins<Q extends SQLiteSelect>(query: Q) {
+  return query
+    .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
+    .innerJoin(courses, eq(courses.id, reviews.courseId));
+}
+
 export function selectModerationReviews(
   db: DrizzleDatabase,
   where: SQL | undefined,
   page: { limit: number; offset: number },
 ) {
-  return db
-    .select(moderationReviewColumns)
-    .from(reviews)
-    .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
-    .innerJoin(courses, eq(courses.id, reviews.courseId))
+  return withModerationJoins(db.select(moderationReviewColumns).from(reviews).$dynamic())
     .where(where)
     .orderBy(desc(reviews.createdAt), desc(reviews.id))
     .limit(page.limit)
@@ -282,23 +273,16 @@ export function selectModerationReviews(
 
 export function getModerationReview(reviewId: ReviewId) {
   return Database.query(async (db) => {
-    const [review] = await db
-      .select(moderationReviewColumns)
-      .from(reviews)
-      .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
-      .innerJoin(courses, eq(courses.id, reviews.courseId))
-      .where(eq(reviews.id, reviewId));
+    const [review] = await withModerationJoins(
+      db.select(moderationReviewColumns).from(reviews).$dynamic(),
+    ).where(eq(reviews.id, reviewId));
     return review ?? null;
   });
 }
 
 /** A moderation tab is non-empty; the same joins as the rows, capped at one row. */
 export function hasModerationReviewRows(db: DrizzleDatabase, where: SQL | undefined) {
-  return db
-    .select({ present: reviews.id })
-    .from(reviews)
-    .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
-    .innerJoin(courses, eq(courses.id, reviews.courseId))
+  return withModerationJoins(db.select({ present: reviews.id }).from(reviews).$dynamic())
     .where(where)
     .limit(1);
 }
@@ -309,12 +293,7 @@ export function countModerationReviews(
   counts: Record<string, SQL<number>>,
   where: SQL | undefined,
 ) {
-  return db
-    .select(counts)
-    .from(reviews)
-    .innerJoin(lecturers, eq(lecturers.id, reviews.lecturerId))
-    .innerJoin(courses, eq(courses.id, reviews.courseId))
-    .where(where);
+  return withModerationJoins(db.select(counts).from(reviews).$dynamic()).where(where);
 }
 
 /**

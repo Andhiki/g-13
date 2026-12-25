@@ -1,5 +1,6 @@
 import { expect, it, mock } from "bun:test";
 import { Schema } from "effect";
+import { groqResponse } from "@/server/reviews/review.test-support";
 import { runWithFetch, stubFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
 import { runEvaluationCli } from "./evaluate-review-moderation";
@@ -16,13 +17,28 @@ import {
 } from "./review-moderation-evaluation";
 import type { ModelClassification } from "./review-moderation-evaluation";
 
+const syntheticReview = { body: "A synthetic review" };
+
 function classify(
-  input: Parameters<typeof classifyWithGroq>[0],
-  apiKey: string,
   stub: FetchStub,
-  timeoutMs = EVALUATION_TIMEOUT_MS,
+  options: {
+    input?: Parameters<typeof classifyWithGroq>[0];
+    apiKey?: string;
+    timeoutMs?: number;
+  } = {},
 ) {
-  return runWithFetch(classifyWithGroq(input, apiKey, { timeoutMs }), stub);
+  return runWithFetch(
+    classifyWithGroq(options.input ?? syntheticReview, options.apiKey ?? "fake-test-key", {
+      timeoutMs: options.timeoutMs ?? EVALUATION_TIMEOUT_MS,
+    }),
+    stub,
+  );
+}
+
+function modelResult(
+  overrides: Partial<ModelClassification> & Pick<ModelClassification, "status">,
+): ModelClassification {
+  return { reviewDecision: null, chosenNameDecision: null, ...overrides };
 }
 
 const GroqRequestMessages = Schema.Struct({
@@ -42,10 +58,6 @@ function providerResponse(envelope: unknown) {
   return new Response(JSON.stringify(envelope), { status: 200 });
 }
 
-function groqResponse(content: unknown) {
-  return providerResponse({ choices: [{ message: { content: JSON.stringify(content) } }] });
-}
-
 it("keeps typo and abbreviation matching narrow and reports each local matcher separately", () => {
   expect(localChecks("Dosen ini goblokk banget.")).toMatchObject({ typo: true, combined: true });
   expect(localChecks("Pak itu gblk.")).toMatchObject({ abbreviation: true, combined: true });
@@ -61,8 +73,6 @@ it("keeps typo and abbreviation matching narrow and reports each local matcher s
 it("sends both fields separately in one strict JSON-schema Groq request", async () => {
   let calls = 0;
   const result = await classify(
-    { body: "Kamu pengajar yang payah.", displayName: "DosenBobrok" },
-    "fake-test-key",
     async (sent) => {
       calls += 1;
       expect(sent.url).toBe(GROQ_ENDPOINT);
@@ -89,90 +99,59 @@ it("sends both fields separately in one strict JSON-schema Groq request", async 
       });
       return groqResponse({ review: "flag", chosen_name: "flag" });
     },
+    { input: { body: "Kamu pengajar yang payah.", displayName: "DosenBobrok" } },
   );
 
   expect(calls).toBe(1);
-  expect(result).toEqual({
-    status: "ok",
-    reviewDecision: "flag",
-    chosenNameDecision: "flag",
-  });
+  expect(result).toEqual(
+    modelResult({ status: "ok", reviewDecision: "flag", chosenNameDecision: "flag" }),
+  );
 });
 
 it("accepts uncertainty as a model decision and null for an absent chosen name", async () => {
   const result = await classify(
-    { body: "Review with an ambiguous quotation." },
-    "fake-test-key",
     async () => groqResponse({ review: "uncertain", chosen_name: null }),
+    { input: { body: "Review with an ambiguous quotation." } },
   );
-  expect(result).toEqual({
-    status: "ok",
-    reviewDecision: "uncertain",
-    chosenNameDecision: null,
-  });
+  expect(result).toEqual(modelResult({ status: "ok", reviewDecision: "uncertain" }));
 });
 
 it("distinguishes request errors from invalid model output without exposing provider content", async () => {
   const failedHttp = await classify(
-    { body: "A synthetic review" },
-    "fake-test-key",
     async () => new Response("private provider detail", { status: 429 }),
   );
-  expect(failedHttp).toEqual({
-    status: "request_error",
-    reviewDecision: null,
-    chosenNameDecision: null,
-    errorCode: "http_429",
-  });
+  expect(failedHttp).toEqual(modelResult({ status: "request_error", errorCode: "http_429" }));
 
-  const invalidJson = await classify(
-    { body: "A synthetic review" },
-    "fake-test-key",
-    async () =>
-      new Response(JSON.stringify({ choices: [{ message: { content: "not json" } }] }), {
-        status: 200,
-      }),
+  const invalidJson = await classify(async () =>
+    providerResponse({ choices: [{ message: { content: "not json" } }] }),
   );
-  expect(invalidJson).toEqual({
-    status: "validation_error",
-    reviewDecision: null,
-    chosenNameDecision: null,
-    errorCode: "invalid_model_json",
-  });
+  expect(invalidJson).toEqual(
+    modelResult({ status: "validation_error", errorCode: "invalid_model_json" }),
+  );
 
   const stub = mock(async () => groqResponse({ review: "clear", chosen_name: null }));
-  const missingKey = await classify({ body: "A synthetic review" }, "", stub);
+  const missingKey = await classify(stub, { apiKey: "" });
   expect(missingKey.status).toBe("request_error");
   expect(missingKey.errorCode).toBe("missing_api_key");
   expect(stub).not.toHaveBeenCalled();
 
-  const failedRequest = await classify(
-    { body: "A synthetic review" },
-    "fake-test-key",
-    async () => {
-      throw new Error("network unavailable");
-    },
-  );
+  const failedRequest = await classify(async () => {
+    throw new Error("network unavailable");
+  });
   expect(failedRequest.errorCode).toBe("fetch_failed");
 
-  const invalidEnvelope = await classify(
-    { body: "A synthetic review" },
-    "fake-test-key",
-    async () => new Response("not json", { status: 200 }),
-  );
+  const invalidEnvelope = await classify(async () => new Response("not json", { status: 200 }));
   expect(invalidEnvelope.errorCode).toBe("invalid_provider_json");
 });
 
 it("rejects non-decisions and inconsistent absent-name output", async () => {
-  const invalidDecision = await classify(
-    { body: "A synthetic review" },
-    "fake-test-key",
-    async () => groqResponse({ review: "maybe", chosen_name: null }),
+  const invalidDecision = await classify(async () =>
+    groqResponse({ review: "maybe", chosen_name: null }),
   );
   expect(invalidDecision.status).toBe("validation_error");
   expect(invalidDecision.errorCode).toBe("invalid_decision");
 
-  const unexpectedName = await classify({ body: "A synthetic review" }, "fake-test-key", async () =>
+  const unexpectedName = await classify(async () =>
     groqResponse({ review: "clear", chosen_name: "flag" }),
   );
   expect(unexpectedName.status).toBe("validation_error");
@@ -199,26 +178,19 @@ it("runs local synthetic evaluation without a provider request", async () => {
 });
 
 it("reports field-level uncertainty separately from request and validation failures", () => {
-  const uncertain: ModelClassification = {
-    status: "ok",
-    reviewDecision: "uncertain",
-    chosenNameDecision: "clear",
-  };
-  const failed: ModelClassification = {
-    status: "request_error",
-    reviewDecision: null,
-    chosenNameDecision: null,
-    errorCode: "http_503",
-  };
   const records = [
-    makeEvaluationRecord(syntheticModerationCases[0], uncertain),
-    makeEvaluationRecord(syntheticModerationCases[1], failed),
-    makeEvaluationRecord(syntheticModerationCases[2], {
-      status: "validation_error",
-      reviewDecision: null,
-      chosenNameDecision: null,
-      errorCode: "invalid_decision",
-    }),
+    makeEvaluationRecord(
+      syntheticModerationCases[0],
+      modelResult({ status: "ok", reviewDecision: "uncertain", chosenNameDecision: "clear" }),
+    ),
+    makeEvaluationRecord(
+      syntheticModerationCases[1],
+      modelResult({ status: "request_error", errorCode: "http_503" }),
+    ),
+    makeEvaluationRecord(
+      syntheticModerationCases[2],
+      modelResult({ status: "validation_error", errorCode: "invalid_decision" }),
+    ),
   ];
   const summary = summarizeEvaluation(records);
   expect(summary.review.model).toMatchObject({
@@ -244,9 +216,7 @@ it("validates malformed provider envelopes and continues with later fixtures", a
   ];
 
   for (const [envelope, errorCode] of malformedEnvelopes) {
-    const result = await classify({ body: "A synthetic review" }, "fake-test-key", async () =>
-      providerResponse(envelope),
-    );
+    const result = await classify(async () => providerResponse(envelope));
     expect(result.status).toBe("validation_error");
     expect(result.errorCode).toBe(errorCode);
   }
@@ -269,39 +239,29 @@ it("validates malformed provider envelopes and continues with later fixtures", a
   expect(records[1]?.modelStatus).toBe("ok");
 
   const timedOut = await classify(
-    { body: "A synthetic review" },
-    "fake-test-key",
     (request) =>
       new Promise<Response>((_resolve, reject) => {
         request.signal.addEventListener("abort", () => reject(new Error("aborted")));
       }),
-    10,
+    { timeoutMs: 10 },
   );
-  expect(timedOut).toEqual({
-    status: "request_error",
-    reviewDecision: null,
-    chosenNameDecision: null,
-    errorCode: "timeout",
-  });
+  expect(timedOut).toEqual(modelResult({ status: "request_error", errorCode: "timeout" }));
 });
 
 it("computes accuracy, precision, and recall across evaluated records", () => {
   const records = [
-    makeEvaluationRecord(syntheticModerationCases[0], {
-      status: "ok",
-      reviewDecision: "flag",
-      chosenNameDecision: "clear",
-    }),
-    makeEvaluationRecord(syntheticModerationCases[1], {
-      status: "ok",
-      reviewDecision: "clear",
-      chosenNameDecision: "flag",
-    }),
-    makeEvaluationRecord(syntheticModerationCases[5], {
-      status: "ok",
-      reviewDecision: "clear",
-      chosenNameDecision: "clear",
-    }),
+    makeEvaluationRecord(
+      syntheticModerationCases[0],
+      modelResult({ status: "ok", reviewDecision: "flag", chosenNameDecision: "clear" }),
+    ),
+    makeEvaluationRecord(
+      syntheticModerationCases[1],
+      modelResult({ status: "ok", reviewDecision: "clear", chosenNameDecision: "flag" }),
+    ),
+    makeEvaluationRecord(
+      syntheticModerationCases[5],
+      modelResult({ status: "ok", reviewDecision: "clear", chosenNameDecision: "clear" }),
+    ),
   ];
   const summary = summarizeEvaluation(records);
   expect(summary.review.model).toMatchObject({

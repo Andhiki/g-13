@@ -1,9 +1,11 @@
 import { expect } from "e2e";
+import { holdToConfirm } from "../fixtures/dashboard.ts";
 import { fixture } from "../fixtures/database.ts";
 import { test } from "../fixtures/local-test.ts";
+import { likeReviewButton } from "../fixtures/locators.ts";
+import { profile } from "../fixtures/review-form.ts";
 
 const queue = "/dashboard/lecturer-reviews";
-const profile = `/lecturers/${fixture.lecturerId}`;
 
 test("Maintainer can cancel, hide, and restore a review and its public rating", async ({
   app,
@@ -65,10 +67,7 @@ test("Deleting a disposable review removes it and its reaction control from the 
   await app.open(queue);
   await screen.getByPlaceholder(/filter lecturer, course, text/i).fill(fixture.otherReview);
   await screen.getByRole("button", { name: "Delete", exact: true }).first().click();
-  await screen
-    .getByRole("dialog", { name: /^confirm delete$/i })
-    .getByRole("button", { name: "Hold to Delete review" })
-    .longPress({ duration: 1_000 });
+  await holdToConfirm(screen, /^confirm delete$/i, "Hold to Delete review");
   await expect(
     screen
       .getByRole("article")
@@ -78,7 +77,5 @@ test("Deleting a disposable review removes it and its reaction control from the 
   await app.open(profile);
   await expect(screen.getByText(fixture.review)).toBeVisible();
   await expect(screen.getByText(fixture.otherReview)).toBeHidden();
-  await expect(screen.getByRole("button", { name: /^(sukai ulasan|like review)$/i })).toHaveCount(
-    1,
-  );
+  await expect(screen.getByRole("button", { name: likeReviewButton })).toHaveCount(1);
 });

@@ -1,14 +1,14 @@
-import { adminSearchColumns } from "../admin/search";
-import { resourceSearchFields } from "./schemas";
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { learningResources } from "@g13/db/schema/learning-resources";
-import { allocateCatalogId, hasIdPrefix } from "../admin/slug";
-import { Database } from "../database";
-import type { DrizzleDatabase } from "../database";
-import type { CreateResourceInput, ResourceLifecycleInput, UpdateResourceInput } from "./schemas";
 import { ResourceId } from "@g13/domain/resources";
 import type { Resource } from "@g13/domain/resources";
+import { adminSearchColumns } from "../admin/search";
+import { allocateTableId } from "../admin/slug";
+import { Database } from "../database";
+import type { DrizzleDatabase } from "../database";
+import { resourceSearchFields } from "./schemas";
+import type { CreateResourceInput, UpdateResourceInput } from "./schemas";
 
 /** A sort slot to write; only the dragged row gets a new timestamp. */
 export type ResourceSortUpdate = Pick<Resource, "id" | "sortOrder"> & { touch?: boolean };
@@ -20,16 +20,6 @@ export const adminResourceSearchColumns = adminSearchColumns(resourceSearchField
   descriptionEn: learningResources.descriptionEn,
   url: learningResources.url,
 });
-
-async function allocateResourceId(db: DrizzleDatabase, title: string): Promise<ResourceId> {
-  const id = await allocateCatalogId(title, "resource", (prefix) =>
-    db
-      .select({ id: learningResources.id })
-      .from(learningResources)
-      .where(hasIdPrefix(learningResources.id, prefix)),
-  );
-  return ResourceId.make(id);
-}
 
 export function selectAdminResourceRows(
   db: DrizzleDatabase,
@@ -59,10 +49,6 @@ export function selectAdminResourceRows(
     .offset(page.offset);
 }
 
-export function hasAdminResourceRows(db: DrizzleDatabase, where: SQL | undefined) {
-  return db.select({ present: learningResources.id }).from(learningResources).where(where).limit(1);
-}
-
 /** New resources append after every existing row, including soft-deleted ones. */
 async function nextResourceSortOrder(db: DrizzleDatabase): Promise<number> {
   const [row] = await db
@@ -73,14 +59,14 @@ async function nextResourceSortOrder(db: DrizzleDatabase): Promise<number> {
 
 export function createResourceRecord(input: CreateResourceInput) {
   return Database.query(async (db) => {
-    const [id, sortOrder] = await Promise.all([
-      allocateResourceId(db, input.titleEn),
+    const [rawId, sortOrder] = await Promise.all([
+      allocateTableId(db, learningResources, input.titleEn, "resource"),
       nextResourceSortOrder(db),
     ]);
     const [created] = await db
       .insert(learningResources)
       .values({
-        id,
+        id: ResourceId.make(rawId),
         titleId: input.titleId,
         titleEn: input.titleEn,
         descriptionId: input.descriptionId,
@@ -106,27 +92,6 @@ export function updateResourceRecord(input: UpdateResourceInput, now: number) {
         updatedAt: new Date(now),
       })
       .where(and(eq(learningResources.id, input.resourceId), isNull(learningResources.deletedAt)))
-      .returning({ id: learningResources.id });
-    return updated !== undefined;
-  });
-}
-
-export function setResourceDeletedState(input: ResourceLifecycleInput, now: number) {
-  return Database.query(async (db) => {
-    const [updated] = await db
-      .update(learningResources)
-      .set({
-        deletedAt: input.action === "delete" ? new Date(now) : null,
-        updatedAt: new Date(now),
-      })
-      .where(
-        and(
-          eq(learningResources.id, input.resourceId),
-          input.action === "delete"
-            ? isNull(learningResources.deletedAt)
-            : isNotNull(learningResources.deletedAt),
-        ),
-      )
       .returning({ id: learningResources.id });
     return updated !== undefined;
   });

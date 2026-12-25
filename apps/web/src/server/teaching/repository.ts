@@ -1,10 +1,17 @@
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import type { AnySQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import type { Effect } from "effect";
 import { courses } from "@g13/db/schema/courses";
 import { lecturerCourses } from "@g13/db/schema/curricula";
 import { lecturers } from "@g13/db/schema/lecturers";
 import type { Course, CourseId } from "@g13/domain/courses";
 import type { Lecturer, LecturerId } from "@g13/domain/lecturers";
 import { Database, listTable, listValues } from "../database";
+
+export type ActiveEntityTable<Id extends string> = SQLiteTable & {
+  id: AnySQLiteColumn<{ data: Id }>;
+  deletedAt: AnySQLiteColumn;
+};
 
 export function getCourseLecturers(courseId: CourseId) {
   return Database.query(async (db): Promise<Pick<Lecturer, "id" | "name">[]> =>
@@ -28,89 +35,84 @@ export function getLecturerCourses(lecturerId: LecturerId) {
   );
 }
 
-export function countActiveLecturers(ids: readonly LecturerId[]) {
+export function countActiveIds<Id extends string>(
+  table: ActiveEntityTable<Id>,
+  ids: readonly Id[],
+) {
   return Database.query(async (db) =>
     ids.length === 0
       ? 0
       : (
           await db
-            .select({ id: lecturers.id })
-            .from(lecturers)
-            .where(and(inArray(lecturers.id, listValues(ids)), isNull(lecturers.deletedAt)))
-        ).length,
-  );
-}
-
-export function countActiveCourses(ids: readonly CourseId[]) {
-  return Database.query(async (db) =>
-    ids.length === 0
-      ? 0
-      : (
-          await db
-            .select({ id: courses.id })
-            .from(courses)
-            .where(and(inArray(courses.id, listValues(ids)), isNull(courses.deletedAt)))
+            .select({ id: table.id })
+            .from(table)
+            .where(and(inArray(table.id, listValues(ids)), isNull(table.deletedAt)))
         ).length,
   );
 }
 
 /**
- * Makes `lecturerIds` the course's active lecturers in one D1 batch. Links to deleted
- * lecturers are left alone, so restoring a lecturer brings their courses back.
+ * Replaces the active teaching links for one course or one lecturer in one D1 batch.
+ * Links to soft-deleted rows on the other side are left alone so restoring brings them back.
  */
-export function replaceCourseLecturers(courseId: CourseId, lecturerIds: readonly LecturerId[]) {
-  return Database.query(async (db) => {
-    const removeDropped = db
-      .delete(lecturerCourses)
-      .where(
-        and(
-          eq(lecturerCourses.courseId, courseId),
-          notInArray(lecturerCourses.lecturerId, listValues(lecturerIds)),
-          inArray(
-            lecturerCourses.lecturerId,
-            db.select({ id: lecturers.id }).from(lecturers).where(isNull(lecturers.deletedAt)),
-          ),
-        ),
-      );
-    if (lecturerIds.length === 0) {
-      await removeDropped;
-      return;
-    }
-    await db.batch([
-      removeDropped,
-      db
-        .insert(lecturerCourses)
-        .select(sql`select value, ${courseId} from ${listTable(lecturerIds)} where true`)
-        .onConflictDoNothing(),
-    ]);
-  });
-}
+export function replaceTeachingLinks(
+  by: "course",
+  courseId: CourseId,
+  lecturerIds: readonly LecturerId[],
+): Effect.Effect<void, never, Database>;
+export function replaceTeachingLinks(
+  by: "lecturer",
+  lecturerId: LecturerId,
+  courseIds: readonly CourseId[],
+): Effect.Effect<void, never, Database>;
+export function replaceTeachingLinks(
+  by: "course" | "lecturer",
+  anchorId: string,
+  targetIds: readonly string[],
+) {
+  const [anchorCol, targetCol, targetTable, selectRow]: readonly [
+    AnySQLiteColumn,
+    AnySQLiteColumn,
+    SQLiteTable & { id: AnySQLiteColumn; deletedAt: AnySQLiteColumn },
+    ReturnType<typeof sql>,
+  ] =
+    by === "course"
+      ? [
+          lecturerCourses.courseId,
+          lecturerCourses.lecturerId,
+          lecturers,
+          sql`select value, ${anchorId} from ${listTable(targetIds)} where true`,
+        ]
+      : [
+          lecturerCourses.lecturerId,
+          lecturerCourses.courseId,
+          courses,
+          sql`select ${anchorId}, value from ${listTable(targetIds)} where true`,
+        ];
 
-/** `replaceCourseLecturers` from the lecturer's side; links to deleted courses are kept. */
-export function replaceLecturerCourses(lecturerId: LecturerId, courseIds: readonly CourseId[]) {
   return Database.query(async (db) => {
     const removeDropped = db
       .delete(lecturerCourses)
       .where(
         and(
-          eq(lecturerCourses.lecturerId, lecturerId),
-          notInArray(lecturerCourses.courseId, listValues(courseIds)),
+          eq(anchorCol, anchorId),
+          notInArray(targetCol, listValues(targetIds)),
           inArray(
-            lecturerCourses.courseId,
-            db.select({ id: courses.id }).from(courses).where(isNull(courses.deletedAt)),
+            targetCol,
+            db
+              .select({ id: targetTable.id })
+              .from(targetTable)
+              .where(isNull(targetTable.deletedAt)),
           ),
         ),
       );
-    if (courseIds.length === 0) {
+    if (targetIds.length === 0) {
       await removeDropped;
       return;
     }
     await db.batch([
       removeDropped,
-      db
-        .insert(lecturerCourses)
-        .select(sql`select ${lecturerId}, value from ${listTable(courseIds)} where true`)
-        .onConflictDoNothing(),
+      db.insert(lecturerCourses).select(selectRow).onConflictDoNothing(),
     ]);
   });
 }

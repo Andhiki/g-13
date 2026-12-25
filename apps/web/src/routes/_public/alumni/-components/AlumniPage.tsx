@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { FancyButton } from "@/ui/fancy-button";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
+import { PublicSplitPage } from "../../-PublicFrame";
 
 type AlumniProfile = {
   name: string;
@@ -88,52 +89,45 @@ const alumniProfiles: AlumniProfile[] = [
   },
 ];
 
-function AlumniStoryHeader({ story }: { story: AlumniProfile }) {
-  const { text } = useLocale("alumni");
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <div className="size-20 shrink-0 overflow-hidden rounded-full border border-stroke-soft-200 bg-bg-weak-50 sm:size-24">
-          <img
-            src={story.photo}
-            alt={story.name}
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
-        </div>
-        <div className="min-w-0 space-y-1">
-          <Typography as="h2" variant="subtitle1" color="strong" className="m-0">
-            {story.name}
-          </Typography>
-          <Typography as="p" variant="label" color="muted" className="m-0">
-            {text(story.currentRole)}
-          </Typography>
-          <Typography as="p" variant="caption" color="muted" className="m-0">
-            {text(story.cohort)}
-          </Typography>
-        </div>
-      </div>
-      <Button.Root asChild variant="neutral" mode="stroke" iconOnly className="shrink-0">
-        <a
-          href={story.linkedinUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={text("View {{v0}} on LinkedIn (opens in a new tab)", { v0: story.name })}
-          title="LinkedIn"
-        >
-          <RiLinkedinBoxFill aria-hidden="true" className="size-5" />
-        </a>
-      </Button.Root>
-    </div>
-  );
-}
-
 function AlumniStoryCard({ story }: { story: AlumniProfile }) {
   const { text } = useLocale("alumni");
   return (
     <article className="rounded-10 border border-stroke-soft-200 bg-bg-white-0 p-5 sm:p-7">
-      <AlumniStoryHeader story={story} />
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="size-20 shrink-0 overflow-hidden rounded-full border border-stroke-soft-200 bg-bg-weak-50 sm:size-24">
+            <img
+              src={story.photo}
+              alt={story.name}
+              loading="lazy"
+              decoding="async"
+              className="size-full object-cover"
+            />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Typography as="h2" variant="subtitle1" color="strong" className="m-0">
+              {story.name}
+            </Typography>
+            <Typography as="p" variant="label" color="muted" className="m-0">
+              {text(story.currentRole)}
+            </Typography>
+            <Typography as="p" variant="caption" color="muted" className="m-0">
+              {text(story.cohort)}
+            </Typography>
+          </div>
+        </div>
+        <Button.Root asChild variant="neutral" mode="stroke" iconOnly className="shrink-0">
+          <a
+            href={story.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={text("View {{v0}} on LinkedIn (opens in a new tab)", { v0: story.name })}
+            title="LinkedIn"
+          >
+            <RiLinkedinBoxFill aria-hidden="true" className="size-5" />
+          </a>
+        </Button.Root>
+      </div>
       <Typography as="p" variant="paragraph" className="mb-0 mt-5">
         {text(story.achievement)}
       </Typography>
@@ -164,22 +158,19 @@ function AlumniStoryCard({ story }: { story: AlumniProfile }) {
 export function AlumniPage() {
   const { text } = useLocale("alumni");
   return (
-    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-10 text-text-strong-950 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(250px,0.85fr)_minmax(0,1.15fr)] lg:gap-16 xl:gap-24">
-        <header className="lg:sticky lg:top-28 lg:self-start">
-          <Typography as="h1" variant="pageTitle" className="m-0">
-            {text("Meet Our Alumni")}
-          </Typography>
-          <FancyButton.Root asChild className="mt-6">
-            <Link to="/alumni/all">{text("Explore all alumni")}</Link>
-          </FancyButton.Root>
-        </header>
-        <section aria-label={text("Alumni stories")} className="grid content-start gap-4">
-          {alumniProfiles.map((story) => (
-            <AlumniStoryCard key={story.name} story={story} />
-          ))}
-        </section>
-      </div>
-    </main>
+    <PublicSplitPage
+      title={text("Meet Our Alumni")}
+      headerAction={
+        <FancyButton.Root asChild className="mt-6">
+          <Link to="/alumni/all">{text("Explore all alumni")}</Link>
+        </FancyButton.Root>
+      }
+    >
+      <section aria-label={text("Alumni stories")} className="grid content-start gap-4">
+        {alumniProfiles.map((story) => (
+          <AlumniStoryCard key={story.name} story={story} />
+        ))}
+      </section>
+    </PublicSplitPage>
   );
 }

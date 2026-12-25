@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState } from "reac
 import type { RefObject } from "react";
 import { RiArrowLeftLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
-import { Tabs as TabsPrimitive, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { animate, motion as m, useMotionValue, useReducedMotion } from "motion/react";
 import { useLocale } from "@/useLocale";
 import { AlumniDirectoryLoading } from "./AlumniDirectoryLoading";
@@ -24,124 +24,6 @@ const letterOf = (name: string) => name[0]?.toLocaleUpperCase("id") ?? "#";
 
 const TICK_SCALES = [1, 0.833, 0.667] as const;
 const TICK_OPACITIES = ["1", "0.7", "0.5"] as const;
-
-const Tabs = {
-  Root: TabsPrimitive,
-  List: TabsList,
-  Trigger: TabsTab,
-  Content: TabsPanel,
-};
-
-function AlumniSearchBar({
-  searchRef,
-  searchSectionRef,
-  query,
-  isSticky,
-  hintText,
-  reducedMotion,
-  onQueryChange,
-}: {
-  searchRef: RefObject<HTMLInputElement | null>;
-  searchSectionRef: RefObject<HTMLElement | null>;
-  query: string;
-  isSticky: boolean;
-  hintText: string;
-  reducedMotion: boolean | null;
-  onQueryChange: (value: string) => void;
-}) {
-  const { text } = useLocale("alumni");
-  return (
-    <section
-      ref={searchSectionRef}
-      aria-label={text("Filter alumni")}
-      className="sticky top-[var(--app-header-height)] z-30 mt-3 py-3"
-    >
-      <m.div
-        className="relative mx-auto"
-        initial={false}
-        // Scaling would distort the search field's text and border.
-        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-        animate={{ width: isSticky ? "90%" : "100%" }}
-        transition={reducedMotion ? { duration: 0 } : { duration: 0.12, ease: "easeOut" }}
-      >
-        <SearchField
-          size="hero"
-          inputRef={searchRef}
-          label={text("Search alumni")}
-          placeholder={text("Search name, organisation, or role")}
-          clearLabel={text("Clear search")}
-          hint={hintText}
-          value={query}
-          onValueChange={onQueryChange}
-        />
-      </m.div>
-    </section>
-  );
-}
-
-function AlumniResultsContent({
-  batch,
-  filtered,
-  listRef,
-}: {
-  batch: string;
-  filtered: ReturnType<typeof filterAlumni>;
-  listRef: RefObject<HTMLUListElement | null>;
-}) {
-  const { text } = useLocale("alumni");
-  return (
-    <Tabs.Content value={batch}>
-      <Typography as="p" variant="paragraph" color="muted" aria-live="polite" className="mt-6">
-        {text("Showing {{v0}} alumni", { v0: String(filtered.length) })}
-      </Typography>
-      {filtered.length === 0 && (
-        <EmptyState.Root align="center" className="mt-6">
-          <EmptyState.Title>{text("No alumni match.")}</EmptyState.Title>
-          <EmptyState.Description>
-            {text("Try another keyword or select all classes.")}
-          </EmptyState.Description>
-        </EmptyState.Root>
-      )}
-      {filtered.length > 0 && (
-        <ul
-          ref={listRef}
-          className="mt-6 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {filtered.map((alumnus) => (
-            <li
-              key={alumnus.id}
-              data-letter={letterOf(alumnus.name)}
-              tabIndex={-1}
-              // Off-screen cards are not laid out or painted until they come near the viewport.
-              className="min-w-0 scroll-mt-36 [content-visibility:auto] [contain-intrinsic-size:auto_150px]"
-            >
-              <AlumniDirectoryCard alumnus={alumnus} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </Tabs.Content>
-  );
-}
-
-function AlumniBatchTabs({ batches }: { batches: number[] }) {
-  const { text } = useLocale("alumni");
-  return (
-    <Tabs.List
-      aria-label={text("Class")}
-      className="mt-5 flex w-full overflow-x-auto border-b border-stroke-soft-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      <Tabs.Trigger value={allBatches} className={tabClassName}>
-        {text("All")}
-      </Tabs.Trigger>
-      {batches.map((year) => (
-        <Tabs.Trigger key={year} value={String(year)} className={tabClassName}>
-          {text("Class of {{v0}}", { v0: String(year) })}
-        </Tabs.Trigger>
-      ))}
-    </Tabs.List>
-  );
-}
 
 export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryData | null }) {
   const directory = useAlumniDirectory(initialData);
@@ -192,9 +74,6 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
 
   const listRef = useRef<HTMLUListElement>(null);
   const letters = [...new Set(filtered.map((item) => letterOf(item.name)))];
-  const letterLabel = (letter: string) => text("Go to letter {{v0}}", { v0: letter });
-
-  const results = <AlumniResultsContent batch={batch} filtered={filtered} listRef={listRef} />;
 
   return (
     <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-8 text-text-strong-950 sm:px-8 lg:px-12">
@@ -212,27 +91,90 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
           </Typography>
         </header>
 
-        <Tabs.Root value={batch} onValueChange={(value) => setBatch(value ?? allBatches)}>
+        <Tabs value={batch} onValueChange={(value) => setBatch(value ?? allBatches)}>
           <div ref={stickyMarkerRef} aria-hidden="true" className="relative top-3" />
-          <AlumniSearchBar
-            searchRef={searchRef}
-            searchSectionRef={searchSectionRef}
-            query={query}
-            isSticky={isSticky}
-            hintText={searchHint.text}
-            reducedMotion={reducedMotion}
-            onQueryChange={setQuery}
-          />
-          <AlumniBatchTabs batches={data.batches} />
-          {results}
-        </Tabs.Root>
+          <section
+            ref={searchSectionRef}
+            aria-label={text("Filter alumni")}
+            className="sticky top-[var(--app-header-height)] z-30 mt-3 py-3"
+          >
+            <m.div
+              className="relative mx-auto"
+              initial={false}
+              // Scaling would distort the search field's text and border.
+              // react-doctor-disable-next-line react-doctor/no-layout-property-animation
+              animate={{ width: isSticky ? "90%" : "100%" }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.12, ease: "easeOut" }}
+            >
+              <SearchField
+                size="hero"
+                inputRef={searchRef}
+                label={text("Search alumni")}
+                placeholder={text("Search name, organisation, or role")}
+                clearLabel={text("Clear search")}
+                hint={searchHint.text}
+                value={query}
+                onValueChange={setQuery}
+              />
+            </m.div>
+          </section>
+          <TabsList
+            aria-label={text("Class")}
+            className="mt-5 flex w-full overflow-x-auto border-b border-stroke-soft-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <TabsTab value={allBatches} className={tabClassName}>
+              {text("All")}
+            </TabsTab>
+            {data.batches.map((year) => (
+              <TabsTab key={year} value={String(year)} className={tabClassName}>
+                {text("Class of {{v0}}", { v0: String(year) })}
+              </TabsTab>
+            ))}
+          </TabsList>
+          <TabsPanel value={batch}>
+            <Typography
+              as="p"
+              variant="paragraph"
+              color="muted"
+              aria-live="polite"
+              className="mt-6"
+            >
+              {text("Showing {{v0}} alumni", { v0: String(filtered.length) })}
+            </Typography>
+            {filtered.length === 0 ? (
+              <EmptyState.Root align="center" className="mt-6">
+                <EmptyState.Title>{text("No alumni match.")}</EmptyState.Title>
+                <EmptyState.Description>
+                  {text("Try another keyword or select all classes.")}
+                </EmptyState.Description>
+              </EmptyState.Root>
+            ) : (
+              <ul
+                ref={listRef}
+                className="mt-6 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {filtered.map((alumnus) => (
+                  <li
+                    key={alumnus.id}
+                    data-letter={letterOf(alumnus.name)}
+                    tabIndex={-1}
+                    // Off-screen cards are not laid out or painted until they come near the viewport.
+                    className="min-w-0 scroll-mt-36 [content-visibility:auto] [contain-intrinsic-size:auto_150px]"
+                  >
+                    <AlumniDirectoryCard alumnus={alumnus} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </TabsPanel>
+        </Tabs>
       </div>
       {letters.length > 1 && (
         <AlphabetScrubber
           letters={letters}
           listRef={listRef}
           label={text("Alphabet navigation")}
-          letterLabel={letterLabel}
+          letterLabel={(letter) => text("Go to letter {{v0}}", { v0: letter })}
         />
       )}
     </main>
@@ -245,20 +187,20 @@ function collectAlphabetTargets(
   buttons: (HTMLButtonElement | null)[],
 ) {
   const cards = listEl?.querySelectorAll<HTMLElement>("[data-letter]");
-  const targetMap = new Map<string, HTMLElement>();
+  const targets = new Map<string, HTMLElement>();
   const ordered: { letter: string; el: HTMLElement }[] = [];
   if (cards) {
     for (const card of cards) {
       const letter = card.dataset.letter ?? "";
       ordered.push({ letter, el: card });
-      if (letter && !targetMap.has(letter)) targetMap.set(letter, card);
+      if (letter && !targets.has(letter)) targets.set(letter, card);
     }
   }
   const offsets = letters.map((_, i) => {
     const btn = buttons[i];
     return btn ? btn.offsetTop + btn.offsetHeight / 2 : 0;
   });
-  return { targetMap, ordered, offsets };
+  return { targets, ordered, offsets };
 }
 
 /** How far the rail follows a drag past its ends, easing toward 24px. */
@@ -267,6 +209,31 @@ function rubberBandOffset(clientY: number, rect: { top: number; bottom: number }
   if (clientY < rect.top) overshoot = clientY - rect.top;
   else if (clientY > rect.bottom) overshoot = clientY - rect.bottom;
   return (overshoot * 24) / (Math.abs(overshoot) + 48);
+}
+
+function paintScrubberTicks(
+  ticks: (HTMLSpanElement | null)[],
+  pill: HTMLSpanElement | null,
+  letters: string[],
+  offsets: number[],
+  index: number,
+  showPill: boolean,
+) {
+  for (let i = 0; i < letters.length; i++) {
+    const tick = ticks[i];
+    if (!tick) continue;
+    const dist = index >= 0 ? Math.abs(i - index) : 99;
+    tick.style.transform = `scaleX(${TICK_SCALES[dist] ?? 0.5})`;
+    tick.style.opacity = TICK_OPACITIES[dist] ?? "0.4";
+  }
+  if (!pill) return;
+  if (showPill && index >= 0 && letters[index]) {
+    pill.textContent = letters[index];
+    pill.style.opacity = "1";
+    pill.style.transform = `translate3d(0, calc(${offsets[index] ?? 0}px - 50%), 0)`;
+  } else {
+    pill.style.opacity = "0";
+  }
 }
 
 function useAlphabetScrubber({
@@ -280,64 +247,57 @@ function useAlphabetScrubber({
 }) {
   const navRef = useRef<HTMLElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const tickRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const offsetsRef = useRef<number[]>([]);
-  const targetMapRef = useRef<Map<string, HTMLElement>>(new Map());
-  const orderedCardsRef = useRef<{ letter: string; el: HTMLElement }[]>([]);
-  const railRectRef = useRef<{ top: number; bottom: number; step: number } | null>(null);
-  const draggingRef = useRef(false);
-  const lastDragIndexRef = useRef(-1);
-  const scrollIndexRef = useRef(0);
-  const hoverIndexRef = useRef(-1);
+  const dom = useRef({
+    buttons: [] as (HTMLButtonElement | null)[],
+    ticks: [] as (HTMLSpanElement | null)[],
+  });
+  const cache = useRef({
+    offsets: [] as number[],
+    targets: new Map<string, HTMLElement>(),
+    ordered: [] as { letter: string; el: HTMLElement }[],
+  });
   // Browsers synthesise compat mouse pointer events right after a touch lift;
-  // ignore them so the rail does not spring back open after a scrub.
-  const lastTouchRef = useRef(0);
+  // `lastTouch` ignores them so the rail does not spring back open after a scrub.
+  const gesture = useRef({
+    rail: null as { top: number; bottom: number; step: number } | null,
+    dragging: false,
+    lastDragIndex: -1,
+    scrollIndex: 0,
+    hoverIndex: -1,
+    lastTouch: 0,
+  });
   const [expanded, setExpanded] = useState(false);
   const rubberY = useMotionValue(0);
 
-  const recentTouch = () => Date.now() - lastTouchRef.current < 700;
+  const recentTouch = () => Date.now() - gesture.current.lastTouch < 700;
 
   const setTickTransition = (enabled: boolean) => {
-    for (const tick of tickRefs.current) {
+    for (const tick of dom.current.ticks) {
       if (tick) tick.style.transitionDuration = enabled && !reducedMotion ? "150ms" : "0ms";
     }
   };
 
   const paintActive = useCallback(
-    (index: number, showPill: boolean) => {
-      for (let i = 0; i < letters.length; i++) {
-        const tick = tickRefs.current[i];
-        if (!tick) continue;
-        const dist = index >= 0 ? Math.abs(i - index) : 99;
-        tick.style.transform = `scaleX(${TICK_SCALES[dist] ?? 0.5})`;
-        tick.style.opacity = TICK_OPACITIES[dist] ?? "0.4";
-      }
-      const pill = pillRef.current;
-      if (!pill) return;
-      if (showPill && index >= 0 && letters[index]) {
-        const offsetTop = offsetsRef.current[index] ?? 0;
-        pill.textContent = letters[index];
-        pill.style.opacity = "1";
-        pill.style.transform = `translate3d(0, calc(${offsetTop}px - 50%), 0)`;
-      } else {
-        pill.style.opacity = "0";
-      }
-    },
+    (index: number, showPill: boolean) =>
+      paintScrubberTicks(
+        dom.current.ticks,
+        pillRef.current,
+        letters,
+        cache.current.offsets,
+        index,
+        showPill,
+      ),
     [letters],
   );
 
   const cacheTargetsAndOffsets = useCallback(() => {
-    const cached = collectAlphabetTargets(listRef.current, letters, buttonRefs.current);
-    targetMapRef.current = cached.targetMap;
-    orderedCardsRef.current = cached.ordered;
-    offsetsRef.current = cached.offsets;
+    cache.current = collectAlphabetTargets(listRef.current, letters, dom.current.buttons);
   }, [letters, listRef]);
 
   useEffect(() => {
     cacheTargetsAndOffsets();
     const updateFromScroll = () => {
-      const cards = orderedCardsRef.current;
+      const cards = cache.current.ordered;
       if (!cards.length) return;
       let letter = cards[0].letter;
       for (const card of cards) {
@@ -346,8 +306,8 @@ function useAlphabetScrubber({
       }
       const nextIdx = letters.indexOf(letter);
       if (nextIdx < 0) return;
-      scrollIndexRef.current = nextIdx;
-      if (!draggingRef.current && hoverIndexRef.current < 0) paintActive(nextIdx, false);
+      gesture.current.scrollIndex = nextIdx;
+      if (!gesture.current.dragging && gesture.current.hoverIndex < 0) paintActive(nextIdx, false);
     };
     updateFromScroll();
     window.addEventListener("scroll", updateFromScroll, { passive: true });
@@ -357,63 +317,42 @@ function useAlphabetScrubber({
   const jumpIndex = (index: number, moveFocus = false) => {
     const letter = letters[index];
     if (!letter) return;
-    const target = targetMapRef.current.get(letter);
+    const target = cache.current.targets.get(letter);
     target?.scrollIntoView({ block: "start", behavior: "auto" });
     if (moveFocus) target?.focus({ preventScroll: true });
-    scrollIndexRef.current = index;
+    gesture.current.scrollIndex = index;
   };
 
   const dragTo = (clientY: number) => {
-    const rect = railRectRef.current;
-    const count = letters.length;
-    if (!rect || !count) return;
+    const rect = gesture.current.rail;
+    if (!rect || !letters.length) return;
     rubberY.set(reducedMotion ? 0 : rubberBandOffset(clientY, rect));
-    const index = Math.min(count - 1, Math.max(0, Math.floor((clientY - rect.top) / rect.step)));
-    if (index === lastDragIndexRef.current) return;
-    lastDragIndexRef.current = index;
+    const index = Math.min(
+      letters.length - 1,
+      Math.max(0, Math.floor((clientY - rect.top) / rect.step)),
+    );
+    if (index === gesture.current.lastDragIndex) return;
+    gesture.current.lastDragIndex = index;
     paintActive(index, true);
     jumpIndex(index);
   };
 
   const collapse = () => {
-    hoverIndexRef.current = -1;
+    gesture.current.hoverIndex = -1;
     setExpanded(false);
-    paintActive(scrollIndexRef.current, false);
+    paintActive(gesture.current.scrollIndex, false);
   };
 
   const finishDrag = (shouldCollapse: boolean) => {
-    draggingRef.current = false;
-    lastDragIndexRef.current = -1;
-    railRectRef.current = null;
+    const g = gesture.current;
+    g.dragging = false;
+    g.lastDragIndex = -1;
+    g.rail = null;
     setTickTransition(true);
     if (reducedMotion) rubberY.set(0);
     else animate(rubberY, 0, { type: "spring", stiffness: 500, damping: 32 });
-    if (shouldCollapse) {
-      collapse();
-    } else {
-      const activeIdx = hoverIndexRef.current >= 0 ? hoverIndexRef.current : scrollIndexRef.current;
-      paintActive(activeIdx, hoverIndexRef.current >= 0);
-    }
-  };
-
-  const startDrag = (event: React.PointerEvent<HTMLElement>) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    const count = letters.length;
-    const first = buttonRefs.current[0]?.getBoundingClientRect();
-    const last = buttonRefs.current[count - 1]?.getBoundingClientRect();
-    if (!first || !last) return;
-    cacheTargetsAndOffsets();
-    railRectRef.current = {
-      top: first.top,
-      bottom: last.bottom,
-      step: (last.bottom - first.top) / count,
-    };
-    draggingRef.current = true;
-    lastDragIndexRef.current = -1;
-    setTickTransition(false);
-    setExpanded(true);
-    navRef.current?.setPointerCapture(event.pointerId);
-    dragTo(event.clientY);
+    if (shouldCollapse) collapse();
+    else paintActive(g.hoverIndex >= 0 ? g.hoverIndex : g.scrollIndex, g.hoverIndex >= 0);
   };
 
   const navHandlers = {
@@ -421,20 +360,36 @@ function useAlphabetScrubber({
       if (event.pointerType === "mouse" && !recentTouch()) setExpanded(true);
     },
     onPointerLeave: () => {
-      if (!draggingRef.current) collapse();
+      if (!gesture.current.dragging) collapse();
     },
-    onPointerDown: startDrag,
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const first = dom.current.buttons[0]?.getBoundingClientRect();
+      const last = dom.current.buttons[letters.length - 1]?.getBoundingClientRect();
+      if (!first || !last) return;
+      cacheTargetsAndOffsets();
+      gesture.current.rail = {
+        top: first.top,
+        bottom: last.bottom,
+        step: (last.bottom - first.top) / letters.length,
+      };
+      gesture.current.dragging = true;
+      gesture.current.lastDragIndex = -1;
+      setTickTransition(false);
+      setExpanded(true);
+      navRef.current?.setPointerCapture(event.pointerId);
+      dragTo(event.clientY);
+    },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
-      if (draggingRef.current) dragTo(event.clientY);
+      if (gesture.current.dragging) dragTo(event.clientY);
     },
     onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
-      if (!draggingRef.current) return;
-      if (event.pointerType !== "mouse") lastTouchRef.current = Date.now();
-      const shouldCollapse = event.pointerType !== "mouse" || !navRef.current?.matches(":hover");
-      finishDrag(shouldCollapse);
+      if (!gesture.current.dragging) return;
+      if (event.pointerType !== "mouse") gesture.current.lastTouch = Date.now();
+      finishDrag(event.pointerType !== "mouse" || !navRef.current?.matches(":hover"));
     },
     onPointerCancel: () => {
-      if (draggingRef.current) finishDrag(true);
+      if (gesture.current.dragging) finishDrag(true);
     },
     onBlur: (event: React.FocusEvent<HTMLElement>) => {
       if (!event.currentTarget.contains(event.relatedTarget)) collapse();
@@ -442,62 +397,31 @@ function useAlphabetScrubber({
   };
 
   const tick = {
-    setButton: (index: number, el: HTMLButtonElement | null) => {
-      buttonRefs.current[index] = el;
-    },
-    setTick: (index: number, el: HTMLSpanElement | null) => {
-      tickRefs.current[index] = el;
-    },
     hover: (index: number, event: React.PointerEvent<HTMLElement>) => {
-      if (event.pointerType !== "mouse" || recentTouch() || draggingRef.current) return;
-      hoverIndexRef.current = index;
+      if (event.pointerType !== "mouse" || recentTouch() || gesture.current.dragging) return;
+      gesture.current.hoverIndex = index;
       paintActive(index, true);
     },
     focus: (index: number) => {
       setExpanded(true);
-      hoverIndexRef.current = index;
+      gesture.current.hoverIndex = index;
       paintActive(index, true);
     },
     blur: () => {
-      hoverIndexRef.current = -1;
-      paintActive(scrollIndexRef.current, false);
+      gesture.current.hoverIndex = -1;
+      paintActive(gesture.current.scrollIndex, false);
     },
     jump: jumpIndex,
   };
 
-  return { navRef, pillRef, expanded, rubberY, navHandlers, tick };
-}
+  const setButtonRef = (index: number, el: HTMLButtonElement | null) => {
+    dom.current.buttons[index] = el;
+  };
+  const setTickRef = (index: number, el: HTMLSpanElement | null) => {
+    dom.current.ticks[index] = el;
+  };
 
-function AlphabetTickButton({
-  letter,
-  index,
-  tick,
-  letterLabel,
-}: {
-  letter: string;
-  index: number;
-  tick: ReturnType<typeof useAlphabetScrubber>["tick"];
-  letterLabel: (letter: string) => string;
-}) {
-  return (
-    <ButtonPrimitive
-      ref={(el) => tick.setButton(index, el)}
-      data-letter={letter}
-      aria-label={letterLabel(letter)}
-      onPointerEnter={(event) => tick.hover(index, event)}
-      onFocus={() => tick.focus(index)}
-      onBlur={tick.blur}
-      // A keyboard click (detail 0) also moves focus, so Tab continues from the chosen letter
-      // instead of from the rail at the end of the page.
-      onClick={(event) => tick.jump(index, event.detail === 0)}
-      className="group relative flex h-3 w-11 items-center justify-start pl-1 focus-visible:outline-2 focus-visible:outline-primary-base"
-    >
-      <span
-        ref={(el) => tick.setTick(index, el)}
-        className="h-0.5 w-6 origin-left rounded-full bg-text-sub-600 transition-[transform,opacity] duration-150"
-      />
-    </ButtonPrimitive>
-  );
+  return { navRef, pillRef, setButtonRef, setTickRef, expanded, rubberY, navHandlers, tick };
 }
 
 function AlphabetScrubber({
@@ -512,11 +436,12 @@ function AlphabetScrubber({
   letterLabel: (letter: string) => string;
 }) {
   const reducedMotion = useReducedMotion();
-  const { navRef, pillRef, expanded, rubberY, navHandlers, tick } = useAlphabetScrubber({
-    letters,
-    listRef,
-    reducedMotion,
-  });
+  const { navRef, pillRef, setButtonRef, setTickRef, expanded, rubberY, navHandlers, tick } =
+    useAlphabetScrubber({
+      letters,
+      listRef,
+      reducedMotion,
+    });
 
   return (
     <div className="fixed left-0 top-1/2 z-20 -translate-y-1/2">
@@ -536,13 +461,24 @@ function AlphabetScrubber({
             className="pointer-events-none absolute left-12 top-0 rounded-md bg-bg-strong-950 px-2 py-1 text-label-sm text-text-white-0 transition-opacity duration-100"
           />
           {letters.map((letter, index) => (
-            <AlphabetTickButton
+            <ButtonPrimitive
               key={letter}
-              letter={letter}
-              index={index}
-              tick={tick}
-              letterLabel={letterLabel}
-            />
+              ref={(el) => setButtonRef(index, el)}
+              data-letter={letter}
+              aria-label={letterLabel(letter)}
+              onPointerEnter={(event) => tick.hover(index, event)}
+              onFocus={() => tick.focus(index)}
+              onBlur={tick.blur}
+              // A keyboard click (detail 0) also moves focus, so Tab continues from the chosen letter
+              // instead of from the rail at the end of the page.
+              onClick={(event) => tick.jump(index, event.detail === 0)}
+              className="group relative flex h-3 w-11 items-center justify-start pl-1 focus-visible:outline-2 focus-visible:outline-primary-base"
+            >
+              <span
+                ref={(el) => setTickRef(index, el)}
+                className="h-0.5 w-6 origin-left rounded-full bg-text-sub-600 transition-[transform,opacity] duration-150"
+              />
+            </ButtonPrimitive>
           ))}
         </nav>
       </m.div>

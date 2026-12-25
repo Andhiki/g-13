@@ -15,53 +15,6 @@ import { Route } from "../../lecturers.index";
 import { defaultLecturerOrder } from "../-shared/search";
 import { lecturerDirectoryQueryOptions } from "../-client/queries";
 
-function LecturerSearchSection({
-  query,
-  lecturerOrder,
-  visibleCount,
-  onQueryChange,
-  onOrderChange,
-}: {
-  query: string;
-  lecturerOrder: LecturerOrder;
-  visibleCount: number;
-  onQueryChange: (value: string) => void;
-  onOrderChange: (value: LecturerOrder) => void;
-}) {
-  const { text } = useLocale("lecturers");
-  return (
-    <section aria-label={text("Search and sort")}>
-      <div className="flex flex-wrap items-center gap-2">
-        <form
-          role="search"
-          className="min-w-32 flex-1"
-          {...webMcpFormProps(
-            "search_lecturers",
-            "Search CS UGM lecturers and their reviewed courses by lecturer name, course title, or course code.",
-          )}
-          action={() => {}}
-        >
-          <SearchField
-            name="query"
-            toolParamDescription="Lecturer name, course title, or course code."
-            label={text("Search lecturers or courses")}
-            placeholder={text("Lecturer or course")}
-            clearLabel={text("Clear search")}
-            value={query}
-            onValueChange={onQueryChange}
-          />
-        </form>
-        <ReviewSortMenu kind="lecturer" value={lecturerOrder} onValueChange={onOrderChange} />
-      </div>
-      {query.trim() && (
-        <Typography as="p" variant="caption" color="muted" role="status" className="mb-0 mt-2">
-          {text("{{count}} lecturers match this search.", { count: visibleCount })}
-        </Typography>
-      )}
-    </section>
-  );
-}
-
 export function LecturerReviewsPage() {
   const { data } = useSuspenseQuery(lecturerDirectoryQueryOptions());
   const { text } = useLocale("lecturers");
@@ -96,18 +49,6 @@ export function LecturerReviewsPage() {
   }, [navigate, nextUrlQuery, urlQuery]);
 
   const lecturerOrder = search.sort ?? defaultLecturerOrder;
-
-  function changeLecturerOrder(sort: LecturerOrder) {
-    // Runs from the sort menu's change handler, not during render.
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
-    void navigate({
-      search: (previous) => ({
-        ...previous,
-        sort: sort === defaultLecturerOrder ? undefined : sort,
-      }),
-      resetScroll: false,
-    });
-  }
   const visibleLecturers = orderLecturers(searchLecturers(data.lecturers, query), lecturerOrder);
 
   return (
@@ -122,13 +63,57 @@ export function LecturerReviewsPage() {
           </div>
         </header>
         <div className="min-w-0">
-          <LecturerSearchSection
-            query={query}
-            lecturerOrder={lecturerOrder}
-            visibleCount={visibleLecturers.length}
-            onQueryChange={setQuery}
-            onOrderChange={changeLecturerOrder}
-          />
+          <section aria-label={text("Search and sort")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <form
+                role="search"
+                className="min-w-32 flex-1"
+                {...webMcpFormProps(
+                  "search_lecturers",
+                  "Search CS UGM lecturers and their reviewed courses by lecturer name, course title, or course code.",
+                )}
+                action={() => {}}
+              >
+                <SearchField
+                  name="query"
+                  toolParamDescription="Lecturer name, course title, or course code."
+                  label={text("Search lecturers or courses")}
+                  placeholder={text("Lecturer or course")}
+                  clearLabel={text("Clear search")}
+                  value={query}
+                  onValueChange={setQuery}
+                />
+              </form>
+              <ReviewSortMenu
+                kind="lecturer"
+                value={lecturerOrder}
+                onValueChange={(sort: LecturerOrder) => {
+                  // Runs from the sort menu's change handler, not during render.
+                  // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
+                  void navigate({
+                    search: (previous) => ({
+                      ...previous,
+                      sort: sort === defaultLecturerOrder ? undefined : sort,
+                    }),
+                    resetScroll: false,
+                  });
+                }}
+              />
+            </div>
+            {query.trim() && (
+              <Typography
+                as="p"
+                variant="caption"
+                color="muted"
+                role="status"
+                className="mb-0 mt-2"
+              >
+                {text("{{count}} lecturers match this search.", {
+                  count: visibleLecturers.length,
+                })}
+              </Typography>
+            )}
+          </section>
           <section
             aria-label={text("Lecturers and reviews")}
             className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"

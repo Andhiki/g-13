@@ -7,7 +7,7 @@ import {
   readCatalog,
   renderCatalog,
 } from "./import-exam-archive";
-import { examCourses } from "@/routes/_public/exam/-shared/catalog";
+import { examCourses, slugifyCourse } from "@/routes/_public/exam/-shared/catalog";
 import type { ExamCourse } from "@/routes/_public/exam/-shared/contracts";
 
 const pdf = (id: string, name: string) => ({
@@ -119,7 +119,6 @@ test("failed descendants preserve the whole previous course and new unreadable c
       id: "stable-id",
       name: "Basis Data",
       sourceFolderId: "root",
-      createdAt: null,
       years: [
         {
           name: "2024",
@@ -165,18 +164,21 @@ test("the course index omits paper metadata and each course gets its own module"
       id: "a",
       name: "Basis Data",
       sourceFolderId: "src-a",
-      createdAt: null,
       years: [{ name: "2024", createdAt: null, papers: [paper] }],
     },
-    { id: "b", name: "Basis-Data", sourceFolderId: "src-b", createdAt: null, years: [] },
+    { id: "b:Basis-Data", name: "Basis-Data", sourceFolderId: "src-b", years: [] },
+    { id: "c:Algoritma", name: "Algoritma", sourceFolderId: "src-c", years: [] },
   ]);
   expect([...files.keys()]).toEqual([
     "courses/basis-data.ts",
     "courses/basis-data-2.ts",
+    "courses/algoritma.ts",
     "index.ts",
   ]);
   const index = files.get("index.ts") ?? "";
-  expect(index).toContain('load: () => import("./courses/basis-data-2")');
+  expect(index).toContain('["a", "Basis Data", true]');
+  expect(index).toContain('["b", "Basis-Data", false, "basis-data-2"]');
+  expect(index).toContain('["c", "Algoritma"]');
   expect(index).not.toContain("sourceFolderId");
   expect(index).not.toContain("UTS.pdf");
   expect(files.get("courses/basis-data.ts")).toContain('"paper-folder"');
@@ -187,8 +189,7 @@ test("the live catalog index references every course module exactly once", async
   const modules = (await readdir(new URL("courses/", dir))).map((file) =>
     file.replace(/\.ts$/, ""),
   );
-  const index = await Bun.file(new URL("index.ts", dir)).text();
-  const referenced = [...index.matchAll(/import\("\.\/courses\/([^"]+)"\)/g)].map((m) => m[1]);
+  const referenced = examCourses.map((course) => slugifyCourse(course.name));
   expect(referenced.sort()).toEqual(modules.sort());
   expect(new Set(examCourses.map((course) => course.id)).size).toBe(examCourses.length);
   const catalog = await readCatalog();

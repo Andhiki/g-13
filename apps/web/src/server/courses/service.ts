@@ -2,16 +2,20 @@ import type { Actor } from "@g13/domain/users";
 import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { courses } from "@g13/db/schema/courses";
-import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
+import {
+  hasTableRows,
+  loadAdminList,
+  setSoftDeletedState,
+  softDeleteCondition,
+  softDeleteStatuses,
+} from "../admin/list";
 import { Forbidden } from "../http-failure";
 import { CourseActionUnavailable, CourseCodeTaken } from "./errors";
 import {
   adminCourseSearchColumns,
-  hasAdminCourseRows,
   createCourseRecord,
   getCourseOptions,
   selectAdminCourseRows,
-  setCourseDeletedState,
   updateCourseRecord,
 } from "./repository";
 import type {
@@ -27,20 +31,18 @@ export const inspectCourses = Effect.fn("inspectCourses")(function* (
   status: CourseStatus = "active",
   query: string = "",
 ) {
-  const data = yield* loadAdminList(
+  return yield* loadAdminList(
     {
       canView: canModerate,
       statuses: softDeleteStatuses,
       statusCondition: softDeleteCondition(courses.deletedAt),
       searchColumns: adminCourseSearchColumns,
       rows: selectAdminCourseRows,
-      hasRows: hasAdminCourseRows,
+      hasRows: hasTableRows(courses),
     },
     actor,
     { offset, status, query },
   );
-  if (!data) return yield* new Forbidden();
-  return data;
 });
 
 export const createCourse = Effect.fn("createCourse")(function* (
@@ -69,7 +71,14 @@ export const changeCourseLifecycle = Effect.fn("changeCourseLifecycle")(function
 ) {
   yield* Effect.annotateCurrentSpan("course.id", input.courseId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setCourseDeletedState(input, yield* Clock.currentTimeMillis))) {
+  if (
+    !(yield* setSoftDeletedState(
+      courses,
+      input.courseId,
+      input.action,
+      yield* Clock.currentTimeMillis,
+    ))
+  ) {
     return yield* new CourseActionUnavailable();
   }
   return input;

@@ -23,7 +23,7 @@ export const inspectReviews = Effect.fn("inspectReviews")(function* (
   status: ReviewStatus = "all",
   query: string = "",
 ) {
-  const data = yield* loadAdminList(
+  return yield* loadAdminList(
     {
       canView: canModerate,
       statuses: reviewStatuses,
@@ -35,8 +35,6 @@ export const inspectReviews = Effect.fn("inspectReviews")(function* (
     actor,
     { offset, status, query },
   );
-  if (!data) return yield* new Forbidden();
-  return data;
 });
 
 export const inspectReview = Effect.fn("inspectReview")(function* (

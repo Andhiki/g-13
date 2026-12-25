@@ -1,5 +1,6 @@
 import { expect } from "e2e";
 import { test as browserTest } from "@e2e-dev/web";
+import { holdToConfirm } from "../fixtures/dashboard.ts";
 import { test } from "../fixtures/local-test.ts";
 import { protectedRoutes } from "../routes.ts";
 
@@ -105,7 +106,7 @@ test("Admin grants and revokes access and can cancel a role change", async ({
   const roles = screen.getByRole("radiogroup", { name: "Choose role" });
   await roles.getByRole("radio", { name: /maintainer/i }).click();
   await screen.getByRole("button", { name: "Approve", exact: true }).click();
-  let confirmation = screen.getByRole("dialog", { name: "Confirm role change" });
+  const confirmation = screen.getByRole("dialog", { name: "Confirm role change" });
   await confirmation.getByRole("button", { name: "Cancel" }).click();
   await expect(confirmation).toBeHidden();
   await expect(account.getByText("Pending", { exact: true })).toBeVisible();
@@ -125,10 +126,7 @@ test("Admin grants and revokes access and can cancel a role change", async ({
   await screen.getByRole("button", { name: "Change role" }).click();
   await roles.getByRole("radio", { name: /^(user|regular user|no access)/i }).click();
   await screen.getByRole("button", { name: "Save role" }).click();
-  confirmation = screen.getByRole("dialog", { name: "Revoke access" });
-  await confirmation
-    .getByRole("button", { name: /^hold to revoke access$/i })
-    .longPress({ duration: 1_000 });
+  await holdToConfirm(screen, "Revoke access", /^hold to revoke access$/i);
   await expect(account.getByText("Pending", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: /inspect account fixture admin/i }).click();
   await expect(screen.getByRole("button", { name: "Change role" })).toBeHidden();

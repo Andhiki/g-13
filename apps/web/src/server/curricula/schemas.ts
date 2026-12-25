@@ -37,10 +37,6 @@ export const CourseCurriculaInput = Schema.toStandardSchemaV1(
   Schema.Struct({ courseId: CourseId }),
 );
 
-export const CourseSyllabusInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ curriculumId: CurriculumId, curriculumCourseId: CurriculumCourseId }),
-);
-
 /** What a moderator writes for a curriculum course: its printed code and titles. */
 const curriculumCourseDetails = {
   code: Schema.Trim.check(

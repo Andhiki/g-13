@@ -2,6 +2,7 @@ import type { CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricu
 import type { CSSProperties } from "react";
 import type { Edge } from "@xyflow/react";
 import { isCore } from "@/courses/course-utils";
+import { LANE_STEP } from "./model";
 import type { CourseNodeData, LaneNodeData, MapCourseState, MapNode } from "./model";
 
 export type CourseNode = Extract<MapNode, { type: "course" }>;
@@ -84,6 +85,30 @@ export function withCourseFocus(
   };
 }
 
+/** Positions direct prerequisites to the left of `center` and dependents to the right, sorted by vertical position. */
+export function focusNeighborPositions(
+  center: { x: number; y: number },
+  incoming: readonly string[],
+  outgoing: readonly string[],
+  yOf: (id: string) => number,
+  rowStep = 120,
+): Map<string, { x: number; y: number }> {
+  const positions = new Map<string, { x: number; y: number }>();
+  for (const [offset, ids] of [
+    [-LANE_STEP, incoming],
+    [LANE_STEP, outgoing],
+  ] as const) {
+    const sorted = [...ids].sort((left, right) => yOf(left) - yOf(right));
+    sorted.forEach((id, index) => {
+      positions.set(id, {
+        x: center.x + offset,
+        y: center.y + (index - (sorted.length - 1) / 2) * rowStep,
+      });
+    });
+  }
+  return positions;
+}
+
 export type CoursePlacement = {
   course: CurriculumCourse;
   position: { x: number; y: number };
@@ -158,4 +183,13 @@ export function buildCourseGraph(options: {
   }));
 
   return { nodes, edges };
+}
+
+export function semesterShortcuts(lastSemester: number, onNavigate: (semester: number) => void) {
+  return Object.fromEntries(
+    Array.from({ length: Math.min(lastSemester, 8) }, (_, index) => [
+      String(index + 1),
+      { run: () => onNavigate(index + 1), description: "Go to semester {{v0}}" },
+    ]),
+  );
 }

@@ -1,10 +1,13 @@
 import { Cause, Clock, Effect, Exit } from "effect";
-import type { createDatabase } from "@g13/db/client";
+import { createDatabase } from "@g13/db/client";
+import { createTestPlatformProxy } from "@/test/database";
+import { countingDatabase } from "@/test/database-round-trips";
+import type { RoundTripStats } from "@/test/database-round-trips";
 import { Database } from "./database";
 import { failureResponse } from "./http-failure";
 import type { HttpFailure } from "./http-failure";
 
-type TestDatabase = ReturnType<typeof createDatabase>;
+export type TestDatabase = ReturnType<typeof createDatabase>;
 
 export type TestContext = {
   /** Fixes the clock; the system clock otherwise. */
@@ -63,7 +66,7 @@ export async function runDatabaseResult<A, E extends HttpFailure>(
 }
 
 /** `runDatabase` and `runDatabaseResult` bound to one test database. */
-export function databaseRunners(db: TestDatabase) {
+function databaseRunners(db: TestDatabase) {
   return {
     run: <A, E>(program: Effect.Effect<A, E, Database>, context?: TestContext) =>
       runDatabase(db, program, context),
@@ -72,4 +75,33 @@ export function databaseRunners(db: TestDatabase) {
       context?: TestContext,
     ) => runDatabaseResult(db, program, context),
   };
+}
+
+export type DatabaseRunners = ReturnType<typeof databaseRunners>;
+
+/** Boots a D1 test database, hands it and its runners to `use`, and disposes it afterward. */
+export async function withTestDatabase<A>(
+  use: (db: TestDatabase, runners: DatabaseRunners) => Promise<A>,
+): Promise<A> {
+  const platform = await createTestPlatformProxy();
+  try {
+    const db = createDatabase(platform.env.DB);
+    return await use(db, databaseRunners(db));
+  } finally {
+    await platform.dispose();
+  }
+}
+
+/** Boots a round-trip-counting D1 test database, hands it to `use`, and disposes it afterward. */
+export async function withCountingDatabase<A>(
+  use: (db: TestDatabase, stats: RoundTripStats, runners: DatabaseRunners) => Promise<A>,
+): Promise<A> {
+  const platform = await createTestPlatformProxy();
+  try {
+    const { client, stats } = countingDatabase(platform.env.DB);
+    const db = createDatabase(client);
+    return await use(db, stats, databaseRunners(db));
+  } finally {
+    await platform.dispose();
+  }
 }

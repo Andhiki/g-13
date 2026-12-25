@@ -1,475 +1,103 @@
-import { AdminSearchHighlightScope } from "../-client/search-highlight";
-import { useAdminList } from "../-client/useAdminList";
-import { validateAdminListSearch } from "../-client/search-params";
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { RiUserVoiceLine } from "@remixicon/react";
-import { Button } from "@/ui/button";
-import { FancyButton } from "@/ui/fancy-button";
-import { Typography } from "@/ui/typography";
-import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
-import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
-import { useAdminLayout } from "../-components/AdminLayoutContext";
-import { AdminPageHeader, DetailsToggleButton } from "../-components/AdminPageHeader";
-import { AdminPagination } from "../-components/AdminPagination";
-import { AdminTableHeader } from "../-components/AdminTable";
-import { DashboardEmptyState } from "../-components/DashboardEmptyState";
-import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
-import { adminLecturersQuery } from "./-client/queries";
-import { AdminLecturerRow, lecturerTableColumns } from "./-components/AdminLecturerRow";
-import type { AdminLecturer } from "./-components/AdminLecturerRow";
-import { LecturerFormModal } from "./-components/LecturerFormModal";
-import { LecturerInspector } from "./-components/LecturerInspector";
 import {
   changeAdminLecturerLifecycle,
   createAdminLecturer,
   updateAdminLecturer,
 } from "@/server/lecturers/handler";
-import { lecturerStatuses } from "@/server/lecturers/schemas";
-import type {
-  LecturerFields,
-  LecturerLifecycleInput,
-  LecturerStatus,
-} from "@/server/lecturers/schemas";
-import { failureCode } from "@/server/failure-code";
+import type { LecturerFields, LecturerLifecycleInput } from "@/server/lecturers/schemas";
+import { loadAdminRoute } from "../-client/admin-query";
+import { validateAdminListSearch } from "../-client/search-params";
+import { CatalogManagementPage } from "../-components/CatalogManagementPage";
+import { DashboardRoutePending } from "../-components/DashboardPending";
+import { adminLecturersQuery } from "./-client/queries";
+import { AdminLecturerRow, lecturerTableColumns } from "./-components/AdminLecturerRow";
+import { LecturerForm } from "./-components/LecturerFormModal";
+import { LecturerInspector } from "./-components/LecturerInspector";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturers/")({
   validateSearch: validateAdminListSearch,
-  loader: async ({ context }) => {
-    try {
-      return await context.queryClient.fetchQuery(adminLecturersQuery());
-    } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
-        throw redirect({ to: "/dashboard/login" });
-      }
-      throw error;
-    }
-  },
+  loader: ({ context }) =>
+    loadAdminRoute(() => context.queryClient.fetchQuery(adminLecturersQuery())),
   pendingComponent: DashboardRoutePending,
   component: AdminLecturersPage,
 });
 
-function lecturerEmptyAction({
-  needle,
-  status,
-  activeHasRows,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-}: {
-  needle: string;
-  status: LecturerStatus;
-  activeHasRows: boolean;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-}) {
-  if (needle) {
-    return (
-      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
-        Clear search
-      </Button.Root>
-    );
-  }
-  if (status === "deleted" && activeHasRows) {
-    return (
-      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
-        View active lecturers
-      </Button.Root>
-    );
-  }
-  if (status === "active") {
-    return (
-      <FancyButton.Root size="small" onClick={onCreate}>
-        Add lecturer
-      </FancyButton.Root>
-    );
-  }
-  return undefined;
-}
-
-function LecturersListBody({
-  queryState,
-  visibleRows,
-  needle,
-  status,
-  activeHasRows,
-  selectedId,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
-}: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminLecturer[];
-  needle: string;
-  status: LecturerStatus;
-  activeHasRows: boolean;
-  selectedId?: string;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (lecturer: AdminLecturer) => void;
-  onLifecycle: (input: LecturerLifecycleInput, label: string) => void;
-}) {
-  if (queryState.isError) {
-    return (
-      <div className="p-4">
-        <Typography role="alert">Could not load lecturers. Refresh or sign in again.</Typography>
-      </div>
-    );
-  }
-  if (queryState.isPending) return <DashboardPending />;
-  const emptyTitle = needle
-    ? "No matching lecturers"
-    : status === "active"
-      ? "No lecturers yet"
-      : "No deleted lecturers";
-  const emptyDescription = needle
-    ? "Try another search term or clear the search to see catalogue lecturers."
-    : status === "active"
-      ? "Lecturers in the catalogue can be selected on public review pages. Add a lecturer if someone is missing."
-      : "Deleted lecturers are kept here so they can be restored without removing their review history.";
+function AdminLecturersPage() {
+  const initialData = Route.useLoaderData();
 
   return (
-    <>
-      <AdminTableHeader
-        className={`hidden lg:sticky lg:top-0 lg:z-10 lg:grid ${lecturerTableColumns}`}
-      >
-        <span>Lecturer</span>
-        <span className="text-right">Reviews</span>
-        <span className="text-right">Actions</span>
-      </AdminTableHeader>
-      {visibleRows.length === 0 && (
-        <DashboardEmptyState
-          icon={<RiUserVoiceLine />}
-          title={emptyTitle}
-          description={emptyDescription}
-          action={lecturerEmptyAction({
-            needle,
-            status,
-            activeHasRows,
-            onClearSearch,
-            onViewActive,
-            onCreate,
-          })}
-        />
-      )}
-      <AdminSearchHighlightScope needle={needle}>
-        {visibleRows.map((lecturer) => (
-          <AdminLecturerRow
-            key={lecturer.id}
-            lecturer={lecturer}
-            selected={selectedId === lecturer.id}
-            onSelect={() => onSelect(lecturer.id)}
-            onEdit={onEdit}
-            onLifecycle={onLifecycle}
-          />
-        ))}
-      </AdminSearchHighlightScope>
-    </>
-  );
-}
-
-function LecturerLifecycleModal({
-  confirmation,
-  isError,
-  isPending,
-  onClose,
-  onConfirm,
-}: {
-  confirmation: { input: LecturerLifecycleInput; label: string } | null;
-  isError: boolean;
-  isPending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <RecordLifecycleModal
+    <CatalogManagementPage
+      title="Lecturers"
       record="lecturer"
-      confirmation={confirmation}
+      pluralLabel="lecturers"
+      addLabel="Add lecturer"
+      filterAriaLabel="Lecturer status filters"
+      searchPlaceholder="Filter lecturer name or slug…"
+      searchAriaLabel="Filter lecturers"
+      inspectorTitle="Lecturer details"
+      errorMessage="Could not load lecturers. Refresh or sign in again."
+      saveErrorMessage="Could not save lecturer. Refresh and try again."
       deleteSummary="This hides the lecturer from public listings and new review submissions. Existing reviews stay preserved and you can restore them anytime."
       restoreSummary="This restores the lecturer to the public directory and makes them available for new review submissions again."
-      isError={isError}
-      isPending={isPending}
-      onClose={onClose}
-      onConfirm={onConfirm}
-    />
-  );
-}
-
-function LecturersContent({
-  queryState,
-  visibleRows,
-  count,
-  offset,
-  hasNext,
-  needle,
-  status,
-  activeHasRows,
-  selectedLecturer,
-  detailsVisible,
-  mobileDetailsOpen,
-  onMobileDetailsOpenChange,
-  onPreviousPage,
-  onNextPage,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
-}: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminLecturer[];
-  count: number;
-  offset: number;
-  hasNext: boolean;
-  needle: string;
-  status: LecturerStatus;
-  activeHasRows: boolean;
-  selectedLecturer: AdminLecturer | undefined;
-  detailsVisible: boolean;
-  mobileDetailsOpen: boolean;
-  onMobileDetailsOpenChange: (open: boolean) => void;
-  onPreviousPage: () => void;
-  onNextPage: () => void;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (lecturer: AdminLecturer) => void;
-  onLifecycle: (input: LecturerLifecycleInput, label: string) => void;
-}) {
-  return (
-    <AdminInspectorLayout
-      title="Lecturer details"
-      desktopOpen={detailsVisible}
-      pending={queryState.isPending}
-      mobileOpen={mobileDetailsOpen}
-      onMobileOpenChange={onMobileDetailsOpenChange}
-      details={
-        selectedLecturer &&
-        !queryState.isPending &&
-        !queryState.isError && (
-          <LecturerInspector
-            key={selectedLecturer.id}
-            lecturer={selectedLecturer}
-            onEdit={onEdit}
-            onLifecycle={onLifecycle}
-          />
-        )
+      emptyIcon={<RiUserVoiceLine />}
+      emptyCopy={{
+        searchTitle: "No matching lecturers",
+        searchDescription:
+          "Try another search term or clear the search to see catalogue lecturers.",
+        activeTitle: "No lecturers yet",
+        activeDescription:
+          "Lecturers in the catalogue can be selected on public review pages. Add a lecturer if someone is missing.",
+        deletedTitle: "No deleted lecturers",
+        deletedDescription:
+          "Deleted lecturers are kept here so they can be restored without removing their review history.",
+      }}
+      columns={lecturerTableColumns}
+      tableHeader={
+        <>
+          <span>Lecturer</span>
+          <span className="text-right">Reviews</span>
+          <span className="text-right">Actions</span>
+        </>
       }
-    >
-      {!queryState.isPending && !queryState.isError && (
-        <AdminPagination
-          count={count}
-          offset={offset}
-          label="lecturers"
-          hasNext={hasNext}
-          onPrevious={onPreviousPage}
-          onNext={onNextPage}
-        />
-      )}
-      <div
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-bg-white-0 ${count === 0 ? "flex flex-col" : ""}`}
-      >
-        <LecturersListBody
-          queryState={queryState}
-          visibleRows={visibleRows}
-          needle={needle}
-          status={status}
-          activeHasRows={activeHasRows}
-          selectedId={selectedLecturer?.id}
-          onClearSearch={onClearSearch}
-          onViewActive={onViewActive}
-          onCreate={onCreate}
+      formModalClassName="max-w-[440px]"
+      initialHasRows={initialData.hasRows}
+      listQuery={adminLecturersQuery}
+      publicQueryKey={["lecturer-reviews"]}
+      create={(values: LecturerFields) => createAdminLecturer({ data: values })}
+      update={(lecturerId, values: LecturerFields) =>
+        updateAdminLecturer({ data: { lecturerId, ...values } })
+      }
+      changeLifecycle={(input: LecturerLifecycleInput) =>
+        changeAdminLecturerLifecycle({ data: input })
+      }
+      renderRow={(lecturer, { selected, onSelect, onEdit, onLifecycle }) => (
+        <AdminLecturerRow
+          key={lecturer.id}
+          lecturer={lecturer}
+          selected={selected}
           onSelect={onSelect}
           onEdit={onEdit}
           onLifecycle={onLifecycle}
         />
-      </div>
-    </AdminInspectorLayout>
-  );
-}
-
-function AdminLecturersPage() {
-  const initialData = Route.useLoaderData();
-  const { detailsOpen, setDetailsOpen } = useAdminLayout();
-  const {
-    query,
-    setQuery,
-    needle,
-    offset,
-    status,
-    setStatus,
-    hasRows,
-    listState,
-    rows: visibleRows,
-    page,
-  } = useAdminList("active", adminLecturersQuery, initialData.hasRows);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
-  const [formModal, setFormModal] = useState<{ open: boolean; lecturer: AdminLecturer | null }>({
-    open: false,
-    lecturer: null,
-  });
-  const [confirmation, setConfirmation] = useState<{
-    input: LecturerLifecycleInput;
-    label: string;
-  } | null>(null);
-
-  const queryClient = useQueryClient();
-
-  const count = visibleRows.length;
-  const selectedLecturer =
-    visibleRows.find((lecturer) => lecturer.id === selectedId) ?? visibleRows[0];
-  const detailsVisible =
-    detailsOpen && !listState.isError && (listState.isPending || !!selectedLecturer);
-
-  async function invalidateLecturerQueries() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["admin"] }),
-      queryClient.invalidateQueries({ queryKey: ["lecturer-reviews"] }),
-    ]);
-  }
-
-  const saveMutation = useMutation({
-    mutationFn: async (payload: { lecturerId?: string; values: LecturerFields }) => {
-      if (payload.lecturerId) {
-        const updated = await updateAdminLecturer({
-          data: { lecturerId: payload.lecturerId, ...payload.values },
-        });
-        return { id: updated.lecturerId, created: false };
-      }
-      const created = await createAdminLecturer({ data: payload.values });
-      return { id: created.id, created: true };
-    },
-    onSuccess: async (result) => {
-      await invalidateLecturerQueries();
-      setFormModal({ open: false, lecturer: null });
-      if (result.created) {
-        setStatus("active");
-        setSelectedId(result.id);
-      }
-    },
-  });
-
-  const lifecycleMutation = useMutation({
-    mutationFn: (input: LecturerLifecycleInput) => changeAdminLecturerLifecycle({ data: input }),
-    onSuccess: async () => {
-      await invalidateLecturerQueries();
-      setConfirmation(null);
-    },
-  });
-
-  function openCreateModal() {
-    saveMutation.reset();
-    setFormModal({ open: true, lecturer: null });
-  }
-
-  function openEditModal(lecturer: AdminLecturer) {
-    saveMutation.reset();
-    setFormModal({ open: true, lecturer });
-  }
-
-  function confirmLifecycle(input: LecturerLifecycleInput, label: string) {
-    lifecycleMutation.reset();
-    setConfirmation({ input, label });
-  }
-
-  const searchAndDetails = (
-    <div className="flex w-full items-center gap-2 sm:w-auto">
-      <AdminSearchInput
-        value={query}
-        onChange={setQuery}
-        placeholder="Filter lecturer name or slug…"
-        ariaLabel="Filter lecturers"
-      />
-      <DetailsToggleButton
-        available={listState.isPending || !!selectedLecturer}
-        visible={detailsVisible}
-        onToggle={() => setDetailsOpen((open) => !open)}
-      />
-    </div>
-  );
-
-  return (
-    <>
-      <AdminPageHeader
-        title="Lecturers"
-        action={
-          <FancyButton.Root size="xxsmall" onClick={openCreateModal}>
-            Add lecturer
-          </FancyButton.Root>
-        }
-      />
-      <AdminFilterBar
-        ariaLabel="Lecturer status filters"
-        tabs={lecturerStatuses.map((value) => ({
-          value,
-          label: value === "active" ? "Active" : "Deleted",
-          has: hasRows[value],
-        }))}
-        activeTab={status}
-        onTabChange={(value) => {
-          setStatus(value);
-          setSelectedId(null);
-        }}
-      >
-        {searchAndDetails}
-      </AdminFilterBar>
-      <LecturersContent
-        queryState={listState}
-        visibleRows={visibleRows}
-        count={count}
-        offset={offset}
-        needle={needle}
-        status={status}
-        activeHasRows={hasRows.active}
-        selectedLecturer={selectedLecturer}
-        detailsVisible={detailsVisible}
-        mobileDetailsOpen={mobileDetailsOpen}
-        onMobileDetailsOpenChange={setMobileDetailsOpen}
-        hasNext={page.hasNext}
-        onPreviousPage={page.previous}
-        onNextPage={page.next}
-        onClearSearch={() => setQuery("")}
-        onViewActive={() => {
-          setStatus("active");
-          setSelectedId(null);
-        }}
-        onCreate={openCreateModal}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setDetailsOpen(true);
-          setMobileDetailsOpen(!window.matchMedia(desktopInspectorQuery).matches);
-        }}
-        onEdit={openEditModal}
-        onLifecycle={confirmLifecycle}
-      />
-      <LecturerFormModal
-        open={formModal.open}
-        lecturer={formModal.lecturer}
-        pending={saveMutation.isPending}
-        error={saveMutation.isError ? "Could not save lecturer. Refresh and try again." : undefined}
-        onClose={() => setFormModal({ open: false, lecturer: null })}
-        onSubmit={(values) => saveMutation.mutate({ lecturerId: formModal.lecturer?.id, values })}
-      />
-      <LecturerLifecycleModal
-        confirmation={confirmation}
-        isError={lifecycleMutation.isError}
-        isPending={lifecycleMutation.isPending}
-        onClose={() => setConfirmation(null)}
-        onConfirm={() => {
-          if (confirmation) lifecycleMutation.mutate(confirmation.input);
-        }}
-      />
-    </>
+      )}
+      renderInspector={(lecturer, { onEdit, onLifecycle }) => (
+        <LecturerInspector
+          key={lecturer.id}
+          lecturer={lecturer}
+          onEdit={onEdit}
+          onLifecycle={onLifecycle}
+        />
+      )}
+      renderForm={({ item, pending, error, onClose, onSubmit }) => (
+        <LecturerForm
+          lecturer={item}
+          pending={pending}
+          error={error}
+          onClose={onClose}
+          onSubmit={onSubmit}
+        />
+      )}
+    />
   );
 }

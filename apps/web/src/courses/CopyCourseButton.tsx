@@ -1,7 +1,7 @@
 import { useLocale } from "../useLocale";
 import { useEffect, useState } from "react";
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
-import { toast, SuccessToast } from "../ui/toast";
+import { toast } from "../ui/toast";
 import { CompactButton } from "../ui/compact-button";
 import { Tooltip } from "../ui/tooltip";
 
@@ -25,13 +25,13 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
     try {
       await navigator.clipboard.writeText(value);
       setStatus("copied");
-      toast.custom(() => <SuccessToast message={text("{{v0}} copied", { v0: label })} />);
+      toast.success(text("{{v0}} copied", { v0: label }));
     } catch {
       setStatus("error");
     }
   };
   return (
-    <Tooltip.Provider>
+    <>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
           <CompactButton aria-label={statusLabel} onClick={copyValue}>
@@ -52,6 +52,6 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
       <span role="status" className="sr-only">
         {status === "idle" ? "" : statusLabel}
       </span>
-    </Tooltip.Provider>
+    </>
   );
 }

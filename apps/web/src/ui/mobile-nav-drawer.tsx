@@ -1,25 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { ACTIVE_NAV_PROPS, NAV_ITEMS } from "./app-header";
 import { Drawer } from "./drawer";
 import { Button } from "./button";
 import { LinkButton } from "./link-button";
 import { Settings } from "./settings";
-
-const MOBILE_NAV_ITEMS = [
-  { to: "/", labelKey: "navigation.curriculum", search: {} },
-  { to: "/exam", labelKey: "navigation.examArchive" },
-  { to: "/alumni", labelKey: "navigation.alumni" },
-  { to: "/lecturers", labelKey: "navigation.lecturers" },
-  { to: "/resources", labelKey: "navigation.resources" },
-  { to: "/roadmap", labelKey: "navigation.roadmap", search: { lulus: 8, semesterPaparan: 6 } },
-  { to: "/faq", labelKey: "navigation.faq" },
-] as const;
-
-const ACTIVE_NAV_PROPS = {
-  className: "decoration-current",
-  "aria-current": "page" as const,
-};
 
 export function MobileNavDrawer({
   menuOpen,
@@ -60,7 +46,7 @@ export function MobileNavDrawer({
           aria-label={t("navigation.mobileLabel")}
           className="flex flex-col divide-y divide-stroke-soft-200 px-6"
         >
-          {MOBILE_NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.map((item) => (
             <LinkButton.Root key={item.to} asChild className="h-14 justify-start text-lg">
               <Link
                 to={item.to}

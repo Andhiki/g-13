@@ -115,28 +115,39 @@ export type OtlpExportTraceServiceRequest = {
   ];
 };
 
-const SENSITIVE_HEADER_PATTERN =
-  /\b(authorization|cookie|set-cookie|x-api-key|cf-connecting-ip|x-forwarded-for|x-real-ip)\s*[:=]\s*[^\r\n]+/gi;
-const BEARER_AUTH_PATTERN = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
-const BASIC_AUTH_PATTERN =
-  /\bBasic\s+(?=[A-Za-z0-9+/=]*(?:[0-9+/=]|[a-z][A-Z]|[A-Z]{2}))[A-Za-z0-9+/]{8,}={0,2}/g;
-const LANGFUSE_KEY_PATTERN = /(?<![A-Za-z0-9-])(?:sk|pk)-lf-[A-Za-z0-9_-]{4,}(?![A-Za-z0-9-])/g;
-const OPENAI_PROJECT_KEY_PATTERN = /(?<![A-Za-z0-9-])sk-proj-[A-Za-z0-9_-]{8,}(?![A-Za-z0-9-])/g;
-const OPENAI_KEY_PATTERN = /(?<![A-Za-z0-9-])sk-[A-Za-z0-9_-]{16,}(?![A-Za-z0-9-])/g;
-const GROQ_KEY_PATTERN = /(?<![A-Za-z0-9])gsk_[A-Za-z0-9_-]{16,}(?![A-Za-z0-9-])/g;
-const EMAIL_PATTERN = /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi;
-const INDONESIAN_PHONE_PATTERN =
-  /(?<![\p{L}\p{N}])(?:0|\+?62)[ .-]*[2-9](?:[ .()-]*\d){7,11}(?![ .()-]*\d)/gu;
-const INTERNATIONAL_PHONE_PATTERN = /(?<![\p{L}\p{N}])\+[1-9](?:[ .-]*\d){7,14}(?![ .()-]*\d)/gu;
-const IPV6_PATTERN =
-  /(?<![\p{L}\p{N}:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?|:(?::[0-9a-f]{1,4}){1,7}|::(?:[0-9a-f]{1,4}:){0,5}(?:\d{1,3}\.){3}\d{1,3}|(?:[0-9a-f]{1,4}:){1,6}:(?:\d{1,3}\.){3}\d{1,3})(?![\p{L}\p{N}:])/giu;
-const IPV4_PATTERN =
-  /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.])/g;
+const REDACTION_RULES: readonly (readonly [RegExp, string])[] = [
+  [
+    /\b(authorization|cookie|set-cookie|x-api-key|cf-connecting-ip|x-forwarded-for|x-real-ip)\s*[:=]\s*[^\r\n]+/gi,
+    "$1: [REDACTED]",
+  ],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "[REDACTED_AUTH]"],
+  [
+    /\bBasic\s+(?=[A-Za-z0-9+/=]*(?:[0-9+/=]|[a-z][A-Z]|[A-Z]{2}))[A-Za-z0-9+/]{8,}={0,2}/g,
+    "[REDACTED_AUTH]",
+  ],
+  [/(?<![A-Za-z0-9-])(?:sk|pk)-lf-[A-Za-z0-9_-]{4,}(?![A-Za-z0-9-])/g, "[REDACTED_KEY]"],
+  [/(?<![A-Za-z0-9-])sk-proj-[A-Za-z0-9_-]{8,}(?![A-Za-z0-9-])/g, "[REDACTED_KEY]"],
+  [/(?<![A-Za-z0-9-])sk-[A-Za-z0-9_-]{16,}(?![A-Za-z0-9-])/g, "[REDACTED_KEY]"],
+  [/(?<![A-Za-z0-9])gsk_[A-Za-z0-9_-]{16,}(?![A-Za-z0-9-])/g, "[REDACTED_KEY]"],
+  [/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, "[REDACTED_EMAIL]"],
+  [
+    /(?<![\p{L}\p{N}])(?:0|\+?62)[ .-]*[2-9](?:[ .()-]*\d){7,11}(?![ .()-]*\d)/gu,
+    "[REDACTED_PHONE]",
+  ],
+  [/(?<![\p{L}\p{N}])\+[1-9](?:[ .-]*\d){7,14}(?![ .()-]*\d)/gu, "[REDACTED_PHONE]"],
+  [
+    /(?<![\p{L}\p{N}:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?|:(?::[0-9a-f]{1,4}){1,7}|::(?:[0-9a-f]{1,4}:){0,5}(?:\d{1,3}\.){3}\d{1,3}|(?:[0-9a-f]{1,4}:){1,6}:(?:\d{1,3}\.){3}\d{1,3})(?![\p{L}\p{N}:])/giu,
+    "[REDACTED_IP]",
+  ],
+  [
+    /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.])/g,
+    "[REDACTED_IP]",
+  ],
+];
 
 /** Maps the Vite/Cloudflare build mode to a valid Langfuse environment name. */
 export function resolveLangfuseEnvironment(mode: string | undefined): LangfuseEnvironment {
-  if (mode === "production") return "production";
-  if (mode === "staging") return "staging";
+  if (mode === "production" || mode === "staging") return mode;
   return "development";
 }
 
@@ -153,12 +164,7 @@ export function resolveLangfuseConfig(
   const secretKey = env.LANGFUSE_SECRET_KEY.trim();
   const baseUrl = env.LANGFUSE_BASE_URL.trim().replace(/\/+$/, "");
   if (!publicKey || !secretKey || !baseUrl) return undefined;
-  return {
-    publicKey,
-    secretKey,
-    baseUrl,
-    environment: resolveLangfuseEnvironment(mode),
-  };
+  return { publicKey, secretKey, baseUrl, environment: resolveLangfuseEnvironment(mode) };
 }
 
 /** Maps a moderation run to the single outcome tag used on Langfuse traces. */
@@ -181,25 +187,15 @@ export function moderationOutcomeTag(
 
 /** Bounds raw response or error payloads so traces stay compact under Worker limits. */
 export function truncateTraceText(text: string, maxChars = MAX_TRACE_TEXT_CHARS): string {
-  if (text.length <= maxChars) return text;
-  return `${text.slice(0, maxChars)}…[truncated]`;
+  return text.length <= maxChars ? text : `${text.slice(0, maxChars)}…[truncated]`;
 }
 
 /** Scrubs sensitive headers, auth tokens, API keys, emails, phones, and IPs from trace text. */
 export function redactSensitiveText(text: string): string {
-  return text
-    .replaceAll(SENSITIVE_HEADER_PATTERN, (_match, header: string) => `${header}: [REDACTED]`)
-    .replaceAll(BEARER_AUTH_PATTERN, "[REDACTED_AUTH]")
-    .replaceAll(BASIC_AUTH_PATTERN, "[REDACTED_AUTH]")
-    .replaceAll(LANGFUSE_KEY_PATTERN, "[REDACTED_KEY]")
-    .replaceAll(OPENAI_PROJECT_KEY_PATTERN, "[REDACTED_KEY]")
-    .replaceAll(OPENAI_KEY_PATTERN, "[REDACTED_KEY]")
-    .replaceAll(GROQ_KEY_PATTERN, "[REDACTED_KEY]")
-    .replaceAll(EMAIL_PATTERN, "[REDACTED_EMAIL]")
-    .replaceAll(INDONESIAN_PHONE_PATTERN, "[REDACTED_PHONE]")
-    .replaceAll(INTERNATIONAL_PHONE_PATTERN, "[REDACTED_PHONE]")
-    .replaceAll(IPV6_PATTERN, "[REDACTED_IP]")
-    .replaceAll(IPV4_PATTERN, "[REDACTED_IP]");
+  return REDACTION_RULES.reduce(
+    (value, [pattern, replacement]) => value.replaceAll(pattern, replacement),
+    text,
+  );
 }
 
 /** A value with its strings redacted, in the shapes `JSON.stringify` serializes. */
@@ -213,7 +209,8 @@ type RedactedValue =
   | RedactedValue[]
   | { [key: string]: RedactedValue };
 
-function redactRecursive(value: unknown, seen: WeakSet<object>): RedactedValue {
+/** Recursively redacts strings inside arrays and plain objects before OTLP serialization. */
+function redactSensitiveValue(value: unknown, seen = new WeakSet<object>()): RedactedValue {
   if (typeof value === "string") return redactSensitiveText(value);
   if (
     value === null ||
@@ -227,17 +224,10 @@ function redactRecursive(value: unknown, seen: WeakSet<object>): RedactedValue {
   if (typeof value !== "object") return undefined;
   if (seen.has(value)) return "[Circular]";
   seen.add(value);
-  if (Array.isArray(value)) return value.map((item) => redactRecursive(item, seen));
-  const result: Record<string, RedactedValue> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    result[key] = redactRecursive(entry, seen);
-  }
-  return result;
-}
-
-/** Recursively redacts strings inside arrays and plain objects before OTLP serialization. */
-function redactSensitiveValue(value: unknown): RedactedValue {
-  return redactRecursive(value, new WeakSet<object>());
+  if (Array.isArray(value)) return value.map((item) => redactSensitiveValue(item, seen));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [key, redactSensitiveValue(entry, seen)]),
+  );
 }
 
 function redactJson(value: unknown): string {
@@ -271,157 +261,107 @@ function msToUnixNano(ms: number): string {
   return String(BigInt(safeMs) * 1_000_000n);
 }
 
-function buildRootSpan(
-  trace: ModerationTraceRecord,
-  environment: LangfuseEnvironment,
-  outcomeTag: ModerationOutcomeTag,
-  traceId: string,
-  spanId: string,
+type SpanContext = {
+  environment: LangfuseEnvironment;
+  outcomeTag: ModerationOutcomeTag;
+  traceId: string;
+};
+
+function buildOtlpSpan(
+  context: SpanContext,
+  options: {
+    spanId: string;
+    parentSpanId?: string;
+    name: string;
+    kind: number;
+    observationType: "span" | "generation";
+    startedAtMs: number;
+    endedAtMs: number;
+    error?: string;
+    attributes: OtlpAttribute[];
+  },
 ): OtlpSpan {
-  const startMs = Math.max(0, Math.trunc(trace.startedAtMs));
-  const endMs = Math.max(startMs, Math.trunc(trace.endedAtMs));
-  const errorMessage =
-    outcomeTag === "error"
-      ? redactSensitiveText(
-          trace.error ?? trace.qwen?.error ?? trace.omni?.error ?? "moderation_error",
-        )
-      : undefined;
-
-  const attributes: OtlpAttribute[] = [
-    stringAttr("langfuse.observation.type", "span"),
-    stringAttr("langfuse.trace.name", trace.pipeline),
-    stringAttr("langfuse.environment", environment),
-    tagsAttr([outcomeTag]),
-    stringAttr(
-      "langfuse.observation.input",
-      redactJson({
-        body: trace.input.body,
-        ...(trace.input.displayName ? { displayName: trace.input.displayName } : null),
-      }),
-    ),
-    stringAttr(
-      "langfuse.observation.output",
-      redactJson({
-        outcome: outcomeTag,
-        screening: trace.screening,
-        contextual: trace.contextual,
-        status: trace.status,
-      }),
-    ),
-    stringAttr("langfuse.observation.metadata.route", trace.route),
-    stringAttr("langfuse.observation.metadata.pipeline", trace.pipeline),
-    stringAttr("langfuse.observation.metadata.screening", trace.screening),
-    stringAttr("langfuse.observation.metadata.contextual", trace.contextual),
-    stringAttr("langfuse.observation.metadata.status", trace.status),
-    intAttr("langfuse.observation.metadata.latency_ms", endMs - startMs),
-    stringAttr("langfuse.observation.level", errorMessage ? "ERROR" : "DEFAULT"),
-    ...(errorMessage ? [stringAttr("langfuse.observation.status_message", errorMessage)] : []),
-  ];
-
+  const startMs = Math.max(0, Math.trunc(options.startedAtMs));
+  const endMs = Math.max(startMs, Math.trunc(options.endedAtMs));
+  const errorMessage = options.error ? redactSensitiveText(options.error) : undefined;
   return {
-    traceId,
-    spanId,
-    name: trace.pipeline,
-    kind: 1,
+    traceId: context.traceId,
+    spanId: options.spanId,
+    ...(options.parentSpanId ? { parentSpanId: options.parentSpanId } : null),
+    name: options.name,
+    kind: options.kind,
     startTimeUnixNano: msToUnixNano(startMs),
     endTimeUnixNano: msToUnixNano(endMs),
-    attributes,
+    attributes: [
+      stringAttr("langfuse.observation.type", options.observationType),
+      stringAttr("langfuse.environment", context.environment),
+      tagsAttr([context.outcomeTag]),
+      ...options.attributes,
+      stringAttr("langfuse.observation.level", errorMessage ? "ERROR" : "DEFAULT"),
+      ...(errorMessage ? [stringAttr("langfuse.observation.status_message", errorMessage)] : []),
+    ],
     status: errorMessage ? { code: 2, message: errorMessage } : { code: 1 },
   };
 }
 
-function buildOmniSpan(
-  omni: OmniModerationObservation,
-  environment: LangfuseEnvironment,
-  outcomeTag: ModerationOutcomeTag,
-  traceId: string,
+function buildGenerationSpan(
+  context: SpanContext,
   parentSpanId: string,
+  name: string,
+  observation: {
+    model: string;
+    input: unknown;
+    output: unknown;
+    verdict: string;
+    startedAtMs: number;
+    endedAtMs: number;
+    latencyMs: number;
+    httpStatus?: number;
+    error?: string;
+  },
+  extra: {
+    modelParameters?: unknown;
+    usageDetails?: TokenUsageDetails;
+    metadata?: OtlpAttribute[];
+  } = {},
 ): OtlpSpan {
-  const startMs = Math.max(0, Math.trunc(omni.startedAtMs));
-  const endMs = Math.max(startMs, Math.trunc(omni.endedAtMs));
-  const errorMessage = omni.error ? redactSensitiveText(omni.error) : undefined;
-
-  const attributes: OtlpAttribute[] = [
-    stringAttr("langfuse.observation.type", "generation"),
-    stringAttr("langfuse.environment", environment),
-    tagsAttr([outcomeTag]),
-    stringAttr("langfuse.observation.model.name", omni.model),
-    stringAttr("gen_ai.request.model", omni.model),
-    stringAttr("langfuse.observation.input", redactJson(omni.input)),
-    stringAttr(
-      "langfuse.observation.output",
-      redactJson(omni.output ?? (omni.error ? { error: omni.error } : null)),
-    ),
-    stringAttr("langfuse.observation.metadata.verdict", omni.verdict),
-    intAttr("langfuse.observation.metadata.latency_ms", Math.max(0, omni.latencyMs)),
-    ...(omni.httpStatus !== undefined
-      ? [intAttr("langfuse.observation.metadata.http_status", omni.httpStatus)]
-      : []),
-    stringAttr("langfuse.observation.level", errorMessage ? "ERROR" : "DEFAULT"),
-    ...(errorMessage ? [stringAttr("langfuse.observation.status_message", errorMessage)] : []),
-  ];
-
-  return {
-    traceId,
+  const hasUsage = extra.usageDetails && Object.keys(extra.usageDetails).length > 0;
+  return buildOtlpSpan(context, {
     spanId: randomNonZeroHex(8),
     parentSpanId,
-    name: "omni-moderation",
+    name,
     kind: 3,
-    startTimeUnixNano: msToUnixNano(startMs),
-    endTimeUnixNano: msToUnixNano(endMs),
-    attributes,
-    status: errorMessage ? { code: 2, message: errorMessage } : { code: 1 },
-  };
-}
-
-function buildQwenSpan(
-  qwen: QwenModerationObservation,
-  environment: LangfuseEnvironment,
-  outcomeTag: ModerationOutcomeTag,
-  traceId: string,
-  parentSpanId: string,
-): OtlpSpan {
-  const startMs = Math.max(0, Math.trunc(qwen.startedAtMs));
-  const endMs = Math.max(startMs, Math.trunc(qwen.endedAtMs));
-  const errorMessage = qwen.error ? redactSensitiveText(qwen.error) : undefined;
-  const hasUsage = qwen.usageDetails && Object.keys(qwen.usageDetails).length > 0;
-
-  const attributes: OtlpAttribute[] = [
-    stringAttr("langfuse.observation.type", "generation"),
-    stringAttr("langfuse.environment", environment),
-    tagsAttr([outcomeTag]),
-    stringAttr("langfuse.observation.model.name", qwen.model),
-    stringAttr("gen_ai.request.model", qwen.model),
-    stringAttr("langfuse.observation.model.parameters", JSON.stringify(qwen.modelParameters)),
-    stringAttr("langfuse.observation.input", redactJson(qwen.input)),
-    stringAttr(
-      "langfuse.observation.output",
-      redactJson(qwen.output ?? (qwen.error ? { error: qwen.error } : null)),
-    ),
-    ...(hasUsage
-      ? [stringAttr("langfuse.observation.usage_details", JSON.stringify(qwen.usageDetails))]
-      : []),
-    stringAttr("langfuse.observation.metadata.verdict", qwen.verdict),
-    stringAttr("langfuse.observation.metadata.model_status", qwen.classification.status),
-    intAttr("langfuse.observation.metadata.latency_ms", Math.max(0, qwen.latencyMs)),
-    ...(qwen.httpStatus !== undefined
-      ? [intAttr("langfuse.observation.metadata.http_status", qwen.httpStatus)]
-      : []),
-    stringAttr("langfuse.observation.level", errorMessage ? "ERROR" : "DEFAULT"),
-    ...(errorMessage ? [stringAttr("langfuse.observation.status_message", errorMessage)] : []),
-  ];
-
-  return {
-    traceId,
-    spanId: randomNonZeroHex(8),
-    parentSpanId,
-    name: "qwen",
-    kind: 3,
-    startTimeUnixNano: msToUnixNano(startMs),
-    endTimeUnixNano: msToUnixNano(endMs),
-    attributes,
-    status: errorMessage ? { code: 2, message: errorMessage } : { code: 1 },
-  };
+    observationType: "generation",
+    startedAtMs: observation.startedAtMs,
+    endedAtMs: observation.endedAtMs,
+    error: observation.error,
+    attributes: [
+      stringAttr("langfuse.observation.model.name", observation.model),
+      stringAttr("gen_ai.request.model", observation.model),
+      ...(extra.modelParameters
+        ? [
+            stringAttr(
+              "langfuse.observation.model.parameters",
+              JSON.stringify(extra.modelParameters),
+            ),
+          ]
+        : []),
+      stringAttr("langfuse.observation.input", redactJson(observation.input)),
+      stringAttr(
+        "langfuse.observation.output",
+        redactJson(observation.output ?? (observation.error ? { error: observation.error } : null)),
+      ),
+      ...(hasUsage
+        ? [stringAttr("langfuse.observation.usage_details", JSON.stringify(extra.usageDetails))]
+        : []),
+      stringAttr("langfuse.observation.metadata.verdict", observation.verdict),
+      ...(extra.metadata ?? []),
+      intAttr("langfuse.observation.metadata.latency_ms", Math.max(0, observation.latencyMs)),
+      ...(observation.httpStatus !== undefined
+        ? [intAttr("langfuse.observation.metadata.http_status", observation.httpStatus)]
+        : []),
+    ],
+  });
 }
 
 /** Builds an OTLP v1/traces JSON payload compatible with Langfuse ingestion v4. */
@@ -429,17 +369,69 @@ export function buildOtlpTracePayload(
   trace: ModerationTraceRecord,
   environment: LangfuseEnvironment,
 ): OtlpExportTraceServiceRequest {
-  const traceId = randomNonZeroHex(16);
+  const context: SpanContext = {
+    environment,
+    outcomeTag: moderationOutcomeTag(trace),
+    traceId: randomNonZeroHex(16),
+  };
   const rootSpanId = randomNonZeroHex(8);
-  const outcomeTag = moderationOutcomeTag(trace);
+  const startMs = Math.max(0, Math.trunc(trace.startedAtMs));
+  const endMs = Math.max(startMs, Math.trunc(trace.endedAtMs));
 
   const spans: OtlpSpan[] = [
-    buildRootSpan(trace, environment, outcomeTag, traceId, rootSpanId),
+    buildOtlpSpan(context, {
+      spanId: rootSpanId,
+      name: trace.pipeline,
+      kind: 1,
+      observationType: "span",
+      startedAtMs: startMs,
+      endedAtMs: endMs,
+      error:
+        context.outcomeTag === "error"
+          ? (trace.error ?? trace.qwen?.error ?? trace.omni?.error ?? "moderation_error")
+          : undefined,
+      attributes: [
+        stringAttr("langfuse.trace.name", trace.pipeline),
+        stringAttr(
+          "langfuse.observation.input",
+          redactJson({
+            body: trace.input.body,
+            ...(trace.input.displayName ? { displayName: trace.input.displayName } : null),
+          }),
+        ),
+        stringAttr(
+          "langfuse.observation.output",
+          redactJson({
+            outcome: context.outcomeTag,
+            screening: trace.screening,
+            contextual: trace.contextual,
+            status: trace.status,
+          }),
+        ),
+        stringAttr("langfuse.observation.metadata.route", trace.route),
+        stringAttr("langfuse.observation.metadata.pipeline", trace.pipeline),
+        stringAttr("langfuse.observation.metadata.screening", trace.screening),
+        stringAttr("langfuse.observation.metadata.contextual", trace.contextual),
+        stringAttr("langfuse.observation.metadata.status", trace.status),
+        intAttr("langfuse.observation.metadata.latency_ms", endMs - startMs),
+      ],
+    }),
     ...(trace.omni
-      ? [buildOmniSpan(trace.omni, environment, outcomeTag, traceId, rootSpanId)]
+      ? [buildGenerationSpan(context, rootSpanId, "omni-moderation", trace.omni)]
       : []),
     ...(trace.qwen
-      ? [buildQwenSpan(trace.qwen, environment, outcomeTag, traceId, rootSpanId)]
+      ? [
+          buildGenerationSpan(context, rootSpanId, "qwen", trace.qwen, {
+            modelParameters: trace.qwen.modelParameters,
+            usageDetails: trace.qwen.usageDetails,
+            metadata: [
+              stringAttr(
+                "langfuse.observation.metadata.model_status",
+                trace.qwen.classification.status,
+              ),
+            ],
+          }),
+        ]
       : []),
   ];
 

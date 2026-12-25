@@ -53,6 +53,7 @@ export class AlumniUpstreamError extends Data.TaggedError("AlumniUpstreamError")
 }> {}
 
 const invalid = (message: string) => Effect.fail(new AlumniUpstreamError({ message }));
+const orFail = (message: string) => Effect.mapError(() => new AlumniUpstreamError({ message }));
 
 const PageData = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
 const PagePagination = Schema.Struct({
@@ -77,22 +78,16 @@ const fetchPage = Effect.fn("fetchAlumniPage")(function* (token: string, pageNum
         HttpClientRequest.acceptJson,
       ),
     )
-    .pipe(
-      Effect.mapError(() => new AlumniUpstreamError({ message: "Alumni upstream unreachable" })),
-    );
+    .pipe(orFail("Alumni upstream unreachable"));
   if (response.status < 200 || response.status >= 300) {
     return yield* invalid(`upstream ${response.status}`);
   }
-  const body = yield* response.json.pipe(
-    Effect.mapError(() => new AlumniUpstreamError({ message: "Invalid alumni upstream data" })),
-  );
+  const body = yield* response.json.pipe(orFail("Invalid alumni upstream data"));
   const { data } = yield* Schema.decodeUnknownEffect(PageData)(body).pipe(
-    Effect.mapError(() => new AlumniUpstreamError({ message: "Invalid alumni upstream data" })),
+    orFail("Invalid alumni upstream data"),
   );
   const { meta } = yield* Schema.decodeUnknownEffect(PagePagination)(body).pipe(
-    Effect.mapError(
-      () => new AlumniUpstreamError({ message: "Invalid alumni upstream pagination" }),
-    ),
+    orFail("Invalid alumni upstream pagination"),
   );
   return { data, meta };
 });
@@ -151,15 +146,15 @@ function completeSnapshotError(pages: StrapiAlumniResponse[]): string | undefine
     const records: unknown[] = Array.isArray(page.data) ? page.data : [];
     rowCount += records.length;
     for (const record of records) {
-      if (!record || typeof record !== "object" || !("id" in record)) continue;
-      const id = record.id;
-      if (typeof id !== "number" || !Number.isSafeInteger(id)) continue;
-      if (ids.has(id)) return "Overlapping alumni upstream pages";
-      ids.add(id);
+      if (!record || typeof record !== "object" || !("id" in record) || !isCount(record.id)) {
+        continue;
+      }
+      if (ids.has(record.id)) return "Overlapping alumni upstream pages";
+      ids.add(record.id);
     }
     const total = page.meta?.pagination?.total;
     // Strapi omits total on some configurations; only a valid count is checked.
-    if (typeof total !== "number" || !Number.isSafeInteger(total) || total < 0) continue;
+    if (!isCount(total) || total < 0) continue;
     if (expectedTotal !== undefined && total !== expectedTotal) {
       return "Inconsistent alumni upstream total";
     }

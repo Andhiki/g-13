@@ -1,11 +1,12 @@
 import {
+  AdminInspectorHeader,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
+  AdminInspectorTimeRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
 import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
-import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
-import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
+import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Typography } from "@/ui/typography";
 import type { CourseLifecycleInput } from "@/server/courses/schemas";
 import { setAdminCourseLecturers } from "@/server/teaching/handler";
@@ -113,17 +114,11 @@ export function CourseInspector({
         />
       }
     >
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <Typography as="h2" variant="label" className="min-w-0 break-words">
-            {course.nameId}
-          </Typography>
-          <RecordStatusBadge deleted={deleted} />
-        </div>
-        <Typography variant="caption" color="muted" className="mt-1 block break-words">
-          {course.nameEn}
-        </Typography>
-      </div>
+      <AdminInspectorHeader
+        title={course.nameId}
+        subtitle={course.nameEn}
+        badge={<RecordStatusBadge deleted={deleted} />}
+      />
       <AdminInspectorMeta>
         <AdminInspectorMetaRow label="Code" valueClassName="break-words font-mono">
           {course.code}
@@ -136,14 +131,7 @@ export function CourseInspector({
         <AdminInspectorMetaRow label="Reviews" valueClassName="tabular-nums">
           {course.reviewCount}
         </AdminInspectorMetaRow>
-        {course.deletedAt && (
-          <AdminInspectorMetaRow
-            label="Deleted"
-            title={formatAbsoluteTime(course.deletedAt.getTime(), "en")}
-          >
-            {formatRelativeTime(course.deletedAt.getTime(), "en")}
-          </AdminInspectorMetaRow>
-        )}
+        {course.deletedAt && <AdminInspectorTimeRow label="Deleted" date={course.deletedAt} />}
       </AdminInspectorMeta>
       {!deleted && <CourseRelations course={course} />}
     </AdminInspectorPanel>

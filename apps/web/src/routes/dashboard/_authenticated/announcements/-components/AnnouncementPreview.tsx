@@ -1,51 +1,19 @@
-import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { useState } from "react";
 import type { Language } from "@g13/i18n";
 import { loadMessages } from "@g13/i18n/messages";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
+import { useTranslation } from "react-i18next";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
+import { resolveAnnouncementStatus } from "@/server/announcements/schedule";
 import { AnnouncementBannerRow } from "@/ui/announcement-banner";
 import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
 import { dateTimePartsToTimestamp } from "@/ui/date-time-value";
-import type { DateTimeParts } from "@/ui/date-time-value";
+import { SegmentedControl } from "@/ui/segmented-control";
 import { toast } from "@/ui/toast";
-import { useTranslation } from "react-i18next";
-import { resolveAnnouncementStatus } from "@/server/announcements/schedule";
-import { AnnouncementStatusBadge } from "./AdminAnnouncementRow";
+import { announcementStatusAppearance } from "../-shared/status";
+import type { AnnouncementDraft } from "./AnnouncementFormModal";
 
-export function AnnouncementPreview({
-  variant,
-  titleId,
-  titleEn,
-  bodyId,
-  bodyEn,
-  ctaHref,
-  ctaOpenInNewTab,
-  ctaLabelId,
-  ctaLabelEn,
-  countdownAt,
-  startsAt,
-  endsAt,
-  enabled,
-}: {
-  variant: AnnouncementVariant;
-  titleId: string;
-  titleEn: string;
-  bodyId: string;
-  bodyEn: string;
-  ctaHref: string;
-  ctaOpenInNewTab: boolean;
-  ctaLabelId: string;
-  ctaLabelEn: string;
-  countdownAt: DateTimeParts;
-  startsAt: DateTimeParts;
-  endsAt: DateTimeParts;
-  enabled: boolean;
-}) {
+export function AnnouncementPreview({ draft }: { draft: AnnouncementDraft }) {
   const { i18n } = useTranslation("common");
   const [previewLanguage, setPreviewLanguage] = useState<Language>(
     i18n.resolvedLanguage === "en" ? "en" : "id",
@@ -63,42 +31,27 @@ export function AnnouncementPreview({
     }
   }
 
-  const countdownAtMs = dateTimePartsToTimestamp(countdownAt);
-  const startsAtMs = dateTimePartsToTimestamp(startsAt);
-  const endsAtMs = dateTimePartsToTimestamp(endsAt);
+  const countdownAtMs = dateTimePartsToTimestamp(draft.countdownAt);
+  const startsAtMs = dateTimePartsToTimestamp(draft.startsAt);
+  const endsAtMs = dateTimePartsToTimestamp(draft.endsAt);
   const latestTarget = Math.max(countdownAtMs ?? 0, startsAtMs ?? 0, endsAtMs ?? 0);
   // oxlint-disable-next-line react/purity -- the preview re-renders on every edit, so reading the clock here keeps its status current
   const now = Math.max(useAnnouncementClock(latestTarget) ?? 0, Date.now());
   const scheduleStatus = resolveAnnouncementStatus(
     {
-      enabled,
+      enabled: draft.enabled,
       startsAt: new Date(startsAtMs ?? now),
       endsAt: endsAtMs === null ? null : new Date(endsAtMs),
     },
     now,
   );
-  const defaultCtaLabel = previewLanguage === "en" ? "Learn more" : "Learn more";
-  const closeLabel = previewLanguage === "en" ? "Dismiss announcement" : "Dismiss announcement";
   const titlePlaceholder = previewLanguage === "en" ? "Midterm schedule" : "Jadwal UTS";
   const bodyPlaceholder =
     previewLanguage === "en"
       ? "Midterm schedule is out, check the exam archive."
       : "Jadwal UTS sudah terbit, cek arsip ujian.";
 
-  const copy = resolveAnnouncementCopy(
-    {
-      titleId,
-      titleEn,
-      bodyId,
-      bodyEn,
-      ctaHref,
-      ctaOpenInNewTab,
-      ctaLabelId,
-      ctaLabelEn,
-    },
-    previewLanguage,
-    defaultCtaLabel,
-  );
+  const copy = resolveAnnouncementCopy(draft, previewLanguage, "Learn more");
 
   return (
     <section
@@ -106,12 +59,23 @@ export function AnnouncementPreview({
       className="space-y-3 border-b border-stroke-soft-200 bg-bg-weak-50 px-5 py-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <AnnouncementStatusBadge status={scheduleStatus} />
-        <PreviewLanguagePicker value={previewLanguage} onChange={changePreviewLanguage} />
+        <EnumBadge appearance={announcementStatusAppearance[scheduleStatus]} />
+        <SegmentedControl.Root
+          aria-label="Preview language"
+          value={previewLanguage}
+          onValueChange={(next) => {
+            if (next === "id" || next === "en") void changePreviewLanguage(next);
+          }}
+          className="w-fit shrink-0"
+        >
+          <SegmentedControl.Indicator />
+          <SegmentedControl.Item value="id">ID</SegmentedControl.Item>
+          <SegmentedControl.Item value="en">EN</SegmentedControl.Item>
+        </SegmentedControl.Root>
       </div>
       <div className="overflow-hidden rounded-xl border border-stroke-soft-200 bg-bg-white-0 shadow-regular-xs">
         <AnnouncementBannerRow
-          variant={variant}
+          variant={draft.variant}
           title={copy.title}
           body={copy.body}
           titlePlaceholder={titlePlaceholder}
@@ -119,7 +83,7 @@ export function AnnouncementPreview({
           ctaLabel={copy.ctaLabel}
           ctaHref={copy.ctaHref}
           ctaOpenInNewTab={copy.ctaOpenInNewTab}
-          closeLabel={closeLabel}
+          closeLabel="Dismiss announcement"
           interactiveCta={false}
           countdownAt={countdownAtMs}
           countdownNow={now}
@@ -135,38 +99,5 @@ export function AnnouncementPreview({
         </div>
       </div>
     </section>
-  );
-}
-
-function PreviewLanguagePicker({
-  value,
-  onChange,
-}: {
-  value: Language;
-  onChange: (value: Language) => Promise<void>;
-}) {
-  return (
-    <SegmentedControl
-      aria-label="Preview language"
-      value={value}
-      onValueChange={(next) => {
-        if (next === "id" || next === "en") void onChange(next);
-      }}
-      className="relative isolate inline-flex shrink-0 items-center rounded-lg border border-stroke-soft-200 bg-bg-weak-50 p-0.5"
-    >
-      <SegmentedControlIndicator className="pointer-events-none absolute top-[var(--segmented-control-indicator-top)] left-[var(--segmented-control-indicator-left)] -z-10 h-[var(--segmented-control-indicator-height)] w-[var(--segmented-control-indicator-width)] rounded-md bg-bg-white-0 shadow-regular-xs transition-[top,left,width,height] duration-150 ease-out data-[activation-direction=none]:transition-none" />
-      <SegmentedControlItem
-        value="id"
-        className="relative cursor-[var(--interactive-cursor)] rounded-md px-2 py-0.5 text-label-xs text-text-sub-600 outline-none transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 data-checked:text-text-strong-950"
-      >
-        ID
-      </SegmentedControlItem>
-      <SegmentedControlItem
-        value="en"
-        className="relative cursor-[var(--interactive-cursor)] rounded-md px-2 py-0.5 text-label-xs text-text-sub-600 outline-none transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 data-checked:text-text-strong-950"
-      >
-        EN
-      </SegmentedControlItem>
-    </SegmentedControl>
   );
 }

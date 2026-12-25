@@ -5,6 +5,29 @@ import type { WebMcpModelContext, WebMcpToolDefinition } from "./webmcp.d";
 
 const loadWebMcpTools = () => import("./webmcp-tools");
 
+function getWebMcpModelContext(): WebMcpModelContext | null {
+  if (
+    typeof document !== "undefined" &&
+    typeof document.modelContext?.registerTool === "function"
+  ) {
+    return document.modelContext;
+  }
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.modelContext?.registerTool === "function"
+  ) {
+    return navigator.modelContext;
+  }
+  return null;
+}
+
+function unregisterTools(context: WebMcpModelContext, names: readonly (string | null)[]) {
+  if (typeof context.unregisterTool !== "function") return;
+  for (const name of names) {
+    if (name) void Promise.resolve(context.unregisterTool(name)).catch(() => {});
+  }
+}
+
 async function registerToolSafely(
   context: WebMcpModelContext,
   tool: WebMcpToolDefinition,
@@ -35,14 +58,7 @@ export function WebMcpProvider() {
   const router = useRouter();
 
   useEffect(() => {
-    const modelContext =
-      typeof document !== "undefined" && typeof document.modelContext?.registerTool === "function"
-        ? document.modelContext
-        : typeof navigator !== "undefined" &&
-            typeof navigator.modelContext?.registerTool === "function"
-          ? navigator.modelContext
-          : null;
-
+    const modelContext = getWebMcpModelContext();
     if (!modelContext) return;
 
     let cancelled = false;
@@ -53,7 +69,7 @@ export function WebMcpProvider() {
 
     const register = () => {
       void loadWebMcpTools()
-        .then(async ({ createWebMcpTools, getWebMcpModelContext }) => {
+        .then(async ({ createWebMcpTools }) => {
           if (cancelled) return;
           const context = getWebMcpModelContext();
           if (!context) return;
@@ -62,11 +78,7 @@ export function WebMcpProvider() {
             tools.map((tool) => registerToolSafely(context, tool, controller.signal)),
           );
           if (cancelled) {
-            if (typeof context.unregisterTool === "function") {
-              for (const name of results) {
-                if (name) void Promise.resolve(context.unregisterTool(name)).catch(() => {});
-              }
-            }
+            unregisterTools(context, results);
             return;
           }
           for (const name of results) {
@@ -91,11 +103,7 @@ export function WebMcpProvider() {
       }
       if (timerId !== undefined) clearTimeout(timerId);
       controller.abort();
-      if (typeof modelContext.unregisterTool === "function") {
-        for (const name of registeredNames) {
-          void Promise.resolve(modelContext.unregisterTool(name)).catch(() => {});
-        }
-      }
+      unregisterTools(modelContext, registeredNames);
     };
   }, [queryClient, router]);
 

@@ -4,21 +4,22 @@ import { useLocale } from "@/useLocale";
 import type { ReviewOrder } from "@/server/reviews/schemas";
 import type { LecturerOrder } from "../-shared/lecturer-order";
 
-const lecturerOptions: [LecturerOrder, string][] = [
-  ["name", "Name A–Z"],
-  ["name-desc", "Name Z–A"],
-  ["reviews", "Most reviews"],
-  ["reviews-asc", "Fewest reviews"],
-  ["rating", "Highest rating"],
-  ["rating-asc", "Lowest rating"],
-];
-
-const reviewOptions: [ReviewOrder, string][] = [
-  ["newest", "Newest first"],
-  ["oldest", "Oldest first"],
-  ["highest", "Highest rating"],
-  ["lowest", "Lowest rating"],
-];
+const optionsByKind = {
+  lecturer: [
+    ["name", "Name A–Z"],
+    ["name-desc", "Name Z–A"],
+    ["reviews", "Most reviews"],
+    ["reviews-asc", "Fewest reviews"],
+    ["rating", "Highest rating"],
+    ["rating-asc", "Lowest rating"],
+  ] satisfies [LecturerOrder, string][],
+  review: [
+    ["newest", "Newest first"],
+    ["oldest", "Oldest first"],
+    ["highest", "Highest rating"],
+    ["lowest", "Lowest rating"],
+  ] satisfies [ReviewOrder, string][],
+};
 
 type Props =
   | { kind: "lecturer"; value: LecturerOrder; onValueChange: (value: LecturerOrder) => void }
@@ -27,18 +28,19 @@ type Props =
 export function ReviewSortMenu(props: Props) {
   const { text } = useLocale("lecturers");
   const isLecturer = props.kind === "lecturer";
+  const options = optionsByKind[props.kind];
   return (
     <Select.Root
       variant="compact"
       value={props.value}
       onValueChange={(value) => {
         if (props.kind === "lecturer") {
-          const option = lecturerOptions.find(([optionValue]) => optionValue === value);
-          if (option) props.onValueChange(option[0]);
-          return;
+          const match = optionsByKind.lecturer.find(([key]) => key === value);
+          if (match) props.onValueChange(match[0]);
+        } else {
+          const match = optionsByKind.review.find(([key]) => key === value);
+          if (match) props.onValueChange(match[0]);
         }
-        const option = reviewOptions.find(([optionValue]) => optionValue === value);
-        if (option) props.onValueChange(option[0]);
       }}
     >
       <Select.Trigger
@@ -49,7 +51,7 @@ export function ReviewSortMenu(props: Props) {
         <Select.Value />
       </Select.Trigger>
       <Select.Content align="end" viewportClassName={isLecturer ? "max-h-60" : undefined}>
-        {(isLecturer ? lecturerOptions : reviewOptions).map(([value, label]) => (
+        {options.map(([value, label]) => (
           <Select.Item key={value} value={value}>
             {text(label)}
           </Select.Item>

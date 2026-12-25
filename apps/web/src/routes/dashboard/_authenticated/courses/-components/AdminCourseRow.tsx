@@ -4,7 +4,7 @@ import {
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { CatalogRowActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
-import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
+import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Typography } from "@/ui/typography";
 import type { loadAdminCourses } from "@/server/courses/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
@@ -34,11 +34,7 @@ export function AdminCourseRow({
   const label = `${course.code} · ${course.nameId}`;
 
   return (
-    <AdminTableRow
-      selected={selected}
-      onSelect={onSelect}
-      className={`${courseTableColumns} lg:items-center`}
-    >
+    <AdminTableRow selected={selected} onSelect={onSelect} className={courseTableColumns}>
       <div className="hidden min-w-0 items-center gap-2 lg:flex">
         <Typography variant="code" color="strong" weight="medium" className="truncate">
           <Highlight field="code">{course.code}</Highlight>

@@ -14,8 +14,8 @@ import { createSearchHighlight } from "../../-client/search-highlight";
 import { reviewActions, reviewState } from "@/server/reviews/moderation";
 import type { ModerateReviewInput } from "@/server/reviews/moderation";
 import { reviewSearchFields } from "@/server/reviews/schemas";
-import { reviewActionDisplay } from "./review-actions";
-import { ReviewStatusBadge } from "./ReviewStatusBadge";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
+import { reviewActionDisplay, reviewStatusAppearance } from "./review-actions";
 
 const Highlight = createSearchHighlight(reviewSearchFields);
 
@@ -46,11 +46,7 @@ export function AdminReviewRow({
   const submittedTitle = formatAbsoluteTime(createdMs, language);
 
   return (
-    <AdminTableRow
-      selected={selected}
-      onSelect={onSelect}
-      className={`${reviewTableColumns} lg:items-center`}
-    >
+    <AdminTableRow selected={selected} onSelect={onSelect} className={reviewTableColumns}>
       <div className="min-w-0 lg:space-y-1">
         <div className="flex items-center gap-2">
           <AdminTableInspectButton
@@ -60,7 +56,7 @@ export function AdminReviewRow({
           >
             <Highlight field="lecturerName">{review.lecturerName}</Highlight>
           </AdminTableInspectButton>
-          <ReviewStatusBadge state={state} />
+          <EnumBadge appearance={reviewStatusAppearance[state]} />
         </div>
         <ReviewMobileMeta
           review={review}

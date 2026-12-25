@@ -1,27 +1,26 @@
 import { canModerate } from "@g13/auth";
-import { Badge } from "@/ui/badge";
+import { formatMonthYear } from "@/date-format";
 import {
-  AdminTableHeader,
   AdminTableInspectButton,
   AdminTableMeta,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
-import { formatMonthYear } from "@/date-format";
-import { Typography } from "@/ui/typography";
 import type { loadAdminUsers } from "@/server/users/handler";
+import { Badge } from "@/ui/badge";
+import { Typography } from "@/ui/typography";
 import { AccountAvatar } from "./AccountAvatar";
 
-const userTableColumns = "lg:grid-cols-[minmax(0,1fr)_104px_120px]";
+export const userTableColumns = "lg:grid-cols-[minmax(0,1fr)_104px_120px]";
 
-type Users = Awaited<ReturnType<typeof loadAdminUsers>>["rows"];
+export type AdminUser = Awaited<ReturnType<typeof loadAdminUsers>>["rows"][number];
 
-function AdminUserRow({
+export function AdminUserRow({
   user,
   isSelf,
   selected,
   onSelect,
 }: {
-  user: Users[number];
+  user: AdminUser;
   isSelf: boolean;
   selected: boolean;
   onSelect: () => void;
@@ -33,7 +32,7 @@ function AdminUserRow({
     <AdminTableRow
       selected={selected}
       onSelect={onSelect}
-      className={`grid-cols-[minmax(0,1fr)_auto] ${userTableColumns} items-center`}
+      className={`grid-cols-[minmax(0,1fr)_auto] ${userTableColumns}`}
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <AccountAvatar name={user.name} image={user.image} />
@@ -80,36 +79,5 @@ function AdminUserRow({
         </Badge.Root>
       </div>
     </AdminTableRow>
-  );
-}
-
-export function AdminUserList({
-  users,
-  identityId,
-  selectedId,
-  onSelect,
-}: {
-  users: Users;
-  identityId: string;
-  selectedId?: string;
-  onSelect: (userId: string) => void;
-}) {
-  return (
-    <>
-      <AdminTableHeader className={`hidden lg:sticky lg:top-0 lg:z-10 lg:grid ${userTableColumns}`}>
-        <span>Account</span>
-        <span className="text-center">Joined</span>
-        <span className="text-center">Role</span>
-      </AdminTableHeader>
-      {users.slice(0, 50).map((user) => (
-        <AdminUserRow
-          key={user.id}
-          user={user}
-          isSelf={user.id === identityId}
-          selected={selectedId === user.id}
-          onSelect={() => onSelect(user.id)}
-        />
-      ))}
-    </>
   );
 }
