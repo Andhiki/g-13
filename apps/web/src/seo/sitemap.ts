@@ -27,7 +27,6 @@ const staticPublicPaths = [
   "/",
   "/compare",
   "/roadmap",
-  "/pra-krs",
   "/exam",
   "/faq",
   "/privacy",

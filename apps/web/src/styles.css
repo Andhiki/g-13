@@ -183,25 +183,3 @@ html[data-dark-theme="himakom"].dark {
   animation-play-state: paused !important;
   transition-duration: 0s !important;
 }
-
-@media print {
-  @page {
-    margin: 14mm;
-  }
-
-  html,
-  html.dark,
-  body {
-    color-scheme: light !important;
-    background: #ffffff !important;
-    color: #171717 !important;
-    --color-bg-white-0: var(--color-neutral-0);
-    --color-bg-weak-25: #fcfcfc;
-    --color-bg-weak-50: var(--color-neutral-50);
-    --color-text-strong-950: var(--color-neutral-950);
-    --color-text-sub-600: var(--color-neutral-600);
-    --color-text-soft-400: var(--color-neutral-400);
-    --color-stroke-soft-200: var(--color-neutral-200);
-    --color-stroke-sub-300: var(--color-neutral-300);
-  }
-}
