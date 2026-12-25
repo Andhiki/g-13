@@ -1,7 +1,7 @@
 import type { CurriculumId } from "@g13/domain/curricula";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
-import { useCallback, useContext } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import { ViewportPortal, useReactFlow, useStore } from "@xyflow/react";
@@ -83,10 +83,9 @@ function SemesterViewport({
 
 function MapTitleFallback({ selectedId }: { selectedId: string | null }) {
   const { text } = useLocale();
-  const { viewportInitialized } = useReactFlow();
-  if (viewportInitialized || selectedId !== null) return null;
+  if (selectedId !== null) return null;
   return (
-    <div className="pointer-events-none absolute top-1/3 left-[max(24px,7.5vw)] right-6 z-1 flex flex-col items-start gap-4">
+    <div className="pointer-events-none absolute top-1/3 left-[max(24px,7.5vw)] right-6 z-1 flex flex-col items-start gap-4 group-data-[overview-ready=true]/map:hidden">
       <Typography as="h1" variant="graphTitle" color="strong" className="m-0">
         {text("Everything CS UGM")}
       </Typography>
@@ -155,39 +154,51 @@ export function CurriculumMap({
 }) {
   const { text } = useLocale();
   const resetKey = `${curriculum}:${resetVersion}`;
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [startedWithSelection] = useState(selectedId !== null);
+  const setOverviewReady = useCallback((ready: boolean) => {
+    if (mapRef.current) mapRef.current.dataset.overviewReady = ready ? "true" : "false";
+  }, []);
   return (
-    <CourseGraph<MapNode>
-      graphKey={curriculum}
-      active={active}
-      selectedId={selectedId}
-      resetKey={resetKey}
-      navigation={navigation}
-      className="absolute! inset-0 z-0 bg-transparent!"
-      backgroundClassName="bg-bg-weak-25"
-      backgroundSize={1.2}
-      nodes={nodes}
-      edges={edges}
-      nodeTypes={nodeTypes}
-      defaultViewport={{ x: 10, y: 0, zoom: 0.8 }}
-      ariaLabel={text("UGM Computer Science curriculum map")}
-      onClose={close}
+    <div
+      ref={mapRef}
+      data-overview-ready={startedWithSelection ? "true" : "false"}
+      className="group/map absolute inset-0 data-[overview-ready=false]:[&_.react-flow__viewport]:invisible"
     >
-      <GraphFocus
+      <CourseGraph<MapNode>
+        graphKey={curriculum}
         active={active}
-        stage={stage}
-        navigation={navigation}
-        resetKey={resetKey}
         selectedId={selectedId}
-        overview={curriculumOverview}
-      />
-      <ZoomControls active={active} onReset={onReset} selected={selectedId !== null} />
-      <SemesterViewport
-        enabled={active && selectedId === null}
+        resetKey={resetKey}
+        navigation={navigation}
+        className="absolute! inset-0 z-0 bg-transparent!"
+        backgroundClassName="bg-bg-weak-25"
+        backgroundSize={1.2}
         nodes={nodes}
-        onVisibleSemesters={onVisibleSemesters}
-      />
-      <MapTitleFallback selectedId={selectedId} />
-      <MapTitle selectedId={selectedId} />
-    </CourseGraph>
+        edges={edges}
+        nodeTypes={nodeTypes}
+        defaultViewport={{ x: 10, y: 0, zoom: 0.8 }}
+        ariaLabel={text("UGM Computer Science curriculum map")}
+        onClose={close}
+      >
+        <GraphFocus
+          active={active}
+          stage={stage}
+          navigation={navigation}
+          resetKey={resetKey}
+          selectedId={selectedId}
+          overview={curriculumOverview}
+          onOverviewReady={setOverviewReady}
+        />
+        <ZoomControls active={active} onReset={onReset} selected={selectedId !== null} />
+        <SemesterViewport
+          enabled={active && selectedId === null}
+          nodes={nodes}
+          onVisibleSemesters={onVisibleSemesters}
+        />
+        <MapTitleFallback selectedId={selectedId} />
+        <MapTitle selectedId={selectedId} />
+      </CourseGraph>
+    </div>
   );
 }
