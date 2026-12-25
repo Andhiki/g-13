@@ -245,9 +245,9 @@ function useAlphabetScrubber({
   listRef: RefObject<HTMLUListElement | null>;
   reducedMotion: boolean | null;
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
   const dom = useRef({
-    nav: null as HTMLElement | null,
-    pill: null as HTMLSpanElement | null,
     buttons: [] as (HTMLButtonElement | null)[],
     ticks: [] as (HTMLSpanElement | null)[],
   });
@@ -281,7 +281,7 @@ function useAlphabetScrubber({
     (index: number, showPill: boolean) =>
       paintScrubberTicks(
         dom.current.ticks,
-        dom.current.pill,
+        pillRef.current,
         letters,
         cache.current.offsets,
         index,
@@ -377,7 +377,7 @@ function useAlphabetScrubber({
       gesture.current.lastDragIndex = -1;
       setTickTransition(false);
       setExpanded(true);
-      dom.current.nav?.setPointerCapture(event.pointerId);
+      navRef.current?.setPointerCapture(event.pointerId);
       dragTo(event.clientY);
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
@@ -386,7 +386,7 @@ function useAlphabetScrubber({
     onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
       if (!gesture.current.dragging) return;
       if (event.pointerType !== "mouse") gesture.current.lastTouch = Date.now();
-      finishDrag(event.pointerType !== "mouse" || !dom.current.nav?.matches(":hover"));
+      finishDrag(event.pointerType !== "mouse" || !navRef.current?.matches(":hover"));
     },
     onPointerCancel: () => {
       if (gesture.current.dragging) finishDrag(true);
@@ -414,22 +414,14 @@ function useAlphabetScrubber({
     jump: jumpIndex,
   };
 
-  const bind = {
-    nav: (el: HTMLElement | null) => {
-      dom.current.nav = el;
-    },
-    pill: (el: HTMLSpanElement | null) => {
-      dom.current.pill = el;
-    },
-    button: (index: number, el: HTMLButtonElement | null) => {
-      dom.current.buttons[index] = el;
-    },
-    tick: (index: number, el: HTMLSpanElement | null) => {
-      dom.current.ticks[index] = el;
-    },
+  const setButtonRef = (index: number, el: HTMLButtonElement | null) => {
+    dom.current.buttons[index] = el;
+  };
+  const setTickRef = (index: number, el: HTMLSpanElement | null) => {
+    dom.current.ticks[index] = el;
   };
 
-  return { bind, expanded, rubberY, navHandlers, tick };
+  return { navRef, pillRef, setButtonRef, setTickRef, expanded, rubberY, navHandlers, tick };
 }
 
 function AlphabetScrubber({
@@ -444,17 +436,18 @@ function AlphabetScrubber({
   letterLabel: (letter: string) => string;
 }) {
   const reducedMotion = useReducedMotion();
-  const { bind, expanded, rubberY, navHandlers, tick } = useAlphabetScrubber({
-    letters,
-    listRef,
-    reducedMotion,
-  });
+  const { navRef, pillRef, setButtonRef, setTickRef, expanded, rubberY, navHandlers, tick } =
+    useAlphabetScrubber({
+      letters,
+      listRef,
+      reducedMotion,
+    });
 
   return (
     <div className="fixed left-0 top-1/2 z-20 -translate-y-1/2">
       <m.div style={reducedMotion ? undefined : { y: rubberY }}>
         <nav
-          ref={bind.nav}
+          ref={navRef}
           aria-label={label}
           className={`relative flex touch-none flex-col items-start py-2 transition-transform duration-200 before:absolute before:-inset-y-2 before:left-0 before:w-12 before:content-[''] ${
             expanded ? "translate-x-0" : "-translate-x-1"
@@ -462,7 +455,7 @@ function AlphabetScrubber({
           {...navHandlers}
         >
           <span
-            ref={bind.pill}
+            ref={pillRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
             className="pointer-events-none absolute left-12 top-0 rounded-md bg-bg-strong-950 px-2 py-1 text-label-sm text-text-white-0 transition-opacity duration-100"
@@ -470,7 +463,7 @@ function AlphabetScrubber({
           {letters.map((letter, index) => (
             <ButtonPrimitive
               key={letter}
-              ref={(el) => bind.button(index, el)}
+              ref={(el) => setButtonRef(index, el)}
               data-letter={letter}
               aria-label={letterLabel(letter)}
               onPointerEnter={(event) => tick.hover(index, event)}
@@ -482,7 +475,7 @@ function AlphabetScrubber({
               className="group relative flex h-3 w-11 items-center justify-start pl-1 focus-visible:outline-2 focus-visible:outline-primary-base"
             >
               <span
-                ref={(el) => bind.tick(index, el)}
+                ref={(el) => setTickRef(index, el)}
                 className="h-0.5 w-6 origin-left rounded-full bg-text-sub-600 transition-[transform,opacity] duration-150"
               />
             </ButtonPrimitive>
