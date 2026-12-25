@@ -82,48 +82,44 @@ export function GraphFocus({
     previous.current = { navigation, resetKey, initialized: true };
     if (!changed) return;
 
-    if (navigation) {
-      onOverviewReady?.(true);
-      const timer = window.setTimeout(applyNavigation, 30);
-      return () => window.clearTimeout(timer);
-    }
-
-    // Animated overviews (e.g. roadmap) keep their settled initial delay.
-    if (overview.duration !== undefined) {
-      const timer = window.setTimeout(() => void applyOverview(), 30);
-      return () => window.clearTimeout(timer);
-    }
-
-    // Instant overviews (e.g. home curriculum map) apply before revealing the viewport so
-    // defaultViewport never flashes between the fallback title and the overview position.
     let cancelled = false;
     let raf = 0;
-    const shouldHide = !wasInitialized;
-    if (shouldHide) onOverviewReady?.(false);
-    const reveal = () => {
-      if (!cancelled) onOverviewReady?.(true);
-    };
-    const safetyTimer = shouldHide
-      ? window.setTimeout(reveal, OVERVIEW_READY_FALLBACK_MS)
-      : undefined;
+    let timer = 0;
 
-    const tryApply = () => {
-      void applyOverview().then((applied) => {
-        if (cancelled) return;
-        if (!applied) {
-          raf = window.requestAnimationFrame(tryApply);
-          return;
-        }
-        if (safetyTimer !== undefined) window.clearTimeout(safetyTimer);
-        if (shouldHide) raf = window.requestAnimationFrame(reveal);
-      });
-    };
-    tryApply();
+    if (navigation) {
+      onOverviewReady?.(true);
+      timer = window.setTimeout(applyNavigation, 30);
+    } else if (overview.duration !== undefined) {
+      // Animated overviews (e.g. roadmap) keep their settled initial delay.
+      timer = window.setTimeout(() => void applyOverview(), 30);
+    } else {
+      // Instant overviews (e.g. home curriculum map) apply before revealing the viewport so
+      // defaultViewport never flashes between the fallback title and the overview position.
+      const shouldHide = !wasInitialized;
+      if (shouldHide) onOverviewReady?.(false);
+      const reveal = () => {
+        if (!cancelled) onOverviewReady?.(true);
+      };
+      if (shouldHide) timer = window.setTimeout(reveal, OVERVIEW_READY_FALLBACK_MS);
+
+      const tryApply = () => {
+        void applyOverview().then((applied) => {
+          if (cancelled) return;
+          if (!applied) {
+            raf = window.requestAnimationFrame(tryApply);
+            return;
+          }
+          window.clearTimeout(timer);
+          if (shouldHide) raf = window.requestAnimationFrame(reveal);
+        });
+      };
+      tryApply();
+    }
 
     return () => {
       cancelled = true;
-      if (raf) window.cancelAnimationFrame(raf);
-      if (safetyTimer !== undefined) window.clearTimeout(safetyTimer);
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
     };
   }, [selectedId, navigation, resetKey, viewportInitialized, overview.duration, onOverviewReady]);
 
