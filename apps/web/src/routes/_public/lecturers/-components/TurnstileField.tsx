@@ -129,18 +129,20 @@ export function TurnstileField({ ref }: { ref?: Ref<TurnstileFieldHandle> }) {
     const { siteKey } = await queryClient.ensureQueryData(turnstileSiteKeyQueryOptions());
     const api = await loadTurnstile();
     if (!containerRef.current) throw new Error("The review form was closed");
-    widgetIdRef.current ??= api.render(containerRef.current, {
-      sitekey: siteKey,
-      execution: "execute",
-      appearance: "interaction-only",
-      "response-field": false,
-      callback: (token) => settle({ status: "passed", token }),
-      "error-callback": () => settle({ status: "incomplete" }),
-      "expired-callback": () => settle({ status: "incomplete" }),
-      "timeout-callback": () => settle({ status: "incomplete" }),
-      "before-interactive-callback": startInteraction,
-      "after-interactive-callback": endInteraction,
-    });
+    if (!widgetIdRef.current) {
+      widgetIdRef.current = api.render(containerRef.current, {
+        sitekey: siteKey,
+        execution: "execute",
+        appearance: "interaction-only",
+        "response-field": false,
+        callback: (token) => settle({ status: "passed", token }),
+        "error-callback": () => settle({ status: "incomplete" }),
+        "expired-callback": () => settle({ status: "incomplete" }),
+        "timeout-callback": () => settle({ status: "incomplete" }),
+        "before-interactive-callback": startInteraction,
+        "after-interactive-callback": endInteraction,
+      });
+    }
     return { api, widgetId: widgetIdRef.current };
   }
 

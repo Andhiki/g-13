@@ -219,37 +219,49 @@ function useAnnouncementMutations(onCreated: (id: string) => void) {
   };
 }
 
-function AdminAnnouncementsPage() {
-  const initialData = Route.useLoaderData();
-  const {
-    query,
-    setQuery,
-    needle,
-    offset,
-    status,
-    setStatus,
-    hasRows,
-    listState,
-    rows: visibleRows,
-    page,
-  } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
-  const selection = useAdminSelection(visibleRows, listState);
+function announcementEmptyAction({
+  needle,
+  status,
+  onClearSearch,
+  onCreate,
+}: {
+  needle: string;
+  status: AnnouncementStatus;
+  onClearSearch: () => void;
+  onCreate: () => void;
+}) {
+  if (needle) {
+    return (
+      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
+        Clear search
+      </Button.Root>
+    );
+  }
+  if (status === "live") {
+    return (
+      <FancyButton.Root size="small" onClick={onCreate}>
+        Add announcement
+      </FancyButton.Root>
+    );
+  }
+  return undefined;
+}
+
+function AnnouncementModals({
+  mutations,
+}: {
+  mutations: ReturnType<typeof useAnnouncementMutations>;
+}) {
   const {
     formModal,
     confirmation,
     replacement,
     saveMutation,
     lifecycleMutation,
-    openCreate,
-    openEdit,
     closeForm,
-    confirmLifecycle,
     closeConfirmation,
     clearReplacement,
-  } = useAnnouncementMutations((id) => {
-    setStatus("live");
-    selection.setSelectedId(id);
-  });
+  } = mutations;
 
   const replacementMutation = replacement?.kind === "save" ? saveMutation : lifecycleMutation;
   const replacementModal = replacement && (
@@ -272,107 +284,9 @@ function AdminAnnouncementsPage() {
   );
 
   const confirmCopy = confirmation ? CONFIRM_COPY[confirmation.input.action] : null;
-  const emptyAction = needle ? (
-    <Button.Root size="small" variant="neutral" mode="stroke" onClick={() => setQuery("")}>
-      Clear search
-    </Button.Root>
-  ) : status === "live" ? (
-    <FancyButton.Root size="small" onClick={openCreate}>
-      Add announcement
-    </FancyButton.Root>
-  ) : undefined;
 
   return (
     <>
-      <AdminPageHeader
-        title="Announcements"
-        action={
-          <FancyButton.Root size="xxsmall" onClick={openCreate}>
-            Add announcement
-          </FancyButton.Root>
-        }
-      />
-      <AdminFilterBar
-        ariaLabel="Announcement status filters"
-        tabs={announcementStatuses.map((value) => ({
-          value,
-          label: announcementStatusAppearance[value].label,
-          has: hasRows[value],
-        }))}
-        activeTab={status}
-        onTabChange={(value) => {
-          setStatus(value);
-          selection.setSelectedId(null);
-        }}
-        search={{
-          value: query,
-          onChange: setQuery,
-          placeholder: "Filter announcement or title…",
-          ariaLabel: "Filter announcements",
-        }}
-        detailsToggle={{
-          available: listState.isPending || !!selection.selected,
-          visible: selection.detailsVisible,
-          onToggle: selection.toggleDetails,
-        }}
-      />
-      <AdminListView
-        inspectorTitle="Announcement details"
-        detailsVisible={selection.detailsVisible}
-        mobileDetailsOpen={selection.mobileDetailsOpen}
-        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
-        details={
-          selection.selected && (
-            <AnnouncementInspector
-              key={selection.selected.id}
-              announcement={selection.selected}
-              onEdit={openEdit}
-              onLifecycle={confirmLifecycle}
-            />
-          )
-        }
-        isPending={listState.isPending}
-        isError={listState.isError}
-        errorMessage="Could not load announcements. Refresh or sign in again."
-        pagination={{
-          count: visibleRows.length,
-          offset,
-          label: "announcements",
-          hasNext: page.hasNext,
-          onPrevious: page.previous,
-          onNext: page.next,
-        }}
-        columns={announcementTableColumns}
-        header={
-          <>
-            <span>Announcement</span>
-            <span>Schedule</span>
-            <span>Status</span>
-            <span className="text-right">Actions</span>
-          </>
-        }
-        isEmpty={visibleRows.length === 0}
-        emptyState={{
-          icon: <RiMegaphoneLine />,
-          title: needle ? "No matching announcements" : emptyStateCopy[status].title,
-          description: needle
-            ? "Try another search term or clear the search to see announcements."
-            : emptyStateCopy[status].description,
-          action: emptyAction,
-        }}
-        needle={needle}
-      >
-        {visibleRows.map((announcement) => (
-          <AdminAnnouncementRow
-            key={announcement.id}
-            announcement={announcement}
-            selected={selection.selected?.id === announcement.id}
-            onSelect={() => selection.select(announcement.id)}
-            onEdit={openEdit}
-            onLifecycle={confirmLifecycle}
-          />
-        ))}
-      </AdminListView>
       <AnnouncementFormModal
         open={formModal.open}
         announcement={formModal.announcement}
@@ -413,6 +327,127 @@ function AdminAnnouncementsPage() {
       >
         {replacement?.kind === "enable" && replacementModal}
       </ConfirmActionModal>
+    </>
+  );
+}
+
+function AdminAnnouncementsPage() {
+  const initialData = Route.useLoaderData();
+  const {
+    query,
+    setQuery,
+    needle,
+    offset,
+    status,
+    setStatus,
+    hasRows,
+    listState,
+    rows: visibleRows,
+    page,
+  } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
+  const selection = useAdminSelection(visibleRows, listState);
+  const mutations = useAnnouncementMutations((id) => {
+    setStatus("live");
+    selection.setSelectedId(id);
+  });
+
+  return (
+    <>
+      <AdminPageHeader
+        title="Announcements"
+        action={
+          <FancyButton.Root size="xxsmall" onClick={mutations.openCreate}>
+            Add announcement
+          </FancyButton.Root>
+        }
+      />
+      <AdminFilterBar
+        ariaLabel="Announcement status filters"
+        tabs={announcementStatuses.map((value) => ({
+          value,
+          label: announcementStatusAppearance[value].label,
+          has: hasRows[value],
+        }))}
+        activeTab={status}
+        onTabChange={(value) => {
+          setStatus(value);
+          selection.setSelectedId(null);
+        }}
+        search={{
+          value: query,
+          onChange: setQuery,
+          placeholder: "Filter announcement or title…",
+          ariaLabel: "Filter announcements",
+        }}
+        detailsToggle={{
+          available: listState.isPending || !!selection.selected,
+          visible: selection.detailsVisible,
+          onToggle: selection.toggleDetails,
+        }}
+      />
+      <AdminListView
+        inspectorTitle="Announcement details"
+        detailsVisible={selection.detailsVisible}
+        mobileDetailsOpen={selection.mobileDetailsOpen}
+        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
+        details={
+          selection.selected && (
+            <AnnouncementInspector
+              key={selection.selected.id}
+              announcement={selection.selected}
+              onEdit={mutations.openEdit}
+              onLifecycle={mutations.confirmLifecycle}
+            />
+          )
+        }
+        isPending={listState.isPending}
+        isError={listState.isError}
+        errorMessage="Could not load announcements. Refresh or sign in again."
+        pagination={{
+          count: visibleRows.length,
+          offset,
+          label: "announcements",
+          hasNext: page.hasNext,
+          onPrevious: page.previous,
+          onNext: page.next,
+        }}
+        columns={announcementTableColumns}
+        header={
+          <>
+            <span>Announcement</span>
+            <span>Schedule</span>
+            <span>Status</span>
+            <span className="text-right">Actions</span>
+          </>
+        }
+        isEmpty={visibleRows.length === 0}
+        emptyState={{
+          icon: <RiMegaphoneLine />,
+          title: needle ? "No matching announcements" : emptyStateCopy[status].title,
+          description: needle
+            ? "Try another search term or clear the search to see announcements."
+            : emptyStateCopy[status].description,
+          action: announcementEmptyAction({
+            needle,
+            status,
+            onClearSearch: () => setQuery(""),
+            onCreate: mutations.openCreate,
+          }),
+        }}
+        needle={needle}
+      >
+        {visibleRows.map((announcement) => (
+          <AdminAnnouncementRow
+            key={announcement.id}
+            announcement={announcement}
+            selected={selection.selected?.id === announcement.id}
+            onSelect={() => selection.select(announcement.id)}
+            onEdit={mutations.openEdit}
+            onLifecycle={mutations.confirmLifecycle}
+          />
+        ))}
+      </AdminListView>
+      <AnnouncementModals mutations={mutations} />
     </>
   );
 }

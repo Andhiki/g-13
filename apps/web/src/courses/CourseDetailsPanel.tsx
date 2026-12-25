@@ -311,7 +311,14 @@ export function CourseDetailsPanel({
   );
 }
 
-const SKELETON_LINE_WIDTHS = ["w-2/5", "w-3/5", "w-1/2", "w-2/3", "w-1/3", "w-1/2"] as const;
+const SKELETON_LINES = [
+  { id: "line-1", width: "w-2/5" },
+  { id: "line-2", width: "w-3/5" },
+  { id: "line-3", width: "w-1/2" },
+  { id: "line-4", width: "w-2/3" },
+  { id: "line-5", width: "w-1/3" },
+  { id: "line-6", width: "w-1/2" },
+] as const;
 
 function CourseSyllabus({
   data,
@@ -334,8 +341,8 @@ function CourseSyllabus({
       <div role="status" aria-label={text("Loading syllabus…")} className="mt-3 pb-1">
         <Skeleton className="mb-5 h-3 w-3/5" />
         <div className="space-y-3 pl-5">
-          {SKELETON_LINE_WIDTHS.map((width, index) => (
-            <Skeleton key={index} className={`h-4 ${width}`} />
+          {SKELETON_LINES.map(({ id, width }) => (
+            <Skeleton key={id} className={`h-4 ${width}`} />
           ))}
         </div>
       </div>

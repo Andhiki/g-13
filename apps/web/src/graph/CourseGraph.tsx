@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Background, BackgroundVariant } from "@xyflow/react";
 import type { Edge, Node, NodeTypes, Viewport } from "@xyflow/react";
-import { EdgeRouting, routedEdgeTypes } from "./EdgeRouting";
+import { EdgeRouting } from "./EdgeRouting";
+import { routedEdgeTypes } from "./edge-types";
 import { MotionGraph } from "./MotionGraph";
 import { mapConnections } from "./map-connections";
 

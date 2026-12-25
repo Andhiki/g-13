@@ -1,37 +1,59 @@
 // Intl formatters are slow to create and lists format one date per row, so each
-// configuration is created once and reused.
-const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
-const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+// configuration is created once at module load and reused.
+const relativeFormatters = {
+  en: new Intl.RelativeTimeFormat("en", { numeric: "auto" }),
+  id: new Intl.RelativeTimeFormat("id", { numeric: "auto" }),
+};
 
-function getCached<V>(map: Map<string, V>, key: string, create: () => V): V {
-  let value = map.get(key);
-  if (!value) {
-    value = create();
-    map.set(key, value);
-  }
-  return value;
-}
+const shortDayFormatters = {
+  en: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }),
+  id: new Intl.DateTimeFormat("id-ID", { month: "short", day: "numeric" }),
+};
 
-const langTag = (locale: string): "en" | "id" => (locale === "en" ? "en" : "id");
-const localeTag = (locale: string): string => (locale === "en" ? "en-US" : "id-ID");
+const absoluteFormatters = {
+  en: new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }),
+  id: new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }),
+};
 
-function relative(locale: string): Intl.RelativeTimeFormat {
-  const lang = langTag(locale);
-  return getCached(
-    relativeFormatters,
-    lang,
-    () => new Intl.RelativeTimeFormat(lang, { numeric: "auto" }),
-  );
-}
+const jakartaDateFormatters = {
+  en: new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }),
+  id: new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }),
+};
 
-function dateTime(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `${locale}:${JSON.stringify(options)}`;
-  return getCached(dateTimeFormatters, key, () => new Intl.DateTimeFormat(locale, options));
-}
+const monthYearFormatters = {
+  en: new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+  id: new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }),
+};
+
+const longDateTimeFormatters = {
+  en: new Intl.DateTimeFormat("en", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }),
+  id: new Intl.DateTimeFormat("id", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }),
+};
+
+const langKey = (locale: string): "en" | "id" => (locale === "en" ? "en" : "id");
 
 export function formatRelativeTime(ms: number, locale: string, now = Date.now()): string {
+  const key = langKey(locale);
   const diffSeconds = Math.round((ms - now) / 1000);
-  const rtf = relative(locale);
+  const rtf = relativeFormatters[key];
 
   if (Math.abs(diffSeconds) < 60) return rtf.format(0, "second");
   const diffMinutes = Math.round(diffSeconds / 60);
@@ -40,43 +62,32 @@ export function formatRelativeTime(ms: number, locale: string, now = Date.now())
   if (Math.abs(diffHours) < 24) return rtf.format(diffHours, "hour");
   const diffDays = Math.round(diffHours / 24);
   if (Math.abs(diffDays) < 7) return rtf.format(diffDays, "day");
-  return dateTime(localeTag(locale), { month: "short", day: "numeric" }).format(new Date(ms));
+  return shortDayFormatters[key].format(new Date(ms));
 }
 
 export function formatAbsoluteTime(ms: number, locale: string): string {
-  return dateTime(localeTag(locale), { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(ms),
-  );
+  return absoluteFormatters[langKey(locale)].format(new Date(ms));
 }
 
 /** A calendar date without the time. Fixed to Jakarta so server and client render the same day. */
 export function formatDate(ms: number, locale: string): string {
-  return dateTime(localeTag(locale), {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(ms));
+  return jakartaDateFormatters[langKey(locale)].format(new Date(ms));
 }
 
 export function formatMonthYear(date: Date, locale: string): string {
-  return dateTime(localeTag(locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    date,
-  );
+  return monthYearFormatters[langKey(locale)].format(date);
 }
 
 /** A full Jakarta date and time, cached per locale. */
 export function formatLongDateTime(date: Date | number | string, locale: string): string {
-  return dateTime(locale, {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  }).format(date instanceof Date ? date : new Date(date));
+  return longDateTimeFormatters[langKey(locale)].format(
+    date instanceof Date ? date : new Date(date),
+  );
 }
 
 /** How old something is, in whole days, months, or years. */
 export function formatAge(ms: number, locale: string, now = Date.now()): string {
-  const rtf = relative(locale);
+  const rtf = relativeFormatters[langKey(locale)];
   const days = Math.round((ms - now) / 86_400_000);
   if (Math.abs(days) >= 365) return rtf.format(Math.round(days / 365), "year");
   if (Math.abs(days) >= 30) return rtf.format(Math.round(days / 30), "month");

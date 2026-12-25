@@ -8,7 +8,7 @@ export function EdgeRouting({ children }: { children: ReactNode }) {
   return <ReactFlowProvider>{children}</ReactFlowProvider>;
 }
 
-function RoutedEdge(
+export function RoutedEdge(
   props: EdgeProps<Edge<{ visible: boolean; charging: boolean; moving: boolean; active: boolean }>>,
 ) {
   const paths = useContext(ConnectionPaths);
@@ -47,5 +47,3 @@ function RoutedEdge(
     </g>
   );
 }
-
-export const routedEdgeTypes = { routed: RoutedEdge };

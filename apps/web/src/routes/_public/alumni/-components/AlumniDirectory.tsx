@@ -414,7 +414,7 @@ function useAlphabetScrubber({
     jump: jumpIndex,
   };
 
-  const refs = {
+  const bind = {
     nav: (el: HTMLElement | null) => {
       dom.current.nav = el;
     },
@@ -429,7 +429,7 @@ function useAlphabetScrubber({
     },
   };
 
-  return { refs, expanded, rubberY, navHandlers, tick };
+  return { bind, expanded, rubberY, navHandlers, tick };
 }
 
 function AlphabetScrubber({
@@ -444,7 +444,7 @@ function AlphabetScrubber({
   letterLabel: (letter: string) => string;
 }) {
   const reducedMotion = useReducedMotion();
-  const { refs, expanded, rubberY, navHandlers, tick } = useAlphabetScrubber({
+  const { bind, expanded, rubberY, navHandlers, tick } = useAlphabetScrubber({
     letters,
     listRef,
     reducedMotion,
@@ -454,7 +454,7 @@ function AlphabetScrubber({
     <div className="fixed left-0 top-1/2 z-20 -translate-y-1/2">
       <m.div style={reducedMotion ? undefined : { y: rubberY }}>
         <nav
-          ref={refs.nav}
+          ref={bind.nav}
           aria-label={label}
           className={`relative flex touch-none flex-col items-start py-2 transition-transform duration-200 before:absolute before:-inset-y-2 before:left-0 before:w-12 before:content-[''] ${
             expanded ? "translate-x-0" : "-translate-x-1"
@@ -462,7 +462,7 @@ function AlphabetScrubber({
           {...navHandlers}
         >
           <span
-            ref={refs.pill}
+            ref={bind.pill}
             aria-hidden="true"
             style={{ opacity: 0 }}
             className="pointer-events-none absolute left-12 top-0 rounded-md bg-bg-strong-950 px-2 py-1 text-label-sm text-text-white-0 transition-opacity duration-100"
@@ -470,7 +470,7 @@ function AlphabetScrubber({
           {letters.map((letter, index) => (
             <ButtonPrimitive
               key={letter}
-              ref={(el) => refs.button(index, el)}
+              ref={(el) => bind.button(index, el)}
               data-letter={letter}
               aria-label={letterLabel(letter)}
               onPointerEnter={(event) => tick.hover(index, event)}
@@ -482,7 +482,7 @@ function AlphabetScrubber({
               className="group relative flex h-3 w-11 items-center justify-start pl-1 focus-visible:outline-2 focus-visible:outline-primary-base"
             >
               <span
-                ref={(el) => refs.tick(index, el)}
+                ref={(el) => bind.tick(index, el)}
                 className="h-0.5 w-6 origin-left rounded-full bg-text-sub-600 transition-[transform,opacity] duration-150"
               />
             </ButtonPrimitive>

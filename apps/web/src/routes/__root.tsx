@@ -85,11 +85,11 @@ const fallbackLocale = {
 const loadAnalyticsBeacon = import.meta.env.PROD && import.meta.env.MODE !== "local-e2e";
 const analyticsBeaconScript = `(function(){var h=location.hostname;if(h==="localhost"||h==="127.0.0.1"||h==="[::1]")return;function load(){var s=document.createElement("script");s.type="module";s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token": "38f322cab5754b91a26627775d91250a"}');document.head.appendChild(s)}if("requestIdleCallback" in window){requestIdleCallback(load,{timeout:4000})}else{window.addEventListener("load",load,{once:true})}})();`;
 
-const headScripts = [
-  ...(loadAnalyticsBeacon ? [analyticsBeaconScript] : []),
-  darkModeScript,
-  earlyClickScript,
-  blurScript,
+const headScripts: readonly (readonly [string, string])[] = [
+  ...(loadAnalyticsBeacon ? [["beacon", analyticsBeaconScript] as const] : []),
+  ["dark-mode", darkModeScript],
+  ["early-click", earlyClickScript],
+  ["blur", blurScript],
 ];
 
 /**
@@ -112,9 +112,9 @@ function RootDocument({ children }: { children: ReactNode }) {
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
         <HeadContent />
-        {headScripts.map((script, index) => (
+        {headScripts.map(([id, script]) => (
           <script
-            key={index}
+            key={id}
             // Constant startup scripts, not user input.
             // react-doctor-disable-next-line react-doctor/dangerous-html-sink
             dangerouslySetInnerHTML={{ __html: script }}

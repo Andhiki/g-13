@@ -184,3 +184,12 @@ export function buildCourseGraph(options: {
 
   return { nodes, edges };
 }
+
+export function semesterShortcuts(lastSemester: number, onNavigate: (semester: number) => void) {
+  return Object.fromEntries(
+    Array.from({ length: Math.min(lastSemester, 8) }, (_, index) => [
+      String(index + 1),
+      { run: () => onNavigate(index + 1), description: "Go to semester {{v0}}" },
+    ]),
+  );
+}

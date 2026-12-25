@@ -201,11 +201,9 @@ function AnnouncementFormBody({
 }: AnnouncementFormProps) {
   const form = useFormFields(() => createAnnouncementDraft(announcement));
   const [errorParts, setErrorParts] = useState<DateTimeErrorParts>({});
-  const scheduleRefs = {
-    startsAt: useRef<DateTimeFieldHandle>(null),
-    endsAt: useRef<DateTimeFieldHandle>(null),
-    countdownAt: useRef<DateTimeFieldHandle>(null),
-  };
+  const startsAtRef = useRef<DateTimeFieldHandle>(null);
+  const endsAtRef = useRef<DateTimeFieldHandle>(null);
+  const countdownAtRef = useRef<DateTimeFieldHandle>(null);
   const editing = announcement !== null;
 
   const clearScheduleError = (field: ScheduleField) => {
@@ -214,7 +212,6 @@ function AnnouncementFormBody({
   };
 
   const scheduleField = (field: ScheduleField, id: string, label: string, required = false) => ({
-    ref: scheduleRefs[field],
     id,
     name: field,
     label,
@@ -241,9 +238,9 @@ function AnnouncementFormBody({
       onClose={onClose}
       onSubmit={() => {
         const result = parseAnnouncementDraft(form.values, {
-          startsAt: scheduleRefs.startsAt.current?.getIssue() ?? null,
-          endsAt: scheduleRefs.endsAt.current?.getIssue() ?? null,
-          countdownAt: scheduleRefs.countdownAt.current?.getIssue() ?? null,
+          startsAt: startsAtRef.current?.getIssue() ?? null,
+          endsAt: endsAtRef.current?.getIssue() ?? null,
+          countdownAt: countdownAtRef.current?.getIssue() ?? null,
         });
         if (!result.ok) {
           form.setErrors(result.errors);
@@ -345,14 +342,17 @@ function AnnouncementFormBody({
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <DateTimeField
+                  ref={startsAtRef}
                   {...scheduleField("startsAt", "announcement-starts-at", "Starts", true)}
                 />
                 <DateTimeField
+                  ref={endsAtRef}
                   {...scheduleField("endsAt", "announcement-ends-at", "Ends (optional)")}
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
                 <DateTimeField
+                  ref={countdownAtRef}
                   {...scheduleField(
                     "countdownAt",
                     "announcement-countdown-at",
