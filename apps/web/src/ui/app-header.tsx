@@ -180,7 +180,7 @@ function LazySettingsTrigger() {
 function DesktopActions() {
   const { t } = useTranslation();
   return (
-    <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
+    <div className="hidden shrink-0 items-center gap-2 md:flex">
       <LazySettingsTrigger />
       <Button.Root
         asChild
@@ -198,7 +198,13 @@ function DesktopActions() {
   );
 }
 
-export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
+export function AppHeader({
+  announcement,
+  search,
+}: {
+  announcement?: ReactNode;
+  search?: ReactNode;
+} = {}) {
   const { resolved } = useThemeMode();
   useKeyboardShortcuts({
     d: {
@@ -226,22 +232,25 @@ export function AppHeader({ announcement }: { announcement?: ReactNode } = {}) {
         <header className="flex h-16 items-center gap-1 border-b border-stroke-soft-200 bg-bg-white-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:gap-6 md:pl-[max(1.5rem,env(safe-area-inset-left))] md:pr-[max(1.5rem,env(safe-area-inset-right))]">
           <BrandLogo />
           <DesktopNav />
-          <DesktopActions />
-          <Button.Root
-            variant="neutral"
-            mode="ghost"
-            className="ml-auto size-11 p-2.5 md:hidden"
-            aria-label={menuOpen ? t("navigation.close") : t("navigation.open")}
-            aria-expanded={menuOpen}
-            onPointerEnter={() => void loadMobileNavDrawer()}
-            onFocus={() => void loadMobileNavDrawer()}
-            onClick={() => {
-              setDrawerMounted(true);
-              setMenuOpen(true);
-            }}
-          >
-            <MenuIcon open={menuOpen} />
-          </Button.Root>
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+            {search}
+            <DesktopActions />
+            <Button.Root
+              variant="neutral"
+              mode="ghost"
+              className="size-11 p-2.5 md:hidden"
+              aria-label={menuOpen ? t("navigation.close") : t("navigation.open")}
+              aria-expanded={menuOpen}
+              onPointerEnter={() => void loadMobileNavDrawer()}
+              onFocus={() => void loadMobileNavDrawer()}
+              onClick={() => {
+                setDrawerMounted(true);
+                setMenuOpen(true);
+              }}
+            >
+              <MenuIcon open={menuOpen} />
+            </Button.Root>
+          </div>
         </header>
       </div>
       {drawerMounted && (

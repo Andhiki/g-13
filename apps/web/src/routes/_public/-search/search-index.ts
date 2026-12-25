@@ -1,0 +1,329 @@
+import type { CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
+import type { Language } from "@g13/i18n";
+import { courseSearchRank } from "@/courses/course-utils";
+import { queryWords } from "@/text-match";
+import { searchLecturers } from "../lecturers/-shared/lecturer-search";
+import type { ExamCourseSummary } from "../exam/-shared/contracts";
+
+const MAX_RESULTS_PER_GROUP = 5;
+
+export type SearchGroupId = "courses" | "lecturers" | "exams" | "resources";
+
+export type SearchLecturerEntry = {
+  id: string;
+  name: string;
+  reviewCount: number;
+  overallAverage: number | null;
+  courses: { courseId: string; code: string; nameId: string; nameEn: string }[];
+};
+
+export type SearchResourceEntry = {
+  id: string;
+  titleId: string;
+  titleEn: string;
+  descriptionId: string;
+  descriptionEn: string;
+  url: string;
+};
+
+export type SearchCourseHit = {
+  kind: "course";
+  key: string;
+  editionId: string;
+  course: CurriculumCourse;
+};
+
+export type SearchLecturerHit = {
+  kind: "lecturer";
+  key: string;
+  id: string;
+  name: string;
+  reviewCount: number;
+  overallAverage: number | null;
+};
+
+export type SearchExamHit = {
+  kind: "exam";
+  key: string;
+  id: string;
+  name: string;
+};
+
+export type SearchResourceHit = {
+  kind: "resource";
+  key: string;
+  id: string;
+  titleId: string;
+  titleEn: string;
+  descriptionId: string;
+  descriptionEn: string;
+  url: string;
+};
+
+export type SearchHit = SearchCourseHit | SearchLecturerHit | SearchExamHit | SearchResourceHit;
+
+export type SourceState<T> =
+  { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
+
+type SearchGroup<Hit extends SearchHit = SearchHit> = {
+  id: SearchGroupId;
+  items: Hit[];
+};
+
+export type SearchResult = {
+  groups: SearchGroup[];
+  total: number;
+  loadingSources: SearchGroupId[];
+  failedSources: SearchGroupId[];
+};
+
+export type ExamSearchMatcher = (query: string) => ExamCourseSummary[];
+
+const WORD_SPLIT = /[^\p{L}\p{N}]+/u;
+
+/** Lower rank is better; `null` means no match across the given fields. */
+function textMatchRank(
+  primaryFields: readonly string[],
+  secondaryFields: readonly string[],
+  words: readonly string[],
+  phrase: string,
+  locale: string,
+): number | null {
+  const primaries = primaryFields.map((field) => field.toLocaleLowerCase(locale));
+  if (primaries.includes(phrase)) return 0;
+  if (primaries.some((field) => field.startsWith(phrase))) return 1;
+  const primaryWords = primaries.join(" ").split(WORD_SPLIT).filter(Boolean);
+  if (words.every((word) => primaryWords.some((item) => item.startsWith(word)))) return 2;
+  const primaryText = primaries.join(" ");
+  if (words.every((word) => primaryText.includes(word))) return 3;
+  const allText = `${primaryText} ${secondaryFields.join(" ").toLocaleLowerCase(locale)}`;
+  return words.every((word) => allText.includes(word)) ? 4 : null;
+}
+
+/**
+ * Searches courses across every loaded curriculum edition, reusing `courseSearchRank`.
+ * Equal matches prefer newer editions (later entries in `editions`, which are ordered oldest first).
+ */
+export function matchCourseHits(
+  editions: readonly CurriculumEdition[],
+  query: string,
+  limit = MAX_RESULTS_PER_GROUP,
+): SearchCourseHit[] {
+  const words = queryWords(query, "id");
+  if (!words.length || limit <= 0) return [];
+
+  const matches: {
+    hit: SearchCourseHit;
+    rank: number;
+    editionOrder: number;
+    courseOrder: number;
+  }[] = [];
+
+  for (let editionIndex = editions.length - 1; editionIndex >= 0; editionIndex--) {
+    const edition = editions[editionIndex];
+    const editionOrder = editions.length - 1 - editionIndex;
+    const courses = edition.curriculum.all;
+    for (let courseOrder = 0; courseOrder < courses.length; courseOrder++) {
+      const course = courses[courseOrder];
+      const rank = courseSearchRank(course, words);
+      if (rank === null) continue;
+      matches.push({
+        hit: {
+          kind: "course",
+          key: `course:${edition.curriculum.id}:${course.id}`,
+          editionId: edition.curriculum.id,
+          course,
+        },
+        rank,
+        editionOrder,
+        courseOrder,
+      });
+    }
+  }
+
+  return matches
+    .sort(
+      (left, right) =>
+        left.rank - right.rank ||
+        left.editionOrder - right.editionOrder ||
+        left.courseOrder - right.courseOrder,
+    )
+    .slice(0, limit)
+    .map(({ hit }) => hit);
+}
+
+/**
+ * Filters lecturers with `searchLecturers` and ranks direct name matches ahead of course matches.
+ */
+export function matchLecturerHits(
+  lecturers: readonly SearchLecturerEntry[],
+  query: string,
+  language: Language,
+  limit = MAX_RESULTS_PER_GROUP,
+): SearchLecturerHit[] {
+  const words = queryWords(query, language);
+  if (!words.length || limit <= 0) return [];
+  const phrase = words.join(" ");
+
+  return searchLecturers([...lecturers], query)
+    .map((lecturer) => {
+      const rank = textMatchRank([lecturer.name], [], words, phrase, language) ?? 4;
+      return { lecturer, rank };
+    })
+    .sort(
+      (left, right) =>
+        left.rank - right.rank ||
+        right.lecturer.reviewCount - left.lecturer.reviewCount ||
+        left.lecturer.name.localeCompare(right.lecturer.name, language),
+    )
+    .slice(0, limit)
+    .map(({ lecturer }) => ({
+      kind: "lecturer",
+      key: `lecturer:${lecturer.id}`,
+      id: lecturer.id,
+      name: lecturer.name,
+      reviewCount: lecturer.reviewCount,
+      overallAverage: lecturer.overallAverage,
+    }));
+}
+
+/**
+ * Wraps the exam archive search matcher (backed by `prepareCourseSearch` and `browseArchive`)
+ * into capped global search hits.
+ */
+export function matchExamHits(
+  matchExams: ExamSearchMatcher,
+  query: string,
+  limit = MAX_RESULTS_PER_GROUP,
+): SearchExamHit[] {
+  if (!query.trim() || limit <= 0) return [];
+  return matchExams(query)
+    .slice(0, limit)
+    .map((exam) => ({
+      kind: "exam",
+      key: `exam:${exam.id}`,
+      id: exam.id,
+      name: exam.name,
+    }));
+}
+
+/**
+ * Matches public learning resources against Indonesian and English titles and descriptions.
+ */
+export function matchResourceHits(
+  resources: readonly SearchResourceEntry[],
+  query: string,
+  language: Language,
+  limit = MAX_RESULTS_PER_GROUP,
+): SearchResourceHit[] {
+  const words = queryWords(query, language);
+  if (!words.length || limit <= 0) return [];
+  const phrase = words.join(" ");
+
+  return resources
+    .flatMap((resource, order) => {
+      const rank = textMatchRank(
+        [resource.titleId, resource.titleEn],
+        [resource.descriptionId, resource.descriptionEn],
+        words,
+        phrase,
+        language,
+      );
+      return rank === null ? [] : [{ resource, rank, order }];
+    })
+    .sort((left, right) => left.rank - right.rank || left.order - right.order)
+    .slice(0, limit)
+    .map(({ resource }) => ({
+      kind: "resource",
+      key: `resource:${resource.id}`,
+      ...resource,
+    }));
+}
+
+function collectSource<Hit extends SearchHit>(
+  id: SearchGroupId,
+  source: SourceState<unknown>,
+  match: () => Hit[],
+  groups: SearchGroup[],
+  loadingSources: SearchGroupId[],
+  failedSources: SearchGroupId[],
+) {
+  if (source.status === "loading") {
+    loadingSources.push(id);
+    return;
+  }
+  if (source.status === "error") {
+    failedSources.push(id);
+    return;
+  }
+  const items = match();
+  if (items.length > 0) groups.push({ id, items });
+}
+
+export function buildSearchResult({
+  query,
+  language,
+  courses,
+  lecturers,
+  exams,
+  resources,
+  limitPerGroup = MAX_RESULTS_PER_GROUP,
+}: {
+  query: string;
+  language: Language;
+  courses: SourceState<readonly CurriculumEdition[]>;
+  lecturers: SourceState<readonly SearchLecturerEntry[]>;
+  exams: SourceState<ExamSearchMatcher>;
+  resources: SourceState<readonly SearchResourceEntry[]>;
+  limitPerGroup?: number;
+}): SearchResult {
+  const groups: SearchGroup[] = [];
+  const loadingSources: SearchGroupId[] = [];
+  const failedSources: SearchGroupId[] = [];
+
+  if (!query.trim()) {
+    return { groups, total: 0, loadingSources, failedSources };
+  }
+
+  collectSource(
+    "courses",
+    courses,
+    () => (courses.status === "ready" ? matchCourseHits(courses.data, query, limitPerGroup) : []),
+    groups,
+    loadingSources,
+    failedSources,
+  );
+  collectSource(
+    "lecturers",
+    lecturers,
+    () =>
+      lecturers.status === "ready"
+        ? matchLecturerHits(lecturers.data, query, language, limitPerGroup)
+        : [],
+    groups,
+    loadingSources,
+    failedSources,
+  );
+  collectSource(
+    "exams",
+    exams,
+    () => (exams.status === "ready" ? matchExamHits(exams.data, query, limitPerGroup) : []),
+    groups,
+    loadingSources,
+    failedSources,
+  );
+  collectSource(
+    "resources",
+    resources,
+    () =>
+      resources.status === "ready"
+        ? matchResourceHits(resources.data, query, language, limitPerGroup)
+        : [],
+    groups,
+    loadingSources,
+    failedSources,
+  );
+
+  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+  return { groups, total, loadingSources, failedSources };
+}

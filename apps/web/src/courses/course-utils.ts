@@ -100,7 +100,10 @@ export function formatLecturerRatingSummary(
 }
 
 /** How well a course fits the query, lowest first, or `null` when it does not match. */
-function searchRank(course: CurriculumCourse, words: readonly string[]): number | null {
+export function courseSearchRank(
+  course: CurriculumCourse,
+  words: readonly string[],
+): number | null {
   const phrase = words.join(" ");
   const names = [course.title, course.englishTitle, course.code].map((name) =>
     name.toLocaleLowerCase("id"),
@@ -131,7 +134,7 @@ export function searchCourses(
   if (!words.length) return [];
   return courses
     .flatMap((course) => {
-      const rank = searchRank(course, words);
+      const rank = courseSearchRank(course, words);
       return rank === null ? [] : [{ course, rank }];
     })
     .sort((left, right) => left.rank - right.rank)

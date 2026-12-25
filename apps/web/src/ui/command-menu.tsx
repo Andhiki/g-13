@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   Command,
   CommandGroup,
+  CommandGroupLabel,
   CommandInput,
   CommandItem,
   CommandList,
@@ -100,6 +101,15 @@ function Group({ className, ...props }: ClassProps<Record<string, never>>) {
   return <CommandGroup className={cn("relative px-2 py-3", className)} {...props} />;
 }
 
+function GroupLabel({ className, ...props }: ClassProps<Record<string, never>>) {
+  return (
+    <CommandGroupLabel
+      className={cn("px-3 pb-1.5 pt-1 text-subheading-xs uppercase text-text-sub-600", className)}
+      {...props}
+    />
+  );
+}
+
 function Item({ className, ...props }: ItemProps) {
   return (
     <CommandItem
@@ -121,5 +131,6 @@ export const CommandMenu = {
   Input,
   List,
   Group,
+  GroupLabel,
   Item,
 };
