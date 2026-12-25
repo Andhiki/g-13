@@ -18,12 +18,15 @@ const ACTION_LIMITS = {
 } as const;
 
 type ReviewRateLimitAction = keyof typeof ACTION_LIMITS;
+type ReviewRateLimitBucket = `${ReviewRateLimitAction}:${"browser" | "ip" | "ip_no_browser"}`;
+type ReviewRateLimitResult =
+  { readonly allowed: true } | { readonly allowed: false; readonly bucket: ReviewRateLimitBucket };
 
 export async function allowReviewAction(
   db: DrizzleDatabase,
   context: { ip: string; browserId?: string | null; secret: string; now: number },
   action: ReviewRateLimitAction,
-): Promise<boolean> {
+): Promise<ReviewRateLimitResult> {
   const { now, secret, browserId } = context;
   const window = Math.floor(now / REVIEW_RATE_LIMIT_WINDOW_MS);
   const limits = ACTION_LIMITS[action];
@@ -36,21 +39,32 @@ export async function allowReviewAction(
       expiresAt: reviewRateLimitResetAt(now),
     });
   const ipIdentity = `${limits.ipPrefix}:${window}:${reviewRateLimitIp(context.ip)}`;
-  if (!browserId) return consume(ipIdentity, limits.perIpWithoutBrowser);
+  if (!browserId) {
+    return (await consume(ipIdentity, limits.perIpWithoutBrowser))
+      ? { allowed: true }
+      : { allowed: false, bucket: `${action}:ip_no_browser` };
+  }
   if (
     !(await consume(`${action}:browser:${window}:${browserId.toLowerCase()}`, limits.perBrowser))
   ) {
-    return false;
+    return { allowed: false, bucket: `${action}:browser` };
   }
-  return consume(ipIdentity, limits.perIp);
+  return (await consume(ipIdentity, limits.perIp))
+    ? { allowed: true }
+    : { allowed: false, bucket: `${action}:ip` };
 }
 
 export type ReviewRequester = { ip: string; browserId?: string | null };
 
-/** Consumes one unit of the requester's hourly allowance; false when it is used up. */
+/** Consumes one unit of the requester's hourly allowance, naming the bucket when it is used up. */
 export class ReviewRateLimit extends Context.Service<
   ReviewRateLimit,
-  { allow(requester: ReviewRequester, action: ReviewRateLimitAction): Effect.Effect<boolean> }
+  {
+    allow(
+      requester: ReviewRequester,
+      action: ReviewRateLimitAction,
+    ): Effect.Effect<ReviewRateLimitResult>;
+  }
 >()("g13/reviews/ReviewRateLimit") {
   static readonly layer = (secret: () => string) =>
     Layer.effect(
