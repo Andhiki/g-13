@@ -163,7 +163,7 @@ export function CurriculumMap({
     <div
       ref={mapRef}
       data-overview-ready={startedWithSelection ? "true" : "false"}
-      className="group/map absolute inset-0 data-[overview-ready=false]:[&_.react-flow__viewport]:invisible"
+      className="group/map absolute inset-0 bg-bg-weak-25 data-[overview-ready=false]:[&_.react-flow__background]:invisible data-[overview-ready=false]:[&_.react-flow__panel]:invisible data-[overview-ready=false]:[&_.react-flow__viewport]:invisible"
     >
       <CourseGraph<MapNode>
         graphKey={curriculum}
