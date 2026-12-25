@@ -4,12 +4,13 @@ import { AppHeader } from "@/ui/app-header";
 import { SkipLink } from "@/ui/skip-link";
 import { Typography } from "@/ui/typography";
 import { AnnouncementBanner } from "./-announcements/banner";
+import { GlobalSearch } from "./-search/GlobalSearch";
 
 export function PublicFrame({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh pt-[var(--app-header-height)]">
       <SkipLink />
-      <AppHeader announcement={<AnnouncementBanner />} />
+      <AppHeader announcement={<AnnouncementBanner />} search={<GlobalSearch />} />
       {children}
       <WebMcpProvider />
     </div>
