@@ -47,8 +47,6 @@ export function messageNamespace(pathname: string): MessageNamespace {
   if (path === "/lecturers" || path.startsWith("/lecturers/")) return "lecturers";
   if (path === "/dashboard" || path.startsWith("/dashboard/")) return "notifications";
   switch (path) {
-    case "/compare":
-      return "compare";
     case "/roadmap":
       return "roadmap";
     case "/exam":

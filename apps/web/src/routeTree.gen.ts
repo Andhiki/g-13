@@ -19,7 +19,6 @@ import { Route as DotwellKnownAiCatalogDotjsonRouteImport } from './routes/[.]we
 import { Route as DotwellKnownArdDotjsonRouteImport } from './routes/[.]well-known/ard[.]json'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAlumniRouteImport } from './routes/_public/alumni'
-import { Route as PublicCompareRouteImport } from './routes/_public/compare'
 import { Route as PublicExamRouteImport } from './routes/_public/exam'
 import { Route as PublicFaqRouteImport } from './routes/_public/faq'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
@@ -91,11 +90,6 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
 const PublicAlumniRoute = PublicAlumniRouteImport.update({
   id: '/alumni',
   path: '/alumni',
-  getParentRoute: () => PublicRouteRoute,
-} as any)
-const PublicCompareRoute = PublicCompareRouteImport.update({
-  id: '/compare',
-  path: '/compare',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicExamRoute = PublicExamRouteImport.update({
@@ -229,7 +223,6 @@ export interface FileRoutesByFullPath {
   '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
   '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
   '/alumni': typeof PublicAlumniRoute
-  '/compare': typeof PublicCompareRoute
   '/exam': typeof PublicExamRoute
   '/faq': typeof PublicFaqRoute
   '/privacy': typeof PublicPrivacyRoute
@@ -261,7 +254,6 @@ export interface FileRoutesByTo {
   '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
   '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
   '/alumni': typeof PublicAlumniRoute
-  '/compare': typeof PublicCompareRoute
   '/exam': typeof PublicExamRoute
   '/faq': typeof PublicFaqRoute
   '/privacy': typeof PublicPrivacyRoute
@@ -296,7 +288,6 @@ export interface FileRoutesById {
   '/.well-known/ai-catalog.json': typeof DotwellKnownAiCatalogDotjsonRoute
   '/.well-known/ard.json': typeof DotwellKnownArdDotjsonRoute
   '/_public/alumni': typeof PublicAlumniRoute
-  '/_public/compare': typeof PublicCompareRoute
   '/_public/exam': typeof PublicExamRoute
   '/_public/faq': typeof PublicFaqRoute
   '/_public/privacy': typeof PublicPrivacyRoute
@@ -332,7 +323,6 @@ export interface FileRouteTypes {
     | '/.well-known/ai-catalog.json'
     | '/.well-known/ard.json'
     | '/alumni'
-    | '/compare'
     | '/exam'
     | '/faq'
     | '/privacy'
@@ -364,7 +354,6 @@ export interface FileRouteTypes {
     | '/.well-known/ai-catalog.json'
     | '/.well-known/ard.json'
     | '/alumni'
-    | '/compare'
     | '/exam'
     | '/faq'
     | '/privacy'
@@ -398,7 +387,6 @@ export interface FileRouteTypes {
     | '/.well-known/ai-catalog.json'
     | '/.well-known/ard.json'
     | '/_public/alumni'
-    | '/_public/compare'
     | '/_public/exam'
     | '/_public/faq'
     | '/_public/privacy'
@@ -507,13 +495,6 @@ declare module '@tanstack/react-router' {
       path: '/alumni'
       fullPath: '/alumni'
       preLoaderRoute: typeof PublicAlumniRouteImport
-      parentRoute: typeof PublicRouteRoute
-    }
-    '/_public/compare': {
-      id: '/_public/compare'
-      path: '/compare'
-      fullPath: '/compare'
-      preLoaderRoute: typeof PublicCompareRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/exam': {
@@ -675,7 +656,6 @@ declare module '@tanstack/react-router' {
 
 interface PublicRouteRouteChildren {
   PublicAlumniRoute: typeof PublicAlumniRoute
-  PublicCompareRoute: typeof PublicCompareRoute
   PublicExamRoute: typeof PublicExamRoute
   PublicFaqRoute: typeof PublicFaqRoute
   PublicPrivacyRoute: typeof PublicPrivacyRoute
@@ -689,7 +669,6 @@ interface PublicRouteRouteChildren {
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicAlumniRoute: PublicAlumniRoute,
-  PublicCompareRoute: PublicCompareRoute,
   PublicExamRoute: PublicExamRoute,
   PublicFaqRoute: PublicFaqRoute,
   PublicPrivacyRoute: PublicPrivacyRoute,

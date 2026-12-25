@@ -286,7 +286,6 @@ export const getCurriculumCatalogData = Database.query(async (db) => {
         curriculumId: curriculumCourses.curriculumId,
         course: {
           id: curriculumCourses.id,
-          courseId: curriculumCourses.courseId,
           code: curriculumCourses.code,
           title: curriculumCourses.title,
           englishTitle: curriculumCourses.englishTitle,
