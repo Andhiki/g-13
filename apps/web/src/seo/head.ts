@@ -133,6 +133,10 @@ export function rootSeoHead({ language, common }: { language: Language; common?:
           description,
           language,
           navigation: [
+            {
+              name: formatMessage(common, "Curriculum Comparison"),
+              url: canonicalUrl("/compare"),
+            },
             { name: formatMessage(common, "Personal Roadmap"), url: canonicalUrl("/roadmap") },
             { name: formatMessage(common, "Exam Archive"), url: canonicalUrl("/exam") },
             { name: formatMessage(common, "Lecturers & Reviews"), url: canonicalUrl("/lecturers") },

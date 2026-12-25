@@ -12,6 +12,7 @@ const resourcesData = {
         skip: "Langsung ke konten",
         mobileLabel: "Navigasi seluler",
         curriculum: "Kurikulum",
+        compare: "Bandingkan Kurikulum",
         examArchive: "Arsip Ujian",
         alumni: "Alumni",
         lecturers: "Dosen",
@@ -64,6 +65,7 @@ const resourcesData = {
         skip: "Skip to content",
         mobileLabel: "Mobile navigation",
         curriculum: "Curriculum",
+        compare: "Compare curricula",
         examArchive: "Exam archive",
         alumni: "Alumni",
         lecturers: "Lecturers",
@@ -138,6 +140,7 @@ declare module "i18next" {
     resources: {
       translation: (typeof resourcesData)["id"]["translation"];
       common: Record<string, string>;
+      compare: Record<string, string>;
       roadmap: Record<string, string>;
       exam: Record<string, string>;
       resources: Record<string, string>;

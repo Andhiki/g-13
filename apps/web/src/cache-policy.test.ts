@@ -58,6 +58,13 @@ test("curriculum pages stay at the edge under the tag a dashboard edit purges", 
   expect(cachePolicy(request("/roadmap?kurikulum=2026"), new Response())).toEqual(
     curriculumCacheHeaders,
   );
+  expect(cachePolicy(request("/compare"), new Response())).toEqual(curriculumCacheHeaders);
+  expect(cachePolicy(request("/compare?filter=changed"), new Response())).toEqual(
+    curriculumCacheHeaders,
+  );
+  expect(cachePolicy(request("/compare"), new Response(null, { status: 500 }))).toEqual({
+    "Cache-Control": "no-store",
+  });
   expect(cachePolicy(request("/"), new Response(null, { status: 500 }))).toEqual({
     "Cache-Control": "no-store",
   });

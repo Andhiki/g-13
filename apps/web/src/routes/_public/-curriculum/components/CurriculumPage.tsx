@@ -1,4 +1,9 @@
+import { Link } from "@tanstack/react-router";
+import { RiArrowLeftRightLine } from "@remixicon/react";
 import { useLocale } from "@/useLocale";
+import { Button } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
+import { Tooltip } from "@/ui/tooltip";
 import { Typography } from "@/ui/typography";
 import { useRef, useState } from "react";
 import { courseLayout } from "@/courses/layout";
@@ -58,7 +63,32 @@ export function CurriculumPage() {
             lastSemester={map.lastSemester}
           />
         }
-        leading={<ViewSwitch view={view} onViewChange={explorer.setView} />}
+        leading={
+          <div className="flex items-center gap-2">
+            <ViewSwitch view={view} onViewChange={explorer.setView} />
+            <Tooltip.Root>
+              <Tooltip.Trigger asChild>
+                <Button.Root
+                  asChild
+                  variant="neutral"
+                  mode="stroke"
+                  size="medium"
+                  iconOnly
+                  aria-label={text("Compare curriculum editions")}
+                >
+                  <Link to="/compare">
+                    <span className="flex" aria-hidden="true">
+                      <RiArrowLeftRightLine className="size-5" />
+                    </span>
+                  </Link>
+                </Button.Root>
+              </Tooltip.Trigger>
+              <Tooltip.Content size="xsmall" side="bottom">
+                {text("Compare curriculum editions")}
+              </Tooltip.Content>
+            </Tooltip.Root>
+          </div>
+        }
         primary={
           <CourseSearch
             key={curriculum}
@@ -74,6 +104,9 @@ export function CurriculumPage() {
             explorer.changeVersion(value);
           }}
         />
+        <LinkButton.Root asChild variant="primary" size="small" className="self-start">
+          <Link to="/compare">{text("Compare 2021 vs 2026")}</Link>
+        </LinkButton.Root>
       </Overlay>
       <main
         style={{

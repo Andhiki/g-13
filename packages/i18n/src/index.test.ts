@@ -6,6 +6,7 @@ import type { MessageNamespace } from "./messages";
 
 const namespaces: MessageNamespace[] = [
   "common",
+  "compare",
   "roadmap",
   "exam",
   "resources",
@@ -57,6 +58,7 @@ for (const namespace of namespaces) {
 // (notifications) are left out; see the README.
 const englishKeyedNamespaces: MessageNamespace[] = [
   "alumni",
+  "compare",
   "faq",
   "lecturers",
   "praKrs",
