@@ -372,5 +372,7 @@
   "Student reviews, ratings, and experiences with {{name}} at UGM Computer Science, including courses taught and teaching feedback.": "Review, rating, dan pengalaman mahasiswa bersama {{name}} di Ilmu Komputer UGM, lengkap dengan daftar mata kuliah yang diampu.",
   "Everything CS UGM preview — curriculum map, prerequisites, roadmap, and exam archive": "Pratinjau Semua tentang Ilkom UGM — peta kurikulum, prasyarat, roadmap, dan arsip ujian",
   "Moderation": "Moderasi",
-  "Sign in": "Masuk"
+  "Sign in": "Masuk",
+  "Privacy Notice": "Pemberitahuan Privasi",
+  "How Everything CS UGM handles browser storage, cookies, review rate-limit hashing, Turnstile, moderation services, retention, and contact channels.": "Cara Semua tentang Ilkom UGM mengelola penyimpanan browser, cookie, hashing batas laju ulasan, Turnstile, layanan moderasi, retensi, dan kontak."
 }

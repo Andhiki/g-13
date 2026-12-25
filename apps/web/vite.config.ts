@@ -66,6 +66,7 @@ export default defineConfig({
           !path.startsWith("/.well-known") &&
           !path.startsWith("/exam") &&
           !path.startsWith("/faq") &&
+          !path.startsWith("/privacy") &&
           !path.startsWith("/roadmap") &&
           !path.includes("?") &&
           !path.startsWith("/dashboard") &&

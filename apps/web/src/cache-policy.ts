@@ -48,7 +48,7 @@ const passthroughPaths = new Set([
   "/.well-known/ard.json",
 ]);
 const curriculumPages = new Set(["/", "/roadmap"]);
-const publicEdgePages = new Set(["/exam", "/faq", "/alumni"]);
+const publicEdgePages = new Set(["/exam", "/faq", "/privacy", "/alumni"]);
 const publicEdgeCacheHeaders = {
   "Cache-Control": "public, max-age=0, must-revalidate",
   "CDN-Cache-Control": "max-age=86400, stale-while-revalidate=604800, stale-if-error=86400",

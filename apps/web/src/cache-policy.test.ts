@@ -40,7 +40,7 @@ test("public pages cache at the edge to minimize Worker invocations", () => {
     "CDN-Cache-Control": "max-age=86400, stale-while-revalidate=604800, stale-if-error=86400",
     "Cache-Tag": "announcements",
   };
-  for (const path of ["/exam", "/exam?course=basis-data", "/faq", "/alumni"]) {
+  for (const path of ["/exam", "/exam?course=basis-data", "/faq", "/privacy", "/alumni"]) {
     expect(cachePolicy(request(path), new Response())).toEqual(expectedEdge);
     expect(cachePolicy(request(path), new Response(null, { status: 500 }))).toEqual({
       "Cache-Control": "no-store",

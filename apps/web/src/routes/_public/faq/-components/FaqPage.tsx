@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { includesEveryWord } from "@/text-match";
 import { useLocale } from "@/useLocale";
@@ -50,7 +51,16 @@ export function FaqPage() {
   );
 
   return (
-    <PublicSplitPage title={text("FAQ")}>
+    <PublicSplitPage
+      title={text("FAQ")}
+      headerAction={
+        <div className="mt-4">
+          <LinkButton.Root asChild variant="gray" underline>
+            <Link to="/privacy">{text("Privacy Notice")}</Link>
+          </LinkButton.Root>
+        </div>
+      }
+    >
       <section aria-label={text("FAQ")} className="grid grid-cols-1 content-start">
         <form
           role="search"

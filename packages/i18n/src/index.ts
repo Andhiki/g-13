@@ -36,6 +36,7 @@ const resourcesData = {
         light: "Terang",
         pointerCursor: "Gunakan kursor penunjuk",
         contributeLink: "Bantu perbaiki bug dan data usang di GitHub 🍵",
+        privacyLink: "Privasi",
       },
       notFound: {
         title: "Halaman tidak ditemukan",
@@ -86,6 +87,7 @@ const resourcesData = {
         light: "Light",
         pointerCursor: "Use pointer cursor",
         contributeLink: "Help fix bugs and outdated data on GitHub 🍵",
+        privacyLink: "Privacy",
       },
       notFound: {
         title: "Page not found",
@@ -141,6 +143,7 @@ declare module "i18next" {
       lecturers: Record<string, string>;
       notifications: Record<string, string>;
       faq: Record<string, string>;
+      privacy: Record<string, string>;
     };
   }
 }

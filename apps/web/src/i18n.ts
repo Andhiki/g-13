@@ -59,6 +59,8 @@ export function messageNamespace(pathname: string): MessageNamespace {
       return "alumni";
     case "/faq":
       return "faq";
+    case "/privacy":
+      return "privacy";
     default:
       return "common";
   }

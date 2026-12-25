@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { usePreference } from "@ui-sdk/react/preferences";
 import { SettingsIconButton } from "./app-header";
@@ -80,10 +81,10 @@ function SettingsBody() {
   );
 }
 
-function SettingsFooter() {
+function SettingsFooter({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   return (
-    <Modal.Footer className="justify-start py-3">
+    <Modal.Footer className="flex-wrap justify-between gap-x-4 gap-y-2 py-3">
       <LinkButton.Root
         asChild
         variant="gray"
@@ -96,6 +97,13 @@ function SettingsFooter() {
             {t("settings.contributeLink")}
           </Typography>
         </a>
+      </LinkButton.Root>
+      <LinkButton.Root asChild variant="gray" size="small" underline className="h-auto shrink-0">
+        <Link to="/privacy" onClick={onNavigate}>
+          <Typography as="span" variant="caption">
+            {t("settings.privacyLink")}
+          </Typography>
+        </Link>
       </LinkButton.Root>
     </Modal.Footer>
   );
@@ -124,7 +132,7 @@ export function SettingsModal({
           </Modal.Title>
         </Modal.Header>
         <SettingsBody />
-        <SettingsFooter />
+        <SettingsFooter onNavigate={() => onOpenChange?.(false)} />
       </Modal.Content>
     </Modal.Root>
   );
