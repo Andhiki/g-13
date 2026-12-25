@@ -51,16 +51,7 @@ export function FaqPage() {
   );
 
   return (
-    <PublicSplitPage
-      title={text("FAQ")}
-      headerAction={
-        <div className="mt-4">
-          <LinkButton.Root asChild variant="gray" underline>
-            <Link to="/privacy">{text("Privacy Notice")}</Link>
-          </LinkButton.Root>
-        </div>
-      }
-    >
+    <PublicSplitPage title={text("FAQ")}>
       <section aria-label={text("FAQ")} className="grid grid-cols-1 content-start">
         <form
           role="search"
@@ -154,6 +145,11 @@ export function FaqPage() {
             </EmptyState.Description>
           </EmptyState.Root>
         )}
+        <div className="mt-9 border-t border-stroke-soft-200 pt-5">
+          <LinkButton.Root asChild variant="gray" size="small" underline>
+            <Link to="/privacy">{text("Privacy Notice")}</Link>
+          </LinkButton.Root>
+        </div>
       </section>
     </PublicSplitPage>
   );
