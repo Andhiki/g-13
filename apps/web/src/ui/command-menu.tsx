@@ -104,7 +104,7 @@ function Group({ className, ...props }: ClassProps<Record<string, never>>) {
 function GroupLabel({ className, ...props }: ClassProps<Record<string, never>>) {
   return (
     <CommandGroupLabel
-      className={cn("px-3 pb-1.5 pt-1 text-subheading-xs uppercase text-text-sub-600", className)}
+      className={cn("px-3 pb-1.5 pt-1 text-label-xs text-text-sub-600", className)}
       {...props}
     />
   );
