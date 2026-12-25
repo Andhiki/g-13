@@ -103,6 +103,7 @@ describe("buildLlmsTxt", () => {
     expect(content).toContain(`(${siteOrigin}/roadmap)`);
     expect(content).toContain(`(${siteOrigin}/exam)`);
     expect(content).toContain(`(${siteOrigin}/faq)`);
+    expect(content).toContain(`(${siteOrigin}/privacy)`);
     expect(content).toContain(`(${siteOrigin}/resources)`);
     expect(content).toContain(`(${siteOrigin}/lecturers)`);
     expect(content).toContain(`(${siteOrigin}/alumni)`);

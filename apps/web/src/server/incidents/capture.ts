@@ -95,6 +95,7 @@ const routes = {
   "/lecturers/$lecturerId": null,
   "/llms-full.txt": null,
   "/llms.txt": null,
+  "/privacy": null,
   "/resources": null,
   "/roadmap": null,
   "/robots.txt": null,

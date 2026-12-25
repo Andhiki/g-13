@@ -1,7 +1,15 @@
 import type { Language } from "./index";
 
 export type MessageNamespace =
-  "common" | "roadmap" | "exam" | "resources" | "alumni" | "lecturers" | "notifications" | "faq";
+  | "common"
+  | "roadmap"
+  | "exam"
+  | "resources"
+  | "alumni"
+  | "lecturers"
+  | "notifications"
+  | "faq"
+  | "privacy";
 export type Messages = Record<string, string>;
 
 const loaders = {
@@ -14,6 +22,7 @@ const loaders = {
     lecturers: () => import("./locales/id/lecturers.json").then((module) => module.default),
     notifications: () => import("./locales/id/notifications.json").then((module) => module.default),
     faq: () => import("./locales/id/faq.json").then((module) => module.default),
+    privacy: () => import("./locales/id/privacy.json").then((module) => module.default),
   },
   en: {
     common: () => import("./locales/en/common.json").then((module) => module.default),
@@ -24,6 +33,7 @@ const loaders = {
     lecturers: () => import("./locales/en/lecturers.json").then((module) => module.default),
     notifications: () => import("./locales/en/notifications.json").then((module) => module.default),
     faq: () => import("./locales/en/faq.json").then((module) => module.default),
+    privacy: () => import("./locales/en/privacy.json").then((module) => module.default),
   },
 };
 

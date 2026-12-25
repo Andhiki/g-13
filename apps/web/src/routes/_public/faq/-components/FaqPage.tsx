@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { includesEveryWord } from "@/text-match";
 import { useLocale } from "@/useLocale";
@@ -144,6 +145,11 @@ export function FaqPage() {
             </EmptyState.Description>
           </EmptyState.Root>
         )}
+        <div className="mt-9 border-t border-stroke-soft-200 pt-5">
+          <LinkButton.Root asChild variant="gray" size="small" underline>
+            <Link to="/privacy">{text("Privacy Notice")}</Link>
+          </LinkButton.Root>
+        </div>
       </section>
     </PublicSplitPage>
   );

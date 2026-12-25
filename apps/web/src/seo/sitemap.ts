@@ -28,6 +28,7 @@ const staticPublicPaths = [
   "/roadmap",
   "/exam",
   "/faq",
+  "/privacy",
   "/resources",
   "/alumni",
   "/alumni/all",

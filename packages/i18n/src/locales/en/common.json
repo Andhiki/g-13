@@ -372,5 +372,7 @@
   "Student reviews, ratings, and experiences with {{name}} at UGM Computer Science, including courses taught and teaching feedback.": "Student reviews, ratings, and experiences with {{name}} at UGM Computer Science, including courses taught and teaching feedback.",
   "Everything CS UGM preview — curriculum map, prerequisites, roadmap, and exam archive": "Everything CS UGM preview — curriculum map, prerequisites, roadmap, and exam archive",
   "Moderation": "Moderation",
-  "Sign in": "Sign in"
+  "Sign in": "Sign in",
+  "Privacy Notice": "Privacy Notice",
+  "How Everything CS UGM handles browser storage, cookies, review rate-limit hashing, Turnstile, moderation services, retention, and contact channels.": "How Everything CS UGM handles browser storage, cookies, review rate-limit hashing, Turnstile, moderation services, retention, and contact channels."
 }

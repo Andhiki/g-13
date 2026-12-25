@@ -15,6 +15,8 @@
   "Organization": "Pengorganisasian",
   "Anonymous": "Anonim",
   "Community-submitted reviews — unverified and not an official university service.": "Ulasan dari komunitas — belum terverifikasi dan bukan layanan resmi universitas.",
+  "Privacy Notice": "Pemberitahuan Privasi",
+  "Submissions are checked automatically with Cloudflare Turnstile, OpenAI, and Groq. See our": "Kiriman diperiksa otomatis dengan Cloudflare Turnstile, OpenAI, dan Groq. Baca",
   "Course filter": "Filter mata kuliah",
   "Write a review": "Tulis ulasan",
   "Write a review for {{lecturerName}}": "Tulis ulasan untuk {{lecturerName}}",
