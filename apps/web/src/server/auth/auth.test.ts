@@ -370,3 +370,70 @@ it("promotes allowlisted bootstrap emails at sign-in only once GitHub has verifi
     ),
   );
 }, 30_000);
+
+it(
+  "rejects tampered, expired, and signed-out session cookies",
+  () =>
+    withTestDatabase((db) =>
+      withMockedGitHub(
+        () => ({
+          id: 88_001,
+          login: "session-fixture",
+          name: "Session Fixture",
+          email: "session@example.test",
+        }),
+        async () => {
+          const auth = createTestAuth(db);
+          const started = await startSocialSignIn(auth, { ip: "192.0.2.30" });
+          expect(started.status).toBe(200);
+          const { url } = decodeRedirect(await started.json());
+          const state = new URL(url).searchParams.get("state") ?? "";
+          const callback = await oauthCallback(auth, {
+            state,
+            cookie: extractCookies(started),
+            ip: "192.0.2.30",
+          });
+          expect(callback.status).toBe(302);
+          const sessionCookies = extractCookies(callback);
+          const getSession = (cookie: string) =>
+            auth.api.getSession({
+              headers: new Headers({ cookie, origin: "http://localhost:3000" }),
+              query: { disableCookieCache: true },
+            });
+
+          expect((await getSession(sessionCookies))?.user.email).toBe("session@example.test");
+          expect(await getSession(`${sessionCookies}x`)).toBeNull();
+          expect(await getSession("better-auth.session_token=forged.signature")).toBeNull();
+
+          const signOut = await auth.handler(
+            new Request("http://localhost:3000/api/auth/sign-out", {
+              method: "POST",
+              headers: {
+                cookie: sessionCookies,
+                origin: "http://localhost:3000",
+                "content-type": "application/json",
+              },
+              body: "{}",
+            }),
+          );
+          expect(signOut.status).toBe(200);
+          expect(await getSession(sessionCookies)).toBeNull();
+
+          // A freshly issued session whose database expiry has passed must also be rejected.
+          const secondStart = await startSocialSignIn(auth, { ip: "192.0.2.31" });
+          const secondState =
+            new URL(decodeRedirect(await secondStart.json()).url).searchParams.get("state") ?? "";
+          const secondCallback = await oauthCallback(auth, {
+            state: secondState,
+            cookie: extractCookies(secondStart),
+            ip: "192.0.2.31",
+          });
+          const expiredCookies = extractCookies(secondCallback);
+          expect((await getSession(expiredCookies))?.user.email).toBe("session@example.test");
+          await db.update(authSession).set({ expiresAt: new Date(Date.now() - 60_000) });
+          expect(await getSession(expiredCookies)).toBeNull();
+        },
+      ),
+    ),
+  30_000,
+);

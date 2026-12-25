@@ -58,13 +58,22 @@ const staticDocumentCacheHeaders = {
   "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
 };
 
+const uncacheableCacheControl = /\b(?:no-store|private)\b/i;
+
 /** The cache headers for a response; endpoints that set their own keep them. */
 export function cachePolicy(request: Request, response: Response): Record<string, string> {
+  if (
+    request.method !== "GET" ||
+    !response.ok ||
+    request.headers.has("authorization") ||
+    response.headers.has("set-cookie")
+  ) {
+    return { "Cache-Control": "no-store" };
+  }
   const path = new URL(request.url).pathname;
   if (passthroughPaths.has(path)) {
     return { "Cache-Control": response.headers.get("Cache-Control") ?? "no-store" };
   }
-  if (request.method !== "GET" || !response.ok) return { "Cache-Control": "no-store" };
   if (path === "/robots.txt") return staticDocumentCacheHeaders;
   if (path === "/alumni/all") {
     return { ...staticDocumentCacheHeaders, "Cache-Tag": announcementsCacheTag };
@@ -74,4 +83,16 @@ export function cachePolicy(request: Request, response: Response): Record<string
   if (publicEdgePages.has(path)) return publicEdgeCacheHeaders;
   if (curriculumPages.has(path)) return curriculumCacheHeaders;
   return { "Cache-Control": "no-store" };
+}
+
+/** Applies `cachePolicy` and drops edge cache headers when the response must not be cached. */
+export function applyCachePolicy(request: Request, response: Response): void {
+  const headers = cachePolicy(request, response);
+  for (const [name, value] of Object.entries(headers)) {
+    response.headers.set(name, value);
+  }
+  if (uncacheableCacheControl.test(headers["Cache-Control"] ?? "")) {
+    response.headers.delete("CDN-Cache-Control");
+    response.headers.delete("Cache-Tag");
+  }
 }

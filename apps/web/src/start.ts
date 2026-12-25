@@ -1,13 +1,11 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { ardLinkHeader } from "./agents/ard";
-import { cachePolicy } from "./cache-policy";
+import { applyCachePolicy } from "./cache-policy";
 import { isNoIndexEnvironment } from "./seo/head";
 
 const cacheHeaders = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
-  for (const [name, value] of Object.entries(cachePolicy(request, result.response))) {
-    result.response.headers.set(name, value);
-  }
+  applyCachePolicy(request, result.response);
   const { pathname } = new URL(request.url);
   if (
     result.response.ok &&
