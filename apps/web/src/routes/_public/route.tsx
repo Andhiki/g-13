@@ -60,9 +60,7 @@ function HomeHeroFallback() {
 function KeptHome({ visible }: { visible: boolean }) {
   return (
     <div
-      className={
-        visible ? "contents" : "pointer-events-none invisible fixed inset-0 -z-10 print:hidden"
-      }
+      className={visible ? "contents" : "pointer-events-none invisible fixed inset-0 -z-10"}
       // Hidden content keeps its layout but is not styled, laid out, or painted.
       style={visible ? undefined : { contentVisibility: "hidden" }}
       aria-hidden={!visible}
