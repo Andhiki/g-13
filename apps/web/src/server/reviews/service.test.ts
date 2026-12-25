@@ -2,7 +2,7 @@ import { CourseId } from "@g13/domain/courses";
 import { LecturerId } from "@g13/domain/lecturers";
 import { ReviewId } from "@g13/domain/reviews";
 import { eq } from "drizzle-orm";
-import { expect, it, mock } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
 import { authUser } from "@g13/db/schema/auth";
 import { courses } from "@g13/db/schema/courses";
 import { reviews } from "@g13/db/schema/lecturer-reviews";
@@ -1181,6 +1181,200 @@ it(
         data: { status: "published" },
         error: null,
       });
+    }),
+  30_000,
+);
+
+it(
+  "logs structured rate-limit warnings by bucket without leaking IPs, browser IDs, secrets, or review content",
+  () =>
+    withTestDatabase(async (db) => {
+      await seedDefaultCatalog(db);
+      const reviewId = ReviewId.make("rate-limit-log-review");
+      await db.insert(reviews).values(
+        makeReviewRow({
+          id: reviewId,
+          lecturerId: "p",
+          courseId: "c",
+          termLabel: "2026/2027 Ganjil",
+          clarity: 5,
+          support: 5,
+          organization: 5,
+          body: "Published review for like rate limit",
+        }),
+      );
+
+      const secret = "super-secret-rate-limit-key-1234";
+      const now = 3_600_000;
+      const resetAt = 7_200_000;
+      const input = decodeSubmission(rawInput);
+      const sensitiveIps = [
+        "198.51.100.51",
+        "198.51.100.52",
+        "198.51.100.53",
+        "203.0.113.51",
+        "203.0.113.52",
+        "203.0.113.53",
+      ];
+      const sensitiveBrowserIds: string[] = [];
+      const newBrowserId = () => {
+        const id = crypto.randomUUID();
+        sensitiveBrowserIds.push(id);
+        return id;
+      };
+      const warnSpy = spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        // submission:browser
+        const submissionBrowserId = newBrowserId();
+        for (let i = 0; i < 3; i++) {
+          expect(
+            (
+              await submitReview(db, input, {
+                ip: sensitiveIps[0],
+                browserId: submissionBrowserId,
+                secret,
+                now,
+              })
+            ).error,
+          ).toBeNull();
+        }
+        expect(
+          await submitReview(db, input, {
+            ip: sensitiveIps[0],
+            browserId: submissionBrowserId,
+            secret,
+            now,
+          }),
+        ).toEqual(errorResult("RATE_LIMITED", { resetAt }));
+
+        // submission:ip
+        for (let i = 0; i < 20; i++) {
+          expect(
+            (
+              await submitReview(db, input, {
+                ip: sensitiveIps[1],
+                browserId: newBrowserId(),
+                secret,
+                now,
+              })
+            ).error,
+          ).toBeNull();
+        }
+        expect(
+          await submitReview(db, input, {
+            ip: sensitiveIps[1],
+            browserId: newBrowserId(),
+            secret,
+            now,
+          }),
+        ).toEqual(errorResult("RATE_LIMITED", { resetAt }));
+
+        // submission:ip_no_browser
+        for (let i = 0; i < 3; i++) {
+          expect(
+            (await submitReview(db, input, { ip: sensitiveIps[2], secret, now })).error,
+          ).toBeNull();
+        }
+        expect(
+          await submitReview(db, input, { ip: sensitiveIps[2], browserId: null, secret, now }),
+        ).toEqual(errorResult("RATE_LIMITED", { resetAt }));
+
+        // like:browser
+        const likeBrowserId = newBrowserId();
+        for (let i = 0; i < 60; i++) {
+          expect(
+            (
+              await setReviewLike(
+                db,
+                { reviewId, browserId: likeBrowserId, liked: true },
+                { ip: sensitiveIps[3], secret, now },
+              )
+            ).error,
+          ).toBeNull();
+        }
+        expect(
+          await setReviewLike(
+            db,
+            { reviewId, browserId: likeBrowserId, liked: true },
+            { ip: sensitiveIps[3], secret, now },
+          ),
+        ).toEqual(errorResult("RATE_LIMITED", { resetAt }));
+
+        // like:ip
+        for (let browser = 0; browser < 5; browser++) {
+          const browserId = newBrowserId();
+          for (let i = 0; i < 60; i++) {
+            expect(
+              (
+                await setReviewLike(
+                  db,
+                  { reviewId, browserId, liked: true },
+                  { ip: sensitiveIps[4], secret, now },
+                )
+              ).error,
+            ).toBeNull();
+          }
+        }
+        expect(
+          await setReviewLike(
+            db,
+            { reviewId, browserId: newBrowserId(), liked: true },
+            { ip: sensitiveIps[4], secret, now },
+          ),
+        ).toEqual(errorResult("RATE_LIMITED", { resetAt }));
+
+        // like:ip_no_browser
+        for (let i = 0; i < 60; i++) {
+          expect(
+            (
+              await setReviewLike(
+                db,
+                { reviewId, browserId: "", liked: true },
+                { ip: sensitiveIps[5], secret, now },
+              )
+            ).error,
+          ).toBeNull();
+        }
+        expect(
+          await setReviewLike(
+            db,
+            { reviewId, browserId: "", liked: true },
+            { ip: sensitiveIps[5], secret, now },
+          ),
+        ).toEqual(errorResult("RATE_LIMITED", { resetAt }));
+
+        const expected = [
+          { action: "submission", bucket: "submission:browser", resetAt },
+          { action: "submission", bucket: "submission:ip", resetAt },
+          { action: "submission", bucket: "submission:ip_no_browser", resetAt },
+          { action: "like", bucket: "like:browser", resetAt },
+          { action: "like", bucket: "like:ip", resetAt },
+          { action: "like", bucket: "like:ip_no_browser", resetAt },
+        ];
+        expect(warnSpy.mock.calls).toEqual(expected.map((entry) => [entry]));
+        for (const args of warnSpy.mock.calls) {
+          const entry: unknown = args[0];
+          expect(entry !== null && typeof entry === "object").toBe(true);
+          if (entry !== null && typeof entry === "object") {
+            expect(Object.keys(entry).sort()).toEqual(["action", "bucket", "resetAt"]);
+          }
+        }
+
+        const serialized = JSON.stringify(warnSpy.mock.calls);
+        for (const sensitive of [
+          ...sensitiveIps,
+          ...sensitiveBrowserIds,
+          secret,
+          "test-token",
+          rawInput.body.trim(),
+          rawInput.authorName.trim(),
+          reviewId,
+        ]) {
+          expect(serialized).not.toContain(sensitive);
+        }
+      } finally {
+        warnSpy.mockRestore();
+      }
     }),
   30_000,
 );

@@ -42,9 +42,14 @@ export const submitReview = Effect.fn("submitReview")(function* (
   const references = yield* getReviewReferences(review);
   if (!references) return yield* new ReviewReferenceNotFound();
   const rateLimit = yield* ReviewRateLimit;
-  if (!(yield* rateLimit.allow({ ip, browserId: submission.browserId }, "submission"))) {
-    const now = yield* Clock.currentTimeMillis;
-    return yield* new ReviewRateLimited({ resetAt: reviewRateLimitResetAt(now) });
+  const rateLimitResult = yield* rateLimit.allow(
+    { ip, browserId: submission.browserId },
+    "submission",
+  );
+  if (!rateLimitResult.allowed) {
+    const resetAt = reviewRateLimitResetAt(yield* Clock.currentTimeMillis);
+    console.warn({ action: "submission", bucket: rateLimitResult.bucket, resetAt });
+    return yield* new ReviewRateLimited({ resetAt });
   }
 
   const reviewId = ReviewId.make(crypto.randomUUID());

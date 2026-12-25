@@ -13,9 +13,11 @@ export const setReviewLike = Effect.fn("setReviewLike")(function* (input: Review
     return yield* new ReviewNotFound();
   }
   const rateLimit = yield* ReviewRateLimit;
-  if (!(yield* rateLimit.allow({ ip, browserId: input.browserId }, "like"))) {
-    const now = yield* Clock.currentTimeMillis;
-    return yield* new ReviewRateLimited({ resetAt: reviewRateLimitResetAt(now) });
+  const rateLimitResult = yield* rateLimit.allow({ ip, browserId: input.browserId }, "like");
+  if (!rateLimitResult.allowed) {
+    const resetAt = reviewRateLimitResetAt(yield* Clock.currentTimeMillis);
+    console.warn({ action: "like", bucket: rateLimitResult.bucket, resetAt });
+    return yield* new ReviewRateLimited({ resetAt });
   }
   const { reviewId, browserId, liked } = input;
   const likeCount = yield* writeReviewLike({ reviewId, browserId, liked });
