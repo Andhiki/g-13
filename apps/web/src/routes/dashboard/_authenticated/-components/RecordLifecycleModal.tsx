@@ -8,7 +8,7 @@ export function RecordLifecycleModal({
   confirmation,
   deleteSummary,
   restoreSummary,
-  isError,
+  error,
   isPending,
   onClose,
   onConfirm,
@@ -18,7 +18,7 @@ export function RecordLifecycleModal({
   confirmation: { input: { action: "delete" | "restore" }; label: string } | null;
   deleteSummary: string;
   restoreSummary: string;
-  isError: boolean;
+  error: string | undefined;
   isPending: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -36,7 +36,7 @@ export function RecordLifecycleModal({
         </>
       }
       confirmLabel={deleting ? `Delete ${record}` : `Restore ${record}`}
-      error={isError ? "Update failed. Refresh and try again." : undefined}
+      error={error}
       pending={isPending}
       onClose={onClose}
       onConfirm={onConfirm}

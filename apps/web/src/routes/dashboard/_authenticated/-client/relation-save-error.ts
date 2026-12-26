@@ -1,8 +1,8 @@
-import { failureCode } from "@/server/failure-code";
+import { actionError } from "./action-error";
 
-/** The toast for a relation field whose save failed. */
+/** The message under a relation field whose save failed. */
 export function relationSaveError(error: unknown): string {
-  return failureCode(error) === "CONFLICT"
-    ? "A linked record was deleted. Refresh to see the latest records."
-    : "Could not save the change. Refresh and try again.";
+  return actionError(error, "Could not save the change.", {
+    CONFLICT: "A linked record was deleted. Refresh to see the latest records.",
+  });
 }
