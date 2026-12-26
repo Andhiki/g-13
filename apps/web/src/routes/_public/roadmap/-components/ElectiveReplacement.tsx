@@ -30,25 +30,28 @@ export function ElectiveReplacement({
   plan,
   input,
   replace,
+  compact = false,
 }: {
   item: PlannedCourse;
   plan: Roadmap;
   input: PlanningInput;
   replace: (id: string) => void;
+  /** A small button for a list row, which looks for replacements only once it is pressed. */
+  compact?: boolean;
 }) {
   const { text, courseName } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
-  const available = offeredReplacements(input, plan, item);
+  const available = compact && !open ? [] : offeredReplacements(input, plan, item);
   const course = available.find((x) => x.id === choice);
 
-  if (available.length === 0) {
-    const dependents = dependentPlannedCourses(plan, item.course.id);
-    const reason = dependents.length
-      ? text("Required by {{v0}}.", {
-          v0: dependents.map((dependent) => courseName(dependent)).join(", "),
-        })
-      : text("No eligible replacement electives are available.");
+  const dependents = dependentPlannedCourses(plan, item.course.id);
+  const reason = dependents.length
+    ? text("Required by {{v0}}.", {
+        v0: dependents.map((dependent) => courseName(dependent)).join(", "),
+      })
+    : text("No eligible replacement electives are available.");
+  if (!compact && available.length === 0) {
     return (
       <div className="space-y-1.5">
         <Button.Root variant="neutral" mode="stroke" disabled>
@@ -72,12 +75,14 @@ export function ElectiveReplacement({
       <Button.Root
         variant="neutral"
         mode="stroke"
+        size={compact ? "xsmall" : "medium"}
+        aria-label={compact ? text("Swap {{v0}}", { v0: courseName(item.course) }) : undefined}
         onClick={() => {
           setChoice(null);
           setOpen(true);
         }}
       >
-        {text("Replace elective course")}
+        {text(compact ? "Swap" : "Replace elective course")}
       </Button.Root>
       <Modal.Content>
         <Modal.Header>
@@ -94,36 +99,42 @@ export function ElectiveReplacement({
               {text(". The plan’s credits and prerequisites will be recalculated.")}
             </Typography>
           </Modal.Description>
-          <Combobox.Root
-            value={course ?? null}
-            itemToValue={(option) => option.id}
-            itemToLabel={courseName}
-            onValueChange={(next) => setChoice(next?.id ?? null)}
-            filter={({ value }, query) => searchCourses([value], query).length > 0}
-            autoHighlight
-          >
-            <Combobox.Input
-              aria-label={text("Replacement course")}
-              placeholder={text("Choose a course")}
-            />
-            <Combobox.Content>
-              <Combobox.Empty>{text("No matching courses.")}</Combobox.Empty>
-              <Combobox.List>
-                {available.map((option) => (
-                  <Combobox.Item key={option.id} value={option} label={courseName(option)}>
-                    <span className="min-w-0 flex-1">
-                      <Typography as="span" variant="paragraph" color="strong" className="block">
-                        {courseName(option)}
-                      </Typography>
-                      <Typography as="span" variant="caption" color="muted">
-                        {option.code} · {creditsFor(option)} {text("Credits")}
-                      </Typography>
-                    </span>
-                  </Combobox.Item>
-                ))}
-              </Combobox.List>
-            </Combobox.Content>
-          </Combobox.Root>
+          {available.length === 0 ? (
+            <Typography as="p" variant="paragraph" className="m-0">
+              {reason}
+            </Typography>
+          ) : (
+            <Combobox.Root
+              value={course ?? null}
+              itemToValue={(option) => option.id}
+              itemToLabel={courseName}
+              onValueChange={(next) => setChoice(next?.id ?? null)}
+              filter={({ value }, query) => searchCourses([value], query).length > 0}
+              autoHighlight
+            >
+              <Combobox.Input
+                aria-label={text("Replacement course")}
+                placeholder={text("Choose a course")}
+              />
+              <Combobox.Content>
+                <Combobox.Empty>{text("No matching courses.")}</Combobox.Empty>
+                <Combobox.List>
+                  {available.map((option) => (
+                    <Combobox.Item key={option.id} value={option} label={courseName(option)}>
+                      <span className="min-w-0 flex-1">
+                        <Typography as="span" variant="paragraph" color="strong" className="block">
+                          {courseName(option)}
+                        </Typography>
+                        <Typography as="span" variant="caption" color="muted">
+                          {option.code} · {creditsFor(option)} {text("Credits")}
+                        </Typography>
+                      </span>
+                    </Combobox.Item>
+                  ))}
+                </Combobox.List>
+              </Combobox.Content>
+            </Combobox.Root>
+          )}
           {course && (
             <div className="mt-4 text-paragraph-sm">
               <Typography as="p" variant="paragraph">
