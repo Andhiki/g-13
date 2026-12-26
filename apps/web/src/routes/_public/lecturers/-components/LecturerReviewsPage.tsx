@@ -1,9 +1,9 @@
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { useLocale } from "@/useLocale";
 import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
+import { useUrlQuery } from "@/ui/use-url-query";
 import { Typography } from "@/ui/typography";
 import { LecturerReviewCard } from "./LecturerReviewCard";
 import { RatingGuidePopover } from "./RatingGuidePopover";
@@ -19,34 +19,14 @@ export function LecturerReviewsPage() {
   const { data } = useSuspenseQuery(lecturerDirectoryQueryOptions());
   const { text } = useLocale("lecturers");
   const search = Route.useSearch();
-  const urlQuery = search.q ?? "";
   const navigate = Route.useNavigate();
-  // The list filters on what is typed; the URL keeps it as `q` so it survives leaving the
-  // page and coming back.
-  const [query, setQuery] = useState(urlQuery);
-  const [syncedUrlQuery, setSyncedUrlQuery] = useState(urlQuery);
-  const nextUrlQuery = query.trim();
-
-  // The URL can change without typing, such as the header link that drops `q`.
-  if (syncedUrlQuery !== urlQuery) {
-    setSyncedUrlQuery(urlQuery);
-    if (nextUrlQuery !== urlQuery) setQuery(urlQuery);
-  }
-
-  useEffect(() => {
-    if (nextUrlQuery === urlQuery) return;
-    const timer = setTimeout(() => {
-      // A fast click onto a lecturer detail route can fire before the component unmounts;
-      // avoid replacing the URL back to the directory search query.
-      if (window.location.pathname.replace(/\/+$/, "") !== "/lecturers") return;
-      void navigate({
-        search: (previous) => ({ ...previous, q: nextUrlQuery || undefined }),
-        replace: true,
-        resetScroll: false,
-      });
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [navigate, nextUrlQuery, urlQuery]);
+  const [query, setQuery] = useUrlQuery("/lecturers", search.q ?? "", (q) => {
+    void navigate({
+      search: (previous) => ({ ...previous, q }),
+      replace: true,
+      resetScroll: false,
+    });
+  });
 
   const lecturerOrder = search.sort ?? defaultLecturerOrder;
   const visibleLecturers = orderLecturers(searchLecturers(data.lecturers, query), lecturerOrder);
@@ -67,7 +47,7 @@ export function LecturerReviewsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <form
                 role="search"
-                className="min-w-32 flex-1"
+                className="min-w-32 flex-1 max-sm:basis-full"
                 {...webMcpFormProps(
                   "search_lecturers",
                   "Search CS UGM lecturers and their reviewed courses by lecturer name, course title, or course code.",

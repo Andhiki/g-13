@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { includesEveryWord } from "@/text-match";
@@ -10,13 +10,47 @@ import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
 import { Typography } from "@/ui/typography";
 import { PublicSplitPage } from "../../-PublicFrame";
-import { questions, sections } from "../-shared/questions";
+import { Route } from "../../faq";
+import { questions, questionSlug, sections } from "../-shared/questions";
 import type { SectionId } from "../-shared/questions";
 
 export function FaqPage() {
   const { text, language } = useLocale("faq");
   const [query, setQuery] = useState("");
   const [selectedSection, setSelectedSection] = useState<SectionId | "all">("all");
+  const { tanya } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const linked = questions.find((item) => questionSlug(item.question) === tanya);
+  const linkedSlug = linked && questionSlug(linked.question);
+  const [open, setOpen] = useState<Partial<Record<SectionId, string>>>(
+    linked ? { [linked.section]: linkedSlug } : {},
+  );
+  // The question last opened by a click here, which is already on screen.
+  const [clicked, setClicked] = useState<string | null>(null);
+  const [shownLink, setShownLink] = useState(linkedSlug);
+  if (shownLink !== linkedSlug) {
+    setShownLink(linkedSlug);
+    // A link followed while this page is open, such as from the global search.
+    if (linked && linkedSlug !== clicked) {
+      setOpen({ ...open, [linked.section]: linkedSlug });
+      setQuery("");
+      setSelectedSection("all");
+    }
+  }
+  useEffect(() => {
+    if (!linkedSlug || linkedSlug === clicked) return;
+    // After the router has put the new page at its top.
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(linkedSlug)?.scrollIntoView({ block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [linkedSlug, clicked]);
+  const toggleQuestion = (section: SectionId, slug: string | undefined) => {
+    setOpen({ ...open, [section]: slug });
+    setClicked(slug ?? null);
+    // The address bar always links to the answer being read.
+    void navigate({ search: { tanya: slug }, replace: true, resetScroll: false });
+  };
   const searchInput = useRef<HTMLInputElement>(null);
   const locale = language === "id" ? "id-ID" : "en";
   // On mobile the search field is always on screen, so the shortcut only applies on desktop.
@@ -30,6 +64,7 @@ export function FaqPage() {
   const searchHint = useShortcutHint("/");
   const localizedQuestions = questions.map((item) => ({
     ...item,
+    slug: questionSlug(item.question),
     question: text(item.question),
     answer: text(item.answer),
   }));
@@ -115,9 +150,14 @@ export function FaqPage() {
                 <Typography as="h2" variant="subtitle1" color="strong" className="m-0">
                   {text(section.title)}
                 </Typography>
-                <Accordion.Root collapsible className="mt-2 divide-y divide-stroke-soft-200">
+                <Accordion.Root
+                  collapsible
+                  className="mt-2 divide-y divide-stroke-soft-200"
+                  value={[open[section.id] ?? []].flat()}
+                  onValueChange={([slug]) => toggleQuestion(section.id, slug)}
+                >
                   {section.items.map((item) => (
-                    <Accordion.Item key={item.question} value={item.question}>
+                    <Accordion.Item key={item.slug} id={item.slug} value={item.slug}>
                       <Accordion.Header>
                         <Accordion.Trigger>
                           {item.question}

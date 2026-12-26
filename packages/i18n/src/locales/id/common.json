@@ -120,6 +120,8 @@
   "Course details height": "Tinggi detail mata kuliah",
   "Code": "Kode",
   "Category": "Kategori",
+  "All categories": "Semua kategori",
+  "Category filter": "Filter kategori",
   "course code": "kode mata kuliah",
   "UGM Computer Science curriculum map": "Peta kurikulum Ilmu Komputer UGM",
   "Build your own roadmap": "Buat roadmap sendiri",
@@ -363,7 +365,7 @@
   "Search": "Cari",
   "Search everything": "Cari di semua halaman",
   "Search courses, lecturers, exams, or resources…": "Cari mata kuliah, dosen, arsip ujian, atau sumber belajar…",
-  "Courses, lecturers, exam archive, and learning resources.": "Mata kuliah, dosen, arsip ujian, dan sumber belajar.",
+  "Courses, lecturers, exam archive, learning resources, and FAQ.": "Mata kuliah, dosen, arsip ujian, sumber belajar, dan FAQ.",
   "Quick links": "Tautan cepat",
   "Open": "Buka",
   "Searching…": "Mencari…",
@@ -379,5 +381,6 @@
   "Browse all courses": "Lihat peta dan daftar mata kuliah",
   "Browse lecturer reviews": "Lihat ulasan dan rating dosen",
   "Browse curated study links": "Lihat kumpulan tautan belajar",
+  "Browse academic questions": "Lihat pertanyaan seputar akademik",
   "Jump to a section or start typing.": "Pilih halaman atau langsung ketik kata kunci."
 }

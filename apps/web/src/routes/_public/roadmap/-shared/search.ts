@@ -22,8 +22,22 @@ export type RoadmapSearch = {
   langkah?: string;
   hasil?: true;
 };
-/** Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default. */
-export type UpdateRoadmap = (next: RoadmapSearch, options?: { replace?: boolean }) => void;
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** The course open on the roadmap. Kept out of the URL so a shared link is only the plan. */
+    roadmapCourse?: string;
+  }
+}
+
+/**
+ * Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default.
+ * `course` stays open on the edited roadmap.
+ */
+export type UpdateRoadmap = (
+  next: RoadmapSearch,
+  options?: { replace?: boolean; course?: string },
+) => void;
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
 const standing = (value: unknown): CourseStanding | undefined =>
   typeof value === "boolean" || value === "taken" ? value : undefined;

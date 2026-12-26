@@ -24,6 +24,7 @@ export function CourseList({
 
   useEffect(() => {
     const elements = [...document.querySelectorAll<HTMLElement>("[data-semester]")];
+    if (elements.length === 0) onVisibleSemesters([]);
     let observer: IntersectionObserver;
     const observe = () => {
       observer?.disconnect();

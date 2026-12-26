@@ -41,6 +41,7 @@ import { applyReviewLikeResult } from "../-client/mutations";
 import { createReviewLikeQueue } from "../-client/review-like-queue";
 import { likeErrorMessage } from "../-client/submission-error-message";
 import { validateLecturerSearch } from "../-shared/search";
+import { Route } from "../../lecturers.$lecturerId";
 
 type LecturerDetail = NonNullable<Awaited<ReturnType<typeof loadLecturerDetail>>>;
 
@@ -227,14 +228,31 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const courseFilterId = useId();
   const likes = useReviewLikes(lecturerId);
   const [reviewOrder, setReviewOrder] = useState<ReviewOrder>(defaultReviewOrder);
-  const [courseId, setCourseId] = useState<CourseId | null>(null);
+  const { course: courseParam } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { courses, taughtCourses, reviewCount } = data.lecturer;
+  const selectedCourse = [...courses, ...taughtCourses].find(({ id }) => id === courseParam);
+  const courseId = selectedCourse?.id ?? null;
+  // A link from a course can name one that is taught but not reviewed yet.
+  const filterCourses =
+    selectedCourse && !courses.some(({ id }) => id === courseId)
+      ? [...courses, selectedCourse]
+      : courses;
+  const setCourseId = (next: CourseId | null) => {
+    void navigate({
+      search: { course: next ?? undefined },
+      replace: true,
+      resetScroll: false,
+      state: true,
+    });
+  };
   const reviewQuery = useInfiniteQuery(
     lecturerReviewsQueryOptions(lecturerId, courseId, reviewOrder),
   );
   const publishedReviews = reviewQuery.data?.pages.flatMap((page) => page.reviews) ?? [];
   const publishedIds = new Set(publishedReviews.map(({ id }) => id));
-  const hasReviews = data.lecturer.reviewCount > 0;
-  const selectedCourse = data.lecturer.courses.find(({ id }) => id === courseId);
+  const hasReviews = reviewCount > 0;
+  const filtered = hasReviews && courseId !== null;
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [pendingConfirmation, setPendingConfirmation] = useState<"tracked" | "untracked" | null>(
     null,
@@ -282,7 +300,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
                   variant="compact"
                   value={courseId ?? "all"}
                   onValueChange={(value) =>
-                    setCourseId(data.lecturer.courses.find(({ id }) => id === value)?.id ?? null)
+                    setCourseId(filterCourses.find(({ id }) => id === value)?.id ?? null)
                   }
                 >
                   <Select.Trigger
@@ -300,7 +318,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
                   </Select.Trigger>
                   <Select.Content className="w-[min(20rem,var(--available-width))] max-w-[calc(100vw-1rem)]">
                     <Select.Item value="all">{text("All courses")}</Select.Item>
-                    {data.lecturer.courses.map((course) => (
+                    {filterCourses.map((course) => (
                       <Select.Item key={course.id} value={course.id}>
                         <span className="min-w-0 wrap-anywhere whitespace-normal">
                           {course.code} · {courseDisplayName(course, language)}
@@ -330,9 +348,9 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
               reviewQuery.isPending || reviewQuery.isError ? null : (
                 <EmptyState.Root align="center">
                   <EmptyState.Title>
-                    {text(courseId !== null ? "No reviews for this course" : "No reviews yet")}
+                    {text(filtered ? "No reviews for this course" : "No reviews yet")}
                   </EmptyState.Title>
-                  {courseId !== null && (
+                  {filtered && (
                     <EmptyState.Actions>
                       <Button.Root
                         variant="neutral"

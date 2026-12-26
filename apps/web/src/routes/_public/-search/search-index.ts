@@ -7,7 +7,7 @@ import type { ExamCourseSummary } from "../exam/-shared/contracts";
 
 const MAX_RESULTS_PER_GROUP = 5;
 
-export type SearchGroupId = "courses" | "lecturers" | "exams" | "resources";
+export type SearchGroupId = "courses" | "lecturers" | "exams" | "resources" | "faq";
 
 export type SearchLecturerEntry = {
   id: string;
@@ -60,7 +60,18 @@ export type SearchResourceHit = {
   url: string;
 };
 
-export type SearchHit = SearchCourseHit | SearchLecturerHit | SearchExamHit | SearchResourceHit;
+export type SearchQuestionEntry = {
+  slug: string;
+  questionId: string;
+  questionEn: string;
+  answerId: string;
+  answerEn: string;
+};
+
+type SearchQuestionHit = SearchQuestionEntry & { kind: "question"; key: string };
+
+export type SearchHit =
+  SearchCourseHit | SearchLecturerHit | SearchExamHit | SearchResourceHit | SearchQuestionHit;
 
 export type SourceState<T> =
   { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
@@ -240,6 +251,31 @@ export function matchResourceHits(
     }));
 }
 
+/** Matches FAQ entries by question first, then by answer, in either language. */
+function matchQuestionHits(
+  questions: readonly SearchQuestionEntry[],
+  query: string,
+  language: Language,
+  limit: number,
+): SearchQuestionHit[] {
+  const words = queryWords(query, language);
+  const phrase = words.join(" ");
+  return questions
+    .flatMap((entry) => {
+      const rank = textMatchRank(
+        [entry.questionId, entry.questionEn],
+        [entry.answerId, entry.answerEn],
+        words,
+        phrase,
+        language,
+      );
+      return rank === null ? [] : [{ entry, rank }];
+    })
+    .sort((left, right) => left.rank - right.rank)
+    .slice(0, limit)
+    .map(({ entry }) => ({ kind: "question", key: `question:${entry.slug}`, ...entry }));
+}
+
 function collectSource<Hit extends SearchHit>(
   id: SearchGroupId,
   source: SourceState<unknown>,
@@ -267,6 +303,7 @@ export function buildSearchResult({
   lecturers,
   exams,
   resources,
+  faq,
   limitPerGroup = MAX_RESULTS_PER_GROUP,
 }: {
   query: string;
@@ -275,6 +312,7 @@ export function buildSearchResult({
   lecturers: SourceState<readonly SearchLecturerEntry[]>;
   exams: SourceState<ExamSearchMatcher>;
   resources: SourceState<readonly SearchResourceEntry[]>;
+  faq: SourceState<readonly SearchQuestionEntry[]>;
   limitPerGroup?: number;
 }): SearchResult {
   const groups: SearchGroup[] = [];
@@ -319,6 +357,16 @@ export function buildSearchResult({
       resources.status === "ready"
         ? matchResourceHits(resources.data, query, language, limitPerGroup)
         : [],
+    groups,
+    loadingSources,
+    failedSources,
+  );
+
+  collectSource(
+    "faq",
+    faq,
+    () =>
+      faq.status === "ready" ? matchQuestionHits(faq.data, query, language, limitPerGroup) : [],
     groups,
     loadingSources,
     failedSources,

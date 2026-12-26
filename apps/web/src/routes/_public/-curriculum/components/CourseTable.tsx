@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Table } from "@/ui/table";
+import { categoryAppearance } from "@/curriculum/category-appearance";
 import { courseLabels, semesterLabel } from "@/courses/course-utils";
 import type { CourseSection } from "../shared/list-groups";
 
@@ -13,7 +14,6 @@ function describeCourseRow(
   sectionKind: CourseSection["kind"],
   text: ReturnType<typeof useLocale>["text"],
 ) {
-  const categoryLabels = courseLabels(course).map((label) => text(label));
   const semesterLabels = new Set(course.placements.map((placement) => placement.semesterLabel));
   const showSemesters =
     sectionKind === "electives" ||
@@ -34,12 +34,19 @@ function describeCourseRow(
       .filter((value): value is number => value !== null),
   );
   return {
-    categoryLabels,
-    categories: categoryLabels.join(" · "),
     showSemesters,
     groups: [...groupNames].map((group) => text(group)).join(" · "),
     credits: [...creditValues].sort((left, right) => left - right).join(" / "),
   };
+}
+
+function CourseCategoryBadges({ course }: { course: CourseSection["courses"][number] }) {
+  const { text } = useLocale();
+  return courseLabels(course).map((label) => (
+    <Badge.Root key={label} variant={categoryAppearance[label].tone} size="medium" shape="tag">
+      {text(label)}
+    </Badge.Root>
+  ));
 }
 
 function CourseTableRow({
@@ -54,11 +61,7 @@ function CourseTableRow({
   onSelect: () => void;
 }) {
   const { text, courseName } = useLocale();
-  const { categoryLabels, categories, showSemesters, groups, credits } = describeCourseRow(
-    course,
-    sectionKind,
-    text,
-  );
+  const { showSemesters, groups, credits } = describeCourseRow(course, sectionKind, text);
   return (
     <Table.Row
       className="cursor-[var(--interactive-cursor)] max-[640px]:border-b max-[640px]:border-stroke-soft-200"
@@ -97,11 +100,7 @@ function CourseTableRow({
               </Typography>
             </div>
           )}
-          {categoryLabels.map((label) => (
-            <Badge.Root key={label} variant="light" size="medium" shape="tag">
-              {label}
-            </Badge.Root>
-          ))}
+          <CourseCategoryBadges course={course} />
           {groups && (
             <Typography as="span" variant="caption" color="muted">
               {groups}
@@ -115,11 +114,11 @@ function CourseTableRow({
         )}
       </Table.Cell>
       <Table.Cell className="h-10 max-[640px]:hidden">
-        <Typography as="span" variant="caption" color="muted" className="block">
-          {categories}
-        </Typography>
+        <div className="flex flex-wrap gap-1">
+          <CourseCategoryBadges course={course} />
+        </div>
         {groups && (
-          <Typography as="span" variant="caption" color="muted" className="block">
+          <Typography as="span" variant="caption" color="muted" className="mb-1 mt-1 block">
             {groups}
           </Typography>
         )}
@@ -166,11 +165,11 @@ export function CourseTable({
       <Table.Root aria-labelledby={headingId}>
         <Table.Header>
           <Table.Row>
-            <Table.Head scope="col" className="w-40 max-[640px]:hidden">
+            <Table.Head scope="col" className="w-36 max-[640px]:hidden">
               {text("Code")}
             </Table.Head>
             <Table.Head scope="col">{text("Courses")}</Table.Head>
-            <Table.Head scope="col" className="w-44 max-[640px]:hidden">
+            <Table.Head scope="col" className="w-60 max-[640px]:hidden">
               {text("Category")}
             </Table.Head>
             <Table.Head scope="col" className="w-16 text-right">

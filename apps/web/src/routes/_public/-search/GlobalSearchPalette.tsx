@@ -7,6 +7,7 @@ import {
   RiExternalLinkLine,
   RiFileTextLine,
   RiLinksLine,
+  RiQuestionLine,
   RiSearchLine,
   RiUser3Line,
 } from "@remixicon/react";
@@ -32,6 +33,7 @@ const GROUP_LABEL_KEY: Record<SearchGroupId, string> = {
   lecturers: "Lecturers",
   exams: "Exam archive",
   resources: "Learning resources",
+  faq: "FAQ",
 };
 
 const QUICK_LINKS = [
@@ -62,6 +64,13 @@ const QUICK_LINKS = [
     labelKey: "Learning resources",
     descriptionKey: "Browse curated study links",
     Icon: RiLinksLine,
+  },
+  {
+    id: "faq",
+    to: "/faq" as const,
+    labelKey: "FAQ",
+    descriptionKey: "Browse academic questions",
+    Icon: RiQuestionLine,
   },
 ] as const;
 
@@ -97,6 +106,28 @@ function examCatalogQueryOptions() {
   });
 }
 
+function faqQueryOptions() {
+  return queryOptions({
+    queryKey: ["global-search", "faq"],
+    queryFn: async () => {
+      const [{ questions, questionSlug }, id, en] = await Promise.all([
+        import("../faq/-shared/questions"),
+        loadMessages("id", "faq"),
+        loadMessages("en", "faq"),
+      ]);
+      return questions.map(({ question, answer }) => ({
+        slug: questionSlug(question),
+        questionId: id[question] ?? question,
+        questionEn: en[question] ?? question,
+        answerId: id[answer] ?? answer,
+        answerEn: en[answer] ?? answer,
+      }));
+    },
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
 function querySourceState<T>(query: {
   isError: boolean;
   isSuccess: boolean;
@@ -117,6 +148,8 @@ function HitIcon({ kind }: { kind: SearchHit["kind"] }) {
       return <RiFileTextLine aria-hidden="true" className="size-4 shrink-0 text-text-sub-600" />;
     case "resource":
       return <RiLinksLine aria-hidden="true" className="size-4 shrink-0 text-text-sub-600" />;
+    case "question":
+      return <RiQuestionLine aria-hidden="true" className="size-4 shrink-0 text-text-sub-600" />;
   }
 }
 
@@ -176,6 +209,20 @@ function SearchResultItem({
       <CommandMenu.Item value={hit.key} onSelect={() => onSelect(hit)}>
         <HitIcon kind="exam" />
         <span className="min-w-0 flex-1 truncate">{hit.name}</span>
+      </CommandMenu.Item>
+    );
+  }
+
+  if (hit.kind === "question") {
+    return (
+      <CommandMenu.Item value={hit.key} onSelect={() => onSelect(hit)}>
+        <HitIcon kind="question" />
+        <span className="grid min-w-0 flex-1 gap-y-0.5">
+          <span className="truncate">{language === "en" ? hit.questionEn : hit.questionId}</span>
+          <Typography as="span" variant="labelSmall" color="muted" className="truncate">
+            {language === "en" ? hit.answerEn : hit.answerId}
+          </Typography>
+        </span>
       </CommandMenu.Item>
     );
   }
@@ -304,6 +351,8 @@ function useGlobalSearchData(open: boolean, query: string, language: "id" | "en"
     retry: false,
   });
 
+  const faqQuery = useQuery({ ...faqQueryOptions(), enabled: open, retry: false });
+
   const examData = examsQuery.data;
   const examMatcher = useMemo<ExamSearchMatcher | undefined>(() => {
     if (!examData) return undefined;
@@ -342,6 +391,7 @@ function useGlobalSearchData(open: boolean, query: string, language: "id" | "en"
       data: examMatcher,
     }),
     resources: querySourceState(resourcesQuery),
+    faq: querySourceState(faqQuery),
   });
 
   const retryFailed = () => {
@@ -349,6 +399,7 @@ function useGlobalSearchData(open: boolean, query: string, language: "id" | "en"
     if (lecturersQuery.isError) void lecturersQuery.refetch();
     if (examsQuery.isError) void examsQuery.refetch();
     if (resourcesQuery.isError) void resourcesQuery.refetch();
+    if (faqQuery.isError) void faqQuery.refetch();
   };
 
   return { result, retryFailed };
@@ -387,6 +438,9 @@ export function GlobalSearchPalette({
       case "exam":
         void navigate({ to: "/exam", search: { course: hit.id } });
         return;
+      case "question":
+        void navigate({ to: "/faq", search: { tanya: hit.slug } });
+        return;
       case "resource":
         if (hit.url.startsWith("https://")) {
           window.open(hit.url, "_blank", "noopener,noreferrer");
@@ -402,7 +456,7 @@ export function GlobalSearchPalette({
   };
 
   const hasQuery = query.trim().length > 0;
-  const allFailed = result.failedSources.length === 4;
+  const allFailed = result.failedSources.length === Object.keys(GROUP_LABEL_KEY).length;
   const showEmpty =
     hasQuery && result.total === 0 && result.loadingSources.length === 0 && !allFailed;
 
@@ -434,7 +488,7 @@ export function GlobalSearchPalette({
         {text("Search everything")}
       </CommandMenu.DialogTitle>
       <CommandMenu.DialogDescription className="sr-only">
-        {text("Courses, lecturers, exam archive, and learning resources.")}
+        {text("Courses, lecturers, exam archive, learning resources, and FAQ.")}
       </CommandMenu.DialogDescription>
       <div className="flex items-center gap-3 px-5 py-4">
         <RiSearchLine aria-hidden="true" className="size-4 shrink-0 text-text-sub-600" />

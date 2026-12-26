@@ -6,12 +6,12 @@ import type { LecturerOrder } from "../-shared/lecturer-order";
 
 const optionsByKind = {
   lecturer: [
-    ["name", "Name A–Z"],
-    ["name-desc", "Name Z–A"],
     ["reviews", "Most reviews"],
     ["reviews-asc", "Fewest reviews"],
     ["rating", "Highest rating"],
     ["rating-asc", "Lowest rating"],
+    ["name", "Name A–Z"],
+    ["name-desc", "Name Z–A"],
   ] satisfies [LecturerOrder, string][],
   review: [
     ["newest", "Newest first"],

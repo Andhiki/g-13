@@ -133,7 +133,11 @@ function LecturerReviewsDialogInner({
           </Button.Root>
         </Modal.Close>
         <Button.Root asChild variant="neutral" mode="filled" size="small">
-          <Link to="/lecturers/$lecturerId" params={{ lecturerId: lecturer.id }}>
+          <Link
+            to="/lecturers/$lecturerId"
+            params={{ lecturerId: lecturer.id }}
+            search={{ course: courseId ?? undefined }}
+          >
             <span>{text("View lecturer page")}</span>
             <RiArrowRightUpLine className="size-4" aria-hidden="true" />
           </Link>

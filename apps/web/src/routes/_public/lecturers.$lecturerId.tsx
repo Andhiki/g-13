@@ -4,6 +4,7 @@ import {
   lecturerDetailQueryOptions,
   lecturerReviewsQueryOptions,
 } from "./lecturers/-client/queries";
+import { validateLecturerDetailSearch } from "./lecturers/-shared/search";
 import {
   brandName,
   formatMessage,
@@ -15,6 +16,7 @@ import {
 import { canonicalUrl } from "@/seo/site";
 
 export const Route = createFileRoute("/_public/lecturers/$lecturerId")({
+  validateSearch: validateLecturerDetailSearch,
   loader: async ({ context, params }) => {
     await Promise.all([
       context.queryClient.query(lecturerDetailQueryOptions(params.lecturerId)),
