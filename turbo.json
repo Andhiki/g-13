@@ -27,6 +27,10 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "@g13/web#test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/curriculum/**/*.json"]
+    },
     "lint": {
       "dependsOn": ["^build"]
     },
