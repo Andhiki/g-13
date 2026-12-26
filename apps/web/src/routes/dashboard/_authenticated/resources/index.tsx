@@ -1,10 +1,7 @@
-import type { ResourceId } from "@g13/domain/resources";
-import { AdminSearchHighlightScope } from "../-client/search-highlight";
-import { useAdminList } from "../-client/useAdminList";
-import { validateAdminListSearch } from "../-client/search-params";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import {
   closestCenter,
   DndContext,
@@ -21,153 +18,56 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { RiLinksLine } from "@remixicon/react";
-import { Button } from "@/ui/button";
-import { FancyButton } from "@/ui/fancy-button";
-import { Typography } from "@/ui/typography";
-import { AdminFilterBar, AdminSearchInput } from "../-components/AdminFilterBar";
-import { AdminInspectorLayout, desktopInspectorQuery } from "../-components/AdminInspector";
-import { useAdminLayout } from "../-components/AdminLayoutContext";
-import { AdminPageHeader, DetailsToggleButton } from "../-components/AdminPageHeader";
-import { AdminPagination } from "../-components/AdminPagination";
-import { AdminTableHeader } from "../-components/AdminTable";
-import { DashboardEmptyState } from "../-components/DashboardEmptyState";
-import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { RecordLifecycleModal } from "../-components/RecordLifecycleModal";
-import { adminResourcesQuery } from "./-client/queries";
-import { AdminResourceRow, resourceTableColumns } from "./-components/AdminResourceRow";
-import type { AdminResource } from "./-components/AdminResourceRow";
-import { ResourceFormModal } from "./-components/ResourceFormModal";
-import { ResourceInspector } from "./-components/ResourceInspector";
-import type { loadAdminResources } from "@/server/resources/handler";
+import type { ResourceId } from "@g13/domain/resources";
+import { invalidInputMessage } from "@/server/failure-code";
 import {
   changeAdminResourceLifecycle,
   createAdminResource,
   reorderAdminResources,
   updateAdminResource,
 } from "@/server/resources/handler";
-import { failureCode, invalidInputMessage } from "@/server/failure-code";
-import { resourceStatuses } from "@/server/resources/schemas";
 import type {
   ReorderResourcesInput,
   ResourceFields,
   ResourceLifecycleInput,
-  ResourceStatus,
 } from "@/server/resources/schemas";
+import { Typography } from "@/ui/typography";
+import { loadAdminRoute } from "../-client/admin-query";
+import { validateAdminListSearch } from "../-client/search-params";
+import { CatalogManagementPage } from "../-components/CatalogManagementPage";
+import { DashboardRoutePending } from "../-components/DashboardPending";
+import { adminResourcesQuery } from "./-client/queries";
+import { AdminResourceRow, resourceTableColumns } from "./-components/AdminResourceRow";
+import type { AdminResource } from "./-components/AdminResourceRow";
+import { ResourceForm } from "./-components/ResourceFormModal";
+import { ResourceInspector } from "./-components/ResourceInspector";
 
 export const Route = createFileRoute("/dashboard/_authenticated/resources/")({
   validateSearch: validateAdminListSearch,
-  loader: async ({ context }) => {
-    try {
-      return await context.queryClient.fetchQuery(adminResourcesQuery());
-    } catch (error) {
-      if (failureCode(error) === "UNAUTHENTICATED" || failureCode(error) === "FORBIDDEN") {
-        throw redirect({ to: "/dashboard/login" });
-      }
-      throw error;
-    }
-  },
+  loader: ({ context }) =>
+    loadAdminRoute(() => context.queryClient.fetchQuery(adminResourcesQuery())),
   pendingComponent: DashboardRoutePending,
   component: AdminResourcesPage,
 });
 
-function resourceEmptyAction({
-  needle,
-  status,
-  activeHasRows,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-}: {
-  needle: string;
-  status: ResourceStatus;
-  activeHasRows: boolean;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-}) {
-  if (needle) {
-    return (
-      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
-        Clear search
-      </Button.Root>
-    );
-  }
-  if (status === "deleted" && activeHasRows) {
-    return (
-      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
-        View active resources
-      </Button.Root>
-    );
-  }
-  if (status === "active") {
-    return (
-      <FancyButton.Root size="small" onClick={onCreate}>
-        Add resource
-      </FancyButton.Root>
-    );
-  }
-  return undefined;
-}
-
-function ResourcesListBody({
-  queryState,
-  visibleRows,
-  needle,
-  status,
-  activeHasRows,
-  selectedId,
-  sortable,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
+function SortableResourceRows({
+  rows,
   onReorder,
+  children,
 }: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminResource[];
-  needle: string;
-  status: ResourceStatus;
-  activeHasRows: boolean;
-  selectedId?: string;
-  sortable: boolean;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (resource: AdminResource) => void;
-  onLifecycle: (input: ResourceLifecycleInput, label: string) => void;
+  rows: readonly AdminResource[];
   onReorder: (movedId: ResourceId, orderedIds: ResourceId[]) => void;
+  children: ReactNode;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  if (queryState.isError) {
-    return (
-      <div className="p-4">
-        <Typography role="alert">Could not load resources. Refresh or sign in again.</Typography>
-      </div>
-    );
-  }
-  if (queryState.isPending) return <DashboardPending />;
-  const emptyTitle = needle
-    ? "No matching resources"
-    : status === "active"
-      ? "No learning resources yet"
-      : "No deleted resources";
-  const emptyDescription = needle
-    ? "Try another search term or clear the search to see every resource."
-    : status === "active"
-      ? "Links shown on the public resources page are managed here. Add one to recommend a new learning resource."
-      : "Deleted resources are kept here and can be restored to the public page.";
-
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const ids = visibleRows.map((resource) => resource.id);
+    const ids = rows.map((resource) => resource.id);
     const movedId = ids.find((id) => id === active.id);
     const overId = ids.find((id) => id === over.id);
     if (movedId === undefined || overId === undefined) return;
@@ -175,383 +75,29 @@ function ResourcesListBody({
   };
 
   return (
-    <>
-      <AdminTableHeader
-        className={`hidden lg:sticky lg:top-0 lg:z-10 lg:grid ${resourceTableColumns}`}
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext
+        items={rows.map((resource) => resource.id)}
+        strategy={verticalListSortingStrategy}
       >
-        <span className="pl-8">Resource</span>
-        <span>Link</span>
-        <span>Updated</span>
-        <span className="text-right">Actions</span>
-      </AdminTableHeader>
-      {visibleRows.length === 0 && (
-        <DashboardEmptyState
-          icon={<RiLinksLine />}
-          title={emptyTitle}
-          description={emptyDescription}
-          action={resourceEmptyAction({
-            needle,
-            status,
-            activeHasRows,
-            onClearSearch,
-            onViewActive,
-            onCreate,
-          })}
-        />
-      )}
-      <AdminSearchHighlightScope needle={needle}>
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext
-            items={visibleRows.map((resource) => resource.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            {visibleRows.map((resource) => (
-              <AdminResourceRow
-                key={resource.id}
-                resource={resource}
-                selected={selectedId === resource.id}
-                sortable={sortable}
-                onSelect={() => onSelect(resource.id)}
-                onEdit={onEdit}
-                onLifecycle={onLifecycle}
-              />
-            ))}
-          </SortableContext>
-        </DndContext>
-      </AdminSearchHighlightScope>
-    </>
-  );
-}
-
-function ResourceLifecycleModal({
-  confirmation,
-  isError,
-  isPending,
-  onClose,
-  onConfirm,
-}: {
-  confirmation: { input: ResourceLifecycleInput; label: string } | null;
-  isError: boolean;
-  isPending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <RecordLifecycleModal
-      record="resource"
-      confirmation={confirmation}
-      deleteSummary="This hides the resource from the public resources page. The record is kept and you can restore it anytime."
-      restoreSummary="This restores the resource to the public page in its saved order."
-      isError={isError}
-      isPending={isPending}
-      onClose={onClose}
-      onConfirm={onConfirm}
-    />
-  );
-}
-
-function ResourcesContent({
-  queryState,
-  visibleRows,
-  count,
-  offset,
-  hasNext,
-  needle,
-  status,
-  activeHasRows,
-  selectedResource,
-  detailsVisible,
-  mobileDetailsOpen,
-  sortable,
-  reorderError,
-  onMobileDetailsOpenChange,
-  onPreviousPage,
-  onNextPage,
-  onClearSearch,
-  onViewActive,
-  onCreate,
-  onSelect,
-  onEdit,
-  onLifecycle,
-  onReorder,
-}: {
-  queryState: { isError: boolean; isPending: boolean };
-  visibleRows: AdminResource[];
-  count: number;
-  offset: number;
-  hasNext: boolean;
-  needle: string;
-  status: ResourceStatus;
-  activeHasRows: boolean;
-  selectedResource: AdminResource | undefined;
-  detailsVisible: boolean;
-  mobileDetailsOpen: boolean;
-  sortable: boolean;
-  reorderError: boolean;
-  onMobileDetailsOpenChange: (open: boolean) => void;
-  onPreviousPage: () => void;
-  onNextPage: () => void;
-  onClearSearch: () => void;
-  onViewActive: () => void;
-  onCreate: () => void;
-  onSelect: (id: string) => void;
-  onEdit: (resource: AdminResource) => void;
-  onLifecycle: (input: ResourceLifecycleInput, label: string) => void;
-  onReorder: (movedId: ResourceId, orderedIds: ResourceId[]) => void;
-}) {
-  const list = (
-    <ResourcesListBody
-      queryState={queryState}
-      visibleRows={visibleRows}
-      needle={needle}
-      status={status}
-      activeHasRows={activeHasRows}
-      selectedId={selectedResource?.id}
-      sortable={sortable}
-      onClearSearch={onClearSearch}
-      onViewActive={onViewActive}
-      onCreate={onCreate}
-      onSelect={onSelect}
-      onEdit={onEdit}
-      onLifecycle={onLifecycle}
-      onReorder={onReorder}
-    />
-  );
-
-  return (
-    <AdminInspectorLayout
-      title="Resource details"
-      desktopOpen={detailsVisible}
-      pending={queryState.isPending}
-      mobileOpen={mobileDetailsOpen}
-      onMobileOpenChange={onMobileDetailsOpenChange}
-      details={
-        selectedResource &&
-        !queryState.isPending &&
-        !queryState.isError && (
-          <ResourceInspector
-            key={selectedResource.id}
-            resource={selectedResource}
-            onEdit={onEdit}
-            onLifecycle={onLifecycle}
-          />
-        )
-      }
-    >
-      {!queryState.isPending && !queryState.isError && (
-        <AdminPagination
-          count={count}
-          offset={offset}
-          label="resources"
-          hasNext={hasNext}
-          onPrevious={onPreviousPage}
-          onNext={onNextPage}
-        />
-      )}
-      {reorderError && !queryState.isPending && !queryState.isError && (
-        <div className="border-b border-stroke-soft-200 px-4 py-2">
-          <Typography role="alert" variant="caption" color="danger">
-            Could not save the new order. Refresh and try again.
-          </Typography>
-        </div>
-      )}
-      <div
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain bg-bg-white-0 ${count === 0 ? "flex flex-col" : ""}`}
-      >
-        {list}
-      </div>
-    </AdminInspectorLayout>
-  );
-}
-
-type ResourceHasRows = Awaited<ReturnType<typeof loadAdminResources>>["hasRows"];
-
-function ResourcesToolbar({
-  hasRows,
-  status,
-  query,
-  selectedAvailable,
-  detailsVisible,
-  onStatusChange,
-  onQueryChange,
-  onToggleDetails,
-  onCreate,
-}: {
-  hasRows: ResourceHasRows;
-  status: ResourceStatus;
-  query: string;
-  selectedAvailable: boolean;
-  detailsVisible: boolean;
-  onStatusChange: (status: ResourceStatus) => void;
-  onQueryChange: (value: string) => void;
-  onToggleDetails: () => void;
-  onCreate: () => void;
-}) {
-  return (
-    <>
-      <AdminPageHeader
-        title="Learning resources"
-        action={
-          <FancyButton.Root size="xxsmall" onClick={onCreate}>
-            Add resource
-          </FancyButton.Root>
-        }
-      />
-      <AdminFilterBar
-        ariaLabel="Resource status filters"
-        tabs={resourceStatuses.map((value) => ({
-          value,
-          label: value === "active" ? "Active" : "Deleted",
-          has: hasRows[value],
-        }))}
-        activeTab={status}
-        onTabChange={onStatusChange}
-      >
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <AdminSearchInput
-            value={query}
-            onChange={onQueryChange}
-            placeholder="Filter title, description, or link…"
-            ariaLabel="Filter learning resources"
-          />
-          <DetailsToggleButton
-            available={selectedAvailable}
-            visible={detailsVisible}
-            onToggle={onToggleDetails}
-          />
-        </div>
-      </AdminFilterBar>
-    </>
-  );
-}
-
-function ResourcesModals({
-  formState,
-  formPending,
-  formError,
-  confirmation,
-  lifecyclePending,
-  lifecycleError,
-  onCloseForm,
-  onCloseConfirmation,
-  onSave,
-  onConfirmLifecycle,
-}: {
-  formState: { open: boolean; resource: AdminResource | null };
-  formPending: boolean;
-  formError?: string;
-  confirmation: { input: ResourceLifecycleInput; label: string } | null;
-  lifecyclePending: boolean;
-  lifecycleError: boolean;
-  onCloseForm: () => void;
-  onCloseConfirmation: () => void;
-  onSave: (values: ResourceFields) => void;
-  onConfirmLifecycle: () => void;
-}) {
-  return (
-    <>
-      <ResourceFormModal
-        open={formState.open}
-        resource={formState.resource}
-        pending={formPending}
-        error={formError}
-        onClose={onCloseForm}
-        onSubmit={onSave}
-      />
-      <ResourceLifecycleModal
-        confirmation={confirmation}
-        isError={lifecycleError}
-        isPending={lifecyclePending}
-        onClose={onCloseConfirmation}
-        onConfirm={onConfirmLifecycle}
-      />
-    </>
+        {children}
+      </SortableContext>
+    </DndContext>
   );
 }
 
 function AdminResourcesPage() {
   const initialData = Route.useLoaderData();
-  const { detailsOpen, setDetailsOpen } = useAdminLayout();
-  const {
-    query,
-    setQuery,
-    needle,
-    offset,
-    status,
-    setStatus,
-    hasRows,
-    listState,
-    rows: basePageRows,
-    page,
-  } = useAdminList("active", adminResourcesQuery, initialData.hasRows);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
-  const [orderedIds, setOrderedIds] = useState<ResourceId[] | null>(null);
-  const [formModal, setFormModal] = useState<{ open: boolean; resource: AdminResource | null }>({
-    open: false,
-    resource: null,
-  });
-  const [confirmation, setConfirmation] = useState<{
-    input: ResourceLifecycleInput;
-    label: string;
-  } | null>(null);
-
   const queryClient = useQueryClient();
-  const visibleRows =
-    !needle && orderedIds
-      ? orderedIds
-          .map((id) => basePageRows.find((row) => row.id === id))
-          .filter((row): row is AdminResource => row !== undefined)
-      : basePageRows;
-
-  const count = visibleRows.length;
-  const selectedResource =
-    visibleRows.find((resource) => resource.id === selectedId) ?? visibleRows[0];
-  const detailsVisible =
-    detailsOpen && !listState.isError && (listState.isPending || !!selectedResource);
-
-  async function invalidateResourceQueries() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["admin"] }),
-      queryClient.invalidateQueries({ queryKey: ["resources"] }),
-    ]);
-  }
-
-  const saveMutation = useMutation({
-    mutationFn: async (payload: { resourceId?: string; values: ResourceFields }) => {
-      if (payload.resourceId) {
-        const updated = await updateAdminResource({
-          data: { resourceId: payload.resourceId, ...payload.values },
-        });
-        return { id: updated.resourceId, created: false };
-      }
-      const created = await createAdminResource({ data: payload.values });
-      return { id: created.id, created: true };
-    },
-    onSuccess: async (result) => {
-      await invalidateResourceQueries();
-      setOrderedIds(null);
-      setFormModal({ open: false, resource: null });
-      if (result.created) {
-        setStatus("active");
-        setSelectedId(result.id);
-      }
-    },
-  });
-
-  const lifecycleMutation = useMutation({
-    mutationFn: (input: ResourceLifecycleInput) => changeAdminResourceLifecycle({ data: input }),
-    onSuccess: async () => {
-      await invalidateResourceQueries();
-      setOrderedIds(null);
-      setConfirmation(null);
-    },
-  });
+  const [orderedIds, setOrderedIds] = useState<ResourceId[] | null>(null);
 
   const reorderMutation = useMutation({
     mutationFn: (input: ReorderResourcesInput) => reorderAdminResources({ data: input }),
     onSuccess: async () => {
-      await invalidateResourceQueries();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin"] }),
+        queryClient.invalidateQueries({ queryKey: ["resources"] }),
+      ]);
       setOrderedIds(null);
     },
     onError: () => setOrderedIds(null),
@@ -562,100 +108,78 @@ function AdminResourcesPage() {
     reorderMutation.mutate({ movedId, orderedIds: ids });
   }
 
-  const sortable = !query.trim() && !needle && !reorderMutation.isPending && visibleRows.length > 1;
-
-  function openCreateModal() {
-    saveMutation.reset();
-    setFormModal({ open: true, resource: null });
-  }
-
-  function openEditModal(resource: AdminResource) {
-    saveMutation.reset();
-    setFormModal({ open: true, resource });
-  }
-
-  function confirmLifecycle(input: ResourceLifecycleInput, label: string) {
-    lifecycleMutation.reset();
-    setConfirmation({ input, label });
-  }
-
-  const formError = saveMutation.isError
-    ? (invalidInputMessage(saveMutation.error) ?? "Could not save resource. Refresh and try again.")
-    : undefined;
-
   return (
-    <>
-      <ResourcesToolbar
-        hasRows={hasRows}
-        status={status}
-        query={query}
-        selectedAvailable={listState.isPending || !!selectedResource}
-        detailsVisible={detailsVisible}
-        onStatusChange={(value) => {
-          setStatus(value);
-          setSelectedId(null);
-          setOrderedIds(null);
-        }}
-        onQueryChange={(value) => {
-          setOrderedIds(null);
-          setQuery(value);
-        }}
-        onToggleDetails={() => setDetailsOpen((open) => !open)}
-        onCreate={openCreateModal}
-      />
-      <ResourcesContent
-        queryState={listState}
-        visibleRows={visibleRows}
-        count={count}
-        offset={offset}
-        needle={needle}
-        status={status}
-        activeHasRows={hasRows.active}
-        selectedResource={selectedResource}
-        detailsVisible={detailsVisible}
-        mobileDetailsOpen={mobileDetailsOpen}
-        sortable={sortable}
-        reorderError={reorderMutation.isError}
-        onMobileDetailsOpenChange={setMobileDetailsOpen}
-        hasNext={page.hasNext}
-        onPreviousPage={() => {
-          setOrderedIds(null);
-          page.previous();
-        }}
-        onNextPage={() => {
-          setOrderedIds(null);
-          page.next();
-        }}
-        onClearSearch={() => setQuery("")}
-        onViewActive={() => {
-          setStatus("active");
-          setSelectedId(null);
-          setOrderedIds(null);
-        }}
-        onCreate={openCreateModal}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setDetailsOpen(true);
-          setMobileDetailsOpen(!window.matchMedia(desktopInspectorQuery).matches);
-        }}
-        onEdit={openEditModal}
-        onLifecycle={confirmLifecycle}
-        onReorder={reorderResources}
-      />
-      <ResourcesModals
-        formState={formModal}
-        formPending={saveMutation.isPending}
-        formError={formError}
-        confirmation={confirmation}
-        lifecyclePending={lifecycleMutation.isPending}
-        lifecycleError={lifecycleMutation.isError}
-        onCloseForm={() => setFormModal({ open: false, resource: null })}
-        onCloseConfirmation={() => setConfirmation(null)}
-        onSave={(values) => saveMutation.mutate({ resourceId: formModal.resource?.id, values })}
-        onConfirmLifecycle={() => {
-          if (confirmation) lifecycleMutation.mutate(confirmation.input);
-        }}
-      />
-    </>
+    <CatalogManagementPage
+      title="Learning resources"
+      record="resource"
+      searchPlaceholder="Filter title, description, or link…"
+      searchAriaLabel="Filter learning resources"
+      formatSaveError={invalidInputMessage}
+      deleteSummary="This hides the resource from the public resources page. The record is kept and you can restore it anytime."
+      restoreSummary="This restores the resource to the public page in its saved order."
+      emptyIcon={<RiLinksLine />}
+      emptyCopy={{
+        searchDescription: "Try another search term or clear the search to see every resource.",
+        activeTitle: "No learning resources yet",
+        activeDescription:
+          "Links shown on the public resources page are managed here. Add one to recommend a new learning resource.",
+        deletedDescription:
+          "Deleted resources are kept here and can be restored to the public page.",
+      }}
+      columns={resourceTableColumns}
+      tableHeader={
+        <>
+          <span className="pl-8">Resource</span>
+          <span>Link</span>
+          <span>Updated</span>
+          <span className="text-right">Actions</span>
+        </>
+      }
+      formModalClassName="max-w-[760px]"
+      initialHasRows={initialData.hasRows}
+      listQuery={adminResourcesQuery}
+      publicQueryKey={["resources"]}
+      create={(values: ResourceFields) => createAdminResource({ data: values })}
+      update={(resourceId, values: ResourceFields) =>
+        updateAdminResource({ data: { resourceId, ...values } })
+      }
+      changeLifecycle={(input: ResourceLifecycleInput) =>
+        changeAdminResourceLifecycle({ data: input })
+      }
+      onResetView={() => setOrderedIds(null)}
+      transformRows={(rows, needle) =>
+        !needle && orderedIds
+          ? orderedIds
+              .map((id) => rows.find((row) => row.id === id))
+              .filter((row): row is AdminResource => row !== undefined)
+          : rows
+      }
+      banner={
+        reorderMutation.isError && (
+          <div className="border-b border-stroke-soft-200 px-4 py-2">
+            <Typography role="alert" variant="caption" color="danger">
+              Could not save the new order. Refresh and try again.
+            </Typography>
+          </div>
+        )
+      }
+      wrapRows={({ rows, children }) => (
+        <SortableResourceRows rows={rows} onReorder={reorderResources}>
+          {children}
+        </SortableResourceRows>
+      )}
+      renderRow={(resource, ctx, { query, needle, rowsCount }) => (
+        <AdminResourceRow
+          key={resource.id}
+          resource={resource}
+          sortable={!query.trim() && !needle && !reorderMutation.isPending && rowsCount > 1}
+          {...ctx}
+        />
+      )}
+      renderInspector={(resource, ctx) => (
+        <ResourceInspector key={resource.id} resource={resource} {...ctx} />
+      )}
+      renderForm={({ item, ...form }) => <ResourceForm resource={item} {...form} />}
+    />
   );
 }

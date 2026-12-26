@@ -145,15 +145,31 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
       total += credits;
     }
   }
-  const used = new Set<string>(courses.map((x) => x.course.id));
   const options = new Map<string, CurriculumCourse>(
     eligibleElectives.map((course) => [course.id, course]),
   );
+  const swaps = new Map<PlannedCourse, CurriculumCourse>();
   for (const item of courses) {
     const course = options.get(answers.ganti[item.originalId] ?? "");
-    if (item.kind !== "elective" || item.passed || !course || used.has(course.id)) continue;
-    used.delete(item.course.id);
-    used.add(course.id);
+    if (item.kind === "elective" && !item.passed && course) swaps.set(item, course);
+  }
+  // One swap can take the course another gives up, so drop only those whose course stays taken.
+  // A dropped swap keeps its own course, which can rule out another swap.
+  let dropped = true;
+  while (dropped) {
+    dropped = false;
+    const taken = new Set<string>(
+      courses.flatMap((item) => (swaps.has(item) ? [] : [item.course.id])),
+    );
+    for (const [item, course] of swaps) {
+      if (taken.has(course.id)) {
+        swaps.delete(item);
+        dropped = true;
+      }
+      taken.add(course.id);
+    }
+  }
+  for (const [item, course] of swaps) {
     item.course = course;
     item.semester = electiveSemester(course);
   }

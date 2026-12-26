@@ -10,7 +10,6 @@ const catalog = [
     id: "basis-data",
     name: "Basis Data",
     sourceFolderId: "basis-data",
-    createdAt: null,
     years: [
       { name: "2023", createdAt: null, papers: [] },
       {
@@ -30,7 +29,7 @@ const catalog = [
       { name: "Tanpa tahun", createdAt: null, papers: [] },
     ],
   },
-  { id: "agama", name: "Agama Hindu", sourceFolderId: "agama", createdAt: null, years: [] },
+  { id: "agama", name: "Agama Hindu", sourceFolderId: "agama", years: [] },
 ] satisfies ExamCourse[];
 
 const opened = (id: string | undefined) => catalog.find((course) => course.id === id) ?? null;
@@ -66,21 +65,18 @@ test("course search ranks close matches and supports aliases and incomplete typo
       id: "other",
       name: "Pengantar Basis Data",
       sourceFolderId: "other",
-      createdAt: null,
       years: [],
     },
     {
       id: "algorithm",
       name: "Algoritma Genetika",
       sourceFolderId: "algorithm",
-      createdAt: null,
       years: [],
     },
     {
       id: "ambiguous",
       name: "Data Dasar",
       sourceFolderId: "ambiguous",
-      createdAt: null,
       years: [],
     },
   ];

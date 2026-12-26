@@ -1,16 +1,11 @@
 import { FormInput, FormTextarea } from "@/ui/form-control";
+import { Select } from "@/ui/select";
 import { Typography } from "@/ui/typography";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RiArrowDownSLine, RiCheckLine, RiSpyLine, RiUserLine } from "@remixicon/react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/react/select";
+import { RiSpyLine, RiUserLine } from "@remixicon/react";
+import { LinkButton } from "@/ui/link-button";
 import { Switch } from "@/ui/switch";
 import { FancyButton } from "@/ui/fancy-button";
 import { reviewTerms } from "../-client/review-terms";
@@ -42,11 +37,7 @@ function focusFirstError(form: HTMLFormElement | null) {
 
 const row = "grid min-w-0 gap-2 sm:grid-cols-[240px_minmax(0,1fr)] sm:gap-6";
 const metrics = [
-  {
-    name: "clarity",
-    label: "Clarity",
-    hint: "How easy were the explanations to understand?",
-  },
+  { name: "clarity", label: "Clarity", hint: "How easy were the explanations to understand?" },
   {
     name: "support",
     label: "Support",
@@ -58,6 +49,7 @@ const metrics = [
     hint: "How well were the course materials and activities structured?",
   },
 ] satisfies { name: keyof ReviewDraft["ratings"]; label: string; hint: string }[];
+
 function FieldError({ name, error }: { name: keyof SubmissionErrors; error?: string }) {
   const { text } = useLocale("lecturers");
   if (!error) return null;
@@ -71,44 +63,6 @@ function FieldError({ name, error }: { name: keyof SubmissionErrors; error?: str
     >
       {text(error)}
     </Typography>
-  );
-}
-
-function AuthorNameInputBox({
-  anonymous,
-  authorName,
-  error,
-  onAuthorNameChange,
-}: {
-  anonymous: boolean;
-  authorName: string;
-  error?: string;
-  onAuthorNameChange: (value: string) => void;
-}) {
-  const { text } = useLocale("lecturers");
-  const AuthorIcon = anonymous ? RiSpyLine : RiUserLine;
-  return (
-    <div className="sm:pt-9">
-      <div
-        className={`flex min-h-9 items-center gap-2 rounded-10 border border-stroke-soft-200 bg-bg-white-0 px-3 focus-within:outline-2 focus-within:outline-primary-base ${anonymous ? "cursor-not-allowed opacity-50" : ""}`}
-      >
-        <AuthorIcon aria-hidden="true" className="size-5 shrink-0 text-text-sub-600" />
-        <FormInput
-          variant="bare"
-          id="review-author"
-          className="min-h-9 min-w-0 w-full bg-transparent py-1.5 outline-none disabled:cursor-not-allowed"
-          name="authorName"
-          maxLength={80}
-          value={anonymous ? text("Anonymous") : authorName}
-          disabled={anonymous}
-          required={!anonymous}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? "review-authorName-error" : undefined}
-          onValueChange={onAuthorNameChange}
-        />
-      </div>
-      <FieldError name="authorName" error={error} />
-    </div>
   );
 }
 
@@ -126,6 +80,7 @@ function AuthorNameField({
   onAuthorNameChange: (value: string) => void;
 }) {
   const { text } = useLocale("lecturers");
+  const AuthorIcon = anonymous ? RiSpyLine : RiUserLine;
   return (
     <div className={row}>
       <div>
@@ -144,12 +99,27 @@ function AuthorNameField({
           {text("Submit anonymously")}
         </label>
       </div>
-      <AuthorNameInputBox
-        anonymous={anonymous}
-        authorName={authorName}
-        error={error}
-        onAuthorNameChange={onAuthorNameChange}
-      />
+      <div className="sm:pt-9">
+        <div
+          className={`flex min-h-9 items-center gap-2 rounded-10 border border-stroke-soft-200 bg-bg-white-0 px-3 focus-within:outline-2 focus-within:outline-primary-base ${anonymous ? "cursor-not-allowed opacity-50" : ""}`}
+        >
+          <AuthorIcon aria-hidden="true" className="size-5 shrink-0 text-text-sub-600" />
+          <FormInput
+            variant="bare"
+            id="review-author"
+            className="min-h-9 min-w-0 w-full bg-transparent py-1.5 outline-none disabled:cursor-not-allowed"
+            name="authorName"
+            maxLength={80}
+            value={anonymous ? text("Anonymous") : authorName}
+            disabled={anonymous}
+            required={!anonymous}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "review-authorName-error" : undefined}
+            onValueChange={onAuthorNameChange}
+          />
+        </div>
+        <FieldError name="authorName" error={error} />
+      </div>
     </div>
   );
 }
@@ -178,43 +148,30 @@ function TermSelectField({
         </Typography>
       </div>
       <div>
-        <Select
+        <Select.Root
+          modal={false}
           items={termOptions}
           name="termLabel"
           value={termLabel || null}
-          onValueChange={(value) => onChange(value ?? "")}
+          onValueChange={onChange}
           placeholder={text("Select a term")}
         >
-          <SelectTrigger
+          <Select.Trigger
             id="review-term"
-            className="group/trigger flex h-9 min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-10 bg-bg-white-0 pl-3 pr-2.5 text-left text-form-control text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none transition duration-200 ease-out hover:bg-bg-weak-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base data-placeholder:text-text-sub-600 disabled:pointer-events-none disabled:bg-bg-weak-50 disabled:text-text-disabled-300 disabled:shadow-none disabled:ring-transparent"
+            className="h-9 min-h-9"
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "review-termLabel-error" : undefined}
           >
-            <SelectValue className="min-w-0 truncate" />
-            <RiArrowDownSLine
-              aria-hidden="true"
-              className="size-5 shrink-0 text-text-sub-600 transition duration-200 ease-out group-data-open/trigger:rotate-180"
-            />
-          </SelectTrigger>
-          <SelectContent
-            sideOffset={8}
-            className="z-50 max-h-[min(196px,var(--available-height))] w-[var(--anchor-width)] overflow-y-auto rounded-2xl bg-bg-white-0 p-2 shadow-regular-md ring-1 ring-inset ring-stroke-soft-200 transition duration-150 ease-out data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0"
-          >
+            <Select.Value className="min-w-0 truncate" />
+          </Select.Trigger>
+          <Select.Content>
             {termOptions.map((option) => (
-              <SelectItem
-                key={option.value}
-                value={option.value}
-                className="group relative flex min-h-9 cursor-[var(--interactive-cursor)] select-none items-center gap-2 rounded-lg p-2 pr-9 text-paragraph-sm text-text-strong-950 outline-none data-highlighted:bg-bg-weak-50 data-disabled:pointer-events-none data-disabled:text-text-disabled-300"
-              >
+              <Select.Item key={option.value} value={option.value}>
                 {option.label}
-                <SelectItemIndicator className="absolute right-2 top-1/2 -translate-y-1/2 text-text-sub-600">
-                  <RiCheckLine aria-hidden="true" className="size-5" />
-                </SelectItemIndicator>
-              </SelectItem>
+              </Select.Item>
             ))}
-          </SelectContent>
-        </Select>
+          </Select.Content>
+        </Select.Root>
         <FieldError name="termLabel" error={error} />
       </div>
     </div>
@@ -284,6 +241,23 @@ function ReviewFormFooter({
           </Typography>
         </div>
       )}
+      <Typography as="p" variant="caption" color="muted" className="mb-3 mt-0">
+        {text(
+          "Submissions are checked automatically with Cloudflare Turnstile, OpenAI, and Groq. See our",
+        )}{" "}
+        <LinkButton.Root
+          asChild
+          variant="gray"
+          size="small"
+          underline
+          className="inline h-auto whitespace-normal"
+        >
+          <Link to="/privacy" onClick={onClose}>
+            {text("Privacy Notice")}
+          </Link>
+        </LinkButton.Root>
+        .
+      </Typography>
       <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
         <Button.Root
           type="button"
@@ -311,86 +285,6 @@ function ReviewFormFooter({
   );
 }
 
-function ReviewFormFields({
-  draft,
-  taughtCourses,
-  terms,
-  errors,
-  isSubmitting,
-  onDraftChange,
-  clearError,
-}: {
-  draft: ReviewDraft;
-  taughtCourses: readonly ReviewCourseOption[];
-  terms: string[];
-  errors: SubmissionErrors;
-  isSubmitting: boolean;
-  onDraftChange: (draft: ReviewDraft) => void;
-  clearError: (name: keyof SubmissionErrors) => void;
-}) {
-  const { text } = useLocale("lecturers");
-  const { course, anonymous, authorName, termLabel, body, ratings } = draft;
-  const handleBodyChange = (value: string) => {
-    onDraftChange({ ...draft, body: value });
-    clearError("body");
-  };
-
-  return (
-    <Modal.Body className="px-4 pt-4 pb-3 sm:pb-6">
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-4 disabled:opacity-70">
-        <AuthorNameField
-          anonymous={anonymous}
-          authorName={authorName}
-          error={errors.authorName}
-          onAnonymousChange={(checked) => {
-            onDraftChange({ ...draft, anonymous: checked });
-            clearError("authorName");
-          }}
-          onAuthorNameChange={(value) => {
-            onDraftChange({ ...draft, authorName: value });
-            clearError("authorName");
-          }}
-        />
-        <ReviewCourseField
-          taughtCourses={taughtCourses}
-          value={course}
-          onChange={(value) => {
-            onDraftChange({ ...draft, course: value });
-            clearError("courseId");
-          }}
-          error={errors.courseId ? text(errors.courseId) : undefined}
-        />
-        <TermSelectField
-          termLabel={termLabel}
-          terms={terms}
-          error={errors.termLabel}
-          onChange={(value) => {
-            onDraftChange({ ...draft, termLabel: value });
-            clearError("termLabel");
-          }}
-        />
-        <div className="space-y-3 pt-2">
-          {metrics.map((metric) => (
-            <StarRatingField
-              key={metric.name}
-              name={metric.name}
-              label={text(metric.label)}
-              hint={text(metric.hint)}
-              value={ratings[metric.name]}
-              onChange={(value) => {
-                onDraftChange({ ...draft, ratings: { ...ratings, [metric.name]: value } });
-                clearError(metric.name);
-              }}
-              error={errors[metric.name] ? text(errors[metric.name] ?? "") : undefined}
-            />
-          ))}
-        </div>
-        <ReviewBodyField body={body} error={errors.body} onChange={handleBodyChange} />
-      </fieldset>
-    </Modal.Body>
-  );
-}
-
 export function ReviewSubmissionForm({
   draft,
   onDraftChange,
@@ -415,20 +309,21 @@ export function ReviewSubmissionForm({
   const publishMutation = useMutation(publishLecturerReviewMutationOptions(queryClient));
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [terms, setTerms] = useState<string[]>([]);
+  const [terms] = useState(() => reviewTerms(new Date()));
   const [errors, setErrors] = useState<SubmissionErrors>({});
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- terms depend on today's date, which only the client knows
-    setTerms(reviewTerms(new Date()));
     requestAnimationFrame(() => {
       form.current?.querySelector<HTMLElement>("#review-anonymous")?.focus({ preventScroll: true });
     });
   }, []);
+
   const clearError = (name: keyof SubmissionErrors) =>
     setErrors((current) => ({ ...current, [name]: undefined }));
   const isSubmitting = submitting || publishMutation.isPending;
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
@@ -453,8 +348,11 @@ export function ReviewSubmissionForm({
     try {
       const challenge = await turnstileRef.current?.execute();
       if (challenge?.status === "passed") {
-        const { token: turnstileToken } = challenge;
-        const result = await publishMutation.mutateAsync({ ...input, turnstileToken, browserId });
+        const result = await publishMutation.mutateAsync({
+          ...input,
+          turnstileToken: challenge.token,
+          browserId,
+        });
         onSubmitted(result);
       } else {
         setMessage(
@@ -470,6 +368,7 @@ export function ReviewSubmissionForm({
     }
     setSubmitting(false);
   };
+
   return (
     <form
       ref={form}
@@ -493,15 +392,68 @@ export function ReviewSubmissionForm({
           </Typography>
         </Modal.Title>
       </Modal.Header>
-      <ReviewFormFields
-        draft={draft}
-        taughtCourses={taughtCourses}
-        terms={terms}
-        errors={errors}
-        isSubmitting={isSubmitting}
-        onDraftChange={onDraftChange}
-        clearError={clearError}
-      />
+      <Modal.Body className="px-4 pt-4 pb-3 sm:pb-6">
+        <fieldset disabled={isSubmitting} className="min-w-0 space-y-4 disabled:opacity-70">
+          <AuthorNameField
+            anonymous={draft.anonymous}
+            authorName={draft.authorName}
+            error={errors.authorName}
+            onAnonymousChange={(checked) => {
+              onDraftChange({ ...draft, anonymous: checked });
+              clearError("authorName");
+            }}
+            onAuthorNameChange={(value) => {
+              onDraftChange({ ...draft, authorName: value });
+              clearError("authorName");
+            }}
+          />
+          <ReviewCourseField
+            taughtCourses={taughtCourses}
+            value={draft.course}
+            onChange={(value) => {
+              onDraftChange({ ...draft, course: value });
+              clearError("courseId");
+            }}
+            error={errors.courseId ? text(errors.courseId) : undefined}
+          />
+          <TermSelectField
+            termLabel={draft.termLabel}
+            terms={terms}
+            error={errors.termLabel}
+            onChange={(value) => {
+              onDraftChange({ ...draft, termLabel: value });
+              clearError("termLabel");
+            }}
+          />
+          <div className="space-y-3 pt-2">
+            {metrics.map((metric) => (
+              <StarRatingField
+                key={metric.name}
+                name={metric.name}
+                label={text(metric.label)}
+                hint={text(metric.hint)}
+                value={draft.ratings[metric.name]}
+                onChange={(value) => {
+                  onDraftChange({
+                    ...draft,
+                    ratings: { ...draft.ratings, [metric.name]: value },
+                  });
+                  clearError(metric.name);
+                }}
+                error={errors[metric.name] ? text(errors[metric.name] ?? "") : undefined}
+              />
+            ))}
+          </div>
+          <ReviewBodyField
+            body={draft.body}
+            error={errors.body}
+            onChange={(value) => {
+              onDraftChange({ ...draft, body: value });
+              clearError("body");
+            }}
+          />
+        </fieldset>
+      </Modal.Body>
       <TurnstileField ref={turnstileRef} />
       <ReviewFormFooter message={message} isSubmitting={isSubmitting} onClose={onClose} />
     </form>

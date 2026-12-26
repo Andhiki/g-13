@@ -1,10 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { Effect } from "effect";
 import { announcementsCacheTag } from "@/cache-policy";
-import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
 import { runAndPurge } from "../edge-cache";
-import { runHandler, validateRequest } from "../runtime";
+import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import {
   AnnouncementLifecycleInput,
   AnnouncementPageInput,
@@ -23,10 +21,8 @@ export const loadAdminAnnouncements = createServerFn({ method: "GET" })
   .middleware([authorize("manage-users")])
   .validator(validateRequest(AnnouncementPageInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(
-      inspectAnnouncements(session.user, data.offset, data.status, data.query).pipe(
-        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
-      ),
+    runAdminPage(
+      inspectAnnouncements(session.user, data.offset, data.status, data.query),
       session.user,
     ),
   );

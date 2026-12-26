@@ -21,64 +21,45 @@ export const Route = createFileRoute("/_public/exam")({
   head: async ({ match, loaderData }) => {
     const common = match.context.common;
     const language = match.context.language ?? "id";
-    const brand = brandName(common);
     const archiveLabel = formatMessage(common, "Exam Archive");
+    const archiveUrl = canonicalUrl("/exam");
+
+    let search: { course: string } | undefined;
+    let name = archiveLabel;
+    let url = archiveUrl;
+    let description: string;
+    let numberOfItems: number;
+    const breadcrumbs = [homeBreadcrumb(common), { name: archiveLabel, url: archiveUrl }];
 
     if (loaderData) {
       const courseName = formatMessage(match.context.examMessages, loaderData.name);
-      const search = { course: loaderData.id };
-      const url = canonicalUrl("/exam", search);
-      const page = formatMessage(common, "{{course}} Exam Papers", { course: courseName });
-      const description = formatMessage(
+      search = { course: loaderData.id };
+      url = canonicalUrl("/exam", search);
+      name = formatMessage(common, "{{course}} Exam Papers", { course: courseName });
+      description = formatMessage(
         common,
         "Download UGM Computer Science {{course}} midterm (UTS) and final (UAS) exam papers from Himakom, grouped by year for exam prep.",
         { course: courseName },
       );
-      const paperCount = loaderData.years.reduce((total, year) => total + year.papers.length, 0);
-      return publicPageHead({
-        pathname: "/exam",
-        search,
-        title: pageTitle(page, brand),
-        description,
+      numberOfItems = loaderData.years.reduce((total, year) => total + year.papers.length, 0);
+      breadcrumbs.push({ name: courseName, url });
+    } else {
+      const { examCourses } = await import("./exam/-shared/catalog");
+      description = formatMessage(
         common,
-        breadcrumbs: [
-          homeBreadcrumb(common),
-          { name: archiveLabel, url: canonicalUrl("/exam") },
-          { name: courseName, url },
-        ],
-        jsonLd: [
-          buildCollectionPageJsonLd({
-            url,
-            language,
-            name: page,
-            description,
-            numberOfItems: paperCount,
-          }),
-        ],
-      });
+        "Browse UGM Computer Science midterm (UTS) and final (UAS) exam papers from Himakom, organized by course and year for quick exam preparation.",
+      );
+      numberOfItems = examCourses.length;
     }
 
-    const { examCourses } = await import("./exam/-shared/catalog");
-    const url = canonicalUrl("/exam");
-    const description = formatMessage(
-      common,
-      "Browse UGM Computer Science midterm (UTS) and final (UAS) exam papers from Himakom, organized by course and year for quick exam preparation.",
-    );
     return publicPageHead({
       pathname: "/exam",
-      title: pageTitle(archiveLabel, brand),
+      search,
+      title: pageTitle(name, brandName(common)),
       description,
       common,
-      breadcrumbs: [homeBreadcrumb(common), { name: archiveLabel, url }],
-      jsonLd: [
-        buildCollectionPageJsonLd({
-          url,
-          language,
-          name: archiveLabel,
-          description,
-          numberOfItems: examCourses.length,
-        }),
-      ],
+      breadcrumbs,
+      jsonLd: [buildCollectionPageJsonLd({ url, language, name, description, numberOfItems })],
     });
   },
   component: ExamArchivePage,

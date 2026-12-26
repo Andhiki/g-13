@@ -17,20 +17,20 @@ import { EmptyState } from "@/ui/empty-state";
 import { Button } from "@/ui/button";
 import { Select } from "@/ui/select";
 import { Modal } from "@/ui/modal";
+import { RatingStars } from "@/ui/rating-stars";
 import { Typography } from "@/ui/typography";
-import { toast, SuccessToast } from "@/ui/toast";
+import { toast } from "@/ui/toast";
 import { ReviewSubmissionDialog } from "./ReviewSubmissionDialog";
 import { RatingGuidePopover } from "./RatingGuidePopover";
 import { ReviewFeedPagination } from "./ReviewFeedPagination";
 import { ReviewList } from "./ReviewList";
 import { ReviewSortMenu } from "./ReviewSortMenu";
-import { RatingStars } from "./LecturerReviewCard";
+import type { loadLecturerDetail } from "@/server/lecturers/handler";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import { updateReviewLike } from "@/server/reviews/handler";
 import type { ReviewOrder } from "@/server/reviews/schemas";
-
-const defaultReviewOrder: ReviewOrder = "newest";
 import {
+  defaultReviewOrder,
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,
   lecturerReviewsQueryOptions,
@@ -42,11 +42,7 @@ import { createReviewLikeQueue } from "../-client/review-like-queue";
 import { likeErrorMessage } from "../-client/submission-error-message";
 import { validateLecturerSearch } from "../-shared/search";
 
-type LecturerDetail = ReturnType<
-  typeof useSuspenseQuery<
-    Awaited<ReturnType<NonNullable<ReturnType<typeof lecturerDetailQueryOptions>["queryFn"]>>>
-  >
->["data"];
+type LecturerDetail = NonNullable<Awaited<ReturnType<typeof loadLecturerDetail>>>;
 
 function LecturerDetailHeader({
   lecturer,
@@ -122,50 +118,6 @@ function LecturerCoursesSection({ lecturer }: { lecturer: LecturerDetail["lectur
   );
 }
 
-function AverageRatingRow({ label, value }: { label: string; value: number | null }) {
-  const { text } = useLocale("lecturers");
-  return (
-    <div className="col-span-3 grid grid-cols-subgrid items-center">
-      <Typography as="dt" variant="label" color="muted">
-        {text(label)}
-      </Typography>
-      <dd className="col-span-2 m-0 grid grid-cols-subgrid items-center">
-        {value === null ? (
-          <div aria-hidden="true" className="h-1.5 rounded-full bg-bg-soft-200" />
-        ) : (
-          <Meter
-            value={value}
-            min={0}
-            max={5}
-            aria-label={text(label)}
-            getValueLabel={(rating) => `${rating.toFixed(1)}/5`}
-          >
-            <MeterTrack className="block h-1.5 overflow-hidden rounded-full bg-bg-soft-200">
-              <MeterIndicator className="block h-full rounded-full bg-primary-base" />
-            </MeterTrack>
-          </Meter>
-        )}
-        <span
-          aria-hidden={value !== null}
-          className="flex items-center justify-end gap-1 text-label-sm tabular-nums"
-        >
-          {value === null ? (
-            <>
-              <span className="sr-only">{text("Not rated")}</span>
-              <span aria-hidden="true">—</span>
-            </>
-          ) : (
-            <>
-              {value.toFixed(1)}
-              <RiStarFill aria-hidden="true" className="size-4 text-primary-base" />
-            </>
-          )}
-        </span>
-      </dd>
-    </div>
-  );
-}
-
 function AverageRatingsSection({ lecturer }: { lecturer: LecturerDetail["lecturer"] }) {
   const { text } = useLocale("lecturers");
   const rows: [string, number | null][] = [
@@ -180,126 +132,47 @@ function AverageRatingsSection({ lecturer }: { lecturer: LecturerDetail["lecture
       </Typography>
       <dl className="mb-0 mt-3 grid max-w-lg gap-x-3 gap-y-2.5 [grid-template-columns:auto_minmax(0,1fr)_auto]">
         {rows.map(([label, value]) => (
-          <AverageRatingRow key={label} label={label} value={value} />
+          <div key={label} className="col-span-3 grid grid-cols-subgrid items-center">
+            <Typography as="dt" variant="label" color="muted">
+              {text(label)}
+            </Typography>
+            <dd className="col-span-2 m-0 grid grid-cols-subgrid items-center">
+              {value === null ? (
+                <div aria-hidden="true" className="h-1.5 rounded-full bg-bg-soft-200" />
+              ) : (
+                <Meter
+                  value={value}
+                  min={0}
+                  max={5}
+                  aria-label={text(label)}
+                  getValueLabel={(rating) => `${rating.toFixed(1)}/5`}
+                >
+                  <MeterTrack className="block h-1.5 overflow-hidden rounded-full bg-bg-soft-200">
+                    <MeterIndicator className="block h-full rounded-full bg-primary-base" />
+                  </MeterTrack>
+                </Meter>
+              )}
+              <span
+                aria-hidden={value !== null}
+                className="flex items-center justify-end gap-1 text-label-sm tabular-nums"
+              >
+                {value === null ? (
+                  <>
+                    <span className="sr-only">{text("Not rated")}</span>
+                    <span aria-hidden="true">—</span>
+                  </>
+                ) : (
+                  <>
+                    {value.toFixed(1)}
+                    <RiStarFill aria-hidden="true" className="size-4 text-primary-base" />
+                  </>
+                )}
+              </span>
+            </dd>
+          </div>
         ))}
       </dl>
     </section>
-  );
-}
-
-function CourseFilterSelect({
-  courseFilterId,
-  courses,
-  courseId,
-  selectedCourse,
-  onCourseChange,
-}: {
-  courseFilterId: string;
-  courses: LecturerDetail["lecturer"]["courses"];
-  courseId: CourseId | null;
-  selectedCourse?: LecturerDetail["lecturer"]["courses"][number];
-  onCourseChange: (value: CourseId | null) => void;
-}) {
-  const { text, language } = useLocale("lecturers");
-  return (
-    <Select.Root
-      variant="compact"
-      value={courseId ?? "all"}
-      onValueChange={(value) => onCourseChange(courses.find(({ id }) => id === value)?.id ?? null)}
-    >
-      <Select.Trigger
-        id={courseFilterId}
-        aria-label={text("Course filter")}
-        className="h-9 min-h-9 max-w-44 flex-1 sm:flex-none"
-      >
-        <span className="min-w-0 truncate">
-          <Select.Value>
-            {selectedCourse
-              ? `${selectedCourse.code} · ${courseDisplayName(selectedCourse, language)}`
-              : text("All courses")}
-          </Select.Value>
-        </span>
-      </Select.Trigger>
-      <Select.Content className="w-[min(20rem,var(--available-width))] max-w-[calc(100vw-1rem)]">
-        <Select.Item value="all">{text("All courses")}</Select.Item>
-        {courses.map((course) => (
-          <Select.Item key={course.id} value={course.id}>
-            <span className="min-w-0 wrap-anywhere whitespace-normal">
-              {course.code} · {courseDisplayName(course, language)}
-            </span>
-          </Select.Item>
-        ))}
-      </Select.Content>
-    </Select.Root>
-  );
-}
-
-function ReviewsFilterToolbar({
-  courseFilterId,
-  courses,
-  courseId,
-  selectedCourse,
-  reviewOrder,
-  onCourseChange,
-  onOrderChange,
-}: {
-  courseFilterId: string;
-  courses: LecturerDetail["lecturer"]["courses"];
-  courseId: CourseId | null;
-  selectedCourse?: LecturerDetail["lecturer"]["courses"][number];
-  reviewOrder: ReviewOrder;
-  onCourseChange: (value: CourseId | null) => void;
-  onOrderChange: (value: ReviewOrder) => void;
-}) {
-  const { text } = useLocale("lecturers");
-  return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <Typography as="h2" variant="subtitle2" className="mb-0">
-        {text("Reviews")}
-      </Typography>
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-        <Typography
-          as="label"
-          variant="labelSmall"
-          htmlFor={courseFilterId}
-          className="sr-only sm:not-sr-only sm:shrink-0"
-        >
-          <span className="sm:text-text-sub-600">{text("Course")}</span>
-        </Typography>
-        <CourseFilterSelect
-          courseFilterId={courseFilterId}
-          courses={courses}
-          courseId={courseId}
-          selectedCourse={selectedCourse}
-          onCourseChange={onCourseChange}
-        />
-        <ReviewSortMenu kind="review" value={reviewOrder} onValueChange={onOrderChange} />
-      </div>
-    </div>
-  );
-}
-
-function EmptyReviewsState({
-  hasCourseFilter,
-  onClearFilter,
-}: {
-  hasCourseFilter: boolean;
-  onClearFilter: () => void;
-}) {
-  const { text } = useLocale("lecturers");
-  return (
-    <EmptyState.Root align="center">
-      <EmptyState.Title>
-        {text(hasCourseFilter ? "No reviews for this course" : "No reviews yet")}
-      </EmptyState.Title>
-      {hasCourseFilter && (
-        <EmptyState.Actions>
-          <Button.Root variant="neutral" mode="ghost" size="small" onClick={onClearFilter}>
-            {text("Clear course filter")}
-          </Button.Root>
-        </EmptyState.Actions>
-      )}
-    </EmptyState.Root>
   );
 }
 
@@ -374,31 +247,11 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   }) => {
     setReviewDialogOpen(false);
     if (status === "published") {
-      toast.custom(() => <SuccessToast message={text("Your review is published.")} />);
+      toast.success(text("Your review is published."));
       return;
     }
     setPendingConfirmation(trackPendingReview(reviewId) ? "tracked" : "untracked");
   };
-
-  const emptyReviews = (
-    <EmptyReviewsState
-      hasCourseFilter={courseId !== null}
-      onClearFilter={() => setCourseId(null)}
-    />
-  );
-
-  const reviewList = (
-    <ReviewList
-      reviews={publishedReviews}
-      pendingReviews={pendingReviews}
-      language={language}
-      emptyState={reviewQuery.isPending || reviewQuery.isError ? null : emptyReviews}
-      likedReviews={likes.likedReviews}
-      pendingLikes={likes.pendingLikes}
-      canLike={likes.canLike}
-      onLike={likes.toggle}
-    />
-  );
 
   return (
     <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-5 text-text-strong-950 sm:px-8 sm:py-12 lg:px-12 lg:py-8">
@@ -412,15 +265,53 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
         {hasReviews && <AverageRatingsSection lecturer={data.lecturer} />}
         <section aria-label={text("Reviews")} className="mt-4 sm:mt-6">
           {hasReviews ? (
-            <ReviewsFilterToolbar
-              courseFilterId={courseFilterId}
-              courses={data.lecturer.courses}
-              courseId={courseId}
-              selectedCourse={selectedCourse}
-              reviewOrder={reviewOrder}
-              onCourseChange={setCourseId}
-              onOrderChange={setReviewOrder}
-            />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <Typography as="h2" variant="subtitle2" className="mb-0">
+                {text("Reviews")}
+              </Typography>
+              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+                <Typography
+                  as="label"
+                  variant="labelSmall"
+                  htmlFor={courseFilterId}
+                  className="sr-only sm:not-sr-only sm:shrink-0"
+                >
+                  <span className="sm:text-text-sub-600">{text("Course")}</span>
+                </Typography>
+                <Select.Root
+                  variant="compact"
+                  value={courseId ?? "all"}
+                  onValueChange={(value) =>
+                    setCourseId(data.lecturer.courses.find(({ id }) => id === value)?.id ?? null)
+                  }
+                >
+                  <Select.Trigger
+                    id={courseFilterId}
+                    aria-label={text("Course filter")}
+                    className="h-9 min-h-9 max-w-44 flex-1 sm:flex-none"
+                  >
+                    <span className="min-w-0 truncate">
+                      <Select.Value>
+                        {selectedCourse
+                          ? `${selectedCourse.code} · ${courseDisplayName(selectedCourse, language)}`
+                          : text("All courses")}
+                      </Select.Value>
+                    </span>
+                  </Select.Trigger>
+                  <Select.Content className="w-[min(20rem,var(--available-width))] max-w-[calc(100vw-1rem)]">
+                    <Select.Item value="all">{text("All courses")}</Select.Item>
+                    {data.lecturer.courses.map((course) => (
+                      <Select.Item key={course.id} value={course.id}>
+                        <span className="min-w-0 wrap-anywhere whitespace-normal">
+                          {course.code} · {courseDisplayName(course, language)}
+                        </span>
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Root>
+                <ReviewSortMenu kind="review" value={reviewOrder} onValueChange={setReviewOrder} />
+              </div>
+            </div>
           ) : (
             <Typography as="h2" variant="subtitle2" className="mb-0">
               {text("Reviews")}
@@ -431,7 +322,36 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
               {likes.error}
             </Typography>
           )}
-          {reviewList}
+          <ReviewList
+            reviews={publishedReviews}
+            pendingReviews={pendingReviews}
+            language={language}
+            emptyState={
+              reviewQuery.isPending || reviewQuery.isError ? null : (
+                <EmptyState.Root align="center">
+                  <EmptyState.Title>
+                    {text(courseId !== null ? "No reviews for this course" : "No reviews yet")}
+                  </EmptyState.Title>
+                  {courseId !== null && (
+                    <EmptyState.Actions>
+                      <Button.Root
+                        variant="neutral"
+                        mode="ghost"
+                        size="small"
+                        onClick={() => setCourseId(null)}
+                      >
+                        {text("Clear course filter")}
+                      </Button.Root>
+                    </EmptyState.Actions>
+                  )}
+                </EmptyState.Root>
+              )
+            }
+            likedReviews={likes.likedReviews}
+            pendingLikes={likes.pendingLikes}
+            canLike={likes.canLike}
+            onLike={likes.toggle}
+          />
           <ReviewFeedPagination key={JSON.stringify([courseId, reviewOrder])} query={reviewQuery} />
         </section>
       </div>
@@ -463,47 +383,39 @@ function PendingReviewConfirmation({
   tracked: boolean;
   onClose: () => void;
 }) {
+  const { text } = useLocale("lecturers");
   return (
     <Modal.Root
       open={open}
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
     >
       <Modal.Content showClose={false}>
-        <PendingReviewConfirmationContent tracked={tracked} />
+        <Modal.Header>
+          <Modal.Title asChild>
+            <Typography as="h2" variant="subtitle2" className="m-0">
+              {text("Your review is pending moderator review.")}
+            </Typography>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Modal.Description asChild>
+            <Typography as="p" variant="paragraph" color="muted" className="m-0">
+              {text("A moderator checks reviews before they appear publicly.")}
+              {tracked && (
+                <> {text("Your review will appear here marked as pending until it is approved.")}</>
+              )}
+            </Typography>
+          </Modal.Description>
+        </Modal.Body>
+        <Modal.Footer>
+          <Modal.Close asChild>
+            <Button.Root>{text("Got it")}</Button.Root>
+          </Modal.Close>
+        </Modal.Footer>
       </Modal.Content>
     </Modal.Root>
-  );
-}
-
-function PendingReviewConfirmationContent({ tracked }: { tracked: boolean }) {
-  const { text } = useLocale("lecturers");
-  return (
-    <>
-      <Modal.Header>
-        <Modal.Title asChild>
-          <Typography as="h2" variant="subtitle2" className="m-0">
-            {text("Your review is pending moderator review.")}
-          </Typography>
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <Modal.Description asChild>
-          <Typography as="p" variant="paragraph" color="muted" className="m-0">
-            {text("A moderator checks reviews before they appear publicly.")}
-            {tracked && (
-              <> {text("Your review will appear here marked as pending until it is approved.")}</>
-            )}
-          </Typography>
-        </Modal.Description>
-      </Modal.Body>
-      <Modal.Footer>
-        <Modal.Close asChild>
-          <Button.Root>{text("Got it")}</Button.Root>
-        </Modal.Close>
-      </Modal.Footer>
-    </>
   );
 }
 

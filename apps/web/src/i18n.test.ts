@@ -19,7 +19,15 @@ test("exam courses are searchable in either language", async () => {
 });
 
 test("namespace selection follows case-insensitive routes and trailing slashes", () => {
-  for (const namespace of ["roadmap", "exam", "resources", "alumni", "lecturers"] as const) {
+  for (const namespace of [
+    "roadmap",
+    "exam",
+    "resources",
+    "alumni",
+    "lecturers",
+    "faq",
+    "privacy",
+  ] as const) {
     expect(messageNamespace(`/${namespace}`)).toBe(namespace);
     expect(messageNamespace(`/${namespace.toUpperCase()}/`)).toBe(namespace);
   }

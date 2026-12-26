@@ -183,3 +183,9 @@ html[data-dark-theme="himakom"].dark {
   animation-play-state: paused !important;
   transition-duration: 0s !important;
 }
+
+/* Keep React Flow layers measurable but hidden until the initial overview viewport is applied. */
+[data-overview-ready="false"]
+  :is(.react-flow__viewport, .react-flow__background, .react-flow__panel) {
+  visibility: hidden;
+}

@@ -1,5 +1,32 @@
 import { test } from "@e2e-dev/web";
+import type { WebFixtures } from "@e2e-dev/web";
 import { expect } from "e2e";
+import {
+  backButton,
+  closeCourseDetails,
+  focusedCourseButton,
+  settingsButton,
+} from "../fixtures/locators.ts";
+
+const answerChoices = /pilihan jawaban|answer choices/i;
+const nextButton = /^(lanjut|next)$/i;
+const shareButton = /^bagikan$|^share$/i;
+const roadmapLink = /tautan roadmap|roadmap link/i;
+const defaultPlanPath = `/roadmap?${new URLSearchParams({
+  kurikulum: '"2026"',
+  minat: "Analisis Data",
+  iup: "tidak",
+  magang: "tidak",
+  hasil: "true",
+})}`;
+
+function blockClipboard(browser: WebFixtures["browser"]) {
+  return browser.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) },
+    });
+  });
+}
 
 for (const { edition, semesters } of [
   { edition: "2021", semesters: 8 },
@@ -10,14 +37,10 @@ for (const { edition, semesters } of [
     browser,
     screen,
   }) => {
-    await browser.addInitScript(() => {
-      Object.defineProperty(navigator, "clipboard", {
-        value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) },
-      });
-    });
+    await blockClipboard(browser);
     await app.open("/roadmap");
-    const answers = screen.getByRole("group", { name: /pilihan jawaban|answer choices/i });
-    const next = screen.getByRole("button", { name: /^(lanjut|next)$/i });
+    const answers = screen.getByRole("group", { name: answerChoices });
+    const next = screen.getByRole("button", { name: nextButton });
     await answers.getByRole("button", { name: new RegExp(`^${edition}\\b`) }).click();
     await next.click();
     await answers.getByRole("button", { name: /reguler|regular/i }).click();
@@ -25,7 +48,7 @@ for (const { edition, semesters } of [
     const interest = answers.getByRole("button").first();
     await interest.click();
     await next.click();
-    await screen.getByRole("button", { name: /^(kembali|back)$/i }).click();
+    await screen.getByRole("button", { name: backButton }).click();
     await expect(interest).toHaveAttribute("aria-pressed", "true");
     await next.click();
     await answers.getByRole("button", { name: /^(tidak|no)$/i }).click();
@@ -38,9 +61,9 @@ for (const { edition, semesters } of [
         .click();
     }
     await target.click();
-    const share = screen.getByRole("button", { name: /^bagikan$|^share$/i });
+    const share = screen.getByRole("button", { name: shareButton });
     await share.click();
-    const link = await screen.getByLabel(/tautan roadmap|roadmap link/i).inputValue();
+    const link = await screen.getByLabel(roadmapLink).inputValue();
     const params = new URL(link).searchParams;
     expect(params.get("kurikulum")).toContain(edition);
     expect(params.get("lulus")).toBe(String(semesters));
@@ -60,7 +83,7 @@ test("Enter in the quiz acts on the focused control before it advances", async (
   screen,
 }) => {
   await app.open("/roadmap");
-  const answers = screen.getByRole("group", { name: /pilihan jawaban|answer choices/i });
+  const answers = screen.getByRole("group", { name: answerChoices });
   const curriculum = answers.getByRole("button", { name: /^2021\b/ });
   const first = answers.getByRole("button").first();
   const second = answers.getByRole("button").nth(1);
@@ -77,10 +100,10 @@ test("Enter in the quiz acts on the focused control before it advances", async (
   await expect(second).toHaveAttribute("aria-pressed", "false");
   await expect(curriculum).toBeVisible();
 
-  const settings = screen.getByRole("button", { name: /^(pengaturan|settings)$/i }).first();
+  const settings = screen.getByRole("button", { name: settingsButton }).first();
   await settings.focus();
   await browser.keyboard.press("Enter");
-  const dialog = screen.getByRole("dialog", { name: /^(pengaturan|settings)$/i });
+  const dialog = screen.getByRole("dialog", { name: settingsButton });
   await expect(dialog).toBeVisible();
   await browser.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -97,15 +120,15 @@ test("Incomplete roadmap resumes at the first missing applicable answer", async 
 }) => {
   await app.open("/roadmap?kurikulum=%222026%22&iup=ya&minat=invalid&langkah=magang");
   await expect(screen.getByRole("heading", { name: /exposure apa|which exposure/i })).toBeVisible();
-  const choices = screen.getByRole("group", { name: /pilihan jawaban|answer choices/i });
-  const next = screen.getByRole("button", { name: /^(lanjut|next)$/i });
+  const choices = screen.getByRole("group", { name: answerChoices });
+  const next = screen.getByRole("button", { name: nextButton });
   await choices.getByRole("button").first().click();
   await next.click();
   await choices.getByRole("button").first().click();
   await next.click();
   await choices.getByRole("button", { name: /^(tidak|no)$/i }).click();
   await screen.getByRole("button", { name: /lihat roadmap|view roadmap/i }).click();
-  await expect(screen.getByRole("button", { name: /^bagikan$|^share$/i })).toBeVisible();
+  await expect(screen.getByRole("button", { name: shareButton })).toBeVisible();
 });
 
 test("A supported elective replacement survives sharing and a reload", async ({
@@ -113,19 +136,8 @@ test("A supported elective replacement survives sharing and a reload", async ({
   browser,
   screen,
 }) => {
-  const search = new URLSearchParams({
-    kurikulum: '"2026"',
-    minat: "Analisis Data",
-    iup: "tidak",
-    magang: "tidak",
-    hasil: "true",
-  });
-  await browser.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) },
-    });
-  });
-  await app.open(`/roadmap?${search}`);
+  await blockClipboard(browser);
+  await app.open(defaultPlanPath);
   const original = screen.getByRole("button", {
     name: /buka detail temu balik informasi|open details? .*information retrieval/i,
   });
@@ -141,12 +153,10 @@ test("A supported elective replacement survives sharing and a reload", async ({
     .click();
   await dialog.getByRole("button", { name: /gunakan mata kuliah ini|use this course/i }).click();
   await expect(dialog).toBeHidden();
-  await screen
-    .getByRole("button", { name: /tutup detail mata kuliah|close course details/i })
-    .click();
+  await screen.getByRole("button", { name: closeCourseDetails }).click();
   await browser.reload();
-  await screen.getByRole("button", { name: /^bagikan$|^share$/i }).press("Enter");
-  const link = await screen.getByLabel(/tautan roadmap|roadmap link/i).inputValue();
+  await screen.getByRole("button", { name: shareButton }).press("Enter");
+  const link = await screen.getByLabel(roadmapLink).inputValue();
   expect(JSON.parse(new URL(link).searchParams.get("ganti") ?? "{}")).toEqual({
     PACS262422: "PACS262402",
   });
@@ -166,14 +176,7 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
   browser,
   screen,
 }) => {
-  const search = new URLSearchParams({
-    kurikulum: '"2026"',
-    minat: "Analisis Data",
-    iup: "tidak",
-    magang: "tidak",
-    hasil: "true",
-  });
-  await app.open(`/roadmap?${search}`);
+  await app.open(defaultPlanPath);
   const notes = screen.getByRole("button", { name: /^(catatan roadmap|roadmap notes)$/i });
   await expect(notes).toBeVisible();
   await expect(
@@ -181,19 +184,10 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
   ).toBeVisible();
   await notes.focus();
   await browser.keyboard.press("Tab");
-  const focusedCourse = () =>
-    browser.evaluate(() => {
-      const button = document.activeElement;
-      if (!button?.matches("[data-course-button]")) return null;
-      const box = button.getBoundingClientRect();
-      const inside =
-        box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-      return { label: button.getAttribute("aria-label"), inside };
-    });
-  const first = await focusedCourse();
+  const first = await focusedCourseButton(browser);
   expect(first?.label).toMatch(/^(buka detail|open details)/i);
   await browser.keyboard.press("Tab");
-  const second = await focusedCourse();
+  const second = await focusedCourseButton(browser);
   expect(second?.label).toMatch(/^(buka detail|open details)/i);
   expect(second?.label === first?.label).toBe(false);
 
@@ -202,7 +196,7 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
       name: /^(?:buka detail|open details) (?:tugas akhir|skripsi|final project)$/i,
     })
     .focus();
-  await expect.poll(async () => (await focusedCourse())?.inside).toBe(true);
+  await expect.poll(async () => (await focusedCourseButton(browser))?.inside).toBe(true);
 });
 
 test("A student partway through plans the rest from their current semester", async ({
@@ -210,14 +204,7 @@ test("A student partway through plans the rest from their current semester", asy
   browser,
   screen,
 }) => {
-  const search = new URLSearchParams({
-    kurikulum: '"2026"',
-    minat: "Analisis Data",
-    iup: "tidak",
-    magang: "tidak",
-    hasil: "true",
-  });
-  await app.open(`/roadmap?${search}`);
+  await app.open(defaultPlanPath);
   await screen.getByRole("button", { name: /^(atur semesterku|set my semester)$/i }).click();
   const dialog = screen.getByRole("dialog", {
     name: /kamu sekarang di semester berapa|which semester are you in/i,

@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
+import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode } from "react";
 import { RiLoader4Line } from "@remixicon/react";
+import { childElementOf } from "./as-child";
 
 function ButtonSpinner({
   isLoading = false,
@@ -20,18 +22,13 @@ function ButtonSpinner({
   );
 }
 
-export type ButtonContentProps = {
-  icon?: ReactNode;
-  iconPosition?: "start" | "end";
-};
-
-export function ButtonContent({
+function ButtonContent({
   children,
   icon,
-  iconPosition = "start",
   isLoading,
   size,
-}: ButtonContentProps & {
+}: {
+  icon?: ReactNode;
   children: ReactNode;
   isLoading: boolean;
   size: "sm" | "md";
@@ -57,9 +54,68 @@ export function ButtonContent({
 
   return (
     <>
-      {iconPosition === "start" && indicator}
+      {indicator}
       {children}
-      {iconPosition === "end" && indicator}
     </>
+  );
+}
+
+// With asChild the click lands on the child element, not necessarily a button.
+export type ActionButtonBaseProps = Omit<ComponentProps<"button">, "onClick"> & {
+  icon?: ReactNode;
+  asChild?: boolean;
+  isLoading?: boolean;
+  onClick?: MouseEventHandler<HTMLElement>;
+};
+
+export function ActionButton({
+  asChild = false,
+  asChildName,
+  classes,
+  spinnerSize,
+  type = "button",
+  isLoading = false,
+  icon,
+  disabled,
+  onClick,
+  children,
+  ...props
+}: Omit<ActionButtonBaseProps, "className"> & {
+  asChildName: string;
+  classes: string | undefined;
+  spinnerSize: "sm" | "md";
+}) {
+  // Keep loading controlled by isLoading, even if a caller returns a promise.
+  const handleClick = onClick
+    ? (event: MouseEvent<HTMLElement>) => {
+        onClick(event);
+      }
+    : undefined;
+  const isDisabled = disabled || isLoading || undefined;
+  if (asChild) {
+    return (
+      <ButtonPrimitive
+        render={childElementOf(children, asChildName)}
+        className={classes}
+        disabled={isDisabled}
+        aria-busy={isLoading || undefined}
+        onClick={handleClick}
+        {...props}
+      />
+    );
+  }
+  return (
+    <ButtonPrimitive
+      className={classes}
+      type={type}
+      disabled={isDisabled}
+      aria-busy={isLoading || undefined}
+      onClick={handleClick}
+      {...props}
+    >
+      <ButtonContent icon={icon} isLoading={isLoading} size={spinnerSize}>
+        {children}
+      </ButtonContent>
+    </ButtonPrimitive>
   );
 }

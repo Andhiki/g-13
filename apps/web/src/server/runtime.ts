@@ -6,6 +6,8 @@ import { FetchHttpClient } from "effect/http";
 import { createDatabase } from "@g13/db/client";
 import type { Actor } from "@g13/domain/users";
 import { e2eIntegrationsLayer } from "@/test/adapters";
+import { projectAdminIdentity } from "./admin/identity";
+import type { AdminSessionUser } from "./admin/identity";
 import { AlumniUpstream } from "./alumni/upstream";
 import { Database } from "./database";
 import { recordIncidentUser, recordUnexpectedFailure } from "./incidents/capture";
@@ -61,6 +63,17 @@ export async function runHandler<A, E extends HttpFailure>(
   );
   if (Exit.isSuccess(exit)) return exit.value;
   return respondWithFailure(failureResponse(exit.cause, recordUnexpectedFailure));
+}
+
+/** Runs a dashboard page loader and attaches the signed-in user's admin identity. */
+export function runAdminPage<A extends Record<string, unknown>, E extends HttpFailure>(
+  program: Effect.Effect<A, E, AppServices>,
+  user: AdminSessionUser & Actor,
+) {
+  return runHandler(
+    program.pipe(Effect.map((page) => ({ ...page, identity: projectAdminIdentity(user) }))),
+    user,
+  );
 }
 
 /**

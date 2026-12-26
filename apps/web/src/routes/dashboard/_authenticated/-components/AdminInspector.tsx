@@ -1,19 +1,17 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { RiCloseLine } from "@remixicon/react";
 import type { RemixiconComponentType } from "@remixicon/react";
+import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
 import { Button } from "@/ui/button";
 import { CompactButton } from "@/ui/compact-button";
 import { Drawer } from "@/ui/drawer";
 import { FancyButton } from "@/ui/fancy-button";
+import { useMediaQuery } from "@/ui/media-query";
+import { Skeleton } from "@/ui/skeleton";
+import { Typography } from "@/ui/typography";
 
 export const desktopInspectorQuery = "(min-width: 80rem)";
-
-function subscribe(onChange: () => void) {
-  const query = window.matchMedia(desktopInspectorQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
 
 export function AdminInspectorLayout({
   title,
@@ -33,11 +31,7 @@ export function AdminInspectorLayout({
   details: ReactNode;
   children: ReactNode;
 }) {
-  const desktop = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(desktopInspectorQuery).matches,
-    () => true,
-  );
+  const desktop = useMediaQuery(desktopInspectorQuery, null) ?? true;
   const content = pending ? <AdminInspectorSkeleton title={title} /> : details;
   // Mount the drawer closed so one that starts open, from a linked record, still slides in.
   const [entered, setEntered] = useState(false);
@@ -90,24 +84,28 @@ export function AdminInspectorLayout({
   );
 }
 
-const skeletonBar = "animate-pulse rounded bg-bg-soft-200/80 motion-reduce:animate-none";
-
 function AdminInspectorSkeleton({ title }: { title: string }) {
   return (
     <AdminInspectorPanel title={title} ariaLabel={`Loading ${title.toLowerCase()}`}>
       <div role="status" aria-busy="true" className="space-y-5">
         <span className="sr-only">Loading</span>
         <div aria-hidden="true" className="space-y-2">
-          <div className={`h-4 w-2/3 ${skeletonBar}`} />
-          <div className={`h-3 w-1/2 ${skeletonBar}`} />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-3 w-1/2" />
         </div>
         <div aria-hidden="true" className="space-y-3">
-          {["w-1/2", "w-2/3", "w-2/5"].map((width) => (
-            <div key={width} className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
-              <div className={`h-3 w-14 ${skeletonBar}`} />
-              <div className={`h-3 ${width} ${skeletonBar}`} />
-            </div>
-          ))}
+          <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+          <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+          <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-3 w-2/5" />
+          </div>
         </div>
       </div>
     </AdminInspectorPanel>
@@ -150,6 +148,32 @@ export function AdminInspectorPanel({
   );
 }
 
+export function AdminInspectorHeader({
+  title,
+  subtitle,
+  badge,
+}: {
+  title: string;
+  subtitle?: string;
+  badge?: ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-2">
+        <Typography as="h2" variant="label" className="min-w-0 break-words">
+          {title}
+        </Typography>
+        {badge}
+      </div>
+      {subtitle && (
+        <Typography variant="caption" color="muted" className="mt-1 block break-words">
+          {subtitle}
+        </Typography>
+      )}
+    </div>
+  );
+}
+
 export function AdminInspectorMeta({ children }: { children: ReactNode }) {
   return <dl className="space-y-2.5 text-paragraph-xs">{children}</dl>;
 }
@@ -175,7 +199,28 @@ export function AdminInspectorMetaRow({
   );
 }
 
-export type AdminInspectorAction = {
+export function AdminInspectorTimeRow({
+  label,
+  date,
+  empty = "—",
+}: {
+  label: string;
+  date: Date | null;
+  empty?: string;
+}) {
+  const ms = date?.getTime();
+  return (
+    <AdminInspectorMetaRow
+      label={label}
+      valueClassName="tabular-nums"
+      title={ms !== undefined ? formatAbsoluteTime(ms, "en") : undefined}
+    >
+      {ms !== undefined ? formatRelativeTime(ms, "en") : empty}
+    </AdminInspectorMetaRow>
+  );
+}
+
+type AdminInspectorAction = {
   label: string;
   Icon: RemixiconComponentType;
   tone: "primary" | "neutral" | "error";

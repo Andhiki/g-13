@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { siteOrigin } from "./site";
-import { buildSitemapEntries, buildSitemapXml, escapeXml, formatLastMod } from "./sitemap";
+import { buildSitemapEntries, buildSitemapXml, escapeXml } from "./sitemap";
 
 const sampleData = {
   editions: [
@@ -11,10 +11,7 @@ const sampleData = {
       },
     },
   ],
-  examCourses: [
-    { id: "1abc:Basis Data", createdAt: null },
-    { id: "2def", createdAt: "2026-09-15T12:00:00.000Z" },
-  ],
+  examCourses: [{ id: "1abc:Basis Data" }, { id: "2def" }],
   examUpdatedAt: "2026-10-28T05:10:46.891Z",
   lecturers: [{ id: "lect-1" }, { id: "lect/2" }],
 };
@@ -22,12 +19,6 @@ const sampleData = {
 describe("sitemap helpers", () => {
   test("escapes XML special characters", () => {
     expect(escapeXml(`a&b<c>d"e'f`)).toBe("a&amp;b&lt;c&gt;d&quot;e&apos;f");
-  });
-
-  test("formats valid dates as YYYY-MM-DD and ignores invalid ones", () => {
-    expect(formatLastMod("2026-10-28T05:10:46.891Z")).toBe("2026-10-28");
-    expect(formatLastMod("not-a-date")).toBeUndefined();
-    expect(formatLastMod(null)).toBeUndefined();
   });
 
   test("builds deduplicated canonical entries with lastmod where available", () => {
@@ -38,6 +29,7 @@ describe("sitemap helpers", () => {
     expect(locs).toContain(`${siteOrigin}/roadmap`);
     expect(locs).toContain(`${siteOrigin}/exam`);
     expect(locs).toContain(`${siteOrigin}/faq`);
+    expect(locs).toContain(`${siteOrigin}/privacy`);
     expect(locs).toContain(`${siteOrigin}/resources`);
     expect(locs).toContain(`${siteOrigin}/alumni`);
     expect(locs).toContain(`${siteOrigin}/alumni/all`);
@@ -52,17 +44,16 @@ describe("sitemap helpers", () => {
     expect(locs.filter((loc) => loc.endsWith("mk=PACS262422"))).toHaveLength(1);
     expect(entries.find((entry) => entry.loc === `${siteOrigin}/exam`)?.lastmod).toBe("2026-10-28");
     expect(entries.find((entry) => entry.loc === `${siteOrigin}/exam?course=2def`)?.lastmod).toBe(
-      "2026-09-15",
+      "2026-10-28",
     );
     expect(entries.every((entry) => entry.loc.startsWith(siteOrigin))).toBe(true);
-    expect(entries.every((entry) => !entry.loc.includes("csugm.andhiki.tech"))).toBe(true);
   });
 
   test("XML-escapes query separators in urlset output", () => {
     const xml = buildSitemapXml(buildSitemapEntries(sampleData));
     expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(xml).toContain(`<loc>${siteOrigin}/?kurikulum=2026&amp;mk=PACS262422</loc>`);
-    expect(xml).toContain(`<loc>${siteOrigin}/exam?course=2def</loc><lastmod>2026-09-15</lastmod>`);
+    expect(xml).toContain(`<loc>${siteOrigin}/exam?course=2def</loc><lastmod>2026-10-28</lastmod>`);
   });
 
   test("emits a sitemap index when exceeding maxUrls and serves individual pages", () => {

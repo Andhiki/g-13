@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { resolveAnnouncementCountdown } from "./announcement-countdown-reading";
 import type { AnnouncementCountdownUnit } from "./announcement-countdown-reading";
 
+const UNIT_LABELS: Record<AnnouncementCountdownUnit, { short: string; one: string; many: string }> =
+  {
+    day: { short: "d", one: "day", many: "days" },
+    hour: { short: "h", one: "hour", many: "hours" },
+    minute: { short: "m", one: "minute", many: "minutes" },
+    second: { short: "s", one: "second", many: "seconds" },
+  };
+
 export function useAnnouncementClock(latestTarget: number | null): number | null {
   const [now, setNow] = useState<number | null>(null);
 
@@ -46,8 +54,10 @@ export function AnnouncementCountdown({
   const summary =
     reading.summary === "less-than-minute"
       ? `${prefix} ${text("less than a minute")}`
-      : `${prefix} ${reading.summary.value} ${text(longUnit(reading.summary.unit, reading.summary.value))}`;
-  const compactParts = reading.parts.map(({ unit, value }) => `${value}${text(shortUnit(unit))}`);
+      : `${prefix} ${reading.summary.value} ${text(UNIT_LABELS[reading.summary.unit][reading.summary.value === 1 ? "one" : "many"])}`;
+  const compactParts = reading.parts.map(
+    ({ unit, value }) => `${value}${text(UNIT_LABELS[unit].short)}`,
+  );
 
   return (
     <span className="ml-2 inline-flex origin-left items-baseline gap-1.5 whitespace-nowrap">
@@ -60,31 +70,4 @@ export function AnnouncementCountdown({
       <span className="sr-only">{summary}</span>
     </span>
   );
-}
-
-function longUnit(unit: AnnouncementCountdownUnit, value: number): string {
-  const singular = value === 1;
-  switch (unit) {
-    case "day":
-      return singular ? "day" : "days";
-    case "hour":
-      return singular ? "hour" : "hours";
-    case "minute":
-      return singular ? "minute" : "minutes";
-    case "second":
-      return singular ? "second" : "seconds";
-  }
-}
-
-function shortUnit(unit: AnnouncementCountdownUnit): string {
-  switch (unit) {
-    case "day":
-      return "d";
-    case "hour":
-      return "h";
-    case "minute":
-      return "m";
-    case "second":
-      return "s";
-  }
 }

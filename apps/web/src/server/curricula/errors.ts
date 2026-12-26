@@ -1,6 +1,11 @@
 import { CurriculumCourseId } from "@g13/domain/curricula";
 import { Schema } from "effect";
 
+const editRejectionReasons = ["id-taken", "in-rules", "last-placement"] as const;
+const prerequisiteRejectionReasons = ["unknown", "self", "cycle"] as const;
+const isEditRejectionReason = Schema.is(Schema.Literals(editRejectionReasons));
+const isPrerequisiteRejectionReason = Schema.is(Schema.Literals(prerequisiteRejectionReasons));
+
 /** The edition, or the course within it, does not exist. */
 export class CurriculumCourseNotFound extends Schema.TaggedError<CurriculumCourseNotFound>()(
   "CurriculumCourseNotFound",
@@ -24,7 +29,7 @@ export class CatalogCourseUnavailable extends Schema.TaggedError<CatalogCourseUn
  */
 export class CurriculumEditRejected extends Schema.TaggedError<CurriculumEditRejected>()(
   "CurriculumEditRejected",
-  { reason: Schema.Literals(["id-taken", "in-rules", "last-placement"]) },
+  { reason: Schema.Literals(editRejectionReasons) },
 ) {
   readonly code = "CONFLICT";
   get details() {
@@ -37,10 +42,7 @@ export function curriculumEditRejection(
   error: unknown,
 ): CurriculumEditRejected["reason"] | undefined {
   if (typeof error !== "object" || error === null || !("reason" in error)) return undefined;
-  const { reason } = error;
-  return reason === "id-taken" || reason === "in-rules" || reason === "last-placement"
-    ? reason
-    : undefined;
+  return isEditRejectionReason(error.reason) ? error.reason : undefined;
 }
 
 /**
@@ -51,7 +53,7 @@ export function curriculumEditRejection(
 export class PrerequisiteRejected extends Schema.TaggedError<PrerequisiteRejected>()(
   "PrerequisiteRejected",
   {
-    reason: Schema.Literals(["unknown", "self", "cycle"]),
+    reason: Schema.Literals(prerequisiteRejectionReasons),
     cycle: Schema.optionalKey(Schema.Array(CurriculumCourseId)),
   },
 ) {
@@ -65,12 +67,17 @@ export class PrerequisiteRejected extends Schema.TaggedError<PrerequisiteRejecte
 export function prerequisiteRejection(
   error: unknown,
 ): { reason: PrerequisiteRejected["reason"]; cycle: readonly string[] } | undefined {
-  if (typeof error !== "object" || error === null || !("reason" in error)) return undefined;
-  const { reason } = error;
-  if (reason !== "unknown" && reason !== "self" && reason !== "cycle") return undefined;
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !("reason" in error) ||
+    !isPrerequisiteRejectionReason(error.reason)
+  ) {
+    return undefined;
+  }
   const cycle: unknown = "cycle" in error ? error.cycle : undefined;
   return {
-    reason,
+    reason: error.reason,
     cycle: Array.isArray(cycle)
       ? cycle.filter((id: unknown): id is string => typeof id === "string")
       : [],

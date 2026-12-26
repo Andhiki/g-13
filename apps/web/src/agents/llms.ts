@@ -1,6 +1,6 @@
 import type { CurriculumEdition } from "@g13/domain/curricula";
 import { canonicalUrl, siteOrigin } from "@/seo/site";
-import { creditsFor, requirementText, semesterLabel } from "@/courses/course-utils";
+import { courseLabels, creditsFor, requirementText, semesterLabel } from "@/courses/course-utils";
 
 export type ExamArchiveIndexEntry = {
   id: string;
@@ -39,6 +39,7 @@ export function buildLlmsTxt(): string {
     `- [Study Roadmap Planner](${canonicalUrl("/roadmap")}): Personalized semester-by-semester study plan builder covering specializations, internships, IUP international exposure, and target graduation term.`,
     `- [Exam Archive](${canonicalUrl("/exam")}): Past UTS and UAS exam papers provided by Himakom UGM, indexed by course and year.`,
     `- [FAQ](${canonicalUrl("/faq")}): Frequently asked questions on SKS graduation requirements, specializations, thesis (TA) stages, and 2021-to-2026 curriculum transition rules.`,
+    `- [Privacy Notice](${canonicalUrl("/privacy")}): Data processing, external services, cookies, browser storage, rate-limit hashing, retention, and contact channels.`,
     `- [Learning Resources](${canonicalUrl("/resources")}): Curated study references and helpful links for CS UGM students.`,
     `- [Lecturer Reviews](${canonicalUrl("/lecturers")}): Student-submitted reviews and ratings for CS UGM lecturers and the courses they teach.`,
     `- [Alumni](${canonicalUrl("/alumni")}): Highlights of where CS UGM graduates work and study.`,
@@ -80,9 +81,7 @@ function formatCourseLine(
   const credits = creditsFor(course);
   const creditsLabel = credits !== null ? `${credits} SKS` : "—";
   const semester = semesterLabel(course);
-  const categories = [
-    ...new Set(course.placements.map((placement) => placement.label).filter(Boolean)),
-  ].join(", ");
+  const categories = courseLabels(course).join(", ");
   const groups = [
     ...new Set(course.placements.map((placement) => placement.group).filter(Boolean)),
   ].join(", ");
@@ -132,7 +131,6 @@ export function buildLlmsFullTxt({
     "",
   ];
 
-  // Curricula
   lines.push("## Curricula", "");
   for (const edition of catalog) {
     const { curriculum, relations } = edition;
@@ -180,7 +178,6 @@ export function buildLlmsFullTxt({
     lines.push("");
   }
 
-  // FAQ
   lines.push("## FAQ", "");
   for (const section of faqSections) {
     const sectionItems = faqQuestions.filter((item) => item.section === section.id);
@@ -191,7 +188,6 @@ export function buildLlmsFullTxt({
     }
   }
 
-  // Exam archive index
   lines.push(
     "## Exam Archive Index",
     "",

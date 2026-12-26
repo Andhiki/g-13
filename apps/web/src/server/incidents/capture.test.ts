@@ -13,34 +13,13 @@ import {
   routeTemplate,
 } from "./capture";
 import type { Incident } from "./capture";
+import { emptyIncidentClient, makeIncident } from "./incident.test-support";
 
 const request = (path: string, init?: RequestInit) =>
   new Request(`https://example.test${path}`, init);
 
-const emptyClient = { ip: null, country: null, city: null, colo: null, userAgent: null };
-
-function makeIncident(overrides: Partial<Incident> = {}): Incident {
-  return {
-    method: "GET",
-    path: "/exam",
-    url: "https://example.test/exam",
-    status: 500,
-    statusText: null,
-    rayId: null,
-    durationMs: 0,
-    referer: null,
-    serverFn: null,
-    user: null,
-    client: emptyClient,
-    input: null,
-    responseBody: null,
-    error: null,
-    ...overrides,
-  };
-}
-
 /** Runs `captureIncidents` with console output silenced, collecting what it reports. */
-async function capture(req: Request, handle: (request: Request) => Response | Promise<Response>) {
+async function capture(req: Request, handle: () => Response | Promise<Response>) {
   const incidents: Incident[] = [];
   const logged: unknown[] = [];
   const consoleError = spyOn(console, "error").mockImplementation((first: unknown) => {
@@ -179,16 +158,6 @@ test("records server function name, filename, input, and handled 503 error", asy
   });
 });
 
-test("the handler receives the request itself, not a copy", async () => {
-  const req = request("/exam");
-  let received: Request | undefined;
-  await capture(req, (handled) => {
-    received = handled;
-    return new Response("");
-  });
-  expect(received).toBe(req);
-});
-
 test("a 5xx without a recorded failure is still an incident", async () => {
   const { incidents } = await capture(
     request("/"),
@@ -205,7 +174,7 @@ test("a 5xx without a recorded failure is still an incident", async () => {
     referer: null,
     serverFn: null,
     user: null,
-    client: emptyClient,
+    client: emptyIncidentClient,
     input: null,
     responseBody: "upstream down",
     error: null,

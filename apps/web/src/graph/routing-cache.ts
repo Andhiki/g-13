@@ -33,11 +33,10 @@ function routingWorker() {
 export function routingRequest(nodes: RoutingNode[], edges: Edge[]): RoutingRequest {
   return {
     nodes,
-    edges: edges.map(({ id, source, target, hidden, data }) => ({
+    edges: edges.map(({ id, source, target, data }) => ({
       id,
       source,
       target,
-      hidden,
       data: { optional: data?.optional },
     })),
   };

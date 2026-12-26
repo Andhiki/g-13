@@ -1,15 +1,23 @@
-import { adminSearchMaxLength } from "@/server/admin/schemas";
-import { FormInput } from "@/ui/form-control";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { RiCloseLine, RiSearchLine } from "@remixicon/react";
+import { adminSearchMaxLength } from "@/server/admin/schemas";
 import { Button } from "@/ui/button";
 import { CompactButton } from "@/ui/compact-button";
+import { FormInput } from "@/ui/form-control";
+import { DetailsToggleButton } from "./AdminPageHeader";
 
-export type AdminFilterTab<T extends string> = {
+type AdminFilterTab<T extends string> = {
   value: T;
   label: string;
   /** The tab holds at least one row. A dot, because counting a tab scans it. */
   has?: boolean;
+};
+
+type AdminFilterSearch = {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  ariaLabel: string;
 };
 
 export function AdminFilterBar<T extends string>({
@@ -17,16 +25,33 @@ export function AdminFilterBar<T extends string>({
   tabs,
   activeTab,
   onTabChange,
-  tabLabelClassName,
+  search,
+  detailsToggle,
   children,
 }: {
   ariaLabel: string;
   tabs: readonly AdminFilterTab<T>[];
   activeTab: T;
   onTabChange: (value: T) => void;
-  tabLabelClassName?: string;
+  search?: AdminFilterSearch;
+  detailsToggle?: ComponentProps<typeof DetailsToggleButton>;
   children?: ReactNode;
 }) {
+  const rightTools = search ? (
+    <div className="flex w-full items-center gap-2 sm:w-auto">
+      {children}
+      <AdminSearchInput {...search} />
+      {detailsToggle && <DetailsToggleButton {...detailsToggle} />}
+    </div>
+  ) : detailsToggle ? (
+    <>
+      {children}
+      <DetailsToggleButton {...detailsToggle} />
+    </>
+  ) : (
+    children
+  );
+
   return (
     <div
       className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 px-3 py-1.5"
@@ -44,7 +69,7 @@ export function AdminFilterBar<T extends string>({
               aria-pressed={active}
               onClick={() => onTabChange(tab.value)}
             >
-              <span className={tabLabelClassName}>{tab.label}</span>
+              {tab.label}
               {tab.has && (
                 <span
                   className="ms-2 size-1.5 shrink-0 rounded-full bg-error-base"
@@ -56,22 +81,12 @@ export function AdminFilterBar<T extends string>({
           );
         })}
       </div>
-      {children}
+      {rightTools}
     </div>
   );
 }
 
-export function AdminSearchInput({
-  value,
-  onChange,
-  placeholder,
-  ariaLabel,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  ariaLabel: string;
-}) {
+function AdminSearchInput({ value, onChange, placeholder, ariaLabel }: AdminFilterSearch) {
   return (
     <label className="relative flex flex-1 items-center sm:w-60">
       <RiSearchLine

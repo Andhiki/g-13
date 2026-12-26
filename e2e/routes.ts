@@ -23,6 +23,7 @@ export const protectedRoutes = [
   "/dashboard",
   "/dashboard/lecturer-reviews",
   "/dashboard/courses",
+  "/dashboard/curriculum",
   "/dashboard/lecturers",
   "/dashboard/resources",
   "/dashboard/notifications",

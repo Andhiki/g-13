@@ -11,13 +11,11 @@ export type ActivityNode = Node<{ activities: Activity[] }, "activity">;
 export type TitleNode = Node<{ title: string; summary: string }, "title">;
 export type RoadmapNode = MapNode | ActivityNode | TitleNode;
 
-export function buildRoadmapGraph({
+function buildRoadmapGraph({
   plan,
   target,
   current,
   summary,
-  selectedId,
-  choose,
   text,
 }: {
   plan: Roadmap;
@@ -25,8 +23,6 @@ export function buildRoadmapGraph({
   /** The student's current semester; absent for a plan from semester 1. */
   current?: number;
   summary: string;
-  selectedId: string | null;
-  choose: (id: string) => void;
   text: (key: string, values?: Record<string, unknown>) => string;
 }) {
   const last = Math.min(
@@ -43,7 +39,6 @@ export function buildRoadmapGraph({
     {
       id: "roadmap-title",
       type: "title",
-      hidden: selectedId !== null,
       position: { x: LANE_X + 12, y: 12 },
       data: { title: text("Personal Roadmap"), summary },
       selectable: false,
@@ -108,18 +103,8 @@ export function buildRoadmapGraph({
   const { nodes: courseNodes, edges } = buildCourseGraph({
     placements,
     relations,
-    selectedId,
-    choose,
-    edgeType: "routed",
-    edgeStyle: (relation) => {
-      const focused = selectedId === relation.source || selectedId === relation.target;
-      return {
-        stroke: focused ? "var(--color-primary-base)" : "var(--color-text-soft-400)",
-        strokeWidth: focused ? 2.2 : 1.2,
-      };
-    },
-    edgeZIndex: (relation) =>
-      selectedId === relation.source || selectedId === relation.target ? 3 : 0,
+    selectedId: null,
+    choose: () => {},
   });
   nodes.push(...courseNodes, ...activityNodes);
   return { nodes, edges, semesters };
@@ -128,7 +113,7 @@ export function buildRoadmapGraph({
 const graphs = new WeakMap<Roadmap, Map<string, ReturnType<typeof buildRoadmapGraph>>>();
 
 export function getRoadmapGraph(
-  input: Omit<Parameters<typeof buildRoadmapGraph>[0], "selectedId" | "choose">,
+  input: Parameters<typeof buildRoadmapGraph>[0],
   language: Language,
 ) {
   let prepared = graphs.get(input.plan);
@@ -139,7 +124,7 @@ export function getRoadmapGraph(
   const key = JSON.stringify([language, input.target, input.summary]);
   let graph = prepared.get(key);
   if (!graph) {
-    graph = buildRoadmapGraph({ ...input, selectedId: null, choose: () => {} });
+    graph = buildRoadmapGraph(input);
     prepared.set(key, graph);
   }
   return graph;

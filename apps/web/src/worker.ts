@@ -71,7 +71,7 @@ export async function handleScheduled(
 ) {
   switch (controller.cron) {
     case NOTIFICATION_PRUNE_CRON:
-      ctx.waitUntil(runBackground(pruneOldNotifications(90)));
+      ctx.waitUntil(runBackground(pruneOldNotifications()));
       break;
   }
 }
@@ -85,7 +85,7 @@ export default {
     }
     return captureIncidents(
       request,
-      (captured) => startHandler.fetch(captured),
+      () => startHandler.fetch(request),
       (incident) =>
         waitUntil(
           runBackground(reportIncident(incident)).catch((error: unknown) =>

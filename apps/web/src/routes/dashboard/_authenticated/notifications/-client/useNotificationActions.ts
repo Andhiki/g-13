@@ -5,7 +5,15 @@ import {
   markNotificationAsRead,
 } from "@/server/notifications/handler";
 import { notificationArchiveMutationKey, notificationReadMutationKey } from "./queries";
-import { usePendingNotificationReadIds } from "./usePendingNotificationReads";
+
+function usePendingMutationIds(mutationKey: readonly unknown[]): Set<string> {
+  const pendingIds = useMutationState({
+    filters: { mutationKey, status: "pending" },
+    select: (mutation) => mutation.state.variables,
+  });
+
+  return new Set(pendingIds.filter((id): id is string => typeof id === "string"));
+}
 
 export function useNotificationActions() {
   const queryClient = useQueryClient();
@@ -31,13 +39,8 @@ export function useNotificationActions() {
     onSuccess: invalidateNotifications,
   });
 
-  const pendingReadIds = usePendingNotificationReadIds();
-  const pendingArchiveIds = new Set(
-    useMutationState({
-      filters: { mutationKey: notificationArchiveMutationKey, status: "pending" },
-      select: (mutation) => mutation.state.variables,
-    }).filter((notificationId): notificationId is string => typeof notificationId === "string"),
-  );
+  const pendingReadIds = usePendingMutationIds(notificationReadMutationKey);
+  const pendingArchiveIds = usePendingMutationIds(notificationArchiveMutationKey);
 
   // Only the notification being changed waits; "mark all read" touches every row.
   const isBusy = (notificationId: string) =>
@@ -46,5 +49,5 @@ export function useNotificationActions() {
     pendingArchiveIds.has(notificationId);
   const isArchiving = (notificationId: string) => pendingArchiveIds.has(notificationId);
 
-  return { readMutation, readAllMutation, archiveMutation, isBusy, isArchiving };
+  return { readMutation, readAllMutation, archiveMutation, pendingReadIds, isBusy, isArchiving };
 }

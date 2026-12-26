@@ -2,19 +2,17 @@ import { Effect } from "effect";
 import type { LecturerReviewsInput } from "./schemas";
 import { getLecturerReviewRows } from "./repository";
 
-export function equalWeightAverage(clarity: number, support: number, organization: number): number;
-export function equalWeightAverage(
-  clarity: number | null,
-  support: number | null,
-  organization: number | null,
-): number | null;
-export function equalWeightAverage(
-  clarity: number | null,
-  support: number | null,
-  organization: number | null,
-): number | null {
-  if (clarity === null || support === null || organization === null) return null;
-  return (Number(clarity) + Number(support) + Number(organization)) / 3;
+/** The three rating averages weighted equally, or null without reviews. */
+export function overallAverage(row: {
+  clarityAverage: number | null;
+  supportAverage: number | null;
+  organizationAverage: number | null;
+}): number | null {
+  const { clarityAverage, supportAverage, organizationAverage } = row;
+  if (clarityAverage === null || supportAverage === null || organizationAverage === null) {
+    return null;
+  }
+  return (Number(clarityAverage) + Number(supportAverage) + Number(organizationAverage)) / 3;
 }
 
 export const getLecturerReviewsPage = Effect.fn("getLecturerReviewsPage")(function* (
@@ -25,7 +23,7 @@ export const getLecturerReviewsPage = Effect.fn("getLecturerReviewsPage")(functi
     ...page,
     reviews: page.reviews.map((review) => ({
       ...review,
-      overall: equalWeightAverage(review.clarity, review.support, review.organization),
+      overall: (review.clarity + review.support + review.organization) / 3,
     })),
   };
 });

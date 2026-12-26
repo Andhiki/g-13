@@ -1,6 +1,11 @@
 import type { Curriculum, CurriculumCourse, PrerequisiteRelation } from "@g13/domain/curricula";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
-import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/graph/graph-builder";
+import {
+  buildCourseGraph,
+  createLaneNode,
+  crossSemesterRelations,
+  focusNeighborPositions,
+} from "@/graph/graph-builder";
 import { LANE_X, LANE_STEP, LANE_WIDTH } from "@/graph/model";
 import type { MapNode } from "@/graph/model";
 
@@ -123,7 +128,6 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
         position: { x: LANE_X + (term - 1) * LANE_STEP, y: 100 },
         className: "w-[270px]! h-10!",
         zIndex: -1,
-        locked: true,
       }),
     );
     courses.forEach((course, index) => {
@@ -142,7 +146,6 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
       position: { x: LANE_X, y: choiceStartY },
       style: { width: (CHOICE_COLUMNS - 1) * LANE_STEP + LANE_WIDTH, height: 40 },
       zIndex: -1,
-      locked: true,
     }),
   );
   const choiceMembers = new Map<string, string[]>();
@@ -172,7 +175,6 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
           position: { x, y: groupY },
           style: { width: (columns - 1) * LANE_STEP + LANE_WIDTH, height: 56 },
           zIndex: -1,
-          locked: true,
         }),
       );
       chunk.forEach((course, index) => {
@@ -189,11 +191,7 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
   return { data, graphRelations, nodes, positions, lastSemester, choiceMembers };
 }
 
-export function buildMap(
-  layout: ReturnType<typeof createMapLayout>,
-  selectedId: string | null,
-  choose: (id: string) => void,
-) {
+export function buildMap(layout: ReturnType<typeof createMapLayout>, selectedId: string | null) {
   const { data, graphRelations, lastSemester } = layout;
   const focusedRelations = selectedId
     ? graphRelations.filter(
@@ -215,19 +213,21 @@ export function buildMap(
     (relation) => visibleIds.has(relation.source) && visibleIds.has(relation.target),
   );
   const center = selectedId ? positions.get(selectedId) : undefined;
-  if (center) {
+  if (center && selectedId) {
     nodes.length = 0;
-    for (const side of ["source", "target"] as const) {
-      const neighbors = focusedRelations
-        .filter((relation) => relation[side] !== selectedId)
-        .map((relation) => relation[side])
-        .sort((a, b) => (positions.get(a)?.y ?? 0) - (positions.get(b)?.y ?? 0));
-      neighbors.forEach((id, index) => {
-        positions.set(id, {
-          x: center.x + (side === "source" ? -LANE_STEP : LANE_STEP),
-          y: center.y + (index - (neighbors.length - 1) / 2) * ROW_STEP,
-        });
-      });
+    const incoming = focusedRelations
+      .filter((relation) => relation.source !== selectedId)
+      .map((relation) => relation.source);
+    const outgoing = focusedRelations
+      .filter((relation) => relation.target !== selectedId)
+      .map((relation) => relation.target);
+    for (const [id, position] of focusNeighborPositions(
+      center,
+      incoming,
+      outgoing,
+      (id) => positions.get(id)?.y ?? 0,
+    )) {
+      positions.set(id, position);
     }
   }
   const connections = selectedId ? focusedRelations : availableRelations;
@@ -235,16 +235,11 @@ export function buildMap(
     const position = positions.get(course.id);
     return position ? [{ course, position }] : [];
   });
-  const coreIds = new Set(data.all.filter(isCore).map((course) => course.id));
   const { nodes: courseNodes, edges } = buildCourseGraph({
     placements,
     relations: connections,
     selectedId,
-    choose,
-    sortNeighborsByY: true,
-    coreIds,
-    edgeType: "default",
-    edgeZIndex: () => 3,
+    choose: () => {},
     edgeStyle: (relation) => ({
       stroke: selectedId
         ? relation.target === selectedId

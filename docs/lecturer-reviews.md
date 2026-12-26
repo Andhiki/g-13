@@ -68,8 +68,8 @@ which excludes common literal terms such as `anjing`. For English, it uses liter
 spellings from general entries rated moderate or higher in
 [@dsojevic/profanity-list](https://github.com/dsojevic/profanity-list).
 
-Only when the contact-detail check, OpenAI, and profanity are all clear, and all
-three ratings are at least 3, does the Worker ask Groq's
+Only when the contact-detail check, OpenAI, and profanity are all clear does the
+Worker ask Groq's
 `qwen/qwen3.8-27b` for contextual moderation. The review body and any chosen
 display name go in one request as separate fields; the model returns strict JSON
 with an independent `clear`, `flag`, or `uncertain` decision for each. A `flag`

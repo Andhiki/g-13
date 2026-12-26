@@ -1,61 +1,54 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import type { CurriculumId, Placement } from "@g13/domain/curricula";
+import { AdminFormModal } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
 import { AdminInspectorActions } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
 import { ConfirmActionModal } from "@/routes/dashboard/_authenticated/-components/ConfirmActionModal";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import {
   deleteAdminCoursePlacement,
   deleteAdminCurriculumCourse,
   saveAdminCoursePlacement,
   updateAdminCurriculumCourse,
 } from "@/server/curricula/handler";
+import { categoryAppearance } from "@/curriculum/category-appearance";
 import { Button } from "@/ui/button";
 import { CompactButton } from "@/ui/compact-button";
 import { Typography } from "@/ui/typography";
-import { CurriculumCourseFormModal } from "./CurriculumCourseFormModal";
+import { textOnly } from "../-client/curriculum-course";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
-import { categoryAppearance } from "../-client/curriculum-enums";
-import { curriculumEditError } from "../-client/curriculum-edit-error";
-import { curriculumEditInvalidation } from "../-client/queries";
-import { EnumBadge } from "./EnumBadge";
-import { PlacementFormModal } from "./PlacementFormModal";
+import { notLinkedAppearance } from "../-client/curriculum-enums";
+import { useCurriculumMutation } from "../-client/queries";
+import { CurriculumCourseFormModal } from "./CurriculumCourseFormModal";
+import { PlacementForm } from "./PlacementFormModal";
 
 /** Where the edition lists the course, each placement editable and removable. */
 export function PlacementsSection({
   curriculumId,
   course,
-  renderNote,
 }: {
   curriculumId: CurriculumId;
   course: AdminCurriculumCourse;
-  renderNote: (placement: AdminCurriculumCourse["placements"][number]) => ReactNode;
 }) {
-  const queryClient = useQueryClient();
   const target = { curriculumId, curriculumCourseId: course.id };
   const [editing, setEditing] = useState<{
     position: number | null;
     placement: Placement | null;
   }>();
   const [removing, setRemoving] = useState<number>();
-  const save = useMutation({
-    mutationFn: (placement: Placement) =>
+  const save = useCurriculumMutation(
+    (placement: Placement) =>
       saveAdminCoursePlacement({
         data: { ...target, position: editing?.position ?? null, placement },
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries(curriculumEditInvalidation);
-      setEditing(undefined);
-    },
-  });
-  const remove = useMutation({
-    mutationFn: (position: number) => deleteAdminCoursePlacement({ data: { ...target, position } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries(curriculumEditInvalidation);
-      setRemoving(undefined);
-    },
-  });
+    "Could not save the placement. Try again.",
+    () => setEditing(undefined),
+  );
+  const remove = useCurriculumMutation(
+    (position: number) => deleteAdminCoursePlacement({ data: { ...target, position } }),
+    "Could not remove the placement. Try again.",
+    () => setRemoving(undefined),
+  );
 
   return (
     <section aria-labelledby="curriculum-placements-heading">
@@ -113,7 +106,17 @@ export function PlacementsSection({
                 </CompactButton>
               </span>
             </div>
-            {renderNote({ position, ...placement })}
+            {placement.prerequisiteRaw && placement.prerequisiteRaw !== "-" && (
+              <Typography as="p" variant="caption" color="muted">
+                Printed prerequisites:{" "}
+                <span className="text-text-strong-950">{placement.prerequisiteRaw}</span>
+                {textOnly(course) && (
+                  <span className="ms-1.5 inline-flex align-middle">
+                    <EnumBadge appearance={notLinkedAppearance} />
+                  </span>
+                )}
+              </Typography>
+            )}
           </li>
         ))}
       </ul>
@@ -130,19 +133,21 @@ export function PlacementsSection({
         <RiAddLine aria-hidden="true" className="size-3.5" />
         Add placement
       </Button.Root>
-      <PlacementFormModal
-        key={editing?.position ?? "new"}
+      <AdminFormModal
         open={editing !== undefined}
-        placement={editing?.placement ?? null}
         pending={save.isPending}
-        error={
-          save.isError
-            ? curriculumEditError(save.error, "Could not save the placement. Try again.")
-            : undefined
-        }
+        formKey={String(editing?.position ?? "new")}
+        contentClassName="max-w-[640px]"
         onClose={() => setEditing(undefined)}
-        onSubmit={(placement) => save.mutate(placement)}
-      />
+      >
+        <PlacementForm
+          placement={editing?.placement ?? null}
+          pending={save.isPending}
+          error={save.errorMessage}
+          onClose={() => setEditing(undefined)}
+          onSubmit={(placement) => save.mutate(placement)}
+        />
+      </AdminFormModal>
       <ConfirmActionModal
         open={removing !== undefined}
         title="Remove placement?"
@@ -150,11 +155,7 @@ export function PlacementsSection({
         confirmLabel="Remove placement"
         destructive
         pending={remove.isPending}
-        error={
-          remove.isError
-            ? curriculumEditError(remove.error, "Could not remove the placement. Try again.")
-            : undefined
-        }
+        error={remove.errorMessage}
         onClose={() => setRemoving(undefined)}
         onConfirm={() => {
           if (removing !== undefined) remove.mutate(removing);
@@ -174,26 +175,23 @@ export function CurriculumCourseActions({
   course: AdminCurriculumCourse;
   onDeleted: () => void;
 }) {
-  const queryClient = useQueryClient();
   const target = { curriculumId, curriculumCourseId: course.id };
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const update = useMutation({
-    mutationFn: (details: { code: string; title: string; englishTitle: string }) =>
+  const update = useCurriculumMutation(
+    (details: { code: string; title: string; englishTitle: string }) =>
       updateAdminCurriculumCourse({ data: { ...target, ...details } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries(curriculumEditInvalidation);
-      setEditing(false);
-    },
-  });
-  const remove = useMutation({
-    mutationFn: () => deleteAdminCurriculumCourse({ data: target }),
-    onSuccess: async () => {
+    "Could not save the course. Try again.",
+    () => setEditing(false),
+  );
+  const remove = useCurriculumMutation(
+    () => deleteAdminCurriculumCourse({ data: target }),
+    "Could not delete the course. Try again.",
+    () => {
       setDeleting(false);
       onDeleted();
-      await queryClient.invalidateQueries(curriculumEditInvalidation);
     },
-  });
+  );
 
   return (
     <>
@@ -223,7 +221,7 @@ export function CurriculumCourseActions({
         open={editing}
         course={course}
         pending={update.isPending}
-        error={update.isError ? "Could not save the course. Try again." : undefined}
+        error={update.errorMessage}
         onClose={() => setEditing(false)}
         onSubmit={({ code, title, englishTitle }) => update.mutate({ code, title, englishTitle })}
       />
@@ -234,11 +232,7 @@ export function CurriculumCourseActions({
         confirmLabel="Delete course"
         destructive
         pending={remove.isPending}
-        error={
-          remove.isError
-            ? curriculumEditError(remove.error, "Could not delete the course. Try again.")
-            : undefined
-        }
+        error={remove.errorMessage}
         onClose={() => setDeleting(false)}
         onConfirm={() => remove.mutate()}
       />

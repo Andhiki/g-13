@@ -1,72 +1,43 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import { Children, cloneElement, isValidElement } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import { cloneElement } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "cn";
+import { childElementOf } from "./as-child";
 
-type BreadcrumbProps = ComponentProps<"div"> & { asChild?: boolean };
-
-function childElementOf(children: ReactNode, name: string) {
-  const nodes = Children.toArray(children);
-  const [node] = nodes;
-  if (nodes.length !== 1 || !isValidElement<{ className?: unknown }>(node)) {
-    throw new Error(`${name} with asChild takes exactly one child element.`);
-  }
-  return node;
-}
-
-function renderChild(
-  children: ReactNode,
-  name: string,
-  className: string | undefined,
-  props: Record<string, unknown>,
-) {
+function renderSlot(name: string, classes: string, { children, ...rest }: ComponentProps<"div">) {
   const child = childElementOf(children, name);
   return cloneElement(child, {
-    ...props,
+    ...rest,
     className: cn(
-      className,
+      classes,
       typeof child.props.className === "string" ? child.props.className : undefined,
     ),
   });
 }
 
-function Root({ asChild, className, ...props }: BreadcrumbProps) {
-  const classes = cn("flex flex-wrap gap-1.5", className);
-  const { children, ...rest } = props;
-  return asChild ? (
-    renderChild(children, "Breadcrumb.Root", classes, rest)
-  ) : (
-    <div className={classes} {...props} />
+function Root({ className, ...props }: ComponentProps<"div">) {
+  return renderSlot("Breadcrumb.Root", cn("flex flex-wrap gap-1.5", className), props);
+}
+
+function Item({ active, className, ...props }: ComponentProps<"div"> & { active?: boolean }) {
+  return renderSlot(
+    "Breadcrumb.Item",
+    cn(
+      "flex items-center gap-1.5 transition-colors duration-200 ease-out text-label-sm text-text-sub-600",
+      active
+        ? "text-text-strong-950"
+        : "underline decoration-transparent hover:text-text-strong-950 hover:decoration-current",
+      className,
+    ),
+    props,
   );
 }
 
-function Item({ asChild, active, className, ...props }: BreadcrumbProps & { active?: boolean }) {
-  const classes = cn(
-    "flex items-center gap-1.5 transition-colors duration-200 ease-out",
-    "text-label-sm text-text-sub-600",
-    active
-      ? "text-text-strong-950"
-      : "underline decoration-transparent hover:text-text-strong-950 hover:decoration-current",
-    className,
-  );
-  const { children, ...rest } = props;
-  return asChild ? (
-    renderChild(children, "Breadcrumb.Item", classes, rest)
-  ) : (
-    <div className={classes} {...props} />
-  );
-}
-
-function ArrowIcon({ asChild, className, ...props }: BreadcrumbProps) {
-  const classes = cn(
-    "flex size-5 select-none items-center justify-center text-text-disabled-300",
-    className,
-  );
-  const { children, ...rest } = props;
-  return asChild ? (
-    renderChild(children, "Breadcrumb.ArrowIcon", classes, rest)
-  ) : (
-    <div className={classes} {...props} />
+function ArrowIcon({ className, ...props }: ComponentProps<"div">) {
+  return renderSlot(
+    "Breadcrumb.ArrowIcon",
+    cn("flex size-5 select-none items-center justify-center text-text-disabled-300", className),
+    props,
   );
 }
 

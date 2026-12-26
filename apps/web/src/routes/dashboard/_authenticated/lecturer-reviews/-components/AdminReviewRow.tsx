@@ -14,14 +14,14 @@ import { createSearchHighlight } from "../../-client/search-highlight";
 import { reviewActions, reviewState } from "@/server/reviews/moderation";
 import type { ModerateReviewInput } from "@/server/reviews/moderation";
 import { reviewSearchFields } from "@/server/reviews/schemas";
-import { reviewActionDisplay } from "./review-actions";
-import { ReviewStatusBadge } from "./ReviewStatusBadge";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
+import { reviewActionDisplay, reviewStatusAppearance } from "./review-actions";
 
 const Highlight = createSearchHighlight(reviewSearchFields);
 
 export const reviewTableColumns = "lg:grid-cols-[minmax(190px,1.05fr)_minmax(0,2fr)_104px_148px]";
 
-type Review = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
+export type AdminReview = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
 
 export function AdminReviewRow({
   review,
@@ -29,7 +29,7 @@ export function AdminReviewRow({
   onSelect,
   onAction,
 }: {
-  review: Review;
+  review: AdminReview;
   selected: boolean;
   onSelect: () => void;
   onAction: (input: ModerateReviewInput, label: string) => void;
@@ -46,11 +46,7 @@ export function AdminReviewRow({
   const submittedTitle = formatAbsoluteTime(createdMs, language);
 
   return (
-    <AdminTableRow
-      selected={selected}
-      onSelect={onSelect}
-      className={`${reviewTableColumns} lg:items-center`}
-    >
+    <AdminTableRow selected={selected} onSelect={onSelect} className={reviewTableColumns}>
       <div className="min-w-0 lg:space-y-1">
         <div className="flex items-center gap-2">
           <AdminTableInspectButton
@@ -60,7 +56,7 @@ export function AdminReviewRow({
           >
             <Highlight field="lecturerName">{review.lecturerName}</Highlight>
           </AdminTableInspectButton>
-          <ReviewStatusBadge state={state} />
+          <EnumBadge appearance={reviewStatusAppearance[state]} />
         </div>
         <ReviewMobileMeta
           review={review}
@@ -128,7 +124,7 @@ export function AdminReviewRow({
   );
 }
 
-function ReviewDesktopExcerpt({ review }: { review: Review }) {
+function ReviewDesktopExcerpt({ review }: { review: AdminReview }) {
   return (
     <div className="hidden min-w-0 lg:block">
       <Typography
@@ -155,7 +151,7 @@ function ReviewMobileMeta({
   submittedAt,
   submittedTitle,
 }: {
-  review: Review;
+  review: AdminReview;
   courseName: string;
   overall: number;
   ratingDetails: string;

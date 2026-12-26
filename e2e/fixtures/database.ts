@@ -111,7 +111,6 @@ export async function resetFixtures(origin: string) {
 
 export async function seedSession(origin: string, role: Role, expired = false) {
   const secret = required("E2E_AUTH_SECRET");
-  if (secret.length < 32) throw new Error("E2E_AUTH_SECRET must have at least 32 characters");
   const token = randomBytes(32).toString("hex");
   await localD1(origin, {
     sql: `INSERT INTO auth_session (id, token, user_id, expires_at, created_at, updated_at)
@@ -119,57 +118,30 @@ export async function seedSession(origin: string, role: Role, expired = false) {
     params: [token, token, `e2e-${role}`, Date.now() + (expired ? -3_600_000 : 3_600_000)],
   });
   const signature = createHmac("sha256", secret).update(token).digest("base64");
-  const value = encodeURIComponent(`${token}.${signature}`);
-  const attributes = {
-    value,
-    url: origin,
-    secure: new URL(origin).protocol === "https:",
-    httpOnly: true,
-    sameSite: "Lax" as const,
-  };
-  return [{ name: "better-auth.session_token", ...attributes }];
+  return [
+    {
+      name: "better-auth.session_token",
+      value: encodeURIComponent(`${token}.${signature}`),
+      url: origin,
+      httpOnly: true,
+      sameSite: "Lax" as const,
+    },
+  ];
 }
 
-export async function exhaustReviewLimit(
-  origin: string,
-  action: "submission" | "like",
-  browserId?: string,
-) {
+export async function exhaustReviewLimit(origin: string, action: "submission" | "like") {
   const secret = required("E2E_REVIEW_RATE_LIMIT_SECRET");
-  if (action === "submission" && !browserId) {
-    throw new Error("Missing browser id for submission limit exhaustion");
-  }
   const window = Math.floor(Date.now() / 3_600_000);
-  const windows = [window, window + 1];
-  const buckets =
-    action === "submission"
-      ? [
-          {
-            identity: (hour: number) => `submission:browser:${hour}:${browserId}`,
-            limit: 3,
-          },
-          {
-            identity: (hour: number) => `submission:ip:${hour}:192.0.2.60`,
-            limit: 20,
-          },
-        ]
-      : [
-          {
-            identity: (hour: number) => `like:${hour}:192.0.2.60`,
-            limit: 300,
-          },
-        ];
+  const [prefix, limit] = action === "submission" ? ["submission:ip", 20] : ["like", 300];
   await localD1(origin, {
-    batch: buckets.flatMap(({ identity, limit }) =>
-      windows.map((hour) => ({
-        sql: `INSERT INTO review_submission_limits ("key", "count", "expires_at") VALUES (?, ?, ?)
-              ON CONFLICT("key") DO UPDATE SET "count" = excluded."count", "expires_at" = excluded."expires_at"`,
-        params: [
-          createHmac("sha256", secret).update(identity(hour)).digest("hex"),
-          limit,
-          (hour + 1) * 3_600_000,
-        ],
-      })),
-    ),
+    batch: [window, window + 1].map((hour) => ({
+      sql: `INSERT INTO review_submission_limits ("key", "count", "expires_at") VALUES (?, ?, ?)
+            ON CONFLICT("key") DO UPDATE SET "count" = excluded."count", "expires_at" = excluded."expires_at"`,
+      params: [
+        createHmac("sha256", secret).update(`${prefix}:${hour}:192.0.2.60`).digest("hex"),
+        limit,
+        (hour + 1) * 3_600_000,
+      ],
+    })),
   });
 }

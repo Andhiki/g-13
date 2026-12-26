@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { AppPreferences } from "../ui/theme-preference";
 import { earlyClickScript } from "../ui/early-click";
-import { darkModeScript } from "../ui/theme-preferences";
+import { blurScript, darkModeScript } from "../ui/theme-preferences";
 import { I18nextProvider } from "react-i18next";
 import interFont from "../fonts/inter-subset.woff2?url";
 import geistFont from "../fonts/geist-subset.woff2?url";
@@ -17,6 +17,14 @@ import { loadMessages } from "@g13/i18n/messages";
 import type { Language } from "@g13/i18n";
 import type { QueryClient } from "@tanstack/react-query";
 import { rootSeoHead } from "../seo/head";
+
+const fontPreloadLinks = [interFont, geistFont].map((href) => ({
+  rel: "preload",
+  as: "font",
+  type: "font/woff2",
+  crossOrigin: "anonymous" as const,
+  href,
+}));
 
 export const Route = createRootRouteWithContext<{
   language?: Language;
@@ -44,24 +52,7 @@ export const Route = createRootRouteWithContext<{
     });
     return {
       meta: seo.meta,
-      links: [
-        {
-          rel: "preload",
-          as: "font",
-          type: "font/woff2",
-          crossOrigin: "anonymous",
-          href: interFont,
-        },
-        {
-          rel: "preload",
-          as: "font",
-          type: "font/woff2",
-          crossOrigin: "anonymous",
-          href: geistFont,
-        },
-        ...seo.links,
-        { rel: "stylesheet", href: appStyles },
-      ],
+      links: [...fontPreloadLinks, ...seo.links, { rel: "stylesheet", href: appStyles }],
       scripts: seo.scripts,
     };
   },
@@ -94,6 +85,13 @@ const fallbackLocale = {
 const loadAnalyticsBeacon = import.meta.env.PROD && import.meta.env.MODE !== "local-e2e";
 const analyticsBeaconScript = `(function(){var h=location.hostname;if(h==="localhost"||h==="127.0.0.1"||h==="[::1]")return;function load(){var s=document.createElement("script");s.type="module";s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token": "38f322cab5754b91a26627775d91250a"}');document.head.appendChild(s)}if("requestIdleCallback" in window){requestIdleCallback(load,{timeout:4000})}else{window.addEventListener("load",load,{once:true})}})();`;
 
+const headScripts: readonly (readonly [string, string])[] = [
+  ...(loadAnalyticsBeacon ? [["beacon", analyticsBeaconScript] as const] : []),
+  ["dark-mode", darkModeScript],
+  ["early-click", earlyClickScript],
+  ["blur", blurScript],
+];
+
 /**
  * The document shell. It reads only the language from the root loader data; the rest is read
  * by `AppI18n`, so a navigation re-renders as little as possible here.
@@ -114,27 +112,14 @@ function RootDocument({ children }: { children: ReactNode }) {
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
         <HeadContent />
-        {loadAnalyticsBeacon && (
+        {headScripts.map(([id, script]) => (
           <script
-            // A constant script, not user input.
+            key={id}
+            // Constant startup scripts, not user input.
             // react-doctor-disable-next-line react-doctor/dangerous-html-sink
-            dangerouslySetInnerHTML={{ __html: analyticsBeaconScript }}
+            dangerouslySetInnerHTML={{ __html: script }}
           />
-        )}
-        <script dangerouslySetInnerHTML={{ __html: darkModeScript }} />
-        <script
-          // A constant script, not user input.
-          // react-doctor-disable-next-line react-doctor/dangerous-html-sink
-          dangerouslySetInnerHTML={{ __html: earlyClickScript }}
-        />
-        <script
-          // A constant script, not user input.
-          // react-doctor-disable-next-line react-doctor/dangerous-html-sink
-          dangerouslySetInnerHTML={{
-            __html:
-              'try{if(localStorage.getItem("g13-blur")==="off")document.documentElement.setAttribute("data-no-blur","")}catch{}',
-          }}
-        />
+        ))}
       </head>
       <body className="m-0 h-full w-full min-w-80 bg-bg-white-0">
         <AppI18n>

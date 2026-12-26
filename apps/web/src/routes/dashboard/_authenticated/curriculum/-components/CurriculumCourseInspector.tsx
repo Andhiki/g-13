@@ -3,6 +3,7 @@ import type { CurriculumCourseId, CurriculumId, PrerequisiteTiming } from "@g13/
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  AdminInspectorHeader,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
@@ -13,13 +14,10 @@ import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-clie
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { prerequisiteRejection } from "@/server/curricula/errors";
 import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricula/handler";
-import { Typography } from "@/ui/typography";
 import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
-import { notLinkedAppearance, timingChipTint } from "../-client/curriculum-enums";
-import { textOnly } from "../-client/curriculum-course";
+import { timingChipTint } from "../-client/curriculum-enums";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { curriculumEditInvalidation } from "../-client/queries";
-import { EnumBadge } from "./EnumBadge";
 
 const prerequisiteErrors = {
   unknown: "That course is not in this curriculum. Refresh and try again.",
@@ -53,7 +51,6 @@ export function CurriculumCourseInspector({
     }));
   const withTiming = (timing: PrerequisiteTiming) =>
     course.prerequisites.filter((edge) => edge.timing === timing).map((edge) => edge.id);
-  const unlinked = textOnly(course);
   const titleOf = (id: string) => courses.find((entry) => entry.id === id)?.title ?? id;
   const prerequisiteSaveError = (error: unknown) => {
     const rejection = prerequisiteRejection(error);
@@ -83,14 +80,7 @@ export function CurriculumCourseInspector({
         />
       }
     >
-      <div>
-        <Typography as="h2" variant="label" className="break-words">
-          {course.title}
-        </Typography>
-        <Typography variant="caption" color="muted" className="mt-1 block break-words">
-          {course.englishTitle}
-        </Typography>
-      </div>
+      <AdminInspectorHeader title={course.title} subtitle={course.englishTitle} />
       <AdminInspectorMeta>
         <AdminInspectorMetaRow label="Code" valueClassName="break-words font-mono">
           {course.code || "—"}
@@ -102,24 +92,7 @@ export function CurriculumCourseInspector({
         )}
       </AdminInspectorMeta>
 
-      <PlacementsSection
-        curriculumId={curriculumId}
-        course={course}
-        renderNote={(placement) =>
-          placement.prerequisiteRaw &&
-          placement.prerequisiteRaw !== "-" && (
-            <Typography as="p" variant="caption" color="muted">
-              Printed prerequisites:{" "}
-              <span className="text-text-strong-950">{placement.prerequisiteRaw}</span>
-              {unlinked && (
-                <span className="ms-1.5 inline-flex align-middle">
-                  <EnumBadge appearance={notLinkedAppearance} />
-                </span>
-              )}
-            </Typography>
-          )
-        }
-      />
+      <PlacementsSection curriculumId={curriculumId} course={course} />
 
       <RelationField
         label="Prerequisites"

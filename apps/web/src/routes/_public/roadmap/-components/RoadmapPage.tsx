@@ -14,14 +14,7 @@ const RoadmapResult = lazy(() =>
 
 function readStoredRoadmap(): RoadmapSearch | null {
   try {
-    let stored: unknown;
-    try {
-      stored = JSON.parse(localStorage.getItem("cs-courses:roadmap") ?? "null");
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
-      localStorage.removeItem("cs-courses:roadmap");
-      return null;
-    }
+    const stored: unknown = JSON.parse(localStorage.getItem("cs-courses:roadmap") ?? "null");
     if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
     const saved = validateRoadmapSearch(Object.fromEntries(Object.entries(stored)));
     return saved.kurikulum ? saved : null;

@@ -1,6 +1,6 @@
 import type { AcademicOption, CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
 import { electiveOptions, exposureOptions, interests } from "./options";
-import type { Exposure } from "./options";
+import type { Exposure } from "./exposure";
 import type { RoadmapSearch } from "./search";
 
 type InternshipOption = AcademicOption & { fullSemester: boolean };

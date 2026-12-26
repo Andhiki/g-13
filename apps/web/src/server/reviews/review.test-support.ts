@@ -1,14 +1,16 @@
 import { Effect, Layer } from "effect";
-import type { createDatabase } from "@g13/db/client";
 import type { Database } from "../database";
 import { runDatabaseResult } from "../database.test-support";
-import type { TestContext, TestResult } from "../database.test-support";
+import type { TestContext, TestDatabase, TestResult } from "../database.test-support";
 import type { HttpFailure } from "../http-failure";
 import { ClientIp } from "../request-identity";
 import { ReviewContextualScreening } from "./contextual";
 import type { ReviewContextualResult } from "./contextual";
 import { ModerationTracing } from "./langfuse";
+import type { OtlpExportTraceServiceRequest } from "./langfuse";
+import { moderateLecturerReview as moderateLecturerReviewEffect } from "./moderation.service";
 import { ReviewRateLimit } from "./rate-limit";
+import { getLecturerReviewsPage as getLecturerReviewsPageEffect } from "./read.service";
 import { OmniModeration } from "./screening";
 import type { ReviewScreeningInput, ReviewScreeningResult } from "./screening";
 import { Captcha } from "./turnstile";
@@ -36,7 +38,7 @@ export type ReviewTestContext = TestContext & {
  * captcha and moderation providers. Defects throw, so tests fail loudly.
  */
 export function runReviewProgram<A, E extends HttpFailure>(
-  db: ReturnType<typeof createDatabase>,
+  db: TestDatabase,
   program: Effect.Effect<A, E, ReviewServices>,
   context: ReviewTestContext = {},
 ): Promise<TestResult<A>> {
@@ -50,12 +52,15 @@ export function runReviewProgram<A, E extends HttpFailure>(
     Layer.succeed(Captcha, Captcha.of({ verify: () => Effect.promise(verifyCaptcha) })),
     Layer.succeed(
       OmniModeration,
-      OmniModeration.of({ classify: (input) => Effect.promise(() => provider(input)) }),
+      OmniModeration.of({
+        classify: (input) => Effect.promise(async () => ({ result: await provider(input) })),
+      }),
     ),
     Layer.succeed(
       ReviewContextualScreening,
       ReviewContextualScreening.of({
-        screen: (input) => Effect.promise(() => contextualProvider(input)),
+        screen: (input) =>
+          Effect.promise(async () => ({ result: await contextualProvider(input) })),
       }),
     ),
     tracing,
@@ -66,4 +71,70 @@ export function runReviewProgram<A, E extends HttpFailure>(
     program.pipe(Effect.provideService(ClientIp, context.ip ?? null), Effect.provide(reviewLayer)),
     context,
   );
+}
+
+export function moderateLecturerReview(
+  db: TestDatabase,
+  ...args: Parameters<typeof moderateLecturerReviewEffect>
+) {
+  return runReviewProgram(db, moderateLecturerReviewEffect(...args));
+}
+
+export async function getLecturerReviewsPage(
+  db: TestDatabase,
+  input: Parameters<typeof getLecturerReviewsPageEffect>[0],
+) {
+  const result = await runReviewProgram(db, getLecturerReviewsPageEffect(input));
+  if (result.error !== null) throw new Error(result.error);
+  return result.data;
+}
+
+export const clearOmniCategories = {
+  harassment: false,
+  "harassment/threatening": false,
+  hate: false,
+  "hate/threatening": false,
+} as const;
+
+export function omniResponse(
+  entries: readonly Record<string, unknown>[],
+  options: { model?: string } = {},
+) {
+  const results = entries.map((entry) =>
+    "categories" in entry && typeof entry.categories === "object" && entry.categories !== null
+      ? { flagged: true, ...entry }
+      : { flagged: true, categories: entry },
+  );
+  return new Response(
+    JSON.stringify({
+      ...(options.model ? { model: options.model } : null),
+      results,
+    }),
+    { status: 200 },
+  );
+}
+
+export function groqResponse(
+  content: unknown,
+  options: {
+    model?: string;
+    usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+  } = {},
+) {
+  return new Response(
+    JSON.stringify({
+      ...(options.model ? { model: options.model } : null),
+      choices: [{ message: { content: JSON.stringify(content) } }],
+      ...(options.usage ? { usage: options.usage } : null),
+    }),
+    { status: 200 },
+  );
+}
+
+export function spansOf(payload: OtlpExportTraceServiceRequest) {
+  return payload.resourceSpans[0].scopeSpans[0].spans;
+}
+
+export function spanNames(payload: OtlpExportTraceServiceRequest) {
+  return spansOf(payload).map((span) => span.name);
 }

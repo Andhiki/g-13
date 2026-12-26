@@ -13,17 +13,21 @@ import type {
 } from "./schemas";
 import {
   createLecturerRecord,
-  setLecturerDeletedState,
   updateLecturerRecord,
   adminLecturerSearchColumns,
-  hasAdminLecturerRows,
   getLecturerDetailData,
   getLecturerOptions,
   getLecturerDirectoryData,
   selectAdminLecturerRows,
 } from "./repository";
-import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
-import { equalWeightAverage } from "../reviews/read.service";
+import {
+  hasTableRows,
+  loadAdminList,
+  setSoftDeletedState,
+  softDeleteCondition,
+  softDeleteStatuses,
+} from "../admin/list";
+import { overallAverage } from "../reviews/read.service";
 
 type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
@@ -41,21 +45,13 @@ function composeLecturerDirectory(data: DirectoryData) {
       id: lecturer.id,
       name: lecturer.name,
       reviewCount: Number(lecturer.reviewCount),
-      overallAverage: equalWeightAverage(
-        lecturer.clarityAverage,
-        lecturer.supportAverage,
-        lecturer.organizationAverage,
-      ),
+      overallAverage: overallAverage(lecturer),
       courses: (coursesByLecturer.get(lecturer.id) ?? []).map((course) => ({
         courseId: course.courseId,
         code: course.code,
         nameId: course.nameId,
         nameEn: course.nameEn,
-        overallAverage: equalWeightAverage(
-          course.clarityAverage,
-          course.supportAverage,
-          course.organizationAverage,
-        ),
+        overallAverage: overallAverage(course),
       })),
     })),
   };
@@ -66,11 +62,7 @@ function composeLecturerDetail(data: DetailData) {
   return {
     lecturer: {
       ...lecturer,
-      overallAverage: equalWeightAverage(
-        lecturer.clarityAverage,
-        lecturer.supportAverage,
-        lecturer.organizationAverage,
-      ),
+      overallAverage: overallAverage(lecturer),
       courses,
       taughtCourses,
     },
@@ -90,20 +82,18 @@ export const inspectLecturers = Effect.fn("inspectLecturers")(function* (
   status: LecturerStatus = "active",
   query: string = "",
 ) {
-  const data = yield* loadAdminList(
+  return yield* loadAdminList(
     {
       canView: canModerate,
       statuses: softDeleteStatuses,
       statusCondition: softDeleteCondition(lecturers.deletedAt),
       searchColumns: adminLecturerSearchColumns,
       rows: selectAdminLecturerRows,
-      hasRows: hasAdminLecturerRows,
+      hasRows: hasTableRows(lecturers),
     },
     actor,
     { offset, status, query },
   );
-  if (!data) return yield* new Forbidden();
-  return data;
 });
 
 export const createLecturer = Effect.fn("createLecturer")(function* (
@@ -131,7 +121,14 @@ export const changeLecturerLifecycle = Effect.fn("changeLecturerLifecycle")(func
 ) {
   yield* Effect.annotateCurrentSpan("lecturer.id", input.lecturerId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setLecturerDeletedState(input, yield* Clock.currentTimeMillis))) {
+  if (
+    !(yield* setSoftDeletedState(
+      lecturers,
+      input.lecturerId,
+      input.action,
+      yield* Clock.currentTimeMillis,
+    ))
+  ) {
     return yield* new LecturerActionUnavailable();
   }
   return input;

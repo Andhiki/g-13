@@ -37,7 +37,6 @@
     "deploy": "bun run --cwd apps/web deploy",
     "deploy:staging": "bun run --cwd apps/web deploy:staging",
     "db:generate": "bun run --cwd packages/db db:generate",
-    "db:push:local": "cf d1 raw 4961475b-b620-4a57-8e09-520e8c17578b --local --persist-to apps/web/.cloudflare/state --sql=\"$(bun run --cwd packages/db db:export | sed 's/CREATE TABLE /CREATE TABLE IF NOT EXISTS /g; s/CREATE INDEX /CREATE INDEX IF NOT EXISTS /g; s/CREATE UNIQUE INDEX /CREATE UNIQUE INDEX IF NOT EXISTS /g')\"",
     "db:migrate:local": "cf d1 migrations apply 4961475b-b620-4a57-8e09-520e8c17578b --local --dir packages/db/migrations --pattern \"packages/db/migrations/**/*.sql\" --persist-to apps/web/.cloudflare/state",
     "db:seed": "cf d1 raw 4961475b-b620-4a57-8e09-520e8c17578b --local --persist-to apps/web/.cloudflare/state --sql=\"$(cat packages/db/seed.sql)\"",
     "typecheck": "turbo run typecheck && bun run typecheck:e2e",

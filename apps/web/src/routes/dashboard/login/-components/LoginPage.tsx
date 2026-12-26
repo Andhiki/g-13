@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { RiGithubFill } from "@remixicon/react";
-import { canModerate } from "@g13/auth";
 import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 import { authClient } from "@/routes/-auth/client/auth";
@@ -11,8 +10,6 @@ type Identity = Awaited<ReturnType<typeof loadAdminIdentity>>;
 export function LoginPage({ identity }: { identity: Identity }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
-
-  if (canModerate(identity?.role)) return null;
 
   if (identity) {
     return (

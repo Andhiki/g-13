@@ -1,26 +1,41 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { FocusEvent } from "react";
 import { ReactFlow, useReactFlow, useStore } from "@xyflow/react";
-import type { Edge, Node, ReactFlowProps, Viewport, XYPosition } from "@xyflow/react";
+import type {
+  Edge,
+  Node,
+  ReactFlowProps,
+  ReactFlowState,
+  Viewport,
+  XYPosition,
+} from "@xyflow/react";
 import { ConnectionPaths, GraphOrigin } from "./graph-context";
 import { getConnectionRoutes, routingRequest } from "./routing-cache";
 import type { RoutingNode } from "./connection-routes";
 import { revealViewport } from "./reveal-viewport";
 import { courseLayout } from "../courses/layout";
+import { prefersReducedMotion } from "../ui/media-query";
 
 const duration = 400;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
-function focusViewport(nodes: Node[], selected: Node, width: number, height: number): Viewport {
+function viewportSafeInsets(hasSelection: boolean) {
   const phone = window.matchMedia(courseLayout.phoneQuery).matches;
-  const left = phone ? 16 : courseLayout.detailsWidth + 24;
-  const top = phone ? 128 : 96;
+  const sheet = (innerHeight * courseLayout.sheetHeights[0]) / 100;
+  return {
+    phone,
+    top: phone ? 128 : 96,
+    detailsLeft: hasSelection && !phone ? courseLayout.detailsWidth + 24 : null,
+    sheetHeight: hasSelection && phone ? sheet : 0,
+  };
+}
+
+function focusViewport(nodes: Node[], selected: Node, width: number, height: number): Viewport {
+  const { phone, top, detailsLeft, sheetHeight } = viewportSafeInsets(true);
+  const left = detailsLeft ?? 16;
   const availableWidth = Math.max(1, width - left - 16);
-  const availableHeight = Math.max(
-    1,
-    height - top - 24 - (phone ? (innerHeight * courseLayout.sheetHeights[0]) / 100 : 0),
-  );
+  const availableHeight = Math.max(1, height - top - 24 - sheetHeight);
   const center = {
     x: selected.position.x + courseLayout.cardWidth / 2,
     y: selected.position.y + courseLayout.cardHeight / 2,
@@ -134,20 +149,7 @@ function buildRoutingNodes<N extends Node>(
   });
 }
 
-function areNodesInitialized(
-  state: {
-    nodeLookup: Map<
-      string,
-      {
-        hidden?: boolean;
-        type?: string;
-        measured: { width?: number; height?: number };
-        internals: { handleBounds?: unknown };
-      }
-    >;
-  },
-  initialized: boolean,
-) {
+function areNodesInitialized(state: ReactFlowState, initialized: boolean) {
   if (initialized) return true;
   if (state.nodeLookup.size === 0) return false;
   return Array.from(state.nodeLookup.values()).every(
@@ -200,7 +202,6 @@ function useMotionGraphRouting<N extends Node>({
   resetKey,
   navigation,
   active,
-  onMoveEnd,
 }: {
   nodes: N[];
   edges: Edge[];
@@ -208,7 +209,6 @@ function useMotionGraphRouting<N extends Node>({
   resetKey: string;
   navigation: { semester: number } | null;
   active: boolean;
-  onMoveEnd?: ReactFlowProps<N, Edge>["onMoveEnd"];
 }) {
   const { getViewport, setViewport, getInternalNode, viewportInitialized } = useReactFlow();
   const [routes, setRoutes] = useState<Awaited<ReturnType<typeof getConnectionRoutes>>>(new Map());
@@ -230,9 +230,6 @@ function useMotionGraphRouting<N extends Node>({
     cameraMoving: false,
     inFlight: false,
     offset: { x: 0, y: 0 },
-  });
-  const settled = useEffectEvent(() => {
-    if (active) onMoveEnd?.(null, getViewport());
   });
   // Edges restyle on hover; routes are recomputed when nodes move, reading the edges then.
   const routeRequest = useEffectEvent((nodes: RoutingNode[]) => routingRequest(nodes, edges));
@@ -286,13 +283,12 @@ function useMotionGraphRouting<N extends Node>({
     const endViewport = selected ? focusViewport(targets, selected, width, height) : startViewport;
     motion.current.cameraMoving = selected !== undefined && !reset && before.active === active;
     if (!active) void setViewport(startViewport);
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const animate =
       active &&
       before.active &&
       !reset &&
       (selectionChanged || selectedId !== null || motion.current.inFlight) &&
-      !reducedMotion;
+      !prefersReducedMotion();
     motion.current.inFlight = animate;
     setMoving(true);
     let frame = 0;
@@ -338,7 +334,6 @@ function useMotionGraphRouting<N extends Node>({
         setMoving(false);
         current.current = targets;
         setDisplayed(targets);
-        if (active) frame = requestAnimationFrame(settled);
       }
     };
     const next = buildTransitionNodes(targets, leaving, animate);
@@ -403,8 +398,7 @@ function useRevealFocus(selectedId: string | null) {
     const bounds = frame.getBoundingClientRect();
     const rect = target.getBoundingClientRect();
     const offset = { x: frame.scrollLeft - bounds.left, y: frame.scrollTop - bounds.top };
-    const phone = window.matchMedia(courseLayout.phoneQuery).matches;
-    const sheet = (innerHeight * courseLayout.sheetHeights[0]) / 100;
+    const { top, detailsLeft, sheetHeight } = viewportSafeInsets(selectedId !== null);
     const next = revealViewport(
       getViewport(),
       {
@@ -414,15 +408,14 @@ function useRevealFocus(selectedId: string | null) {
         bottom: rect.bottom + offset.y,
       },
       {
-        left: selectedId !== null && !phone ? courseLayout.detailsWidth + 24 : 24,
-        top: phone ? 128 : 96,
+        left: detailsLeft ?? 24,
+        top,
         right: bounds.width - 24,
-        bottom: bounds.height - (selectedId !== null && phone ? sheet + 24 : 80),
+        bottom: bounds.height - (sheetHeight > 0 ? sheetHeight + 24 : 80),
       },
     );
     if (!next) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    void setViewport(next, { duration: reducedMotion ? 0 : 200 });
+    void setViewport(next, { duration: prefersReducedMotion() ? 0 : 200 });
   };
 }
 
@@ -433,8 +426,6 @@ export function MotionGraph<N extends Node>({
   resetKey,
   navigation,
   active = true,
-  onMoveStart,
-  onMoveEnd,
   onFocusCapture,
   ...props
 }: ReactFlowProps<N, Edge> & {
@@ -453,7 +444,6 @@ export function MotionGraph<N extends Node>({
       resetKey,
       navigation,
       active,
-      onMoveEnd,
     });
 
   const revealFocus = useRevealFocus(selectedId);
@@ -477,14 +467,10 @@ export function MotionGraph<N extends Node>({
             revealFocus(event);
             onFocusCapture?.(event);
           }}
-          onMoveEnd={(event, viewport) => {
-            setViewportMoving(false);
-            onMoveEnd?.(event, viewport);
-          }}
-          onMoveStart={(event, viewport) => {
+          onMoveEnd={() => setViewportMoving(false)}
+          onMoveStart={(event) => {
             setViewportMoving(true);
             if (event) stopCameraFollow();
-            onMoveStart?.(event, viewport);
           }}
           nodes={displayed}
           edges={visibleEdges}

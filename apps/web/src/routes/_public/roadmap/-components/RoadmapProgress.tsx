@@ -9,7 +9,6 @@ import { useEarlyClick } from "@/ui/early-click";
 import { Modal } from "@/ui/modal";
 import { SegmentedControl } from "@/ui/segmented-control";
 import { Typography } from "@/ui/typography";
-import type { Roadmap } from "../-shared/planner";
 import type { PlanningInput, Progress } from "../-shared/planning-input";
 import { finishedIds, passedCredits } from "../-shared/progress";
 import { getRoadmap } from "../-shared/roadmap-cache";
@@ -49,20 +48,22 @@ function ProgressList({
   );
 }
 
-function PassedCourses({
-  fromStart,
-  electives,
-  draft,
-  finished,
-  toggle,
+function ProgressForm({
+  input,
+  onSave,
 }: {
-  fromStart: Roadmap;
-  electives: readonly CurriculumCourse[];
-  draft: Progress;
-  finished: ReadonlySet<string>;
-  toggle: (id: string, done: boolean) => void;
+  input: PlanningInput;
+  onSave: (progress: Progress) => void;
 }) {
   const { text, courseName, language } = useLocale("roadmap");
+  const [draft, setDraft] = useState<Progress>(input.progress ?? { semester: 1, changed: {} });
+  // A student in semester 8 can only target 8, as the saved link will say.
+  const target: PlanningInput = draft.semester === 8 ? { ...input, lulus: 8 } : input;
+  const fromStart = getRoadmap({ ...target, progress: null });
+  const finished = finishedIds(fromStart, draft);
+  const toggle = (id: string, done: boolean) =>
+    setDraft({ ...draft, changed: { ...draft.changed, [id]: done } });
+
   const courseEntry = (course: CurriculumCourse): Entry => ({
     id: course.id,
     name: courseName(course),
@@ -94,55 +95,11 @@ function PassedCourses({
     }));
   const others = [
     ...planned.filter((item) => item.semester >= draft.semester).map((item) => item.course),
-    ...electives.filter((course) => !plannedIds.has(course.id)),
+    ...input.edition.curriculum.electives.filter((course) => !plannedIds.has(course.id)),
   ]
     .map(courseEntry)
     .sort((a, b) => a.name.localeCompare(b.name, language));
-  return (
-    <div className="mt-5 space-y-4">
-      <Typography as="p" variant="paragraph" color="muted">
-        {text(
-          "Required courses from earlier semesters count as passed. Untick the ones you have not passed yet.",
-        )}
-      </Typography>
-      {earlier.map(({ semester, entries }) => (
-        <section key={semester}>
-          <Typography as="h3" variant="label" className="mb-1">
-            {text("Semester {{v0}}", { v0: semester })}
-          </Typography>
-          <ProgressList entries={entries} finished={finished} toggle={toggle} />
-        </section>
-      ))}
-      <Accordion.Root collapsible>
-        <Accordion.Item value="others">
-          <Accordion.Header>
-            <Accordion.Trigger>
-              {text("Electives and courses passed early")}
-              <Accordion.Arrow />
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content>
-            <ProgressList entries={others} finished={finished} toggle={toggle} />
-          </Accordion.Content>
-        </Accordion.Item>
-      </Accordion.Root>
-    </div>
-  );
-}
 
-function ProgressForm({
-  input,
-  onSave,
-}: {
-  input: PlanningInput;
-  onSave: (progress: Progress) => void;
-}) {
-  const { text } = useLocale("roadmap");
-  const [draft, setDraft] = useState<Progress>(input.progress ?? { semester: 1, changed: {} });
-  // A student in semester 8 can only target 8, as the saved link will say.
-  const target: PlanningInput = draft.semester === 8 ? { ...input, lulus: 8 } : input;
-  const fromStart = getRoadmap({ ...target, progress: null });
-  const finished = finishedIds(fromStart, draft);
   const save = () => {
     const implied = finishedIds(fromStart, { ...draft, changed: {} });
     onSave({
@@ -152,6 +109,7 @@ function ProgressForm({
       ),
     });
   };
+
   return (
     <>
       <Modal.Header>
@@ -188,13 +146,34 @@ function ProgressForm({
           ))}
         </SegmentedControl.Root>
         {draft.semester > 1 && (
-          <PassedCourses
-            fromStart={fromStart}
-            electives={input.edition.curriculum.electives}
-            draft={draft}
-            finished={finished}
-            toggle={(id, done) => setDraft({ ...draft, changed: { ...draft.changed, [id]: done } })}
-          />
+          <div className="mt-5 space-y-4">
+            <Typography as="p" variant="paragraph" color="muted">
+              {text(
+                "Required courses from earlier semesters count as passed. Untick the ones you have not passed yet.",
+              )}
+            </Typography>
+            {earlier.map(({ semester, entries }) => (
+              <section key={semester}>
+                <Typography as="h3" variant="label" className="mb-1">
+                  {text("Semester {{v0}}", { v0: semester })}
+                </Typography>
+                <ProgressList entries={entries} finished={finished} toggle={toggle} />
+              </section>
+            ))}
+            <Accordion.Root collapsible>
+              <Accordion.Item value="others">
+                <Accordion.Header>
+                  <Accordion.Trigger>
+                    {text("Electives and courses passed early")}
+                    <Accordion.Arrow />
+                  </Accordion.Trigger>
+                </Accordion.Header>
+                <Accordion.Content>
+                  <ProgressList entries={others} finished={finished} toggle={toggle} />
+                </Accordion.Content>
+              </Accordion.Item>
+            </Accordion.Root>
+          </div>
         )}
       </Modal.Body>
       <Modal.Footer>

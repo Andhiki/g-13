@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { QueryKey, UseQueryOptions } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { adminSearchMaxLength } from "@/server/admin/schemas";
-import { getNextAdminPageOffset, getPreviousAdminPageOffset } from "@/server/admin/pagination";
+import { ADMIN_PAGE_SIZE } from "@/server/admin/pagination";
 
 type AdminListResult<Status extends string> = {
   rows: unknown[];
@@ -60,7 +60,7 @@ export function useAdminList<
   }, [navigate, nextNeedle, needle]);
 
   const result = useQuery(listQuery(offset, status, needle));
-  const hasNext = result.data?.hasNext ?? false;
+  const rows = (searchPending ? [] : (result.data?.rows ?? [])) as Data["rows"];
 
   return {
     query,
@@ -73,18 +73,20 @@ export function useAdminList<
       setStatusState(next);
       setOffset(0);
     },
-    offset,
     result,
     hasRows: result.data?.hasRows ?? initialHasRows,
     listState: {
       isPending: searchPending || result.isPending,
       isError: !searchPending && result.isError,
     },
-    rows: (searchPending ? [] : (result.data?.rows ?? [])) as Data["rows"],
-    page: {
-      hasNext,
-      previous: () => setOffset(getPreviousAdminPageOffset(offset)),
-      next: () => setOffset(getNextAdminPageOffset(offset)),
+    rows,
+    /** Props for `AdminListView`'s pagination, all but the label. */
+    pagination: {
+      count: rows.length,
+      offset,
+      hasNext: result.data?.hasNext ?? false,
+      onPrevious: () => setOffset(Math.max(0, offset - ADMIN_PAGE_SIZE)),
+      onNext: () => setOffset(offset + ADMIN_PAGE_SIZE),
     },
   };
 }

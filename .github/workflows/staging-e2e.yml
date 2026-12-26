@@ -36,7 +36,6 @@ jobs:
       - name: Build workspace packages
         run: bun run build:packages
       - name: Run functional browser scenarios
-        id: functional
         run: bun run test:e2e
       - name: Replay recorded agent scenario
         run: bun run test:e2e:agent

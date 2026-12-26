@@ -1,15 +1,14 @@
-import { Preferences, usePreference } from "@ui-sdk/react/preferences";
+import { Preferences } from "@ui-sdk/react/preferences";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
-import { cursorPreference } from "./cursor-preference";
 import {
   blurPreference,
+  cursorPreference,
   darkThemePreference,
   lightThemePreference,
   themeMode,
 } from "./theme-preferences";
 
-export type ThemeScheme = "omahti" | "himakom";
 export type ThemeMode = "light" | "dark";
 
 export function AppPreferences({ children }: { children: ReactNode }) {
@@ -62,18 +61,4 @@ export function AppPreferences({ children }: { children: ReactNode }) {
       {children}
     </Preferences>
   );
-}
-
-export function useThemePreference() {
-  const light = usePreference(lightThemePreference);
-  const dark = usePreference(darkThemePreference);
-  return {
-    schemes: { light: light.value, dark: dark.value },
-    setScheme: (mode: ThemeMode, scheme: ThemeScheme) =>
-      (mode === "light" ? lightThemePreference : darkThemePreference).set(scheme),
-  };
-}
-
-export function useThemeMode() {
-  return usePreference(themeMode);
 }

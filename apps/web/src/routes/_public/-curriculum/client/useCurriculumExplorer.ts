@@ -37,7 +37,6 @@ export function useCurriculumExplorer() {
   };
   const selected = data.all.find((course) => course.id === courseId) ?? null;
   const changeVersion = (value: string) => {
-    if (!catalog.some((item) => item.curriculum.id === value)) return;
     updateUrl(value, null);
   };
   const closeDetails = () => updateUrl(curriculum, null);

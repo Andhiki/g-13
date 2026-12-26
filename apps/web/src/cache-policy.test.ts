@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import {
+  applyCachePolicy,
   cachePolicy,
   curriculumCacheHeaders,
   resourcesCacheHeaders,
   sitemapCacheHeaders,
 } from "./cache-policy";
 
-const request = (path: string, method = "GET") =>
-  new Request(`https://example.com${path}`, { method });
+const request = (path: string, init: RequestInit = {}) =>
+  new Request(`https://example.com${path}`, init);
 
 test("only successful alumni page GETs and the existing API policy are cacheable", () => {
   expect(cachePolicy(request("/alumni/all"), new Response())).toEqual({
@@ -17,7 +18,7 @@ test("only successful alumni page GETs and the existing API policy are cacheable
   expect(cachePolicy(request("/alumni/all"), new Response(null, { status: 503 }))).toEqual({
     "Cache-Control": "no-store",
   });
-  expect(cachePolicy(request("/alumni/all", "POST"), new Response())).toEqual({
+  expect(cachePolicy(request("/alumni/all", { method: "POST" }), new Response())).toEqual({
     "Cache-Control": "no-store",
   });
   expect(cachePolicy(request("/api/alumni"), new Response())).toEqual({
@@ -40,7 +41,7 @@ test("public pages cache at the edge to minimize Worker invocations", () => {
     "CDN-Cache-Control": "max-age=86400, stale-while-revalidate=604800, stale-if-error=86400",
     "Cache-Tag": "announcements",
   };
-  for (const path of ["/exam", "/exam?course=basis-data", "/faq", "/alumni"]) {
+  for (const path of ["/exam", "/exam?course=basis-data", "/faq", "/privacy", "/alumni"]) {
     expect(cachePolicy(request(path), new Response())).toEqual(expectedEdge);
     expect(cachePolicy(request(path), new Response(null, { status: 500 }))).toEqual({
       "Cache-Control": "no-store",
@@ -97,4 +98,124 @@ test("robots.txt and agent discovery endpoints keep their cache policies", () =>
       cachePolicy(request(path), new Response(null, { headers: curriculumCacheHeaders })),
     ).toEqual({ "Cache-Control": curriculumCacheHeaders["Cache-Control"] });
   }
+});
+
+test("non-GET, redirects, errors, authorization, and set-cookie force no-store and strip edge headers", () => {
+  const edgeCachedPaths = [
+    "/",
+    "/roadmap",
+    "/exam",
+    "/faq",
+    "/alumni",
+    "/alumni/all",
+    "/resources",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/api/alumni",
+    "/api/curriculum",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/.well-known/ai-catalog.json",
+    "/.well-known/ard.json",
+  ];
+  const badCases = [
+    {
+      name: "HEAD",
+      req: (path: string) => request(path, { method: "HEAD" }),
+      res: () => new Response(null, { headers: curriculumCacheHeaders }),
+    },
+    {
+      name: "POST",
+      req: (path: string) => request(path, { method: "POST" }),
+      res: () => new Response(null, { headers: curriculumCacheHeaders }),
+    },
+    {
+      name: "redirect",
+      req: request,
+      res: () =>
+        new Response(null, {
+          status: 302,
+          headers: { ...curriculumCacheHeaders, Location: "/dashboard/login" },
+        }),
+    },
+    {
+      name: "server error",
+      req: request,
+      res: () => new Response(null, { status: 500, headers: curriculumCacheHeaders }),
+    },
+    {
+      name: "authorization header",
+      req: (path: string) => request(path, { headers: { Authorization: "Bearer secret" } }),
+      res: () => new Response(null, { headers: curriculumCacheHeaders }),
+    },
+    {
+      name: "set-cookie response",
+      req: request,
+      res: () =>
+        new Response(null, {
+          headers: {
+            ...curriculumCacheHeaders,
+            "Set-Cookie": "better-auth.session_token=secret; HttpOnly",
+          },
+        }),
+    },
+  ];
+
+  for (const path of edgeCachedPaths) {
+    for (const bad of badCases) {
+      const response = bad.res();
+      applyCachePolicy(bad.req(path), response);
+      expect(response.headers.get("Cache-Control"), `${bad.name} on ${path}`).toBe("no-store");
+      expect(response.headers.get("CDN-Cache-Control"), `${bad.name} on ${path}`).toBeNull();
+      expect(response.headers.get("Cache-Tag"), `${bad.name} on ${path}`).toBeNull();
+    }
+  }
+});
+
+test("private, auth, and server-function routes drop stray edge headers and passthrough honors private/no-store", () => {
+  for (const path of [
+    "/dashboard",
+    "/dashboard/login",
+    "/dashboard/users",
+    "/dashboard/curriculum",
+    "/_serverFn/loadAdminUsers",
+    "/api/auth/get-session",
+  ]) {
+    const response = new Response(null, { headers: curriculumCacheHeaders });
+    applyCachePolicy(
+      request(path, { headers: { Cookie: "better-auth.session_token=abc" } }),
+      response,
+    );
+    expect(response.headers.get("Cache-Control"), path).toBe("no-store");
+    expect(response.headers.get("CDN-Cache-Control"), path).toBeNull();
+    expect(response.headers.get("Cache-Tag"), path).toBeNull();
+  }
+
+  for (const cacheControl of ["no-store", "private, max-age=60"]) {
+    const response = new Response(null, {
+      headers: {
+        "Cache-Control": cacheControl,
+        "CDN-Cache-Control": "max-age=604800",
+        "Cache-Tag": "curriculum",
+      },
+    });
+    applyCachePolicy(request("/api/curriculum"), response);
+    expect(response.headers.get("Cache-Control")).toBe(cacheControl);
+    expect(response.headers.get("CDN-Cache-Control")).toBeNull();
+    expect(response.headers.get("Cache-Tag")).toBeNull();
+  }
+
+  const cleanAlumni = new Response(null, {
+    headers: {
+      "Cache-Control": "public, max-age=300",
+      "CDN-Cache-Control": "public, max-age=3600",
+    },
+  });
+  applyCachePolicy(request("/api/alumni"), cleanAlumni);
+  expect(cleanAlumni.headers.get("Cache-Control")).toBe("public, max-age=300");
+  expect(cleanAlumni.headers.get("CDN-Cache-Control")).toBe("public, max-age=3600");
+
+  expect(
+    cachePolicy(request("/", { headers: { Cookie: "g13-language=en" } }), new Response()),
+  ).toEqual(curriculumCacheHeaders);
 });

@@ -1,11 +1,18 @@
 import { infiniteQueryOptions, queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import type { CourseId } from "@g13/domain/courses";
-import type { CurriculumCourseId, CurriculumEdition, CurriculumId } from "@g13/domain/curricula";
+import type {
+  CurriculumCourse,
+  CurriculumCourseId,
+  CurriculumEdition,
+  CurriculumId,
+} from "@g13/domain/curricula";
 import type { LecturerId } from "@g13/domain/lecturers";
+import { isCore } from "@/courses/course-utils";
 import { loadCourseDetails, loadCurriculumCatalog } from "@/server/curricula/handler";
 import { loadLecturerReviewsPage } from "@/server/reviews/handler";
 import type { LecturerReviewCursor, ReviewOrder } from "@/server/reviews/schemas";
 
+const STALE_TIME_MS = 5 * 60 * 1000;
 const defaultReviewOrder: ReviewOrder = "newest";
 
 /** Wire/dehydrated shape without `core` and `electives`, which are subsets of `all`. */
@@ -33,12 +40,11 @@ export function expandCatalog(
   const cached = expandedEditions.get(catalog);
   if (cached) return cached;
   const expanded = catalog.map((edition) => {
-    const core = edition.curriculum.all.filter((course) =>
-      course.placements.some((placement) => placement.section === "core"),
-    );
-    const electives = edition.curriculum.all.filter(
-      (course) => !course.placements.some((placement) => placement.section === "core"),
-    );
+    const core: CurriculumCourse[] = [];
+    const electives: CurriculumCourse[] = [];
+    for (const course of edition.curriculum.all) {
+      (isCore(course) ? core : electives).push(course);
+    }
     return {
       ...edition,
       curriculum: { ...edition.curriculum, core, electives },
@@ -53,7 +59,7 @@ export const curriculumCatalogQuery = () =>
   queryOptions({
     queryKey: ["curricula"],
     queryFn: async () => compactCatalog(await loadCurriculumCatalog()),
-    staleTime: 5 * 60 * 1000,
+    staleTime: STALE_TIME_MS,
   });
 
 /** The catalog a route loader has already fetched. */
@@ -84,7 +90,7 @@ export const curriculumQuizCatalogQuery = () =>
         },
       }));
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: STALE_TIME_MS,
   });
 
 export function useCurriculumQuizCatalog(): readonly CurriculumEdition[] {
@@ -101,12 +107,8 @@ export const courseDetailsQuery = (
   queryOptions({
     queryKey: ["curricula", curriculumId, "details", curriculumCourseId],
     queryFn: () => loadCourseDetails({ data: { curriculumId, curriculumCourseId } }),
-    staleTime: 5 * 60 * 1000,
+    staleTime: STALE_TIME_MS,
   });
-
-export type CourseLecturerReview = Awaited<
-  ReturnType<typeof loadLecturerReviewsPage>
->["reviews"][number];
 
 const initialReviewCursor: LecturerReviewCursor | null = null;
 
@@ -119,6 +121,6 @@ export const courseLecturerReviewsQuery = (lecturerId: LecturerId, courseId: Cou
       }),
     initialPageParam: initialReviewCursor,
     getNextPageParam: (page) => page.nextCursor,
-    staleTime: 5 * 60 * 1000,
+    staleTime: STALE_TIME_MS,
     refetchOnWindowFocus: false,
   });

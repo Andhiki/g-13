@@ -3,14 +3,13 @@ import {
   Select as SelectPrimitive,
   SelectContent as SelectContentPrimitive,
   SelectItem as SelectItemPrimitive,
-  SelectItemIcon as SelectItemIconPrimitive,
   SelectItemIndicator,
   SelectTrigger as SelectTriggerPrimitive,
   SelectValue as SelectValuePrimitive,
 } from "@ui-sdk/react/select";
 import type { SelectProps } from "@ui-sdk/react/select";
 import { RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
-import { createContext, forwardRef, useContext } from "react";
+import { createContext, useContext } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./tv";
 
@@ -42,16 +41,14 @@ function Root({ variant = "default", onValueChange, ...props }: SelectRootProps)
   );
 }
 
-const Value = SelectValuePrimitive;
-
-const Trigger = forwardRef<
-  HTMLButtonElement,
-  Omit<ComponentProps<typeof SelectTriggerPrimitive>, "children"> & { children?: ReactNode }
->(function Trigger({ children, className, ...props }, forwardedRef) {
+function Trigger({
+  children,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof SelectTriggerPrimitive>, "children"> & { children?: ReactNode }) {
   const variant = useContext(SelectContext);
   return (
     <SelectTriggerPrimitive
-      ref={forwardedRef}
       className={cn(
         "group/trigger flex h-10 min-h-10 min-w-0 shrink-0 items-center rounded-10 bg-bg-white-0 text-left text-paragraph-sm text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none focus-visible:outline-solid transition duration-200 ease-out hover:bg-bg-weak-50 hover:ring-transparent focus:outline-none focus-visible:ring-stroke-strong-950 focus-visible:text-text-strong-950 data-placeholder:text-text-sub-600 data-disabled:pointer-events-none data-disabled:bg-bg-weak-50 data-disabled:text-text-disabled-300 data-disabled:shadow-none data-disabled:ring-transparent",
         variant === "compact"
@@ -65,8 +62,7 @@ const Trigger = forwardRef<
       <RiArrowDownSLine className="ml-auto size-5 shrink-0 text-text-sub-600 transition duration-200 ease-out group-data-open/trigger:rotate-180" />
     </SelectTriggerPrimitive>
   );
-});
-Trigger.displayName = "SelectTrigger";
+}
 
 function Content({
   className,
@@ -119,16 +115,4 @@ function Item({
   );
 }
 
-function ItemIcon({ children, ...props }: ComponentProps<"div">) {
-  return (
-    <SelectItemIconPrimitive
-      render={<div />}
-      className="size-5 shrink-0 text-text-sub-600"
-      {...props}
-    >
-      {children}
-    </SelectItemIconPrimitive>
-  );
-}
-
-export const Select = { Root, Trigger, Value, Content, Item, ItemIcon };
+export const Select = { Root, Trigger, Value: SelectValuePrimitive, Content, Item };

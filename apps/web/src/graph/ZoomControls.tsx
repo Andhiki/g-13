@@ -5,6 +5,7 @@ import { Panel, useReactFlow, useStore } from "@xyflow/react";
 import { RiAddLine, RiSubtractLine, RiFocus3Line, RiKeyboardLine } from "@remixicon/react";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
+import { prefersReducedMotion } from "../ui/media-query";
 import { shortcuts } from "../ui/shortcuts";
 import { Typography } from "../ui/typography";
 
@@ -40,7 +41,6 @@ export function ZoomControls({
   className?: string;
   onReset: () => void;
   selected: boolean;
-  /** Still accepted (and ignored) while CurriculumMap and RoadmapGraph stop passing them. */
 }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Snapshot before opening: the panel is a popup, and a help screen must list the page's
@@ -65,7 +65,6 @@ export function ZoomControls({
       <div className="flex items-end gap-2">
         <div className="relative size-10">
           <MapControlPanel
-            label="Keyboard shortcuts"
             title="Keyboard shortcuts"
             icon={RiKeyboardLine}
             controlsId="map-keyboard-shortcuts"
@@ -84,45 +83,58 @@ export function ZoomControls({
   );
 }
 
+function ZoomActionButton({
+  label,
+  icon: Icon,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  icon: typeof RiAddLine;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button.Root
+      variant="neutral"
+      mode="ghost"
+      size="xsmall"
+      iconOnly
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon className="size-4" aria-hidden="true" />
+    </Button.Root>
+  );
+}
+
 function ZoomButtons({ onReset }: { onReset: () => void }) {
   const { text } = useLocale();
   const { zoomIn, zoomOut } = useReactFlow();
   const percent = useStore((state) => Math.round(state.transform[2] * 100));
   const atMinimum = useStore((state) => state.transform[2] <= 0.05);
   const atMaximum = useStore((state) => state.transform[2] >= 1.35);
-  const reducedMotion =
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const options = { duration: reducedMotion ? 0 : 150 };
+  const options = { duration: prefersReducedMotion() ? 0 : 150 };
   return (
     <div
       role="group"
       aria-label={text("Zoom controls")}
       className="flex items-center gap-0 rounded-10 bg-bg-white-0 p-1 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200"
     >
-      <Button.Root
-        variant="neutral"
-        mode="ghost"
-        size="xsmall"
-        className="size-8 p-0"
-        aria-label={text("Zoom out")}
-        title={text("Zoom out")}
+      <ZoomActionButton
+        label={text("Zoom out")}
+        icon={RiSubtractLine}
         disabled={atMinimum}
-        onClick={() => zoomOut(options)}
-      >
-        <RiSubtractLine className="size-4" aria-hidden="true" />
-      </Button.Root>
-      <Button.Root
-        variant="neutral"
-        mode="ghost"
-        size="xsmall"
-        className="size-8 p-0"
-        aria-label={text("Zoom in")}
-        title={text("Zoom in")}
+        onClick={() => void zoomOut(options)}
+      />
+      <ZoomActionButton
+        label={text("Zoom in")}
+        icon={RiAddLine}
         disabled={atMaximum}
-        onClick={() => zoomIn(options)}
-      >
-        <RiAddLine className="size-4" aria-hidden="true" />
-      </Button.Root>
+        onClick={() => void zoomIn(options)}
+      />
       <Typography
         as="span"
         variant="label"
@@ -132,17 +144,7 @@ function ZoomButtons({ onReset }: { onReset: () => void }) {
       >
         {percent}%
       </Typography>
-      <Button.Root
-        variant="neutral"
-        mode="ghost"
-        size="xsmall"
-        className="size-8 p-0"
-        aria-label={text("Reset view")}
-        title={text("Reset view")}
-        onClick={onReset}
-      >
-        <RiFocus3Line className="size-4" aria-hidden="true" />
-      </Button.Root>
+      <ZoomActionButton label={text("Reset view")} icon={RiFocus3Line} onClick={onReset} />
     </div>
   );
 }

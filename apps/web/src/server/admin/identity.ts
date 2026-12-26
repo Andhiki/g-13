@@ -8,16 +8,8 @@ export type AdminSessionUser = {
   image?: string | null;
 };
 
-export type AdminIdentity = {
-  id: UserId;
-  name: string;
-  email: string;
-  role: string | null | undefined;
-  image: string | null | undefined;
-};
-
 /** Projects the authenticated session user onto the shape returned by dashboard loaders. */
-export function projectAdminIdentity(user: AdminSessionUser): AdminIdentity {
+export function projectAdminIdentity(user: AdminSessionUser) {
   return {
     id: user.id,
     name: user.name,

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { hasDashboardSessionCookie } from "../-shared/session-cookie-presence";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useDashboardIdentity, useSyncDashboardIdentity } from "./-client/identity";
 import { ModerationSidebar } from "./-components/ModerationNavigation";
 import { AdminLayoutProvider, useAdminLayout } from "./-components/AdminLayoutContext";
@@ -9,9 +8,6 @@ import { notificationPopoverQuery } from "./notifications/-client/queries";
 import { Typography } from "@/ui/typography";
 
 export const Route = createFileRoute("/dashboard/_authenticated")({
-  beforeLoad: () => {
-    if (hasDashboardSessionCookie() === false) throw redirect({ to: "/dashboard/login" });
-  },
   errorComponent: () => (
     <main className="mx-auto max-w-xl px-5 py-12">
       <Typography role="alert">

@@ -2,9 +2,9 @@ import { canonicalUrl, siteOrigin } from "@/seo/site";
 import { webMcpToolSchemas } from "./webmcp-schemas";
 
 const ardManifestPath = "/.well-known/ai-catalog.json";
-const ardLinkHeader = `<${ardManifestPath}>; rel="ai-catalog"`;
+export const ardLinkHeader = `<${ardManifestPath}>; rel="ai-catalog"`;
 
-export const ardCacheHeaders = {
+const ardCacheHeaders = {
   "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
   "CDN-Cache-Control": "max-age=86400, stale-if-error=86400",
   Link: ardLinkHeader,
@@ -123,4 +123,14 @@ export function buildArdManifest() {
       },
     ],
   };
+}
+
+/** The manifest response both well-known URLs serve. */
+export function ardResponse() {
+  return Response.json(buildArdManifest(), {
+    headers: {
+      ...ardCacheHeaders,
+      "Content-Type": "application/ai-catalog+json; charset=utf-8",
+    },
+  });
 }

@@ -2,6 +2,7 @@ import { expect, it, mock } from "bun:test";
 import { Effect, Layer } from "effect";
 import { runWithFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
+import { clearOmniCategories, omniResponse } from "./review.test-support";
 import { classifyWithOmni, OmniModeration, screenReviewText } from "./screening";
 import type { ReviewScreeningInput, ReviewScreeningResult } from "./screening";
 
@@ -12,8 +13,12 @@ function screen(
 ) {
   return Effect.runPromise(
     screenReviewText(input).pipe(
+      Effect.map((run) => run.outcome),
       Effect.provide(
-        Layer.succeed(OmniModeration, OmniModeration.of({ classify: () => Effect.sync(classify) })),
+        Layer.succeed(
+          OmniModeration,
+          OmniModeration.of({ classify: () => Effect.sync(() => ({ result: classify() })) }),
+        ),
       ),
     ),
   );
@@ -22,26 +27,18 @@ function screen(
 /** Screens with the live Omni client, answering its requests with `stub`. */
 function screenWithOmni(input: ReviewScreeningInput, stub: FetchStub) {
   return runWithFetch(
-    screenReviewText(input).pipe(Effect.provide(OmniModeration.layer(() => "test-key"))),
+    screenReviewText(input).pipe(
+      Effect.map((run) => run.outcome),
+      Effect.provide(OmniModeration.layer(() => "test-key")),
+    ),
     stub,
   );
 }
 
 function omni(apiKey: string, stub: FetchStub) {
-  return runWithFetch(classifyWithOmni({ body: "A review" }, apiKey), stub);
-}
-
-const clearCategories = {
-  harassment: false,
-  "harassment/threatening": false,
-  hate: false,
-  "hate/threatening": false,
-};
-
-function moderationResponse(...categories: Record<string, unknown>[]) {
-  return new Response(
-    JSON.stringify({ results: categories.map((value) => ({ flagged: true, categories: value })) }),
-    { status: 200 },
+  return runWithFetch(
+    classifyWithOmni({ body: "A review" }, apiKey).pipe(Effect.map((run) => run.result)),
+    stub,
   );
 }
 
@@ -99,11 +96,7 @@ it("ignores unrelated Omni flags and reports only harassment or hate category fl
     await screenWithOmni({ body: "The course was difficult." }, async (request) => {
       expect(request.headers.get("authorization")).toBe("Bearer test-key");
       requests.push(await request.json());
-      return moderationResponse({
-        ...clearCategories,
-        violence: true,
-        "self-harm": true,
-      });
+      return omniResponse([{ ...clearOmniCategories, violence: true, "self-harm": true }]);
     }),
   ).toBe("clear");
   expect(requests[0]).toEqual({
@@ -113,13 +106,13 @@ it("ignores unrelated Omni flags and reports only harassment or hate category fl
 
   expect(
     await screenWithOmni({ body: "A challenging class.", displayName: "Chosen Name" }, async () =>
-      moderationResponse({ ...clearCategories, harassment: true }, clearCategories),
+      omniResponse([{ ...clearOmniCategories, harassment: true }, clearOmniCategories]),
     ),
   ).toBe("moderation");
 
   expect(
     await screenWithOmni({ body: "Helpful course notes.", displayName: "Chosen Name" }, async () =>
-      moderationResponse(clearCategories, { ...clearCategories, hate: true }),
+      omniResponse([clearOmniCategories, { ...clearOmniCategories, hate: true }]),
     ),
   ).toBe("moderation");
 });
@@ -130,14 +123,14 @@ it("returns unscorable for missing credentials, provider errors, and malformed r
   expect(stub).not.toHaveBeenCalled();
   expect(await omni("test-key", stub)).toBe("unscorable");
   expect(
-    await omni("test-key", async () => moderationResponse(clearCategories, clearCategories)),
+    await omni("test-key", async () => omniResponse([clearOmniCategories, clearOmniCategories])),
   ).toBe("unscorable");
   expect(await omni("test-key", async () => new Response("", { status: 503 }))).toBe("unscorable");
   expect(
     await omni(
       "test-key",
       async () =>
-        new Response(JSON.stringify({ results: [{ categories: clearCategories }] }), {
+        new Response(JSON.stringify({ results: [{ categories: clearOmniCategories }] }), {
           status: 503,
         }),
     ),

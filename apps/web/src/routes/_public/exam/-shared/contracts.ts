@@ -10,7 +10,7 @@ export type ExamPaper = {
 type ExamYear = { name: string; createdAt: string | null; papers: ExamPaper[] };
 
 /** What the archive root needs to list and search a course. */
-export type ExamCourseSummary = { id: string; name: string; createdAt: string | null };
+export type ExamCourseSummary = { id: string; name: string };
 
 /** Paper metadata for one course, kept in its own module so it loads on demand. */
 export type ExamCourseDetail = { sourceFolderId: string; years: ExamYear[] };

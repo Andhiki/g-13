@@ -2,8 +2,10 @@ import { useEffect, useRef } from "react";
 import {
   AdminTableInspectButton,
   AdminTableMeta,
+  AdminTableNumber,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
+import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Typography } from "@/ui/typography";
 import { createSearchHighlight } from "../../-client/search-highlight";
 import {
@@ -14,7 +16,6 @@ import {
 } from "../-client/curriculum-course";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { textOnlyAppearance } from "../-client/curriculum-enums";
-import { EnumBadge } from "./EnumBadge";
 
 const Highlight = createSearchHighlight(curriculumSearchFields);
 
@@ -35,11 +36,7 @@ export function CurriculumCourseRow({
   const semesters = placementSummary(course, "semesterLabel") || "—";
   const prerequisites = course.prerequisites.length;
   return (
-    <AdminTableRow
-      selected={selected}
-      onSelect={onSelect}
-      className={`${curriculumTableColumns} lg:items-center`}
-    >
+    <AdminTableRow selected={selected} onSelect={onSelect} className={curriculumTableColumns}>
       <Typography
         variant="code"
         color="strong"
@@ -68,32 +65,14 @@ export function CurriculumCourseRow({
           {textOnly(course) && <EnumBadge appearance={textOnlyAppearance} />}
         </AdminTableMeta>
       </div>
-      <Typography
-        variant="caption"
-        color="muted"
-        className="hidden tabular-nums lg:block lg:text-right"
-      >
-        {semesters}
-      </Typography>
-      <Typography
-        variant="caption"
-        color="muted"
-        className="hidden tabular-nums lg:block lg:text-right"
-      >
-        {placementSummary(course, "credits") || "—"}
-      </Typography>
+      <AdminTableNumber>{semesters}</AdminTableNumber>
+      <AdminTableNumber>{placementSummary(course, "credits") || "—"}</AdminTableNumber>
       {textOnly(course) ? (
         <div className="hidden lg:flex lg:justify-end">
           <EnumBadge appearance={textOnlyAppearance} />
         </div>
       ) : (
-        <Typography
-          variant="caption"
-          color="muted"
-          className="hidden tabular-nums lg:block lg:text-right"
-        >
-          {prerequisites || "—"}
-        </Typography>
+        <AdminTableNumber>{prerequisites || "—"}</AdminTableNumber>
       )}
     </AdminTableRow>
   );

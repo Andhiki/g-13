@@ -1,19 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale } from "@/useLocale";
+import { formatLecturerRatingSummary } from "@/courses/course-utils";
 import { RatingStars } from "@/ui/rating-stars";
 import { CourseChip } from "@/ui/course-chip";
 import { Typography } from "@/ui/typography";
-import type { lecturerDirectoryQueryOptions } from "../-client/queries";
+import type { loadLecturerDirectory } from "@/server/lecturers/handler";
 import type { LecturerSearch } from "../-shared/search";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import { Button } from "@/ui/button";
 
-export { RatingStars };
-
-type Lecturer = Awaited<
-  ReturnType<NonNullable<ReturnType<typeof lecturerDirectoryQueryOptions>["queryFn"]>>
->["lecturers"][number];
+type Lecturer = NonNullable<Awaited<ReturnType<typeof loadLecturerDirectory>>>["lecturers"][number];
 
 export function LecturerReviewCard({
   lecturer,
@@ -24,6 +21,9 @@ export function LecturerReviewCard({
 }) {
   const { text, language } = useLocale("lecturers");
   const [showAllCourses, setShowAllCourses] = useState(false);
+  const { reviewCountLabel } = formatLecturerRatingSummary(lecturer, text, {
+    emptyLabel: "No reviews yet",
+  });
   return (
     <article className="isolate relative rounded-10 border border-stroke-soft-200 bg-bg-white-0 p-3 transition-colors hover:border-stroke-strong-950 focus-within:border-stroke-strong-950 sm:p-4">
       <Link
@@ -55,11 +55,7 @@ export function LecturerReviewCard({
           )}
         </div>
         <Typography as="p" variant="caption" color="muted" className="mb-0 mt-1">
-          {lecturer.reviewCount === 0
-            ? text("No reviews yet")
-            : text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
-                count: lecturer.reviewCount,
-              })}
+          {reviewCountLabel}
         </Typography>
         {lecturer.courses.length > 0 && (
           <ul

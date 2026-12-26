@@ -1,7 +1,5 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 
-"use client";
-
 import type { JSX, ReactNode } from "react";
 import {
   SegmentedControl as SegmentedControlPrimitive,
@@ -42,7 +40,6 @@ function SegmentedControlRoot<T extends string>({ className, ...props }: RootPro
   return (
     <SegmentedControlPrimitive
       className={cn(
-        // track
         "relative isolate grid auto-cols-fr grid-flow-col gap-1 rounded-10 bg-bg-weak-50 p-1",
         className,
       )}
@@ -76,9 +73,7 @@ function SegmentedControlItem({ className, ...props }: ItemProps) {
         // base; z-10 lifts the label above the indicator
         "relative z-10 flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-label-sm text-text-sub-600 outline-none pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
         "transition duration-200 ease-out",
-        // focus
         "focus:outline-none",
-        // checked
         "data-checked:text-text-strong-950",
         className,
       )}

@@ -7,6 +7,8 @@
       "entry": ["e2e*.config.ts", "e2e/**/*.e2e.ts", "e2e/serve-local.ts"],
     },
     "apps/web": {
+      // Loaded via a dynamic template import in catalog/index.ts.
+      "entry": ["src/routes/_public/exam/-shared/catalog/courses/*.ts"],
       "ignoreDependencies": [
         // Sources for the subset fonts that scripts/optimize-fonts.py generates by hand.
         "@fontsource-variable/geist",

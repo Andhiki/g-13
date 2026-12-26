@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Schema } from "effect";
 import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import type { CurriculumEdition } from "@g13/domain/curricula";
+import { emptyAcademicRules } from "@/test/curricula";
 import { siteOrigin } from "./site";
 import { buildHomeHead, noIndexPageHead, ogLocale, publicPageHead, rootSeoHead } from "./head";
 
@@ -88,26 +89,7 @@ const sampleEdition: CurriculumEdition = {
     sourceUrl: null,
     readingNotes: [],
   },
-  rules: {
-    choiceDetail: "",
-    interestMode: "specialization",
-    doubleDegreeWithoutInterest: false,
-    excludedCoreIds: [],
-    preferredElectives: {},
-    internship: { kind: "activity", note: "", noInternshipNote: null, options: [] },
-    exposure: { internshipDetail: "", doubleDegreeDetail: "" },
-    scheduling: {
-      graduationIds: [],
-      proposalId: "",
-      proposalAfterRequirements: false,
-      practicalWorkId: null,
-      beforeDoubleDegree: [],
-      overflowCourseIds: [],
-      electiveSemesterStep: 1,
-      communityService: null,
-      starredPrerequisitesConcurrent: false,
-    },
-  },
+  rules: emptyAcademicRules(),
   relations: [{ source: courseId("C1"), target: courseId("C2"), timing: "before" }],
 };
 

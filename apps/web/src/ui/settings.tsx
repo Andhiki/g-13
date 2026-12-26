@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
-import { RiSettings3Line } from "@remixicon/react";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { usePreference } from "@ui-sdk/react/preferences";
-import { Button } from "./button";
+import { SettingsIconButton } from "./app-header";
 import { LanguageSwitch } from "./language-switch";
 import { LinkButton } from "./link-button";
 import { Modal } from "./modal";
 import { ThemeSwitch } from "./theme-switch";
 import { Switch } from "./switch";
-import { useCursorPreference } from "./cursor-preference";
-import { blurPreference } from "./theme-preferences";
+import { blurPreference, cursorPreference } from "./theme-preferences";
 import { Typography } from "./typography";
 
 function SettingsSwitchRow({
@@ -35,7 +34,7 @@ function SettingsSwitchRow({
 
 function SettingsBody() {
   const { t } = useTranslation();
-  const { cursor, setCursor } = useCursorPreference();
+  const { value: cursor } = usePreference(cursorPreference);
   const { value: blur } = usePreference(blurPreference);
 
   return (
@@ -75,17 +74,17 @@ function SettingsBody() {
           id="pointer-cursor"
           label={t("settings.pointerCursor")}
           checked={cursor === "pointer"}
-          onCheckedChange={(checked) => setCursor(checked ? "pointer" : "default")}
+          onCheckedChange={(checked) => cursorPreference.set(checked ? "pointer" : "default")}
         />
       </section>
     </Modal.Body>
   );
 }
 
-function SettingsFooter() {
+function SettingsFooter({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation();
   return (
-    <Modal.Footer className="justify-start py-3">
+    <Modal.Footer className="flex-wrap justify-between gap-x-4 gap-y-2 py-3">
       <LinkButton.Root
         asChild
         variant="gray"
@@ -98,6 +97,13 @@ function SettingsFooter() {
             {t("settings.contributeLink")}
           </Typography>
         </a>
+      </LinkButton.Root>
+      <LinkButton.Root asChild variant="gray" size="small" underline className="h-auto shrink-0">
+        <Link to="/privacy" onClick={onNavigate}>
+          <Typography as="span" variant="caption">
+            {t("settings.privacyLink")}
+          </Typography>
+        </Link>
       </LinkButton.Root>
     </Modal.Footer>
   );
@@ -126,26 +132,17 @@ export function SettingsModal({
           </Modal.Title>
         </Modal.Header>
         <SettingsBody />
-        <SettingsFooter />
+        <SettingsFooter onNavigate={() => onOpenChange?.(false)} />
       </Modal.Content>
     </Modal.Root>
   );
 }
 
 export function Settings() {
-  const { t } = useTranslation();
-
   return (
     <SettingsModal>
       <Modal.Trigger asChild>
-        <Button.Root
-          variant="neutral"
-          mode="stroke"
-          className="size-10 p-2.5"
-          aria-label={t("settings.title")}
-        >
-          <RiSettings3Line aria-hidden="true" className="size-5" />
-        </Button.Root>
+        <SettingsIconButton />
       </Modal.Trigger>
     </SettingsModal>
   );

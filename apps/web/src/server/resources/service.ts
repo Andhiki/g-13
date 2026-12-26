@@ -2,22 +2,26 @@ import type { Actor } from "@g13/domain/users";
 import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { learningResources } from "@g13/db/schema/learning-resources";
-import { loadAdminList, softDeleteCondition, softDeleteStatuses } from "../admin/list";
+import {
+  hasTableRows,
+  loadAdminList,
+  setSoftDeletedState,
+  softDeleteCondition,
+  softDeleteStatuses,
+} from "../admin/list";
 import { Forbidden } from "../http-failure";
 import { ResourceActionUnavailable } from "./errors";
 import {
   adminResourceSearchColumns,
   applyResourceSortOrders,
-  hasAdminResourceRows,
   createResourceRecord,
   listResourceSortOrders,
   selectAdminResourceRows,
-  setResourceDeletedState,
   updateResourceRecord,
 } from "./repository";
 import type { ResourceSortUpdate } from "./repository";
 import type {
-  CreateResourceInput,
+  ResourceFields,
   ReorderResourcesInput,
   ResourceLifecycleInput,
   ResourceStatus,
@@ -30,25 +34,23 @@ export const inspectResources = Effect.fn("inspectResources")(function* (
   status: ResourceStatus = "active",
   query: string = "",
 ) {
-  const data = yield* loadAdminList(
+  return yield* loadAdminList(
     {
       canView: canModerate,
       statuses: softDeleteStatuses,
       statusCondition: softDeleteCondition(learningResources.deletedAt),
       searchColumns: adminResourceSearchColumns,
       rows: selectAdminResourceRows,
-      hasRows: hasAdminResourceRows,
+      hasRows: hasTableRows(learningResources),
     },
     actor,
     { offset, status, query },
   );
-  if (!data) return yield* new Forbidden();
-  return data;
 });
 
 export const createResource = Effect.fn("createResource")(function* (
   actor: Actor,
-  input: CreateResourceInput,
+  input: ResourceFields,
 ) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
   const created = yield* createResourceRecord(input);
@@ -73,7 +75,12 @@ export const changeResourceLifecycle = Effect.fn("changeResourceLifecycle")(func
 ) {
   yield* Effect.annotateCurrentSpan("resource.id", input.resourceId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* setResourceDeletedState(input, yield* Clock.currentTimeMillis))) {
+  const now = yield* Clock.currentTimeMillis;
+  if (
+    !(yield* setSoftDeletedState(learningResources, input.resourceId, input.action, now, {
+      updatedAt: new Date(now),
+    }))
+  ) {
     return yield* new ResourceActionUnavailable();
   }
   return input;
@@ -93,9 +100,6 @@ export const reorderResources = Effect.fn("reorderResources")(function* (
   const slots = currentRows.map((row) => row.sortOrder);
   const oldIndex = currentOrder.indexOf(input.movedId);
   const newIndex = input.orderedIds.indexOf(input.movedId);
-  if (oldIndex < 0 || newIndex < 0) {
-    return yield* new ResourceActionUnavailable();
-  }
 
   // A single drag moves one row; every other row keeps its relative order.
   const currentWithoutMoved = currentOrder.filter((id) => id !== input.movedId);

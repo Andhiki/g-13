@@ -21,7 +21,7 @@ export type ModerationSection = {
   permission: Permission;
 };
 
-export type ModerationSectionGroup = {
+type ModerationSectionGroup = {
   heading?: string;
   items: ModerationSection[];
 };
@@ -84,9 +84,7 @@ const sectionGroups = [
   },
 ] satisfies ModerationSectionGroup[];
 
-export function getVisibleSectionGroups(
-  role: UserRole | null | undefined,
-): ModerationSectionGroup[] {
+export function getVisibleSectionGroups(role: UserRole): ModerationSectionGroup[] {
   return sectionGroups.flatMap((group) => {
     const items = group.items.filter((section) => hasPermission(role, section.permission));
     return items.length > 0 ? [{ ...group, items }] : [];

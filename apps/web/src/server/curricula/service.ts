@@ -19,7 +19,6 @@ import {
   PrerequisiteRejected,
 } from "./errors";
 import {
-  activeCatalogCourseExists,
   curriculumCourseExists,
   deleteCurriculumCourse,
   deletePlacement,
@@ -32,13 +31,13 @@ import {
   getCourseCurriculaRows,
   getCurriculumCatalogData,
   getCurriculumCourseDetails,
-  getCurriculumCourseSyllabus,
   getCurriculumEditionData,
   getPrerequisiteGraph,
   replacePrerequisites,
-  setCatalogCourseLink,
 } from "./repository";
-import { equalWeightAverage } from "../reviews/read.service";
+import { courses } from "@g13/db/schema/courses";
+import { countActiveIds } from "../teaching/repository";
+import { overallAverage } from "../reviews/read.service";
 import type {
   CreateCurriculumCourseInput,
   CurriculumCourseInput,
@@ -99,13 +98,24 @@ export function unsatisfiableCycle(edges: readonly Edge[]): CurriculumCourseId[]
   return null;
 }
 
+const requireCourseAccess = Effect.fn("requireCourseAccess")(function* (
+  actor: Actor,
+  curriculumCourseId: CurriculumCourseId,
+  curriculumId?: CurriculumId,
+) {
+  yield* Effect.annotateCurrentSpan("curriculum.course.id", curriculumCourseId);
+  if (!canModerate(actor.role)) return yield* new Forbidden();
+  if (curriculumId && !(yield* curriculumCourseExists(curriculumId, curriculumCourseId))) {
+    return yield* new CurriculumCourseNotFound();
+  }
+});
+
 /** Adds a course to the edition, listed last, with the placement it appears under. */
 export const createCurriculumCourse = Effect.fn("createCurriculumCourse")(function* (
   actor: Actor,
   input: CreateCurriculumCourseInput,
 ) {
-  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.id);
-  if (!canModerate(actor.role)) return yield* new Forbidden();
+  yield* requireCourseAccess(actor, input.id);
   if ((yield* getAcademicRules(input.curriculumId)) === null) {
     return yield* new CurriculumCourseNotFound();
   }
@@ -124,11 +134,7 @@ export const editCurriculumCourse = Effect.fn("editCurriculumCourse")(function* 
   actor: Actor,
   input: UpdateCurriculumCourseInput,
 ) {
-  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
-  if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))) {
-    return yield* new CurriculumCourseNotFound();
-  }
+  yield* requireCourseAccess(actor, input.curriculumCourseId, input.curriculumId);
   const { curriculumId, curriculumCourseId, ...details } = input;
   yield* updateCurriculumCourse(curriculumId, curriculumCourseId, details);
   return { curriculumCourseId };
@@ -160,15 +166,9 @@ export const removeCurriculumCourse = Effect.fn("removeCurriculumCourse")(functi
   actor: Actor,
   input: CurriculumCourseInput,
 ) {
-  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
-  if (!canModerate(actor.role)) return yield* new Forbidden();
+  yield* requireCourseAccess(actor, input.curriculumCourseId, input.curriculumId);
   const rules = yield* getAcademicRules(input.curriculumId);
-  if (
-    rules === null ||
-    !(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))
-  ) {
-    return yield* new CurriculumCourseNotFound();
-  }
+  if (rules === null) return yield* new CurriculumCourseNotFound();
   if (ruleCourseIds(rules).has(input.curriculumCourseId)) {
     return yield* new CurriculumEditRejected({ reason: "in-rules" });
   }
@@ -181,11 +181,7 @@ export const saveCoursePlacement = Effect.fn("saveCoursePlacement")(function* (
   actor: Actor,
   input: SavePlacementInput,
 ) {
-  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
-  if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))) {
-    return yield* new CurriculumCourseNotFound();
-  }
+  yield* requireCourseAccess(actor, input.curriculumCourseId, input.curriculumId);
   if (input.position === null) {
     yield* insertPlacement(input.curriculumId, input.curriculumCourseId, input.placement);
     return { curriculumCourseId: input.curriculumCourseId };
@@ -206,8 +202,7 @@ export const removeCoursePlacement = Effect.fn("removeCoursePlacement")(function
   actor: Actor,
   input: DeletePlacementInput,
 ) {
-  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
-  if (!canModerate(actor.role)) return yield* new Forbidden();
+  yield* requireCourseAccess(actor, input.curriculumCourseId);
   const positions = yield* getPlacementPositions(input.curriculumId, input.curriculumCourseId);
   if (!positions.includes(input.position)) return yield* new CurriculumCourseNotFound();
   if (!(yield* deletePlacement(input.curriculumId, input.curriculumCourseId, input.position))) {
@@ -248,15 +243,13 @@ export const linkCatalogCourse = Effect.fn("linkCatalogCourse")(function* (
   actor: Actor,
   input: LinkCatalogCourseInput,
 ) {
-  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
-  if (!canModerate(actor.role)) return yield* new Forbidden();
-  if (!(yield* curriculumCourseExists(input.curriculumId, input.curriculumCourseId))) {
-    return yield* new CurriculumCourseNotFound();
-  }
-  if (input.courseId && !(yield* activeCatalogCourseExists(input.courseId))) {
+  yield* requireCourseAccess(actor, input.curriculumCourseId, input.curriculumId);
+  if (input.courseId && (yield* countActiveIds(courses, [input.courseId])) === 0) {
     return yield* new CatalogCourseUnavailable();
   }
-  yield* setCatalogCourseLink(input.curriculumId, input.curriculumCourseId, input.courseId);
+  yield* updateCurriculumCourse(input.curriculumId, input.curriculumCourseId, {
+    courseId: input.courseId,
+  });
   return input;
 });
 
@@ -281,8 +274,7 @@ export const setPrerequisites = Effect.fn("setPrerequisites")(function* (
   actor: Actor,
   input: SetPrerequisitesInput,
 ) {
-  yield* Effect.annotateCurrentSpan("curriculum.course.id", input.curriculumCourseId);
-  if (!canModerate(actor.role)) return yield* new Forbidden();
+  yield* requireCourseAccess(actor, input.curriculumCourseId);
   const { curriculumId, curriculumCourseId, timing } = input;
   const { ids, edges } = yield* getPrerequisiteGraph(curriculumId);
   if (!ids.has(curriculumCourseId)) return yield* new CurriculumCourseNotFound();
@@ -401,13 +393,6 @@ function composeCurriculumCatalog({
 /** Every edition, oldest first, for the public map and roadmap. */
 export const getCurriculumCatalog = Effect.map(getCurriculumCatalogData, composeCurriculumCatalog);
 
-export const getCourseSyllabus = Effect.fn("getCourseSyllabus")(function* (
-  curriculumId: CurriculumId,
-  curriculumCourseId: CurriculumCourseId,
-) {
-  return yield* getCurriculumCourseSyllabus(curriculumId, curriculumCourseId);
-});
-
 export const getCourseDetails = Effect.fn("getCourseDetails")(function* (
   curriculumId: CurriculumId,
   curriculumCourseId: CurriculumCourseId,
@@ -423,11 +408,7 @@ export const getCourseDetails = Effect.fn("getCourseDetails")(function* (
       id: lecturer.id,
       name: lecturer.name,
       reviewCount: Number(lecturer.reviewCount),
-      overallAverage: equalWeightAverage(
-        lecturer.clarityAverage,
-        lecturer.supportAverage,
-        lecturer.organizationAverage,
-      ),
+      overallAverage: overallAverage(lecturer),
     })),
   };
 });

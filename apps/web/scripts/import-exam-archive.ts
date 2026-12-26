@@ -1,6 +1,6 @@
 import { mkdir, rename, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { examCourses, archiveSource } from "@/routes/_public/exam/-shared/catalog";
+import { archiveSource, examCourses, slugifyCourse } from "@/routes/_public/exam/-shared/catalog";
 import { loadExamCourse } from "@/routes/_public/exam/-shared/archive";
 import type { ExamCourse, ExamPaper } from "@/routes/_public/exam/-shared/contracts";
 
@@ -225,7 +225,6 @@ export function normalizeArchive({
       id: old?.id ?? `${source.folderId}:${source.name}`,
       name: source.name,
       sourceFolderId: source.folderId,
-      createdAt: null,
       years: [...years].map(([name, year]) => ({
         name,
         createdAt: year.createdAt,
@@ -245,13 +244,7 @@ async function fetchHtml(url: string) {
 }
 
 function courseFileName(name: string, used: Set<string>) {
-  const base =
-    name
-      .normalize("NFKD")
-      .replaceAll(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "") || "course";
+  const base = slugifyCourse(name);
   let fileName = base;
   for (let suffix = 2; used.has(fileName); suffix++) fileName = `${base}-${suffix}`;
   used.add(fileName);
@@ -265,20 +258,53 @@ function courseFileName(name: string, used: Set<string>) {
 export function renderCatalog(catalog: readonly ExamCourse[]) {
   const files = new Map<string, string>();
   const used = new Set<string>();
-  const entries = catalog.map(({ sourceFolderId, years, ...summary }) => {
-    const fileName = courseFileName(summary.name, used);
+  const entries = catalog.map(({ id, name, sourceFolderId, years }) => {
+    const fileName = courseFileName(name, used);
     files.set(
       `courses/${fileName}.ts`,
       `import type { ExamCourseDetail } from "../../contracts";\n\nconst course: ExamCourseDetail = ${JSON.stringify({ sourceFolderId, years }, null, 2)};\n\nexport default course;\n`,
     );
-    const fields = Object.entries(summary)
-      .map(([key, value]) => `    ${key}: ${JSON.stringify(value)},`)
-      .join("\n");
-    return `  {\n${fields}\n    load: () => import("./courses/${fileName}"),\n  },`;
+    const suffix = `:${name}`;
+    const bare = !id.endsWith(suffix);
+    const folder = bare ? id : id.slice(0, -suffix.length);
+    const customSlug = fileName !== slugifyCourse(name);
+    const row: (string | boolean)[] = [folder, name];
+    if (customSlug) row.push(bare, fileName);
+    else if (bare) row.push(true);
+    return `  [${row.map((value) => JSON.stringify(value)).join(", ")}],`;
   });
   files.set(
     "index.ts",
-    `import type { ExamCourseEntry } from "../contracts";\n\nexport const archiveSource = ${JSON.stringify(archiveSource)};\n\nexport const examCourses: ExamCourseEntry[] = [\n${entries.join("\n")}\n];\n`,
+    `import type { ExamCourseDetail, ExamCourseEntry } from "../contracts";
+
+export const archiveSource = ${JSON.stringify(archiveSource)};
+
+export function slugifyCourse(name: string) {
+  return (
+    name
+      .normalize("NFKD")
+      .replaceAll(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9]+/g, "-")
+      .replaceAll(/^-|-$/g, "") || "course"
+  );
+}
+
+type CourseRow = readonly [folder: string, name: string, bare?: boolean, slug?: string];
+
+const rows: readonly CourseRow[] = [
+${entries.join("\n")}
+];
+
+export const examCourses: ExamCourseEntry[] = rows.map(([folder, name, bare, slug]) => {
+  const file = slug ?? slugifyCourse(name);
+  return {
+    id: bare ? folder : \`\${folder}:\${name}\`,
+    name,
+    load: (): Promise<{ default: ExamCourseDetail }> => import(\`./courses/\${file}.ts\`),
+  };
+});
+`,
   );
   return files;
 }

@@ -2,13 +2,11 @@
 import type { ComponentProps, ReactNode } from "react";
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
+  CommandGroupLabel,
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
-  CommandShortcut,
 } from "@ui-sdk/react/command";
 import type {
   CommandInputState,
@@ -16,13 +14,10 @@ import type {
   CommandItemState,
   CommandListState,
   CommandProps,
-  CommandShortcutState,
 } from "@ui-sdk/react/command";
 import type { PartProps } from "@ui-sdk/react/primitive";
-import { cn } from "cn";
-import { tv } from "tailwind-variants";
-import type { VariantProps } from "tailwind-variants";
 import { Modal } from "./modal";
+import { cn } from "./tv";
 
 // The wrappers merge static classes, so callers pass class strings, not render functions.
 type ClassProps<State> = Omit<PartProps<"div", State>, "className" | "children"> & {
@@ -41,7 +36,6 @@ type ItemProps = Omit<
 type DialogProps = CommandProps & {
   children: ReactNode;
   className?: string;
-  overlayClassName?: string;
   onCloseAutoFocus?: ComponentProps<typeof Modal.Content>["onCloseAutoFocus"];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -50,7 +44,6 @@ type DialogProps = CommandProps & {
 function Dialog({
   children,
   className,
-  overlayClassName,
   onCloseAutoFocus,
   open,
   onOpenChange,
@@ -59,19 +52,15 @@ function Dialog({
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange} presentation="dialog">
       <Modal.Content
-        overlayClassName={overlayClassName}
         showClose={false}
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
-          "mt-20 mb-auto flex max-h-[calc(100dvh-6rem)] max-w-[720px] flex-col overflow-hidden rounded-2xl",
+          "mt-20 mb-auto flex max-h-[calc(100dvh-6rem)] max-w-[720px] flex-col overflow-hidden rounded-2xl ring-1 ring-stroke-sub-300",
           className,
         )}
       >
         <Command
-          className={cn(
-            "grid min-h-0 flex-auto auto-cols-auto grid-flow-row grid-rows-[auto_minmax(0,1fr)_auto] divide-y divide-stroke-soft-200",
-            "max-[650px]:flex-1",
-          )}
+          className="grid min-h-0 flex-auto auto-cols-auto grid-flow-row grid-rows-[auto_minmax(0,1fr)_auto] divide-y divide-stroke-soft-200 max-[650px]:flex-1"
           {...props}
         >
           {children}
@@ -80,9 +69,6 @@ function Dialog({
     </Modal.Root>
   );
 }
-
-const DialogTitle = Modal.Title;
-const DialogDescription = Modal.Description;
 
 function Input({ className, ...props }: InputProps) {
   return (
@@ -96,61 +82,52 @@ function Input({ className, ...props }: InputProps) {
   );
 }
 
-const listVariants = tv({
-  base: "flex min-h-0 flex-1 flex-col divide-y divide-stroke-soft-200 overflow-auto",
-  variants: { elevated: { true: "shadow-regular-md" } },
-});
-
-function List({
-  className,
-  elevated,
-  ...props
-}: ClassProps<CommandListState> & VariantProps<typeof listVariants>) {
-  return <CommandList className={listVariants({ elevated, className })} {...props} />;
+function List({ className, ...props }: ClassProps<CommandListState>) {
+  return (
+    <CommandList
+      className={cn(
+        "flex min-h-0 flex-1 flex-col divide-y divide-stroke-soft-200 overflow-auto",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 function Group({ className, ...props }: ClassProps<Record<string, never>>) {
   return <CommandGroup className={cn("relative px-2 py-3", className)} {...props} />;
 }
 
-const Empty = CommandEmpty;
-const Separator = CommandSeparator;
-
-const itemVariants = tv({
-  base: [
-    "flex items-center gap-3 rounded-10 bg-bg-white-0",
-    "cursor-[var(--interactive-cursor)] text-paragraph-sm text-text-strong-950",
-    "transition duration-200 ease-out data-highlighted:bg-bg-weak-50",
-  ],
-  variants: {
-    size: { small: "px-3 py-2.5", medium: "px-3 py-3" },
-  },
-  defaultVariants: { size: "small" },
-});
-
-function Item({ className, size, ...props }: ItemProps & VariantProps<typeof itemVariants>) {
-  return <CommandItem className={itemVariants({ size, className })} {...props} />;
+function GroupLabel({ className, ...props }: ClassProps<Record<string, never>>) {
+  return (
+    <CommandGroupLabel
+      className={cn("px-3 pb-1.5 pt-1 text-label-xs text-text-sub-600", className)}
+      {...props}
+    />
+  );
 }
 
-function Shortcut({ className, ...props }: ClassProps<CommandShortcutState>) {
+function Item({ className, ...props }: ItemProps) {
   return (
-    <CommandShortcut
-      className={cn("ms-auto text-label-xs text-text-sub-600", className)}
+    <CommandItem
+      className={cn(
+        "flex items-center gap-3 rounded-10 bg-bg-white-0 px-3 py-2.5",
+        "cursor-[var(--interactive-cursor)] text-paragraph-sm text-text-strong-950",
+        "transition duration-200 ease-out data-highlighted:bg-bg-weak-50",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 export const CommandMenu = {
-  Root: Command,
   Dialog,
-  DialogTitle,
-  DialogDescription,
+  DialogTitle: Modal.Title,
+  DialogDescription: Modal.Description,
   Input,
   List,
   Group,
-  Empty,
+  GroupLabel,
   Item,
-  Separator,
-  Shortcut,
 };

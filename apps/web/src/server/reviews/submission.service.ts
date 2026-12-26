@@ -3,24 +3,18 @@ import { ReviewId } from "@g13/domain/reviews";
 import type { ReviewPendingReason } from "@g13/domain/reviews";
 import { dispatchNotification } from "../notifications/dispatch";
 import { ClientIp } from "../request-identity";
-import {
-  CaptchaRejected,
-  RequesterUnknown,
-  ReviewRateLimited,
-  ReviewReferenceNotFound,
-} from "./errors";
+import { CaptchaRejected, RequesterUnknown, ReviewReferenceNotFound } from "./errors";
 import { ModerationTracing } from "./langfuse";
 import type {
   ModerationTraceRecord,
   OmniModerationObservation,
   QwenModerationObservation,
 } from "./langfuse";
-import { ReviewRateLimit, reviewRateLimitResetAt } from "./rate-limit";
+import { ReviewRateLimit } from "./rate-limit";
 import { createReview, getReviewReferences } from "./repository";
 import type { ReviewSubmission } from "./schemas";
 import { ReviewContextualScreening } from "./contextual";
-import type { ContextualScreeningRun } from "./contextual";
-import { screenReviewTextDetailed } from "./screening";
+import { screenReviewText } from "./screening";
 import type { ReviewScreeningOutcome } from "./screening";
 import { Captcha } from "./turnstile";
 
@@ -42,10 +36,7 @@ export const submitReview = Effect.fn("submitReview")(function* (
   const references = yield* getReviewReferences(review);
   if (!references) return yield* new ReviewReferenceNotFound();
   const rateLimit = yield* ReviewRateLimit;
-  if (!(yield* rateLimit.allow({ ip, browserId: submission.browserId }, "submission"))) {
-    const now = yield* Clock.currentTimeMillis;
-    return yield* new ReviewRateLimited({ resetAt: reviewRateLimitResetAt(now) });
-  }
+  yield* rateLimit.consume({ ip, browserId: submission.browserId }, "submission");
 
   const reviewId = ReviewId.make(crypto.randomUUID());
   const authorName = review.anonymous ? "Anonymous" : review.authorName;
@@ -59,18 +50,14 @@ export const submitReview = Effect.fn("submitReview")(function* (
   let observedScreening: ReviewScreeningOutcome | undefined;
 
   const { pendingReasons, status } = yield* Effect.gen(function* () {
-    const screeningRun = yield* screenReviewTextDetailed(screeningInput);
+    const screeningRun = yield* screenReviewText(screeningInput);
     omniObservation = screeningRun.omni;
     const screening = screeningRun.outcome;
     observedScreening = screening;
     // Held reviews skip the contextual model so they never consume Groq quota.
     const contextualService = yield* ReviewContextualScreening;
-    const contextualRun: ContextualScreeningRun | null =
-      screening === "clear"
-        ? contextualService.screenDetailed
-          ? yield* contextualService.screenDetailed(screeningInput)
-          : { result: yield* contextualService.screen(screeningInput) }
-        : null;
+    const contextualRun =
+      screening === "clear" ? yield* contextualService.screen(screeningInput) : null;
     qwenObservation = contextualRun?.observation;
     const contextual = contextualRun ? contextualRun.result : "clear";
     const pendingReasons: ReviewPendingReason[] = [];
@@ -83,30 +70,27 @@ export const submitReview = Effect.fn("submitReview")(function* (
     Effect.onExit((exit) =>
       Effect.gen(function* () {
         const endedAtMs = yield* Clock.currentTimeMillis;
+        const base = {
+          route: "publishLecturerReview",
+          pipeline: "lecturer-review-moderation",
+          input: screeningInput,
+          startedAtMs: moderationStartedAtMs,
+          endedAtMs,
+          ...(omniObservation ? { omni: omniObservation } : null),
+          ...(qwenObservation ? { qwen: qwenObservation } : null),
+        };
         const record: ModerationTraceRecord = Exit.isSuccess(exit)
           ? {
-              route: "publishLecturerReview",
-              pipeline: "lecturer-review-moderation",
-              input: screeningInput,
-              startedAtMs: moderationStartedAtMs,
-              endedAtMs,
+              ...base,
               screening: exit.value.screening,
               contextual: exit.value.screening === "clear" ? exit.value.contextual : "skipped",
               status: exit.value.status,
-              ...(omniObservation ? { omni: omniObservation } : null),
-              ...(qwenObservation ? { qwen: qwenObservation } : null),
             }
           : {
-              route: "publishLecturerReview",
-              pipeline: "lecturer-review-moderation",
-              input: screeningInput,
-              startedAtMs: moderationStartedAtMs,
-              endedAtMs,
+              ...base,
               screening: observedScreening ?? "unscorable",
               contextual: qwenObservation?.verdict ?? "skipped",
               status: "pending",
-              ...(omniObservation ? { omni: omniObservation } : null),
-              ...(qwenObservation ? { qwen: qwenObservation } : null),
               error: String(Cause.squash(exit.cause)),
             };
         yield* Effect.ignoreCause(tracing.record(record));

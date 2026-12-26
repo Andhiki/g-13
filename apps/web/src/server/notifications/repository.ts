@@ -1,31 +1,15 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { Effect } from "effect";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
-import type {
-  NotificationEventId,
-  NotificationId,
-  NotificationPayload,
-} from "@g13/domain/notifications";
-import type { Actor, UserId } from "@g13/domain/users";
+import type { NotificationId } from "@g13/domain/notifications";
+import type { Actor } from "@g13/domain/users";
 import { hiddenNotificationTypes } from "./audience";
 import type { NotificationCursor, NotificationFilter } from "./schemas";
-import { Database } from "../database";
+import { Database, sliceKeysetPage } from "../database";
 import type { DrizzleDatabase } from "../database";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
-
-export type NotificationItem = {
-  id: NotificationId;
-  eventId: NotificationEventId;
-  type: string;
-  resourceType: string;
-  resourceId: string;
-  actorId: UserId | null;
-  payload: NotificationPayload;
-  readAt: number | null;
-  archivedAt: number | null;
-  createdAt: number;
-};
 
 function visibleTo(viewer: Actor): SQL | undefined {
   const hidden = hiddenNotificationTypes(viewer.role);
@@ -79,11 +63,9 @@ export function listUserNotifications(
     const rows = await db
       .select({
         id: notifications.id,
-        eventId: notifications.eventId,
         type: notificationEvents.type,
         resourceType: notificationEvents.resourceType,
         resourceId: notificationEvents.resourceId,
-        actorId: notificationEvents.actorId,
         payload: notificationEvents.payload,
         readAt: notifications.readAt,
         archivedAt: notifications.archivedAt,
@@ -95,31 +77,45 @@ export function listUserNotifications(
       .orderBy(desc(notifications.createdAt), desc(notifications.id))
       .limit(NOTIFICATIONS_PAGE_SIZE + 1);
 
-    const page = rows.slice(0, NOTIFICATIONS_PAGE_SIZE).map((row) => ({
-      ...row,
-      payload: row.payload ?? {},
-      readAt: row.readAt ? row.readAt.getTime() : null,
-      archivedAt: row.archivedAt ? row.archivedAt.getTime() : null,
-      createdAt: row.createdAt.getTime(),
+    const { rows: page, nextCursor } = sliceKeysetPage(rows, NOTIFICATIONS_PAGE_SIZE, (last) => ({
+      createdAt: last.createdAt.getTime(),
+      id: last.id,
     }));
-    const last = page.at(-1);
     return {
-      rows: page,
-      nextCursor:
-        last && rows.length > page.length ? { createdAt: last.createdAt, id: last.id } : null,
+      rows: page.map((row) => ({
+        ...row,
+        readAt: row.readAt ? row.readAt.getTime() : null,
+        archivedAt: row.archivedAt ? row.archivedAt.getTime() : null,
+        createdAt: row.createdAt.getTime(),
+      })),
+      nextCursor,
     };
+  });
+}
+
+export type NotificationItem = Effect.Success<
+  ReturnType<typeof listUserNotifications>
+>["rows"][number];
+
+function updateVisibleNotification(
+  viewer: Actor,
+  notificationId: NotificationId,
+  values: { readAt: SQL; archivedAt?: SQL },
+) {
+  return Database.query(async (db) => {
+    const [updated] = await db
+      .update(notifications)
+      .set(values)
+      .where(inArray(notifications.id, visibleNotificationIds(db, viewer, notificationId)))
+      .returning({ id: notifications.id });
+    return updated !== undefined;
   });
 }
 
 /** Keeps the first read time on a repeat. Returns false when the viewer cannot see it. */
 export function markNotificationRead(viewer: Actor, notificationId: NotificationId, now: number) {
-  return Database.query(async (db) => {
-    const [updated] = await db
-      .update(notifications)
-      .set({ readAt: sql`coalesce(${notifications.readAt}, ${now})` })
-      .where(inArray(notifications.id, visibleNotificationIds(db, viewer, notificationId)))
-      .returning({ id: notifications.id });
-    return updated !== undefined;
+  return updateVisibleNotification(viewer, notificationId, {
+    readAt: sql`coalesce(${notifications.readAt}, ${now})`,
   });
 }
 
@@ -140,15 +136,8 @@ export function markAllNotificationsRead(viewer: Actor, now: number) {
 
 /** Archiving also reads. Keeps the first times on a repeat; false when the viewer cannot see it. */
 export function archiveNotification(viewer: Actor, notificationId: NotificationId, now: number) {
-  return Database.query(async (db) => {
-    const [updated] = await db
-      .update(notifications)
-      .set({
-        archivedAt: sql`coalesce(${notifications.archivedAt}, ${now})`,
-        readAt: sql`coalesce(${notifications.readAt}, ${now})`,
-      })
-      .where(inArray(notifications.id, visibleNotificationIds(db, viewer, notificationId)))
-      .returning({ id: notifications.id });
-    return updated !== undefined;
+  return updateVisibleNotification(viewer, notificationId, {
+    archivedAt: sql`coalesce(${notifications.archivedAt}, ${now})`,
+    readAt: sql`coalesce(${notifications.readAt}, ${now})`,
   });
 }

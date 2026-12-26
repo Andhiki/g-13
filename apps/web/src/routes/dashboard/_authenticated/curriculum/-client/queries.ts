@@ -1,9 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loadAdminCurriculum } from "@/server/curricula/handler";
-import {
-  ADMIN_STALE_TIME,
-  adminRefetchOnFocus,
-} from "@/routes/dashboard/_authenticated/-client/admin-query";
+import { adminQueryOptions } from "@/routes/dashboard/_authenticated/-client/admin-query";
+import { curriculumEditError } from "./curriculum-edit-error";
 
 /** Every query a curriculum edit changes: the dashboard's and the public catalog. */
 export const curriculumEditInvalidation = {
@@ -12,10 +10,25 @@ export const curriculumEditInvalidation = {
 };
 
 export const adminCurriculumQuery = (curriculumId: string | null) =>
-  queryOptions({
-    queryKey: ["admin", "curriculum", curriculumId],
-    queryFn: () => loadAdminCurriculum({ data: { curriculumId } }),
-    staleTime: ADMIN_STALE_TIME,
-    refetchOnWindowFocus: adminRefetchOnFocus,
-    retry: false,
+  adminQueryOptions(["admin", "curriculum", curriculumId] as const, () =>
+    loadAdminCurriculum({ data: { curriculumId } }),
+  );
+
+export function useCurriculumMutation<TVariables, TData>(
+  mutationFn: (variables: TVariables) => Promise<TData>,
+  fallbackError: string,
+  onSuccess?: (data: TData) => void,
+) {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn,
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries(curriculumEditInvalidation);
+      onSuccess?.(data);
+    },
   });
+  return {
+    ...mutation,
+    errorMessage: mutation.isError ? curriculumEditError(mutation.error, fallbackError) : undefined,
+  };
+}

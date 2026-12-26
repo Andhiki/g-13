@@ -21,14 +21,12 @@ export const NotificationsPageInput = Schema.toStandardSchemaV1(
     ),
   }),
 );
-export type NotificationsPageInput = typeof NotificationsPageInput.Type;
 
 export const NotificationIdInput = Schema.toStandardSchemaV1(
   Schema.Struct({
     notificationId: NotificationId,
   }),
 );
-export type NotificationIdInput = typeof NotificationIdInput.Type;
 
 export type NotificationLinkTarget =
   | { to: "/dashboard/lecturer-reviews"; search?: { review?: string } }

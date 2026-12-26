@@ -135,6 +135,11 @@ yang ambigu. Pertahankan provenance di data sumber dan tambahkan tes yang releva
   menyebutkan konvensinya.
 - Verifikasi tampilan UI secara manual. Pakai E2E untuk perilaku pengguna dan
   hasil yang dapat diamati, seperti navigasi, persistensi, dan pemulihan dari error.
+- Setiap perbaikan bug menyertakan tes regresi untuk input yang memicu masalahnya.
+  Perubahan pada autentikasi, rate limit, operasi tulis, atau integrasi upstream
+  juga menyertakan tes negative-path (input tidak valid, akses ditolak, batas
+  nilai, dan kegagalan upstream), termasuk tes E2E di `e2e/local/` bila
+  perilakunya bergantung pada HTTP, cookie, atau D1.
 - Ikuti gaya kode di sekitar perubahan. Pre-commit hook memformat berkas yang
   di-stage (lalu men-stage ulang) dan menjalankan lint; commit gagal bila ada error
   lint. Lewati sekali dengan `git commit --no-verify`; CI tetap menjalankan lint dan

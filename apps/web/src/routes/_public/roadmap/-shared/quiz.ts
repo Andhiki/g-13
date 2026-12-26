@@ -1,7 +1,6 @@
-import type { CurriculumEdition } from "@g13/domain/curricula";
+import type { AcademicOption, CurriculumEdition } from "@g13/domain/curricula";
 import { editionFor } from "@/curriculum/edition";
 import { exposureOptions, interests } from "./options";
-import type { Choice } from "./options";
 import type { RoadmapSearch } from "./search";
 
 type AnswerKey = "kurikulum" | "minat" | "iup" | "paparan" | "magang" | "durasi";
@@ -9,7 +8,7 @@ export type Question = {
   key: AnswerKey;
   title: string;
   description: string;
-  choices: readonly Choice[];
+  choices: readonly AcademicOption[];
 };
 export function quizQuestions(
   answers: RoadmapSearch,

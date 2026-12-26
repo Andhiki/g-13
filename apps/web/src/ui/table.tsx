@@ -1,16 +1,14 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import { forwardRef } from "react";
 import type { ComponentProps } from "react";
 import { cn } from "cn";
 
-const Root = forwardRef<HTMLTableElement, ComponentProps<"table">>(
-  ({ className, ...props }, ref) => (
+function Root({ className, ...props }: ComponentProps<"table">) {
+  return (
     <div className={cn("w-full overflow-x-auto", className)}>
-      <table ref={ref} className="w-full" {...props} />
+      <table className="w-full" {...props} />
     </div>
-  ),
-);
-Root.displayName = "Table";
+  );
+}
 
 function Header(props: ComponentProps<"thead">) {
   return <thead {...props} />;

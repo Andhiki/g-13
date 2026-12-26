@@ -2,12 +2,7 @@ import { CurriculumCourseId } from "@g13/domain/curricula";
 import type { PrerequisiteRelation } from "@g13/domain/curricula";
 import { seededEdition } from "@/test/curricula";
 import { describe, expect, it } from "bun:test";
-import {
-  buildCourseGraph,
-  createLaneNode,
-  crossSemesterRelations,
-  withCourseFocus,
-} from "./graph-builder";
+import { buildCourseGraph, crossSemesterRelations, withCourseFocus } from "./graph-builder";
 
 const { curriculum } = await seededEdition("2021");
 const [coreA, coreB] = curriculum.core;
@@ -38,30 +33,6 @@ describe("crossSemesterRelations", () => {
   });
 });
 
-describe("createLaneNode", () => {
-  it("builds non-selectable lane nodes with optional locking", () => {
-    const lane = createLaneNode({
-      id: "lane-1",
-      title: "Semester 1",
-      position: { x: 48, y: 100 },
-      active: true,
-      locked: true,
-      zIndex: -1,
-    });
-
-    expect(lane).toMatchObject({
-      id: "lane-1",
-      type: "lane",
-      position: { x: 48, y: 100 },
-      selectable: false,
-      draggable: false,
-      connectable: false,
-      zIndex: -1,
-      data: { kind: "lane", title: "Semester 1", active: true },
-    });
-  });
-});
-
 describe("buildCourseGraph and withCourseFocus", () => {
   it("constructs course nodes with adjacency, focus state, and optional edge flags", () => {
     const choose = () => {};
@@ -82,7 +53,6 @@ describe("buildCourseGraph and withCourseFocus", () => {
       relations,
       selectedId: coreB.id,
       choose,
-      sortNeighborsByY: true,
     });
 
     expect(nodes.map((node) => [node.id, node.data.state])).toEqual([

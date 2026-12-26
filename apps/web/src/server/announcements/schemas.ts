@@ -1,6 +1,6 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 import { AnnouncementId, announcementVariants } from "@g13/domain/announcements";
-import { AdminPageFields } from "../admin/schemas";
+import { adminPageInput, localizedText } from "../admin/schemas";
 import { announcementStatuses, hasValidScheduleWindow } from "./schedule";
 
 export type { AnnouncementStatus } from "./schedule";
@@ -11,17 +11,9 @@ export const ANNOUNCEMENT_BODY_MAX_LENGTH = 100;
 export const ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH = 24;
 export const ANNOUNCEMENT_CTA_LINK_MAX_LENGTH = 500;
 
-export const AnnouncementPageInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ ...AdminPageFields, status: Schema.Literals(announcementStatuses) }),
-);
+export const AnnouncementPageInput = adminPageInput(announcementStatuses);
 
 const positiveInt = Schema.Int.check(Schema.isGreaterThan(0));
-
-const localizedText = (label: string, max: number) =>
-  Schema.Trim.check(
-    Schema.isMinLength(1, { message: `Enter the ${label}.` }),
-    Schema.isMaxLength(max, { message: `The ${label} must be ${max} characters or fewer.` }),
-  );
 
 const ctaLabel = Schema.Trim.check(
   Schema.isMaxLength(ANNOUNCEMENT_CTA_LABEL_MAX_LENGTH, {
@@ -67,21 +59,7 @@ const announcementFields = {
 };
 
 /** The admin form's fields; the form also checks that the expiry follows the start. */
-export const announcementFieldNames = [
-  "variant",
-  "titleId",
-  "titleEn",
-  "bodyId",
-  "bodyEn",
-  "ctaOpenInNewTab",
-  "ctaHref",
-  "ctaLabelId",
-  "ctaLabelEn",
-  "startsAt",
-  "endsAt",
-  "countdownAt",
-  "enabled",
-] as const satisfies readonly (keyof typeof announcementFields)[];
+export const announcementFieldNames = Struct.keys(announcementFields);
 
 /** An announcement may run forever, but it may not expire before it starts. */
 export const AnnouncementFields = Schema.toStandardSchemaV1(

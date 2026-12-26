@@ -1,5 +1,5 @@
 import { useImperativeHandle, useRef, useState } from "react";
-import type { KeyboardEvent, Ref, RefObject } from "react";
+import type { Ref, RefObject } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine, RiCalendarLine, RiCloseLine } from "@remixicon/react";
 import { datePattern } from "@ui-sdk/react/date";
 import {
@@ -32,32 +32,32 @@ export type DateTimeFieldHandle = {
   getIssue: () => DateTimeControlIssue | null;
 };
 
+const TIME_EDIT_KEYS = new Set([
+  "Backspace",
+  "Delete",
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+]);
+
 function getEditableTimeSegments(group: HTMLDivElement | null): HTMLInputElement[] {
   return group
     ? Array.from(group.querySelectorAll<HTMLInputElement>('input[role="spinbutton"]'))
     : [];
 }
 
-function hasFilledTimeSegment(group: HTMLDivElement | null): boolean {
-  return getEditableTimeSegments(group).some((segment) => !("empty" in segment.dataset));
-}
-
 function isTimeEditKey(key: string): boolean {
-  return (
-    key === "Backspace" ||
-    key === "Delete" ||
-    key === "ArrowUp" ||
-    key === "ArrowDown" ||
-    key === "PageUp" ||
-    key === "PageDown" ||
-    key === "Home" ||
-    key === "End" ||
-    /^\d$/.test(key)
-  );
+  return TIME_EDIT_KEYS.has(key) || /^\d$/.test(key);
 }
 
 const controlClass =
   "flex min-h-9 items-center rounded-10 border border-stroke-soft-200 bg-bg-white-0 text-base text-text-strong-950 focus-within:border-stroke-strong-950 sm:pointer-fine:min-h-8 sm:pointer-fine:text-paragraph-xs";
+
+const calendarNavClass =
+  "inline-flex size-8 items-center justify-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 disabled:pointer-events-none disabled:opacity-40";
 
 function DateTimeCalendarContent() {
   return (
@@ -67,17 +67,11 @@ function DateTimeCalendarContent() {
       className="z-[60] w-72 rounded-2xl border border-stroke-soft-200 bg-bg-white-0 p-3 shadow-regular-md outline-none transition-[opacity,scale] duration-150 ease-out data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-4"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <CalendarPrevious
-          aria-label="Previous month"
-          className="inline-flex size-8 items-center justify-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 disabled:pointer-events-none disabled:opacity-40"
-        >
+        <CalendarPrevious aria-label="Previous month" className={calendarNavClass}>
           <RiArrowLeftSLine aria-hidden="true" className="size-4" />
         </CalendarPrevious>
         <CalendarHeading className="text-label-sm text-text-strong-950" />
-        <CalendarNext
-          aria-label="Next month"
-          className="inline-flex size-8 items-center justify-center rounded-lg text-text-sub-600 outline-none hover:bg-bg-weak-50 hover:text-text-strong-950 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-stroke-strong-950/60 disabled:pointer-events-none disabled:opacity-40"
-        >
+        <CalendarNext aria-label="Next month" className={calendarNavClass}>
           <RiArrowRightSLine aria-hidden="true" className="size-4" />
         </CalendarNext>
       </div>
@@ -109,7 +103,6 @@ export function DateTimeField({
   name,
   label,
   value,
-  locale,
   error,
   errorPart = "both",
   disabled = false,
@@ -123,7 +116,6 @@ export function DateTimeField({
   name: string;
   label: string;
   value: DateTimeParts;
-  locale?: string;
   error?: string;
   errorPart?: "date" | "time" | "both";
   disabled?: boolean;
@@ -133,8 +125,6 @@ export function DateTimeField({
   onInputActivity?: () => void;
 }) {
   const { language } = useLocale();
-  const effectiveLocale = locale ?? language;
-  const datePlaceholder = datePattern(effectiveLocale).placeholder;
   const [datePickerController] = useState(createDatePickerController);
   const [timeInputController] = useState(createTimeInputController);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -160,14 +150,14 @@ export function DateTimeField({
           ),
           dateValidationMessage: dateInput?.validationMessage ?? "",
           dateText: dateInput?.value ?? "",
-          locale: effectiveLocale,
+          locale: language,
           timeInvalid: Boolean(timeGroupInvalid || invalidTimeSegment),
           timeValidationMessage: invalidTimeSegment?.validationMessage ?? "",
           hasPartialTime: filledCount > 0 && filledCount < segments.length,
         });
       },
     }),
-    [effectiveLocale],
+    [language],
   );
 
   const hasValue = value.date !== null || value.time !== null || hasDateDraft || hasTimeDraft;
@@ -186,23 +176,15 @@ export function DateTimeField({
     onChange({ date: nextDate, time: nextDate ? (value.time ?? "00:00") : null });
   }
 
-  function changeDateDraft(input: string) {
-    setHasDateDraft(input.trim().length > 0);
-    onInputActivity?.();
-  }
-
-  function changeTime(nextTime: DateTimeParts["time"]) {
-    setHasTimeDraft(nextTime !== null);
-    onChange({ ...value, time: nextTime });
-  }
-
   function trackTimeDraft() {
     onInputActivity?.();
-    queueMicrotask(() => setHasTimeDraft(hasFilledTimeSegment(timeGroupRef.current)));
-  }
-
-  function trackTimeKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (isTimeEditKey(event.key)) trackTimeDraft();
+    queueMicrotask(() =>
+      setHasTimeDraft(
+        getEditableTimeSegments(timeGroupRef.current).some(
+          (segment) => !("empty" in segment.dataset),
+        ),
+      ),
+    );
   }
 
   function clearDateTime() {
@@ -214,23 +196,13 @@ export function DateTimeField({
     onInputActivity?.();
   }
 
-  function renderTimeSegments({ segments }: { segments: readonly TimeInputSegmentData[] }) {
-    return (
-      <TimeFieldSegments
-        segments={segments}
-        invalid={timeInvalid}
-        errorId={error ? errorId : undefined}
-      />
-    );
-  }
-
   return (
     <FieldSet disabled={disabled} className="min-w-0 disabled:opacity-70">
       <FieldLegend className="mb-1.5 block text-label-xs text-text-strong-950">{label}</FieldLegend>
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker
           presentation="auto"
-          locale={effectiveLocale}
+          locale={language}
           name={name}
           disabled={disabled}
           required={required}
@@ -246,14 +218,17 @@ export function DateTimeField({
             invalid={dateInvalid}
             descriptionId={error ? `${hintId} ${errorId}` : hintId}
             hintId={hintId}
-            placeholder={datePlaceholder}
-            onDraftChange={changeDateDraft}
+            placeholder={datePattern(language).placeholder}
+            onDraftChange={(input) => {
+              setHasDateDraft(input.trim().length > 0);
+              onInputActivity?.();
+            }}
           />
           <DateTimeCalendarContent />
         </DatePicker>
         <TimeInput
           ref={timeGroupRef}
-          locale={effectiveLocale}
+          locale={language}
           hourCycle={24}
           disabled={disabled}
           aria-label={`${label} time`}
@@ -261,13 +236,24 @@ export function DateTimeField({
           aria-describedby={error ? errorId : undefined}
           controller={timeInputController}
           value={value.time}
-          onValueChange={changeTime}
+          onValueChange={(nextTime) => {
+            setHasTimeDraft(nextTime !== null);
+            onChange({ ...value, time: nextTime });
+          }}
           onBeforeInputCapture={trackTimeDraft}
           onPasteCapture={trackTimeDraft}
-          onKeyDownCapture={trackTimeKeyDown}
+          onKeyDownCapture={(event) => {
+            if (isTimeEditKey(event.key)) trackTimeDraft();
+          }}
           className={`${controlClass} shrink-0 px-2.5 ${timeInvalid ? "border-error-base" : ""}`}
         >
-          {renderTimeSegments}
+          {({ segments }) => (
+            <TimeFieldSegments
+              segments={segments}
+              invalid={timeInvalid}
+              errorId={error ? errorId : undefined}
+            />
+          )}
         </TimeInput>
         {optional && hasValue && (
           <Button.Root

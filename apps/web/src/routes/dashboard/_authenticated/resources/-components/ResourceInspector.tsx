@@ -1,11 +1,12 @@
 import {
+  AdminInspectorHeader,
   AdminInspectorMeta,
   AdminInspectorMetaRow,
   AdminInspectorPanel,
+  AdminInspectorTimeRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
 import { CatalogInspectorActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
-import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/RecordStatusBadge";
-import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
+import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Typography } from "@/ui/typography";
 import type { ResourceLifecycleInput } from "@/server/resources/schemas";
 import type { AdminResource } from "./AdminResourceRow";
@@ -22,17 +23,6 @@ export function ResourceInspector({
   const deleted = resource.deletedAt !== null;
   const label = resource.titleId;
 
-  const link = (
-    <a
-      href={resource.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="underline-offset-2 hover:underline"
-    >
-      {resource.url}
-    </a>
-  );
-
   return (
     <AdminInspectorPanel
       title="Resource details"
@@ -47,17 +37,11 @@ export function ResourceInspector({
         />
       }
     >
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <Typography as="h2" variant="label" className="min-w-0 break-words">
-            {resource.titleId}
-          </Typography>
-          <RecordStatusBadge deleted={deleted} />
-        </div>
-        <Typography variant="caption" color="muted" className="mt-1 block break-words">
-          {resource.titleEn}
-        </Typography>
-      </div>
+      <AdminInspectorHeader
+        title={resource.titleId}
+        subtitle={resource.titleEn}
+        badge={<RecordStatusBadge deleted={deleted} />}
+      />
       <div className="space-y-2">
         <Typography variant="caption" color="muted" className="block break-words">
           {resource.descriptionId}
@@ -71,26 +55,20 @@ export function ResourceInspector({
           {resource.id}
         </AdminInspectorMetaRow>
         <AdminInspectorMetaRow label="Link" valueClassName="break-all">
-          {link}
+          <a
+            href={resource.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline-offset-2 hover:underline"
+          >
+            {resource.url}
+          </a>
         </AdminInspectorMetaRow>
         <AdminInspectorMetaRow label="Order" valueClassName="tabular-nums">
           {resource.sortOrder}
         </AdminInspectorMetaRow>
-        <AdminInspectorMetaRow
-          label="Updated"
-          valueClassName="tabular-nums"
-          title={formatAbsoluteTime(resource.updatedAt.getTime(), "en")}
-        >
-          {formatRelativeTime(resource.updatedAt.getTime(), "en")}
-        </AdminInspectorMetaRow>
-        {resource.deletedAt && (
-          <AdminInspectorMetaRow
-            label="Deleted"
-            title={formatAbsoluteTime(resource.deletedAt.getTime(), "en")}
-          >
-            {formatRelativeTime(resource.deletedAt.getTime(), "en")}
-          </AdminInspectorMetaRow>
-        )}
+        <AdminInspectorTimeRow label="Updated" date={resource.updatedAt} />
+        {resource.deletedAt && <AdminInspectorTimeRow label="Deleted" date={resource.deletedAt} />}
       </AdminInspectorMeta>
     </AdminInspectorPanel>
   );

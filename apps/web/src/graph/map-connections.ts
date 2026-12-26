@@ -7,7 +7,6 @@ export function mapConnections(edges: Edge[], selectedId: string | null, hovered
     return {
       ...edge,
       type: "routed",
-      hidden: false,
       zIndex: emphasized ? 4 : 1,
       style: {
         ...edge.style,

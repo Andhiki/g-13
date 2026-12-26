@@ -21,6 +21,7 @@ import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAlumniRouteImport } from './routes/_public/alumni'
 import { Route as PublicExamRouteImport } from './routes/_public/exam'
 import { Route as PublicFaqRouteImport } from './routes/_public/faq'
+import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicResourcesRouteImport } from './routes/_public/resources'
 import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
@@ -99,6 +100,11 @@ const PublicExamRoute = PublicExamRouteImport.update({
 const PublicFaqRoute = PublicFaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicResourcesRoute = PublicResourcesRouteImport.update({
@@ -219,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/alumni': typeof PublicAlumniRoute
   '/exam': typeof PublicExamRoute
   '/faq': typeof PublicFaqRoute
+  '/privacy': typeof PublicPrivacyRoute
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/alumni': typeof PublicAlumniRoute
   '/exam': typeof PublicExamRoute
   '/faq': typeof PublicFaqRoute
+  '/privacy': typeof PublicPrivacyRoute
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
@@ -282,6 +290,7 @@ export interface FileRoutesById {
   '/_public/alumni': typeof PublicAlumniRoute
   '/_public/exam': typeof PublicExamRoute
   '/_public/faq': typeof PublicFaqRoute
+  '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/resources': typeof PublicResourcesRoute
   '/_public/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
@@ -316,6 +325,7 @@ export interface FileRouteTypes {
     | '/alumni'
     | '/exam'
     | '/faq'
+    | '/privacy'
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
@@ -346,6 +356,7 @@ export interface FileRouteTypes {
     | '/alumni'
     | '/exam'
     | '/faq'
+    | '/privacy'
     | '/resources'
     | '/roadmap'
     | '/api/alumni'
@@ -378,6 +389,7 @@ export interface FileRouteTypes {
     | '/_public/alumni'
     | '/_public/exam'
     | '/_public/faq'
+    | '/_public/privacy'
     | '/_public/resources'
     | '/_public/roadmap'
     | '/api/alumni'
@@ -497,6 +509,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof PublicFaqRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/privacy': {
+      id: '/_public/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PublicPrivacyRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/resources': {
@@ -639,6 +658,7 @@ interface PublicRouteRouteChildren {
   PublicAlumniRoute: typeof PublicAlumniRoute
   PublicExamRoute: typeof PublicExamRoute
   PublicFaqRoute: typeof PublicFaqRoute
+  PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicResourcesRoute: typeof PublicResourcesRoute
   PublicRoadmapRoute: typeof PublicRoadmapRoute
   PublicIndexRoute: typeof PublicIndexRoute
@@ -651,6 +671,7 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicAlumniRoute: PublicAlumniRoute,
   PublicExamRoute: PublicExamRoute,
   PublicFaqRoute: PublicFaqRoute,
+  PublicPrivacyRoute: PublicPrivacyRoute,
   PublicResourcesRoute: PublicResourcesRoute,
   PublicRoadmapRoute: PublicRoadmapRoute,
   PublicIndexRoute: PublicIndexRoute,

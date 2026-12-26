@@ -1,8 +1,8 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Button } from "@ui-sdk/react/button";
 import type { ComponentProps } from "react";
-import { tv } from "tailwind-variants";
 import type { VariantProps } from "tailwind-variants";
+import { tv } from "./tv";
 
 const compactButton = tv({
   base: [

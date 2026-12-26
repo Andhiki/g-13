@@ -46,6 +46,18 @@ export function localChecks(text: string): LocalChecks {
   return { dictionary, typo, abbreviation, combined: dictionary || typo || abbreviation };
 }
 
+function makeEvaluatedField(
+  field: { text: string; expected: "clear" | "flag" },
+  model: ModerationDecision | null,
+): EvaluatedField {
+  return {
+    text: field.text,
+    expected: field.expected,
+    local: localChecks(field.text),
+    model,
+  };
+}
+
 export function makeEvaluationRecord(
   testCase: SyntheticModerationCase,
   model: ModelClassification,
@@ -54,19 +66,9 @@ export function makeEvaluationRecord(
     id: testCase.id,
     language: testCase.language,
     focus: testCase.focus,
-    review: {
-      text: testCase.review.text,
-      expected: testCase.review.expected,
-      local: localChecks(testCase.review.text),
-      model: model.reviewDecision,
-    },
+    review: makeEvaluatedField(testCase.review, model.reviewDecision),
     chosenName: testCase.chosenName
-      ? {
-          text: testCase.chosenName.text,
-          expected: testCase.chosenName.expected,
-          local: localChecks(testCase.chosenName.text),
-          model: model.chosenNameDecision,
-        }
+      ? makeEvaluatedField(testCase.chosenName, model.chosenNameDecision)
       : null,
     modelStatus: model.status,
     ...(model.errorCode ? { errorCode: model.errorCode } : null),
@@ -86,6 +88,12 @@ type Counts = {
   validationErrors: number;
   notRun: number;
 };
+
+const STATUS_COUNTER = {
+  not_run: "notRun",
+  request_error: "requestErrors",
+  validation_error: "validationErrors",
+} as const;
 
 function emptyCounts(): Counts {
   return {
@@ -110,16 +118,8 @@ function addPrediction(
   status: ModelStatus,
 ): void {
   counts.total += 1;
-  if (status === "not_run") {
-    counts.notRun += 1;
-    return;
-  }
-  if (status === "request_error") {
-    counts.requestErrors += 1;
-    return;
-  }
-  if (status === "validation_error") {
-    counts.validationErrors += 1;
+  if (status !== "ok") {
+    counts[STATUS_COUNTER[status]] += 1;
     return;
   }
   if (predicted === "uncertain") {
@@ -152,12 +152,14 @@ function metrics(counts: Counts) {
   };
 }
 
+const localSources = ["dictionary", "typo", "abbreviation", "combined"] as const;
+const allSources = ["model", ...localSources] as const;
+
 export function summarizeEvaluation(records: EvaluationRecord[]) {
-  const sources = ["model", "dictionary", "typo", "abbreviation", "combined"] as const;
   const fields = ["review", "chosenName"] as const;
   const summary = Object.fromEntries(
     fields.map((field) => {
-      const counts: Record<(typeof sources)[number], Counts> = {
+      const counts: Record<(typeof allSources)[number], Counts> = {
         model: emptyCounts(),
         dictionary: emptyCounts(),
         typo: emptyCounts(),
@@ -169,7 +171,7 @@ export function summarizeEvaluation(records: EvaluationRecord[]) {
         if (!evaluatedField) continue;
         const target = evaluatedField.expected;
         addPrediction(counts.model, target, evaluatedField.model, record.modelStatus);
-        for (const source of ["dictionary", "typo", "abbreviation", "combined"] as const) {
+        for (const source of localSources) {
           addPrediction(
             counts[source],
             target,
@@ -180,7 +182,7 @@ export function summarizeEvaluation(records: EvaluationRecord[]) {
       }
       return [
         field,
-        Object.fromEntries(sources.map((source) => [source, metrics(counts[source])])),
+        Object.fromEntries(allSources.map((source) => [source, metrics(counts[source])])),
       ];
     }),
   );
@@ -208,6 +210,7 @@ export async function evaluateSyntheticCases(
             options.apiKey ?? "",
             { timeoutMs: EVALUATION_TIMEOUT_MS },
           ).pipe(
+            Effect.map((run) => run.classification),
             Effect.provide(FetchHttpClient.layer),
             Effect.provideService(FetchHttpClient.Fetch, options.fetch ?? globalThis.fetch),
           ),

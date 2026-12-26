@@ -1,16 +1,15 @@
-import { queryOptions } from "@tanstack/react-query";
+import { ADMIN_PAGE_SIZE } from "@/server/admin/pagination";
 import type { UserStatus } from "@/server/users/schemas";
 import { loadAdminUsers } from "@/server/users/handler";
-import {
-  ADMIN_STALE_TIME,
-  adminRefetchOnFocus,
-} from "@/routes/dashboard/_authenticated/-client/admin-query";
+import { adminQueryOptions } from "@/routes/dashboard/_authenticated/-client/admin-query";
 
 export const adminUsersQuery = (offset = 0, status: UserStatus = "all") =>
-  queryOptions({
-    queryKey: ["admin", "users", offset, status],
-    queryFn: () => loadAdminUsers({ data: { offset, status } }),
-    staleTime: ADMIN_STALE_TIME,
-    refetchOnWindowFocus: adminRefetchOnFocus,
-    retry: false,
+  adminQueryOptions(["admin", "users", offset, status] as const, async () => {
+    const data = await loadAdminUsers({ data: { offset, status } });
+    return {
+      ...data,
+      // The server returns one row past the page, which is what proves a next page.
+      rows: data.rows.slice(0, ADMIN_PAGE_SIZE),
+      hasNext: data.rows.length > ADMIN_PAGE_SIZE,
+    };
   });

@@ -8,6 +8,6 @@ export type RoutingResult = ReturnType<typeof connectionRoutes>;
 self.onmessage = ({ data }: MessageEvent<{ id: number; request: RoutingRequest }>) => {
   self.postMessage({
     id: data.id,
-    routes: connectionRoutes(data.request.nodes, data.request.edges, { includeUnrevealed: true }),
+    routes: connectionRoutes(data.request.nodes, data.request.edges),
   });
 };

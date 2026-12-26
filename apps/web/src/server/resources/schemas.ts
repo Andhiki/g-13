@@ -1,13 +1,15 @@
 import { Schema, SchemaTransformation } from "effect";
 import { ResourceId } from "@g13/domain/resources";
-import { AdminPageFields } from "../admin/schemas";
+import {
+  adminPageInput,
+  localizedText,
+  softDeleteLifecycleInput,
+  softDeleteStatuses,
+} from "../admin/schemas";
 
-export const resourceStatuses = ["active", "deleted"] as const;
-export type ResourceStatus = (typeof resourceStatuses)[number];
+export type ResourceStatus = (typeof softDeleteStatuses)[number];
 
-export const ResourcePageInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ ...AdminPageFields, status: Schema.Literals(resourceStatuses) }),
-);
+export const ResourcePageInput = adminPageInput(softDeleteStatuses);
 
 /** Shared by the admin form `maxLength` props and the schema limits below. */
 export const RESOURCE_FIELD_LIMITS = {
@@ -15,12 +17,6 @@ export const RESOURCE_FIELD_LIMITS = {
   description: 400,
   url: 500,
 } as const;
-
-const localizedText = (label: string, max: number) =>
-  Schema.Trim.check(
-    Schema.isMinLength(1, { message: `Enter the ${label}.` }),
-    Schema.isMaxLength(max, { message: `The ${label} must be ${max} characters or fewer.` }),
-  );
 
 /** Only absolute https URLs with a host are accepted, so public links never point at local paths. */
 function isHttpsResourceUrl(value: string): boolean {
@@ -102,17 +98,12 @@ export const ResourceFieldSchemas = {
 export const ResourceFields = Schema.toStandardSchemaV1(Schema.Struct(resourceFields));
 export type ResourceFields = typeof ResourceFields.Type;
 
-export const CreateResourceInput = ResourceFields;
-export type CreateResourceInput = ResourceFields;
-
 export const UpdateResourceInput = Schema.toStandardSchemaV1(
   Schema.Struct({ ...resourceFields, resourceId: ResourceId }),
 );
 export type UpdateResourceInput = typeof UpdateResourceInput.Type;
 
-export const ResourceLifecycleInput = Schema.toStandardSchemaV1(
-  Schema.Struct({ resourceId: ResourceId, action: Schema.Literals(["delete", "restore"]) }),
-);
+export const ResourceLifecycleInput = softDeleteLifecycleInput("resourceId", ResourceId);
 export type ResourceLifecycleInput = typeof ResourceLifecycleInput.Type;
 
 /**

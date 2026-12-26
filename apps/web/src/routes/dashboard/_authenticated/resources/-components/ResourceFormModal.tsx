@@ -1,10 +1,10 @@
-import { useState } from "react";
 import { RiExternalLinkLine } from "@remixicon/react";
 import {
   AdminForm,
   AdminFormField,
-  AdminFormModal,
   AdminFormRow,
+  BilingualFormFields,
+  useFormFields,
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
 import { Typography } from "@/ui/typography";
 import {
@@ -18,43 +18,9 @@ import type { AdminResource } from "./AdminResourceRow";
 import { ResourceFavicon } from "./ResourceFavicon";
 import { resourceHost } from "./resource-host";
 
-type FieldErrors = Partial<Record<keyof ResourceFields, string>>;
+const resourceFieldNames = ["titleId", "titleEn", "descriptionId", "descriptionEn", "url"] as const;
 
-export function ResourceFormModal({
-  open,
-  resource,
-  pending,
-  error,
-  onClose,
-  onSubmit,
-}: {
-  open: boolean;
-  resource: AdminResource | null;
-  pending: boolean;
-  error?: string;
-  onClose: () => void;
-  onSubmit: (values: ResourceFields) => void;
-}) {
-  return (
-    <AdminFormModal
-      open={open}
-      pending={pending}
-      onClose={onClose}
-      contentClassName="max-w-[760px]"
-    >
-      <ResourceFormBody
-        key={resource?.id ?? "new"}
-        resource={resource}
-        pending={pending}
-        error={error}
-        onClose={onClose}
-        onSubmit={onSubmit}
-      />
-    </AdminFormModal>
-  );
-}
-
-function ResourceFormBody({
+export function ResourceForm({
   resource,
   pending,
   error,
@@ -67,51 +33,28 @@ function ResourceFormBody({
   onClose: () => void;
   onSubmit: (values: ResourceFields) => void;
 }) {
-  const [titleId, setTitleId] = useState(resource?.titleId ?? "");
-  const [titleEn, setTitleEn] = useState(resource?.titleEn ?? "");
-  const [descriptionId, setDescriptionId] = useState(resource?.descriptionId ?? "");
-  const [descriptionEn, setDescriptionEn] = useState(resource?.descriptionEn ?? "");
-  const [url, setUrl] = useState(resource?.url ?? "");
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const form = useFormFields({
+    titleId: resource?.titleId ?? "",
+    titleEn: resource?.titleEn ?? "",
+    descriptionId: resource?.descriptionId ?? "",
+    descriptionEn: resource?.descriptionEn ?? "",
+    url: resource?.url ?? "",
+  });
 
   const editing = resource !== null;
-  const clearFieldError = (field: keyof ResourceFields) =>
-    setFieldErrors((current) => ({ ...current, [field]: undefined }));
 
-  const validateField = (field: keyof ResourceFields, value: string) => {
-    const parsed = validateInput(ResourceFieldSchemas[field], value);
-    if (field === "url" && parsed.success) setUrl(parsed.value);
-    setFieldErrors((current) => ({
-      ...current,
-      [field]: parsed.success ? undefined : parsed.issues[0]?.message,
-    }));
+  const validateField = (field: keyof ResourceFields) => {
+    const parsed = validateInput(ResourceFieldSchemas[field], form.values[field]);
+    if (field === "url" && parsed.success) form.setValue("url", parsed.value);
+    form.setError(field, parsed.success ? undefined : parsed.issues[0]?.message);
   };
 
-  const previewUrl = validateInput(ResourceUrl, url);
+  const blurField = (field: keyof ResourceFields) => ({
+    ...form.field(field),
+    onBlur: () => validateField(field),
+  });
 
-  const handleFormSubmit = () => {
-    const parsed = validateInput(ResourceFields, {
-      titleId,
-      titleEn,
-      descriptionId,
-      descriptionEn,
-      url,
-    });
-    if (!parsed.success) {
-      setFieldErrors(
-        fieldMessages(parsed.issues, [
-          "titleId",
-          "titleEn",
-          "descriptionId",
-          "descriptionEn",
-          "url",
-        ]),
-      );
-      return false;
-    }
-    setFieldErrors({});
-    onSubmit(parsed.value);
-  };
+  const previewUrl = validateInput(ResourceUrl, form.values.url);
 
   return (
     <AdminForm
@@ -120,79 +63,49 @@ function ResourceFormBody({
       pending={pending}
       error={error}
       onClose={onClose}
-      onSubmit={handleFormSubmit}
+      onSubmit={() => {
+        const parsed = validateInput(ResourceFields, form.values);
+        if (!parsed.success) {
+          form.setErrors(fieldMessages(parsed.issues, resourceFieldNames));
+          return false;
+        }
+        onSubmit(parsed.value);
+      }}
     >
       <div className="divide-y divide-stroke-soft-200 *:space-y-4 *:py-5 *:first:pt-0 *:last:pb-0">
         <section aria-label="Content">
           <AdminFormRow label="Title">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <AdminFormField
-                id="resource-title-id"
-                name="titleId"
-                label="Indonesian"
-                maxLength={RESOURCE_FIELD_LIMITS.title}
-                showCounter
-                placeholder="Arsip ujian HIMAKOM UGM"
-                value={titleId}
-                error={fieldErrors.titleId}
-                onChange={(value) => {
-                  setTitleId(value);
-                  clearFieldError("titleId");
-                }}
-                onBlur={() => validateField("titleId", titleId)}
-              />
-              <AdminFormField
-                id="resource-title-en"
-                name="titleEn"
-                label="English"
-                maxLength={RESOURCE_FIELD_LIMITS.title}
-                showCounter
-                placeholder="HIMAKOM UGM exam archive"
-                value={titleEn}
-                error={fieldErrors.titleEn}
-                onChange={(value) => {
-                  setTitleEn(value);
-                  clearFieldError("titleEn");
-                }}
-                onBlur={() => validateField("titleEn", titleEn)}
-              />
-            </div>
+            <BilingualFormFields
+              maxLength={RESOURCE_FIELD_LIMITS.title}
+              showCounter
+              idField={{
+                id: "resource-title-id",
+                placeholder: "Arsip ujian HIMAKOM UGM",
+                ...blurField("titleId"),
+              }}
+              enField={{
+                id: "resource-title-en",
+                placeholder: "HIMAKOM UGM exam archive",
+                ...blurField("titleEn"),
+              }}
+            />
           </AdminFormRow>
           <AdminFormRow label="Description">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <AdminFormField
-                id="resource-description-id"
-                name="descriptionId"
-                label="Indonesian"
-                maxLength={RESOURCE_FIELD_LIMITS.description}
-                showCounter
-                multiline
-                placeholder="Jelaskan singkat isi dan manfaat tautan ini."
-                value={descriptionId}
-                error={fieldErrors.descriptionId}
-                onChange={(value) => {
-                  setDescriptionId(value);
-                  clearFieldError("descriptionId");
-                }}
-                onBlur={() => validateField("descriptionId", descriptionId)}
-              />
-              <AdminFormField
-                id="resource-description-en"
-                name="descriptionEn"
-                label="English"
-                maxLength={RESOURCE_FIELD_LIMITS.description}
-                showCounter
-                multiline
-                placeholder="Briefly describe what this link offers."
-                value={descriptionEn}
-                error={fieldErrors.descriptionEn}
-                onChange={(value) => {
-                  setDescriptionEn(value);
-                  clearFieldError("descriptionEn");
-                }}
-                onBlur={() => validateField("descriptionEn", descriptionEn)}
-              />
-            </div>
+            <BilingualFormFields
+              maxLength={RESOURCE_FIELD_LIMITS.description}
+              showCounter
+              multiline
+              idField={{
+                id: "resource-description-id",
+                placeholder: "Jelaskan singkat isi dan manfaat tautan ini.",
+                ...blurField("descriptionId"),
+              }}
+              enField={{
+                id: "resource-description-en",
+                placeholder: "Briefly describe what this link offers.",
+                ...blurField("descriptionEn"),
+              }}
+            />
           </AdminFormRow>
         </section>
         <section aria-label="Link">
@@ -200,18 +113,11 @@ function ResourceFormBody({
             <div className="space-y-3">
               <AdminFormField
                 id="resource-url"
-                name="url"
                 maxLength={RESOURCE_FIELD_LIMITS.url}
                 placeholder="https://example.com"
                 inputMode="url"
                 autoComplete="url"
-                value={url}
-                error={fieldErrors.url}
-                onChange={(value) => {
-                  setUrl(value);
-                  clearFieldError("url");
-                }}
-                onBlur={() => validateField("url", url)}
+                {...blurField("url")}
               />
               {previewUrl.success && (
                 <div className="flex items-center gap-2 rounded-10 border border-stroke-soft-200 bg-bg-weak-50 px-3 py-2">

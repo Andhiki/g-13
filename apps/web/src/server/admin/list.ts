@@ -1,13 +1,20 @@
 import { Effect } from "effect";
-import { and, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { RunnableQuery } from "drizzle-orm/runnable-query";
-import { ADMIN_PAGE_SIZE } from "./pagination";
-import { adminSearchCondition } from "./search";
+import type { AnySQLiteColumn, SQLiteTable, SQLiteUpdateSetSource } from "drizzle-orm/sqlite-core";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";
+import { Forbidden } from "../http-failure";
+import { ADMIN_PAGE_SIZE } from "./pagination";
+import type { softDeleteStatuses } from "./schemas";
+import { adminSearchCondition } from "./search";
+
+export { softDeleteStatuses } from "./schemas";
 
 type Role = string | null | undefined;
+type TableWithId = SQLiteTable & { id: AnySQLiteColumn };
+type SoftDeletableTable = TableWithId & { deletedAt: AnySQLiteColumn };
 
 /** A list query kept as a statement, so a page's reads share one D1 round trip. */
 type AdminQuery<Row> = RunnableQuery<Row[], "sqlite">;
@@ -52,18 +59,49 @@ export type AdminListData<Status extends string, Row> = {
   hasNext: boolean;
 };
 
-export const softDeleteStatuses = ["active", "deleted"] as const;
-
 /** Status tabs for tables that soft-delete through a `deletedAt` column. */
 export function softDeleteCondition(deletedAt: SQLWrapper) {
   return (status: (typeof softDeleteStatuses)[number]) =>
     status === "active" ? isNull(deletedAt) : isNotNull(deletedAt);
 }
 
+/** A tab probe for a single-table admin list: one indexed row, never a count. */
+export function hasTableRows<T extends TableWithId>(table: T) {
+  return (db: DrizzleDatabase, where: SQL | undefined) =>
+    db.select({ present: table.id }).from(table).where(where).limit(1);
+}
+
+/** Soft-deletes or restores a row only when it is in the opposite state. */
+export function setSoftDeletedState<T extends SoftDeletableTable>(
+  table: T,
+  id: string,
+  action: "delete" | "restore",
+  now: number,
+  extraSet?: SQLiteUpdateSetSource<T>,
+) {
+  return Database.query(async (db) => {
+    const values = {
+      ...extraSet,
+      deletedAt: action === "delete" ? new Date(now) : null,
+    } as SQLiteUpdateSetSource<T>;
+    const [updated] = await db
+      .update(table)
+      .set(values)
+      .where(
+        and(
+          eq(table.id, id),
+          action === "delete" ? isNull(table.deletedAt) : isNotNull(table.deletedAt),
+        ),
+      )
+      .returning({ id: table.id });
+    return updated !== undefined;
+  });
+}
+
 /**
  * One page of a dashboard list: the rows of a status tab matching a search,
- * which tabs are non-empty, and whether another page follows. Returns null when
- * the actor may not view the list.
+ * which tabs are non-empty, and whether another page follows. Fails with
+ * `Forbidden` when the actor may not view the list.
  *
  * Nothing here counts. Tabs are `limit 1` probes and paging reads one extra
  * row, so neither statement aggregates a table.
@@ -72,8 +110,8 @@ export function loadAdminList<Status extends string, Row>(
   spec: AdminListSpec<Status, Row>,
   actor: { role?: Role },
   page: AdminListPage<Status>,
-): Effect.Effect<AdminListData<Status, Row> | null, never, Database> {
-  if (!spec.canView(actor.role)) return Effect.succeed(null);
+): Effect.Effect<AdminListData<Status, Row>, Forbidden, Database> {
+  if (!spec.canView(actor.role)) return Effect.fail(new Forbidden());
   const search = adminSearchCondition(page.query ?? "", spec.searchColumns);
 
   return Database.query(async (db) => {

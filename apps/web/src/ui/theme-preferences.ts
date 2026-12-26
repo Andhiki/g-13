@@ -33,8 +33,16 @@ export const blurPreference = createPreference({
   storage: createLocalStorage("g13-blur"),
 });
 
+export const cursorPreference = createPreference({
+  values: ["default", "pointer"],
+  defaultValue: "default",
+  attribute: "data-cursor",
+  global: true,
+  storage: createLocalStorage("g13-cursor"),
+});
+
 // The dark styles select on the `.dark` class (design-tokens.css), which the
 // preference layer cannot write: preferencesScript only sets data-*
-// attributes. This applies the saved mode before the first paint, the way
-// next-themes' script used to.
+// attributes. This applies the saved mode and blur flag before the first paint.
 export const darkModeScript = `try{var theme=localStorage.getItem("curriculum-theme");document.documentElement.classList.toggle("dark",theme==="dark"||(theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))}catch(e){}`;
+export const blurScript = `try{if(localStorage.getItem("g13-blur")==="off")document.documentElement.setAttribute("data-no-blur","")}catch{}`;

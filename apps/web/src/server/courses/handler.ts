@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { Effect } from "effect";
-import { projectAdminIdentity } from "../admin/identity";
 import { authorize } from "../auth/middleware";
-import { runHandler, validateRequest } from "../runtime";
+import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import {
   CourseLifecycleInput,
   CoursePageInput,
@@ -21,12 +19,7 @@ export const loadAdminCourses = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(CoursePageInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(
-      inspectCourses(session.user, data.offset, data.status, data.query).pipe(
-        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
-      ),
-      session.user,
-    ),
+    runAdminPage(inspectCourses(session.user, data.offset, data.status, data.query), session.user),
   );
 
 export const createAdminCourse = createServerFn({ method: "POST" })

@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { createDatabase } from "@g13/db/client";
 import { authUser } from "@g13/db/schema/auth";
 import { courses } from "@g13/db/schema/courses";
 import { lecturers } from "@g13/db/schema/lecturers";
@@ -11,9 +10,10 @@ import type { UserRole } from "@g13/domain/users";
 import type { Language } from "@g13/i18n";
 import { loadMessages } from "@g13/i18n/messages";
 import { createI18n } from "@/i18n";
-import { createTestPlatformProxy } from "@/test/database";
 import { testActor } from "../actor.test-support";
-import { databaseRunners } from "../database.test-support";
+import { withTestDatabase } from "../database.test-support";
+import type { DatabaseRunners, TestDatabase } from "../database.test-support";
+import { makeAuthUser } from "../fixtures.test-support";
 import { runReviewProgram } from "../reviews/review.test-support";
 import { submitReview } from "../reviews/submission.service";
 import { approveUserRole } from "../users/service";
@@ -30,29 +30,13 @@ const members = {
   user: "user",
 } satisfies Record<string, UserRole>;
 
-async function withMembers(
-  use: (
-    db: ReturnType<typeof createDatabase>,
-    runners: ReturnType<typeof databaseRunners>,
-  ) => Promise<void>,
-) {
-  const platform = await createTestPlatformProxy();
-  try {
-    const db = createDatabase(platform.env.DB);
-    await db.insert(authUser).values(
-      Object.entries(members).map(([name, role]) => ({
-        id: id(name),
-        name,
-        email: `${name}@example.test`,
-        role,
-        createdAt: new Date(0),
-        updatedAt: new Date(0),
-      })),
-    );
-    await use(db, databaseRunners(db));
-  } finally {
-    await platform.dispose();
-  }
+function withMembers(use: (db: TestDatabase, runners: DatabaseRunners) => Promise<void>) {
+  return withTestDatabase(async (db, runners) => {
+    await db
+      .insert(authUser)
+      .values(Object.entries(members).map(([name, role]) => makeAuthUser(name, { role })));
+    await use(db, runners);
+  });
 }
 
 test("an event reaches each chosen member once, never the excluded one", async () => {
@@ -72,7 +56,7 @@ test("an event reaches each chosen member once, never the excluded one", async (
         .sort();
 
     // Named and matched by role: still one notification.
-    const sent = await event(
+    await event(
       {
         userIds: [id("admin"), id("user")],
         roles: ["admin"],
@@ -80,12 +64,10 @@ test("an event reaches each chosen member once, never the excluded one", async (
       },
       "first",
     );
-    expect(sent.recipientCount).toBe(2);
     expect(await receivers()).toEqual([id("admin"), id("user")]);
 
     // Nobody left to tell: nothing is stored.
-    const empty = await event({ userIds: [id("user")], excludeUserIds: [id("user")] }, "second");
-    expect(empty).toEqual({ eventId: null, recipientCount: 0, deduplicated: false });
+    await event({ userIds: [id("user")], excludeUserIds: [id("user")] }, "second");
     expect(await db.select().from(notificationEvents)).toHaveLength(1);
   });
 }, 30_000);

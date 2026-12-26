@@ -11,27 +11,49 @@ import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
 import { Typography } from "../ui/typography";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
+import { Link } from "@tanstack/react-router";
+import { findExamCourse } from "@/exam/exam-match";
 import {
   RiArrowDownSLine,
   RiArrowRightLine,
   RiArrowRightUpLine,
+  RiFileTextLine,
   RiStarFill,
 } from "@remixicon/react";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Drawer } from "../ui/drawer";
 import { Skeleton } from "../ui/skeleton";
-import { syllabusPoints } from "./syllabus-format";
 import { Accordion } from "../ui/accordion";
-import { creditsFor, placementSemesters, semesterLabel } from "./course-utils";
+import {
+  creditsFor,
+  formatLecturerRatingSummary,
+  placementSemesters,
+  semesterLabel,
+  syllabusPoints,
+} from "./course-utils";
 import { LecturerReviewsDialog } from "./LecturerReviewsDialog";
 import { SemesterIndicator } from "./SemesterIndicator";
-
 import type { CourseDetailsProps } from "./CourseDetails";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 type RelatedCourse = { course: CurriculumCourse; timing: PrerequisiteTiming };
+
+const rowButtonClass =
+  "-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base";
+
+function DetailsSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-4 border-t border-stroke-soft-200 pt-2">
+      <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
+        {title}
+      </Typography>
+      {children}
+    </section>
+  );
+}
 
 /** Lists linked courses. Only a pair that may share a semester gets a badge; the rest go in order. */
 function RelatedCourseList({
@@ -47,7 +69,7 @@ function RelatedCourseList({
       {related.map(({ course: item, timing }) => (
         <li key={item.id}>
           <ButtonPrimitive
-            className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
+            className={`${rowButtonClass} py-3`}
             onClick={() => select(item.id)}
             aria-label={[
               text("Open details ") + courseName(item),
@@ -82,39 +104,29 @@ function CourseLecturerRow({
   onSelect: (lecturer: CourseLecturer) => void;
 }) {
   const { text } = useLocale();
-  const hasRating = lecturer.reviewCount > 0 && lecturer.overallAverage !== null;
-  const ratingLabel = text("Rating for this course: {{rating}}", {
-    rating:
-      lecturer.overallAverage === null
-        ? text("Not rated")
-        : `${lecturer.overallAverage.toFixed(1)}/5`,
+  const { average, ratingLabel, reviewCountLabel } = formatLecturerRatingSummary(lecturer, text, {
+    emptyLabel: "No reviews for this course",
   });
-  const reviewCountLabel =
-    lecturer.reviewCount === 0
-      ? text("No reviews for this course")
-      : text(lecturer.reviewCount === 1 ? "{{count}} review" : "{{count}} reviews", {
-          count: lecturer.reviewCount,
-        });
 
   return (
     <li>
       <ButtonPrimitive
         type="button"
         onClick={() => onSelect(lecturer)}
-        className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-text-strong-950 transition-colors hover:bg-bg-weak-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-base"
+        className={`${rowButtonClass} py-2.5`}
       >
         <Typography as="span" className="min-w-0 flex-1 truncate">
           {lecturer.name}
         </Typography>
         <span className="sr-only">
-          {hasRating ? `, ${ratingLabel}, ${reviewCountLabel}` : `, ${reviewCountLabel}`}
+          {average !== null ? `, ${ratingLabel}, ${reviewCountLabel}` : `, ${reviewCountLabel}`}
         </span>
         <span className="flex shrink-0 items-center gap-2" aria-hidden="true">
-          {hasRating && lecturer.overallAverage !== null ? (
+          {average !== null ? (
             <span className="inline-flex items-center gap-1 tabular-nums">
               <RiStarFill className="size-3.5 shrink-0 text-primary-base" />
               <Typography as="span" variant="caption" color="strong">
-                {lecturer.overallAverage.toFixed(1)}
+                {average.toFixed(1)}
               </Typography>
               <Typography as="span" variant="caption" color="muted">
                 ({lecturer.reviewCount})
@@ -147,10 +159,7 @@ function CourseLecturersSection({
   const hiddenLecturers = collapsible ? lecturers.slice(INITIAL_VISIBLE_LECTURERS) : [];
 
   return (
-    <section className="mt-4 border-t border-stroke-soft-200 pt-2">
-      <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
-        {text("Lecturers")}
-      </Typography>
+    <DetailsSection title={text("Lecturers")}>
       <Collapsible>
         <ul className="divide-y divide-stroke-soft-200">
           {shownLecturers.map((lecturer) => (
@@ -190,58 +199,27 @@ function CourseLecturersSection({
           </>
         )}
       </Collapsible>
-    </section>
+    </DetailsSection>
   );
 }
 
-function CourseSyllabusAccordion({
-  data,
-  course,
-  syllabus,
-  isPending,
-  isError,
-  isRetrying,
-  onRetry,
-}: {
-  data: Curriculum;
-  course: CurriculumCourse;
-  syllabus: Syllabus | null | undefined;
-  isPending: boolean;
-  isError: boolean;
-  isRetrying: boolean;
-  onRetry: () => void;
-}) {
+function CourseExamArchiveSection({ course }: { course: CurriculumCourse }) {
   const { text } = useLocale();
+  const examCourse = findExamCourse(course);
+  if (!examCourse) return null;
+
   return (
-    <div className="mt-4 border-t border-stroke-soft-200 pt-2">
-      <Accordion.Root
-        key={`${data.id}-${course.id}`}
-        type="single"
-        collapsible
-        defaultValue="syllabus"
-      >
-        <Accordion.Item value="syllabus">
-          <Accordion.Header className="m-0 text-label-sm text-text-strong-950">
-            <Accordion.Trigger>
-              <Typography as="span" variant="subtitle2">
-                {text("Syllabus")}
-              </Typography>
-              <Accordion.Arrow aria-hidden="true" />
-            </Accordion.Trigger>
-          </Accordion.Header>
-          <Accordion.Content>
-            <CourseSyllabus
-              data={data}
-              syllabus={syllabus}
-              isPending={isPending}
-              isError={isError}
-              isRetrying={isRetrying}
-              onRetry={onRetry}
-            />
-          </Accordion.Content>
-        </Accordion.Item>
-      </Accordion.Root>
-    </div>
+    <DetailsSection title={text("Exam archive")}>
+      <Link to="/exam" search={{ course: examCourse.id }} className={`${rowButtonClass} py-3`}>
+        <span className="flex min-w-0 flex-1 items-center gap-2.5">
+          <RiFileTextLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
+          <Typography as="span" className="min-w-0">
+            {text("Browse past exam papers")}
+          </Typography>
+        </span>
+        <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
+      </Link>
+    </DetailsSection>
   );
 }
 
@@ -275,6 +253,8 @@ export function CourseDetailsPanel({
     new Set(prereqs.map((item) => item.course.id)),
   );
   const credit = creditsFor(course);
+  const courseKey = `${data.id}-${course.id}`;
+
   return (
     <>
       <Drawer.Body className="min-h-0 overflow-y-auto">
@@ -290,26 +270,39 @@ export function CourseDetailsPanel({
               semesters={placementSemesters(course)}
             />
           </div>
-          <CourseSyllabusAccordion
-            data={data}
-            course={course}
-            syllabus={detailsQuery.data?.syllabus}
-            isPending={detailsQuery.isPending}
-            isError={detailsQuery.isError}
-            isRetrying={detailsQuery.isFetching}
-            onRetry={() => void detailsQuery.refetch()}
-          />
+          <div className="mt-4 border-t border-stroke-soft-200 pt-2">
+            <Accordion.Root key={courseKey} collapsible defaultValue={["syllabus"]}>
+              <Accordion.Item value="syllabus">
+                <Accordion.Header className="m-0 text-label-sm text-text-strong-950">
+                  <Accordion.Trigger>
+                    <Typography as="span" variant="subtitle2">
+                      {text("Syllabus")}
+                    </Typography>
+                    <Accordion.Arrow aria-hidden="true" />
+                  </Accordion.Trigger>
+                </Accordion.Header>
+                <Accordion.Content>
+                  <CourseSyllabus
+                    data={data}
+                    syllabus={detailsQuery.data?.syllabus}
+                    isPending={detailsQuery.isPending}
+                    isError={detailsQuery.isError}
+                    isRetrying={detailsQuery.isFetching}
+                    onRetry={() => void detailsQuery.refetch()}
+                  />
+                </Accordion.Content>
+              </Accordion.Item>
+            </Accordion.Root>
+          </div>
           {/* Below the syllabus: few courses have lecturers, and they load after the drawer opens. */}
           <CourseLecturersSection
-            key={`${data.id}-${course.id}`}
+            key={courseKey}
             lecturers={lecturers}
             onSelectLecturer={setSelectedLecturer}
           />
+          <CourseExamArchiveSection course={course} />
           {(prereqs.length > 0 || requirements.length > 0) && (
-            <section className="mt-4 border-t border-stroke-soft-200 pt-2">
-              <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
-                {text("Prerequisites")}
-              </Typography>
+            <DetailsSection title={text("Prerequisites")}>
               {prereqs.length > 0 && <RelatedCourseList related={prereqs} select={select} />}
               {requirements.map((item) => (
                 <Typography
@@ -322,15 +315,12 @@ export function CourseDetailsPanel({
                   {text(item)}
                 </Typography>
               ))}
-            </section>
+            </DetailsSection>
           )}
           {next.length > 0 && (
-            <section className="mt-4 border-t border-stroke-soft-200 pt-2">
-              <Typography as="h3" variant="subtitle2" color="strong" className="m-0 py-3">
-                {text("Prerequisite for")}
-              </Typography>
+            <DetailsSection title={text("Prerequisite for")}>
               <RelatedCourseList related={next} select={select} />
-            </section>
+            </DetailsSection>
           )}
         </div>
       </Drawer.Body>
@@ -344,6 +334,15 @@ export function CourseDetailsPanel({
     </>
   );
 }
+
+const SKELETON_LINES = [
+  { id: "line-1", width: "w-2/5" },
+  { id: "line-2", width: "w-3/5" },
+  { id: "line-3", width: "w-1/2" },
+  { id: "line-4", width: "w-2/3" },
+  { id: "line-5", width: "w-1/3" },
+  { id: "line-6", width: "w-1/2" },
+] as const;
 
 function CourseSyllabus({
   data,
@@ -361,7 +360,18 @@ function CourseSyllabus({
   onRetry: () => void;
 }) {
   const { text } = useLocale();
-  if (isPending) return <SyllabusSkeleton />;
+  if (isPending) {
+    return (
+      <div role="status" aria-label={text("Loading syllabus…")} className="mt-3 pb-1">
+        <Skeleton className="mb-5 h-3 w-3/5" />
+        <div className="space-y-3 pl-5">
+          {SKELETON_LINES.map(({ id, width }) => (
+            <Skeleton key={id} className={`h-4 ${width}`} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (isError) {
     return (
       <div className="flex flex-col items-start gap-3 pb-1">
@@ -380,51 +390,33 @@ function CourseSyllabus({
       </div>
     );
   }
-  const versions = syllabus ? [syllabus, ...(syllabus.alternatives ?? [])] : [];
+  if (!syllabus) {
+    return (
+      <Typography as="p" variant="paragraph">
+        {text("The syllabus is not available in curriculum")} {data.id}.
+      </Typography>
+    );
+  }
+  const versions = [syllabus, ...(syllabus.alternatives ?? [])];
   return (
     <>
-      {syllabus ? (
-        <>
-          {versions.length > 1 && (
-            <Typography as="p" variant="caption" color="muted" className="mt-3">
-              {text("The curriculum document contains")} {versions.length}{" "}
-              {text("syllabus versions for this code. Both are shown as recorded in the source.")}
-            </Typography>
-          )}
-          {versions.map((version) => (
-            <div key={version.pdfPage}>
-              {versions.length > 1 && (
-                <Typography as="p" variant="label" className="mt-4">
-                  {text("Source version — printed page")} {version.printedPage}
-                </Typography>
-              )}
-              <SyllabusContent syllabus={version} sourceTitle={data.sourceTitle} />
-            </div>
-          ))}
-        </>
-      ) : (
-        <Typography as="p" variant="paragraph">
-          {text("The syllabus is not available in curriculum")} {data.id}.
+      {versions.length > 1 && (
+        <Typography as="p" variant="caption" color="muted" className="mt-3">
+          {text("The curriculum document contains")} {versions.length}{" "}
+          {text("syllabus versions for this code. Both are shown as recorded in the source.")}
         </Typography>
       )}
+      {versions.map((version) => (
+        <div key={version.pdfPage}>
+          {versions.length > 1 && (
+            <Typography as="p" variant="label" className="mt-4">
+              {text("Source version — printed page")} {version.printedPage}
+            </Typography>
+          )}
+          <SyllabusContent syllabus={version} sourceTitle={data.sourceTitle} />
+        </div>
+      ))}
     </>
-  );
-}
-
-function SyllabusSkeleton() {
-  const { text } = useLocale();
-  return (
-    <div role="status" aria-label={text("Loading syllabus…")} className="mt-3 pb-1">
-      <Skeleton className="mb-5 h-3 w-3/5" />
-      <div className="space-y-3 pl-5">
-        <Skeleton className="h-4 w-2/5" />
-        <Skeleton className="h-4 w-3/5" />
-        <Skeleton className="h-4 w-1/2" />
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="h-4 w-1/3" />
-        <Skeleton className="h-4 w-1/2" />
-      </div>
-    </div>
   );
 }
 

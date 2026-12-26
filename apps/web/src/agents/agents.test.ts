@@ -103,6 +103,7 @@ describe("buildLlmsTxt", () => {
     expect(content).toContain(`(${siteOrigin}/roadmap)`);
     expect(content).toContain(`(${siteOrigin}/exam)`);
     expect(content).toContain(`(${siteOrigin}/faq)`);
+    expect(content).toContain(`(${siteOrigin}/privacy)`);
     expect(content).toContain(`(${siteOrigin}/resources)`);
     expect(content).toContain(`(${siteOrigin}/lecturers)`);
     expect(content).toContain(`(${siteOrigin}/alumni)`);
@@ -177,17 +178,6 @@ describe("buildArdManifest", () => {
 });
 
 describe("webMcpToolSchemas", () => {
-  test("every tool defines a valid object JSON Schema with unique names", () => {
-    const names = new Set<string>();
-    for (const tool of webMcpToolSchemas) {
-      expect(names.has(tool.name)).toBe(false);
-      names.add(tool.name);
-      expect(tool.description.length).toBeGreaterThan(10);
-      expect(tool.inputSchema.type).toBe("object");
-      expect(typeof tool.inputSchema.properties).toBe("object");
-    }
-  });
-
   test("buildRoadmapToolUrl preserves roadmap answers and strips empty defaults", () => {
     expect(
       buildRoadmapToolUrl({

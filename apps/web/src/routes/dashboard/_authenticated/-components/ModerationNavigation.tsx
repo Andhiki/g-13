@@ -15,9 +15,10 @@ import { Button } from "@/ui/button";
 import { Drawer } from "@/ui/drawer";
 import { Dropdown } from "@/ui/dropdown";
 import { SettingsModal } from "@/ui/settings";
+import { Skeleton } from "@/ui/skeleton";
 import { Typography } from "@/ui/typography";
 import { authClient } from "@/routes/-auth/client/auth";
-import { useDashboardIdentity } from "../-client/identity";
+import { getFirstName, useDashboardIdentity } from "../-client/identity";
 import type { DashboardIdentity } from "../-client/identity";
 import { useAdminLayout } from "./AdminLayoutContext";
 import { NotificationsPopover } from "./NotificationsPopover";
@@ -27,118 +28,19 @@ import type { ModerationSection } from "./navigation-sections";
 const navLinkClass =
   "flex w-full items-center gap-2 rounded-lg px-2.5 text-label-xs text-text-sub-600 outline-none transition-colors hover:bg-bg-soft-200/60 hover:text-text-strong-950 focus-visible:outline-solid focus-visible:outline-[1.5px] focus-visible:outline-offset-0 focus-visible:outline-stroke-strong-950/60 aria-[current=page]:bg-bg-soft-200 aria-[current=page]:font-medium aria-[current=page]:text-text-strong-950";
 
-const SKELETON_GROUPS = [
-  { key: "primary", headingWidth: "w-16", itemWidths: ["w-28", "w-24", "w-28"] },
-  { key: "secondary", headingWidth: "w-12", itemWidths: ["w-20", "w-20", "w-32"] },
-] as const;
-
-type AccountProps = { userName: string; userEmail?: string | null; userImage?: string | null };
-
-function getFirstName(name: string) {
-  return name.trim().split(/\s+/)[0] || name;
-}
-
-function AccountAvatarIcon({
-  userImage,
-  failedImage,
-  onImageError,
-}: {
-  userImage?: string | null;
-  failedImage: string | null;
-  onImageError: () => void;
-}) {
-  if (userImage && userImage !== failedImage) {
-    return (
-      <img
-        src={userImage}
-        alt=""
-        className="size-5 shrink-0 rounded-full object-cover"
-        onError={onImageError}
-      />
-    );
-  }
-  return <RiUser3Line aria-hidden="true" className="size-5 shrink-0 p-0.5 text-text-sub-600" />;
-}
-
-function AccountMenuDropdown({
-  firstName,
-  userEmail,
-  userImage,
-  failedImage,
-  onImageError,
-  onOpenSettings,
-  onSignOut,
-}: {
-  firstName: string;
-  userEmail?: string | null;
-  userImage?: string | null;
-  failedImage: string | null;
-  onImageError: () => void;
-  onOpenSettings: () => void;
-  onSignOut: () => void;
-}) {
-  return (
-    <Dropdown.Root>
-      <Dropdown.Trigger asChild>
-        <Button.Root
-          variant="nav"
-          size="xsmall"
-          className="min-w-0 justify-start"
-          aria-label="Account menu"
-        >
-          <AccountAvatarIcon
-            userImage={userImage}
-            failedImage={failedImage}
-            onImageError={onImageError}
-          />
-          <span className="truncate font-medium">{firstName}</span>
-          <RiArrowDownSLine aria-hidden="true" className="size-3.5 shrink-0 text-text-sub-600" />
-        </Button.Root>
-      </Dropdown.Trigger>
-      <Dropdown.Content
-        side="top"
-        align="start"
-        sideOffset={8}
-        className="w-[232px] max-w-[calc(100vw-24px)] gap-0.5 rounded-xl p-1"
-      >
-        {userEmail && (
-          <div className="truncate px-2 py-1 text-xs text-text-sub-600">{userEmail}</div>
-        )}
-        <Dropdown.Item asChild className="px-2 py-1">
-          <Link to="/lecturers">
-            <RiExternalLinkLine className="size-4 shrink-0 text-text-sub-600" />
-            Public view
-          </Link>
-        </Dropdown.Item>
-        <Dropdown.Item className="px-2 py-1" onSelect={onOpenSettings}>
-          <RiSettings3Line className="size-4 shrink-0 text-text-sub-600" />
-          Settings
-        </Dropdown.Item>
-        <Dropdown.Separator className="my-0.5" />
-        <Dropdown.Item
-          className="px-2 py-1 text-error-base data-[highlighted]:bg-error-lighter"
-          onSelect={onSignOut}
-        >
-          <RiLogoutBoxLine className="size-4 shrink-0" />
-          Sign out
-        </Dropdown.Item>
-      </Dropdown.Content>
-    </Dropdown.Root>
-  );
-}
-
 function NavigationFooter({
-  userName,
-  userEmail,
-  userImage,
+  identity,
   mobile = false,
-}: AccountProps & { mobile?: boolean }) {
+}: {
+  identity: DashboardIdentity;
+  mobile?: boolean;
+}) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const [signOutError, setSignOutError] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
-  const firstName = getFirstName(userName);
+  const firstName = getFirstName(identity.name);
 
   async function signOut() {
     setSignOutError(false);
@@ -165,15 +67,63 @@ function NavigationFooter({
         </div>
       )}
       <div className="flex items-center justify-between gap-1 border-t border-stroke-soft-200 pt-2">
-        <AccountMenuDropdown
-          firstName={firstName}
-          userEmail={userEmail}
-          userImage={userImage}
-          failedImage={failedImage}
-          onImageError={() => userImage && setFailedImage(userImage)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onSignOut={() => void signOut()}
-        />
+        <Dropdown.Root>
+          <Dropdown.Trigger asChild>
+            <Button.Root
+              variant="nav"
+              size="xsmall"
+              className="min-w-0 justify-start"
+              aria-label="Account menu"
+            >
+              {identity.image && identity.image !== failedImage ? (
+                <img
+                  src={identity.image}
+                  alt=""
+                  className="size-5 shrink-0 rounded-full object-cover"
+                  onError={() => identity.image && setFailedImage(identity.image)}
+                />
+              ) : (
+                <RiUser3Line
+                  aria-hidden="true"
+                  className="size-5 shrink-0 p-0.5 text-text-sub-600"
+                />
+              )}
+              <span className="truncate font-medium">{firstName}</span>
+              <RiArrowDownSLine
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-text-sub-600"
+              />
+            </Button.Root>
+          </Dropdown.Trigger>
+          <Dropdown.Content
+            side="top"
+            align="start"
+            sideOffset={8}
+            className="w-[232px] max-w-[calc(100vw-24px)] gap-0.5 rounded-xl p-1"
+          >
+            {identity.email && (
+              <div className="truncate px-2 py-1 text-xs text-text-sub-600">{identity.email}</div>
+            )}
+            <Dropdown.Item asChild className="px-2 py-1">
+              <Link to="/lecturers">
+                <RiExternalLinkLine className="size-4 shrink-0 text-text-sub-600" />
+                Public view
+              </Link>
+            </Dropdown.Item>
+            <Dropdown.Item className="px-2 py-1" onSelect={() => setSettingsOpen(true)}>
+              <RiSettings3Line className="size-4 shrink-0 text-text-sub-600" />
+              Settings
+            </Dropdown.Item>
+            <Dropdown.Separator className="my-0.5" />
+            <Dropdown.Item
+              className="px-2 py-1 text-error-base data-[highlighted]:bg-error-lighter"
+              onSelect={() => void signOut()}
+            >
+              <RiLogoutBoxLine className="size-4 shrink-0" />
+              Sign out
+            </Dropdown.Item>
+          </Dropdown.Content>
+        </Dropdown.Root>
         <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
         {!mobile && <NotificationsPopover />}
       </div>
@@ -237,38 +187,8 @@ function ModerationNavSections({
   );
 }
 
-function ModerationSkeletonGroup({
-  group,
-  mobile,
-}: {
-  group: (typeof SKELETON_GROUPS)[number];
-  mobile: boolean;
-}) {
-  return (
-    <div className="space-y-1">
-      <div className="px-2.5 py-0.5">
-        <div
-          className={`h-3 animate-pulse rounded bg-bg-soft-200/80 motion-reduce:animate-none ${group.headingWidth}`}
-        />
-      </div>
-      <div className="space-y-0.5">
-        {group.itemWidths.map((widthClass, index) => (
-          <div
-            key={`${group.key}-${index}`}
-            className={`flex w-full items-center gap-2 rounded-lg px-2.5 ${mobile ? "min-h-11" : "h-8"}`}
-          >
-            <div className="size-4 shrink-0 animate-pulse rounded bg-bg-soft-200/80 motion-reduce:animate-none" />
-            <div
-              className={`h-3 animate-pulse rounded bg-bg-soft-200/70 motion-reduce:animate-none ${widthClass}`}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function ModerationSidebarSkeleton({ mobile = false }: { mobile?: boolean }) {
+  const rowClass = `flex w-full items-center gap-2 rounded-lg px-2.5 ${mobile ? "min-h-11" : "h-8"}`;
   return (
     <div
       role="status"
@@ -278,22 +198,71 @@ function ModerationSidebarSkeleton({ mobile = false }: { mobile?: boolean }) {
     >
       <span className="sr-only">Loading navigation</span>
       <div aria-hidden="true" className="space-y-4">
-        {SKELETON_GROUPS.map((group) => (
-          <ModerationSkeletonGroup key={group.key} group={group} mobile={mobile} />
-        ))}
+        <div className="space-y-1">
+          <div className="px-2.5 py-0.5">
+            <Skeleton className="h-3 w-16" />
+          </div>
+          <div className="space-y-0.5">
+            <div className={rowClass}>
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+            <div className={rowClass}>
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+            <div className={rowClass}>
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+          </div>
+        </div>
+        <div className="space-y-1">
+          <div className="px-2.5 py-0.5">
+            <Skeleton className="h-3 w-12" />
+          </div>
+          <div className="space-y-0.5">
+            <div className={rowClass}>
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <div className={rowClass}>
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <div className={rowClass}>
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="h-3 w-32" />
+            </div>
+          </div>
+        </div>
       </div>
       <div aria-hidden="true" className="mt-auto pt-4">
         <div className="flex items-center justify-between gap-1 border-t border-stroke-soft-200 pt-2">
           <div className="flex h-7 items-center gap-2 px-2">
-            <div className="size-5 shrink-0 animate-pulse rounded-full bg-bg-soft-200/80 motion-reduce:animate-none" />
-            <div className="h-3 w-16 animate-pulse rounded bg-bg-soft-200/80 motion-reduce:animate-none" />
+            <Skeleton className="size-5 shrink-0 rounded-full" />
+            <Skeleton className="h-3 w-16" />
           </div>
-          {!mobile && (
-            <div className="size-7 shrink-0 animate-pulse rounded-lg bg-bg-soft-200/70 motion-reduce:animate-none" />
-          )}
+          {!mobile && <Skeleton className="size-7 shrink-0 rounded-lg" />}
         </div>
       </div>
     </div>
+  );
+}
+
+function ModerationNavBody({
+  identity,
+  mobile = false,
+}: {
+  identity?: DashboardIdentity;
+  mobile?: boolean;
+}) {
+  if (!identity) return <ModerationSidebarSkeleton mobile={mobile} />;
+  return (
+    <>
+      <ModerationNavSections role={identity.role} closeOnNavigate={mobile} />
+      <NavigationFooter identity={identity} mobile={mobile} />
+    </>
   );
 }
 
@@ -305,59 +274,8 @@ export function ModerationSidebar({ identity }: { identity?: DashboardIdentity }
       inert={!sidebarOpen}
       className="absolute inset-y-0 start-0 hidden w-(--sidebar-width) flex-col py-2.5 pl-1 pr-2.5 md:flex"
     >
-      {identity ? (
-        <>
-          <ModerationNavSections role={identity.role} />
-          <NavigationFooter
-            userName={identity.name}
-            userEmail={identity.email}
-            userImage={identity.image}
-          />
-        </>
-      ) : (
-        <ModerationSidebarSkeleton />
-      )}
+      <ModerationNavBody identity={identity} />
     </aside>
-  );
-}
-
-function MobileDrawerContent({ identity }: { identity?: DashboardIdentity }) {
-  return (
-    <Drawer.Content className="max-w-[220px]">
-      <Drawer.Title className="sr-only">Moderation navigation</Drawer.Title>
-      <Drawer.Description className="sr-only">
-        Choose a moderation section or return to public reviews.
-      </Drawer.Description>
-      <Drawer.Header className="justify-end px-2 py-1.5">
-        <Drawer.Close asChild>
-          <Button.Root
-            variant="neutral"
-            mode="ghost"
-            size="xsmall"
-            iconOnly
-            className="shrink-0"
-            aria-label="Close navigation"
-          >
-            <RiCloseLine className="size-5" />
-          </Button.Root>
-        </Drawer.Close>
-      </Drawer.Header>
-      <Drawer.Body className="flex min-h-0 flex-1 flex-col px-2 pb-2">
-        {identity ? (
-          <>
-            <ModerationNavSections role={identity.role} closeOnNavigate />
-            <NavigationFooter
-              userName={identity.name}
-              userEmail={identity.email}
-              userImage={identity.image}
-              mobile
-            />
-          </>
-        ) : (
-          <ModerationSidebarSkeleton mobile />
-        )}
-      </Drawer.Body>
-    </Drawer.Content>
   );
 }
 
@@ -377,7 +295,29 @@ export function MobileModerationMenu() {
           <RiMenuLine className="size-5" />
         </Button.Root>
       </Drawer.Trigger>
-      <MobileDrawerContent identity={identity} />
+      <Drawer.Content className="max-w-[220px]">
+        <Drawer.Title className="sr-only">Moderation navigation</Drawer.Title>
+        <Drawer.Description className="sr-only">
+          Choose a moderation section or return to public reviews.
+        </Drawer.Description>
+        <Drawer.Header className="justify-end px-2 py-1.5">
+          <Drawer.Close asChild>
+            <Button.Root
+              variant="neutral"
+              mode="ghost"
+              size="xsmall"
+              iconOnly
+              className="shrink-0"
+              aria-label="Close navigation"
+            >
+              <RiCloseLine className="size-5" />
+            </Button.Root>
+          </Drawer.Close>
+        </Drawer.Header>
+        <Drawer.Body className="flex min-h-0 flex-1 flex-col px-2 pb-2">
+          <ModerationNavBody identity={identity} mobile />
+        </Drawer.Body>
+      </Drawer.Content>
     </Drawer.Root>
   );
 }

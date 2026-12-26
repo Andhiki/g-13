@@ -2,6 +2,7 @@ import type { CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula"
 import { courseTitle } from "@g13/i18n";
 import type { Language } from "@g13/i18n";
 import type { Messages } from "@g13/i18n/messages";
+import { creditsFor } from "@/courses/course-utils";
 import { canonicalUrl, siteOrigin } from "./site";
 import {
   buildBreadcrumbListJsonLd,
@@ -56,6 +57,35 @@ export function brandName(common?: Messages): string {
   return formatMessage(common, seoDefaults.brandKey);
 }
 
+type HeadMetaTag = {
+  charSet?: string;
+  title?: string;
+  name?: string;
+  property?: string;
+  content?: string;
+};
+
+function socialMetaTags({
+  title,
+  description,
+  url,
+  imageAlt,
+}: {
+  title: string;
+  description: string;
+  url?: string;
+  imageAlt?: string;
+}): HeadMetaTag[] {
+  return [
+    ...(url ? [{ property: "og:url", content: url }] : []),
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    ...(imageAlt ? [{ property: "og:image:alt", content: imageAlt }] : []),
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+  ];
+}
+
 /** Root head metadata, icons, manifest, and site-wide JSON-LD. */
 export function rootSeoHead({ language, common }: { language: Language; common?: Messages }) {
   const brand = brandName(common);
@@ -64,34 +94,32 @@ export function rootSeoHead({ language, common }: { language: Language; common?:
   const imageAlt = formatMessage(common, seoDefaults.imageAltKey);
   const { locale, alternate } = ogLocale(language);
 
+  const meta: HeadMetaTag[] = [
+    { charSet: "utf8" },
+    {
+      name: "viewport",
+      content:
+        "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
+    },
+    ...(isNoIndexEnvironment ? [{ name: "robots", content: "noindex, nofollow" }] : []),
+    { title },
+    { name: "description", content: description },
+    { property: "og:type", content: "website" },
+    { property: "og:site_name", content: brand },
+    { property: "og:locale", content: locale },
+    { property: "og:locale:alternate", content: alternate },
+    { property: "og:image", content: socialPreviewImage.url },
+    { property: "og:image:width", content: socialPreviewImage.width },
+    { property: "og:image:height", content: socialPreviewImage.height },
+    { property: "og:image:type", content: socialPreviewImage.type },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:image", content: socialPreviewImage.url },
+    { name: "twitter:image:alt", content: imageAlt },
+    ...socialMetaTags({ title, description, imageAlt }),
+  ];
+
   return {
-    meta: [
-      { charSet: "utf8" },
-      {
-        name: "viewport",
-        content:
-          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
-      },
-      ...(isNoIndexEnvironment ? [{ name: "robots", content: "noindex, nofollow" }] : []),
-      { title },
-      { name: "description", content: description },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: brand },
-      { property: "og:locale", content: locale },
-      { property: "og:locale:alternate", content: alternate },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:image", content: socialPreviewImage.url },
-      { property: "og:image:width", content: socialPreviewImage.width },
-      { property: "og:image:height", content: socialPreviewImage.height },
-      { property: "og:image:type", content: socialPreviewImage.type },
-      { property: "og:image:alt", content: imageAlt },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: title },
-      { name: "twitter:description", content: description },
-      { name: "twitter:image", content: socialPreviewImage.url },
-      { name: "twitter:image:alt", content: imageAlt },
-    ],
+    meta,
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/icon-192.png" },
@@ -146,19 +174,19 @@ export function publicPageHead({
     ...jsonLd.map(jsonLdScript),
   ];
 
+  const meta: HeadMetaTag[] = [
+    { title },
+    { name: "description", content: description },
+    ...socialMetaTags({
+      title,
+      description,
+      url,
+      imageAlt: common ? formatMessage(common, seoDefaults.imageAltKey) : undefined,
+    }),
+  ];
+
   return {
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:url", content: url },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      ...(common
-        ? [{ property: "og:image:alt", content: formatMessage(common, seoDefaults.imageAltKey) }]
-        : []),
-      { name: "twitter:title", content: title },
-      { name: "twitter:description", content: description },
-    ],
+    meta,
     links: [{ rel: "canonical", href: url }],
     ...(scripts.length > 0 ? { scripts } : null),
   };
@@ -189,13 +217,11 @@ export function buildHomeHead({
 }) {
   const brand = brandName(common);
   if (!edition || !course) {
-    const validKurikulum =
-      edition && typeof search?.kurikulum === "string" && search.kurikulum === edition.curriculum.id
-        ? search.kurikulum
-        : undefined;
+    const kurikulum =
+      search?.kurikulum === edition?.curriculum.id ? edition?.curriculum.id : undefined;
     return publicPageHead({
       pathname: "/",
-      search: validKurikulum ? { kurikulum: validKurikulum } : undefined,
+      search: { kurikulum },
       title: formatMessage(common, seoDefaults.homeTitleKey),
       description: formatMessage(common, seoDefaults.homeDescriptionKey),
       common,
@@ -205,8 +231,7 @@ export function buildHomeHead({
   const name = courseTitle(course, language);
   const code = course.code.trim();
   const editionLabel = edition.curriculum.edition;
-  const credits =
-    course.placements.find((placement) => placement.credits !== null)?.credits ?? null;
+  const credits = creditsFor(course);
   const courseById = new Map(edition.curriculum.all.map((entry) => [entry.id, entry]));
   const prerequisiteNames = [
     ...new Set(

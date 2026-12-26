@@ -3,7 +3,6 @@ import type { Node } from "@xyflow/react";
 
 export type MapCourseState = "selected" | "prerequisite" | "dependent" | "unrelated" | null;
 export type CourseNodeData = {
-  kind: "course";
   course: CurriculumCourse;
   state: MapCourseState;
   incoming: string[];
@@ -11,7 +10,6 @@ export type CourseNodeData = {
   choose: (id: string) => void;
 };
 export type LaneNodeData = {
-  kind: "lane";
   title: string;
   active: boolean;
 };

@@ -33,7 +33,6 @@ function StarRatingInput({
     id: number;
     startX: number;
     captured: boolean;
-    dragged: boolean;
   } | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -48,7 +47,6 @@ function StarRatingInput({
           id: event.pointerId,
           startX: event.clientX,
           captured: false,
-          dragged: false,
         };
       }}
       onPointerMove={(event) => {
@@ -57,7 +55,6 @@ function StarRatingInput({
         if (!active.captured) {
           if (Math.abs(event.clientX - active.startX) < 6) return;
           active.captured = true;
-          active.dragged = true;
           event.currentTarget.setPointerCapture(event.pointerId);
         }
         const next = scoreFromPointerX(event.currentTarget, event.clientX, value);
@@ -65,7 +62,7 @@ function StarRatingInput({
       }}
       onPointerUp={(event) => {
         if (pointerRef.current?.id !== event.pointerId) return;
-        if (pointerRef.current.dragged) suppressClickRef.current = true;
+        if (pointerRef.current.captured) suppressClickRef.current = true;
         pointerRef.current = null;
       }}
       onPointerCancel={() => {
@@ -111,55 +108,6 @@ function StarRatingInput({
   );
 }
 
-function StarRatingControlColumn({
-  id,
-  name,
-  label,
-  describedBy,
-  value,
-  error,
-  onChange,
-}: {
-  id: string;
-  name: string;
-  label: string;
-  describedBy: string;
-  value: number;
-  error?: string;
-  onChange: (value: number) => void;
-}) {
-  const { text } = useLocale("lecturers");
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <StarRatingInput
-          id={id}
-          name={name}
-          label={label}
-          describedBy={describedBy}
-          value={value}
-          error={error}
-          onChange={onChange}
-        />
-        <Typography as="span" variant="caption" color="muted" aria-live="polite">
-          {value ? `${value}/5` : text("Not rated")}
-        </Typography>
-      </div>
-      {error && (
-        <Typography
-          as="p"
-          variant="caption"
-          color="danger"
-          id={`${id}-error`}
-          className="mb-0 mt-1"
-        >
-          {error}
-        </Typography>
-      )}
-    </div>
-  );
-}
-
 export function StarRatingField({
   name,
   label,
@@ -175,6 +123,7 @@ export function StarRatingField({
   onChange: (value: number) => void;
   error?: string;
 }) {
+  const { text } = useLocale("lecturers");
   const id = useId();
   const describedBy = `${id}-hint${error ? ` ${id}-error` : ""}`;
 
@@ -197,15 +146,33 @@ export function StarRatingField({
             {hint}
           </Typography>
         </div>
-        <StarRatingControlColumn
-          id={id}
-          name={name}
-          label={label}
-          describedBy={describedBy}
-          value={value}
-          error={error}
-          onChange={onChange}
-        />
+        <div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StarRatingInput
+              id={id}
+              name={name}
+              label={label}
+              describedBy={describedBy}
+              value={value}
+              error={error}
+              onChange={onChange}
+            />
+            <Typography as="span" variant="caption" color="muted" aria-live="polite">
+              {value ? `${value}/5` : text("Not rated")}
+            </Typography>
+          </div>
+          {error && (
+            <Typography
+              as="p"
+              variant="caption"
+              color="danger"
+              id={`${id}-error`}
+              className="mb-0 mt-1"
+            >
+              {error}
+            </Typography>
+          )}
+        </div>
       </div>
     </fieldset>
   );

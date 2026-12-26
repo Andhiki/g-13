@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { Effect } from "effect";
-import { projectAdminIdentity } from "../admin/identity";
 import { authenticatedMiddleware } from "../auth/middleware";
-import { runHandler, validateRequest } from "../runtime";
+import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import { NotificationIdInput, NotificationsPageInput } from "./schemas";
 import {
   archiveUserNotification,
@@ -15,12 +13,7 @@ export const loadNotifications = createServerFn({ method: "GET" })
   .middleware([authenticatedMiddleware])
   .validator(validateRequest(NotificationsPageInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(
-      inspectNotifications(session.user, data.cursor, data.filter).pipe(
-        Effect.map((page) => ({ ...page, identity: projectAdminIdentity(session.user) })),
-      ),
-      session.user,
-    ),
+    runAdminPage(inspectNotifications(session.user, data.cursor, data.filter), session.user),
   );
 
 export const markNotificationAsRead = createServerFn({ method: "POST" })

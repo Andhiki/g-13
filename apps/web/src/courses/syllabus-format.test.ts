@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { syllabusPoints } from "./syllabus-format";
+import { syllabusPoints } from "./course-utils";
 
 test("formats topic delimiters while retaining prose and decimal numbers", () => {
   expect(syllabusPoints("Tree; Graf; Pencarian.")).toEqual(["Tree", "Graf", "Pencarian."]);

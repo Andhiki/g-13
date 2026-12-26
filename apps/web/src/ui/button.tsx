@@ -1,17 +1,15 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
-import { isValidElement } from "react";
-import type { ComponentProps, MouseEvent, MouseEventHandler } from "react";
 import type { VariantProps } from "tailwind-variants";
+import { ActionButton } from "./button-spinner";
+import type { ActionButtonBaseProps } from "./button-spinner";
 import { tv } from "./tv";
-import { ButtonContent } from "./button-spinner";
-import type { ButtonContentProps } from "./button-spinner";
 
 export const buttonVariants = tv({
   base: [
     "group relative inline-flex items-center justify-center whitespace-nowrap outline-none",
     "transition duration-200 ease-out focus:outline-none focus-visible:outline-solid",
     "disabled:pointer-events-none disabled:bg-bg-weak-50 disabled:text-text-disabled-300 disabled:ring-transparent",
+    "pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
   ],
   variants: {
     variant: {
@@ -30,13 +28,13 @@ export const buttonVariants = tv({
     },
     size: {
       medium:
-        "h-10 gap-3 rounded-10 px-3.5 text-label-sm focus-visible:outline-2 focus-visible:outline-offset-2 pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
+        "h-10 gap-3 rounded-10 px-3.5 text-label-sm focus-visible:outline-2 focus-visible:outline-offset-2",
       small:
-        "h-9 gap-3 rounded-lg px-3 text-label-sm focus-visible:outline-2 focus-visible:outline-offset-1 pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
+        "h-9 gap-3 rounded-lg px-3 text-label-sm focus-visible:outline-2 focus-visible:outline-offset-1",
       xsmall:
-        "h-8 gap-2.5 rounded-lg px-2.5 text-label-sm focus-visible:outline-[1.5px] focus-visible:outline-offset-1 pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
+        "h-8 gap-2.5 rounded-lg px-2.5 text-label-sm focus-visible:outline-[1.5px] focus-visible:outline-offset-1",
       xxsmall:
-        "h-7 gap-2.5 rounded-lg px-2 text-label-xs focus-visible:outline-[1.5px] focus-visible:outline-offset-0 pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
+        "h-7 gap-2.5 rounded-lg px-2 text-label-xs focus-visible:outline-[1.5px] focus-visible:outline-offset-0",
     },
     iconOnly: { true: "" },
     compact: { true: "" },
@@ -51,12 +49,6 @@ export const buttonVariants = tv({
       // The dark themes use a light primary color, which needs dark text.
       class:
         "bg-primary-base text-static-white hover:bg-primary-darker dark:text-static-black dark:hover:bg-primary-base/85",
-    },
-    {
-      variant: "primary",
-      mode: "stroke",
-      class:
-        "bg-bg-white-0 text-primary-base ring-primary-base hover:bg-primary-alpha-10 hover:ring-transparent",
     },
     {
       variant: "primary",
@@ -104,12 +96,6 @@ export const buttonVariants = tv({
     },
     {
       variant: "error",
-      mode: "stroke",
-      class:
-        "bg-bg-white-0 text-error-base ring-error-base hover:bg-red-alpha-10 hover:ring-transparent",
-    },
-    {
-      variant: "error",
       mode: "lighter",
       class:
         "bg-red-alpha-10 text-error-base ring-transparent hover:bg-bg-white-0 hover:ring-error-base",
@@ -129,46 +115,14 @@ export const buttonVariants = tv({
       class:
         "bg-transparent ring-transparent gap-1.5 rounded-lg px-2 text-label-xs text-text-strong-950 hover:bg-bg-soft-200/60 data-open:bg-bg-soft-200",
     },
-    {
-      size: "medium",
-      iconOnly: true,
-      class: "size-10 p-0",
-    },
-    {
-      size: "xsmall",
-      iconOnly: true,
-      class: "size-8 p-0",
-    },
-    {
-      size: "xxsmall",
-      iconOnly: true,
-      class: "size-7 p-0",
-    },
-    {
-      size: "small",
-      compact: true,
-      class: "gap-1.5 text-label-xs",
-    },
-    {
-      size: "xxsmall",
-      compact: true,
-      class: "gap-1",
-    },
-    {
-      size: "medium",
-      compact: true,
-      class: "gap-2",
-    },
-    {
-      size: "xsmall",
-      compact: true,
-      class: "gap-1.5 px-2",
-    },
-    {
-      size: "xsmall",
-      wide: true,
-      class: "px-3",
-    },
+    { size: "medium", iconOnly: true, class: "size-10 p-0" },
+    { size: "xsmall", iconOnly: true, class: "size-8 p-0" },
+    { size: "xxsmall", iconOnly: true, class: "size-7 p-0" },
+    { size: "small", compact: true, class: "gap-1.5 text-label-xs" },
+    { size: "xxsmall", compact: true, class: "gap-1" },
+    { size: "medium", compact: true, class: "gap-2" },
+    { size: "xsmall", compact: true, class: "gap-1.5 px-2" },
+    { size: "xsmall", wide: true, class: "px-3" },
     {
       variant: "neutral",
       mode: "ghost",
@@ -185,17 +139,9 @@ export const buttonVariants = tv({
   defaultVariants: { variant: "primary", mode: "filled", size: "medium" },
 });
 
-// With asChild the click lands on the child element, not necessarily a button.
-type ButtonProps = Omit<ComponentProps<"button">, "onClick"> &
-  VariantProps<typeof buttonVariants> &
-  ButtonContentProps & {
-    asChild?: boolean;
-    isLoading?: boolean;
-    onClick?: MouseEventHandler<HTMLElement>;
-  };
+type ButtonProps = ActionButtonBaseProps & VariantProps<typeof buttonVariants>;
 
-function Root({
-  asChild,
+function ButtonRoot({
   className,
   variant,
   mode,
@@ -205,58 +151,26 @@ function Root({
   active,
   wide,
   steady,
-  type = "button",
-  isLoading = false,
-  icon,
-  iconPosition,
-  disabled,
-  onClick,
-  children,
   ...props
 }: ButtonProps) {
-  const classes = buttonVariants({
-    variant,
-    mode,
-    size,
-    iconOnly,
-    compact,
-    active,
-    wide,
-    steady,
-    className,
-  });
-  // Keep loading controlled by isLoading, even if a caller returns a promise.
-  const handleClick = onClick
-    ? (event: MouseEvent<HTMLElement>) => {
-        onClick(event);
-      }
-    : undefined;
-  if (asChild) {
-    if (!isValidElement(children)) return null;
-    return (
-      <ButtonPrimitive render={children} className={classes} onClick={handleClick} {...props} />
-    );
-  }
-  const spinnerSize = size === "xxsmall" || size === "xsmall" ? "sm" : "md";
   return (
-    <ButtonPrimitive
-      className={classes}
-      type={type}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
-      onClick={handleClick}
+    <ActionButton
+      asChildName="Button.Root"
+      classes={buttonVariants({
+        variant,
+        mode,
+        size,
+        iconOnly,
+        compact,
+        active,
+        wide,
+        steady,
+        className,
+      })}
+      spinnerSize={size === "xxsmall" || size === "xsmall" ? "sm" : "md"}
       {...props}
-    >
-      <ButtonContent
-        icon={icon}
-        iconPosition={iconPosition}
-        isLoading={isLoading}
-        size={spinnerSize}
-      >
-        {children}
-      </ButtonContent>
-    </ButtonPrimitive>
+    />
   );
 }
 
-export const Button = { Root };
+export const Button = { Root: ButtonRoot };

@@ -1,9 +1,9 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions } from "@tanstack/react-query";
 import { loadNotifications } from "@/server/notifications/handler";
 import type { NotificationCursor, NotificationFilter } from "@/server/notifications/schemas";
 import {
   ADMIN_STALE_TIME,
-  adminRefetchOnFocus,
+  adminQueryOptions,
 } from "@/routes/dashboard/_authenticated/-client/admin-query";
 
 const firstPage: NotificationCursor | null = null;
@@ -19,15 +19,11 @@ export function notificationsQuery(filter: NotificationFilter = "all") {
     initialPageParam: firstPage,
     getNextPageParam: (page) => page.nextCursor,
     staleTime: ADMIN_STALE_TIME,
-    refetchOnWindowFocus: adminRefetchOnFocus,
   });
 }
 
 export function notificationPopoverQuery() {
-  return queryOptions({
-    queryKey: ["notifications", "popover"],
-    queryFn: () => loadNotifications({ data: { filter: "unread" } }),
-    staleTime: ADMIN_STALE_TIME,
-    refetchOnWindowFocus: adminRefetchOnFocus,
-  });
+  return adminQueryOptions(["notifications", "popover"] as const, () =>
+    loadNotifications({ data: { filter: "unread" } }),
+  );
 }

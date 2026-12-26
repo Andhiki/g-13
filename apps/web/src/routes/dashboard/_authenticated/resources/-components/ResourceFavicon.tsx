@@ -7,17 +7,11 @@ function faviconUrl(url: string): string {
 }
 
 /** The site's own favicon with a neutral fallback, so a missing icon never leaves a broken image. */
-export function ResourceFavicon({
-  url,
-  className = "size-4",
-}: {
-  url: string;
-  className?: string;
-}) {
+export function ResourceFavicon({ url }: { url: string }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   if (failedUrl === url) {
-    return <RiLinkM aria-hidden="true" className={`${className} shrink-0 text-text-sub-600`} />;
+    return <RiLinkM aria-hidden="true" className="size-4 shrink-0 text-text-sub-600" />;
   }
 
   return (
@@ -29,7 +23,7 @@ export function ResourceFavicon({
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      className={`${className} shrink-0 rounded-sm object-contain`}
+      className="size-4 shrink-0 rounded-sm object-contain"
       onError={() => setFailedUrl(url)}
     />
   );

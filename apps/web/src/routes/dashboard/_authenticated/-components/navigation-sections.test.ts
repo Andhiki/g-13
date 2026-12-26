@@ -46,8 +46,6 @@ it("hides admin-only sections from maintainers", () => {
   ]);
 });
 
-it("hides all sections for regular users or unverified roles", () => {
+it("hides all sections for regular users", () => {
   expect(getVisibleSectionGroups("user")).toEqual([]);
-  expect(getVisibleSectionGroups(null)).toEqual([]);
-  expect(getVisibleSectionGroups(undefined)).toEqual([]);
 });

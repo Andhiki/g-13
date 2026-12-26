@@ -1,10 +1,11 @@
-import { Cause, Clock, Context, Effect, Exit, Layer, Schema } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import { Context, Effect, Exit, Layer, Schema } from "effect";
+import { HttpClient } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
 // oxlint-disable-next-line import/no-namespace -- the CommonJS fallback below needs the whole module object
 import * as indonesianBadwords from "indonesian-badwords";
 import { truncateTraceText } from "./langfuse";
 import type { OmniModerationObservation, OmniResultDetail } from "./langfuse";
+import { isRecord, postModerationJson, providerModel } from "./moderation-http";
 
 export const OMNI_MODEL = "omni-moderation-latest";
 const OMNI_ENDPOINT = "https://api.openai.com/v1/moderations";
@@ -85,103 +86,87 @@ function hasProfanity({ body, displayName }: ReviewScreeningInput): boolean {
   return [body, displayName ?? ""].some(hasReviewProfanity);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function extractOmniResults(parsed: unknown): OmniResultDetail[] {
   if (!isRecord(parsed) || !Array.isArray(parsed.results)) return [];
-  const details: OmniResultDetail[] = [];
-  for (const item of parsed.results) {
-    if (!isRecord(item) || !isRecord(item.categories)) continue;
-    const categories: Record<string, boolean> = {};
-    for (const [key, value] of Object.entries(item.categories)) {
-      if (typeof value === "boolean") categories[key] = value;
-    }
-    let categoryScores: Record<string, number> | undefined;
-    if (isRecord(item.category_scores)) {
-      const scores: Record<string, number> = {};
-      for (const [key, value] of Object.entries(item.category_scores)) {
-        if (typeof value === "number" && Number.isFinite(value)) scores[key] = value;
-      }
-      if (Object.keys(scores).length > 0) categoryScores = scores;
-    }
-    details.push({
-      ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : null),
-      categories,
-      ...(categoryScores ? { category_scores: categoryScores } : null),
-    });
-  }
-  return details;
+  return parsed.results.flatMap((item): OmniResultDetail[] => {
+    if (!isRecord(item) || !isRecord(item.categories)) return [];
+    const categories = Object.fromEntries(
+      Object.entries(item.categories).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+      ),
+    );
+    const scores = isRecord(item.category_scores)
+      ? Object.fromEntries(
+          Object.entries(item.category_scores).filter(
+            (entry): entry is [string, number] =>
+              typeof entry[1] === "number" && Number.isFinite(entry[1]),
+          ),
+        )
+      : undefined;
+    return [
+      {
+        ...(typeof item.flagged === "boolean" ? { flagged: item.flagged } : null),
+        categories,
+        ...(scores && Object.keys(scores).length > 0 ? { category_scores: scores } : null),
+      },
+    ];
+  });
 }
 
-function parseOmniJsonResult(
-  rawText: string,
-  textsLength: number,
-  requestPayload: { model: string; input: string[] },
-  httpStatus: number,
-  startedAtMs: number,
-  endedAtMs: number,
-): OmniModerationRun {
-  const latencyMs = Math.max(0, endedAtMs - startedAtMs);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    return {
-      result: "unscorable",
-      observation: {
-        model: OMNI_MODEL,
-        input: requestPayload,
-        output: { raw: truncateTraceText(rawText) },
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs,
-        httpStatus,
-        error: "invalid_provider_json",
-      },
-    };
+/**
+ * Classifies the body and chosen name with OpenAI Omni moderation and captures
+ * trace metadata for Langfuse. Only the harassment and hate categories count.
+ * Fails closed: a missing key, an error status, a timeout or a malformed
+ * response is unscorable.
+ */
+export const classifyWithOmni = Effect.fn("classifyWithOmni")(function* (
+  { body, displayName }: ReviewScreeningInput,
+  apiKey: string,
+): Effect.fn.Return<OmniModerationRun, never, HttpClient.HttpClient> {
+  const texts = [body, ...(displayName ? [displayName] : [])];
+  const requestPayload = { model: OMNI_MODEL, input: texts };
+  const response = yield* postModerationJson({
+    endpoint: OMNI_ENDPOINT,
+    apiKey,
+    payload: requestPayload,
+    timeoutMs: OMNI_TIMEOUT_MS,
+  });
+  const run = (
+    verdict: ReviewScreeningResult,
+    extra: Pick<OmniModerationObservation, "output" | "error"> & { model?: string },
+  ): OmniModerationRun => ({
+    result: verdict,
+    observation: {
+      model: extra.model ?? OMNI_MODEL,
+      input: requestPayload,
+      output: extra.output,
+      verdict,
+      startedAtMs: response.startedAtMs,
+      endedAtMs: response.endedAtMs,
+      ...(response.httpStatus !== undefined ? { httpStatus: response.httpStatus } : null),
+      ...(extra.error ? { error: extra.error } : null),
+    },
+  });
+
+  if (!response.ok) {
+    return run("unscorable", {
+      output: response.rawText !== undefined ? { raw: truncateTraceText(response.rawText) } : null,
+      error: response.errorCode,
+    });
   }
 
-  const decoded = Schema.decodeUnknownExit(OmniResponse)(parsed);
+  const decoded = Schema.decodeUnknownExit(OmniResponse)(response.parsed);
   if (Exit.isFailure(decoded)) {
-    return {
-      result: "unscorable",
-      observation: {
-        model: OMNI_MODEL,
-        input: requestPayload,
-        output: { raw: truncateTraceText(rawText) },
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs,
-        httpStatus,
-        error: "invalid_response_schema",
-      },
-    };
+    return run("unscorable", {
+      output: { raw: truncateTraceText(response.rawText) },
+      error: "invalid_response_schema",
+    });
   }
 
-  const model =
-    isRecord(parsed) && typeof parsed.model === "string" && parsed.model.trim()
-      ? parsed.model.trim()
-      : OMNI_MODEL;
-  const extractedResults = extractOmniResults(parsed);
-  if (decoded.value.results.length !== textsLength) {
-    return {
-      result: "unscorable",
-      observation: {
-        model,
-        input: requestPayload,
-        output: { results: extractedResults },
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs,
-        httpStatus,
-        error: "result_count_mismatch",
-      },
-    };
+  const model = providerModel(response.parsed, OMNI_MODEL);
+  const results = extractOmniResults(response.parsed);
+  if (decoded.value.results.length !== texts.length) {
+    return run("unscorable", { model, output: { results }, error: "result_count_mismatch" });
   }
 
   const verdict: ReviewScreeningResult = decoded.value.results.some(({ categories }) =>
@@ -189,132 +174,14 @@ function parseOmniJsonResult(
   )
     ? "flagged"
     : "clear";
-
-  return {
-    result: verdict,
-    observation: {
-      model,
-      input: requestPayload,
-      output: { results: extractedResults },
-      verdict,
-      startedAtMs,
-      endedAtMs,
-      latencyMs,
-      httpStatus,
-    },
-  };
-}
-
-/**
- * Classifies the body and chosen name with OpenAI Omni moderation and captures
- * trace metadata for Langfuse. Fails closed: a missing key, an error status, a
- * timeout or a malformed response is unscorable.
- */
-export const classifyWithOmniDetailed = Effect.fn("classifyWithOmniDetailed")(function* (
-  { body, displayName }: ReviewScreeningInput,
-  apiKey: string,
-): Effect.fn.Return<OmniModerationRun, never, HttpClient.HttpClient> {
-  const startedAtMs = yield* Clock.currentTimeMillis;
-  const texts = [body, ...(displayName ? [displayName] : [])];
-  const requestPayload = { model: OMNI_MODEL, input: texts };
-  const trimmedKey = apiKey.trim();
-
-  if (!trimmedKey) {
-    const endedAtMs = yield* Clock.currentTimeMillis;
-    return {
-      result: "unscorable",
-      observation: {
-        model: OMNI_MODEL,
-        input: requestPayload,
-        output: null,
-        verdict: "unscorable",
-        startedAtMs,
-        endedAtMs,
-        latencyMs: Math.max(0, endedAtMs - startedAtMs),
-        error: "missing_api_key",
-      },
-    };
-  }
-
-  const client = yield* HttpClient.HttpClient;
-  const request = HttpClientRequest.post(OMNI_ENDPOINT).pipe(
-    HttpClientRequest.bearerToken(trimmedKey),
-    HttpClientRequest.bodyJsonUnsafe(requestPayload),
-  );
-
-  return yield* Effect.gen(function* () {
-    const response = yield* client.execute(request);
-    const ok = response.status >= 200 && response.status < 300;
-    // A failed status keeps its code even when the error body can't be read.
-    const rawText = ok
-      ? yield* response.text
-      : yield* response.text.pipe(Effect.orElseSucceed(() => ""));
-    const endedAtMs = yield* Clock.currentTimeMillis;
-    if (!ok) {
-      return {
-        result: "unscorable",
-        observation: {
-          model: OMNI_MODEL,
-          input: requestPayload,
-          output: { raw: truncateTraceText(rawText) },
-          verdict: "unscorable",
-          startedAtMs,
-          endedAtMs,
-          latencyMs: Math.max(0, endedAtMs - startedAtMs),
-          httpStatus: response.status,
-          error: `http_${response.status}`,
-        },
-      } satisfies OmniModerationRun;
-    }
-    return parseOmniJsonResult(
-      rawText,
-      texts.length,
-      requestPayload,
-      response.status,
-      startedAtMs,
-      endedAtMs,
-    );
-  }).pipe(
-    Effect.timeout(OMNI_TIMEOUT_MS),
-    Effect.catch((error) =>
-      Effect.gen(function* () {
-        const endedAtMs = yield* Clock.currentTimeMillis;
-        return {
-          result: "unscorable",
-          observation: {
-            model: OMNI_MODEL,
-            input: requestPayload,
-            output: null,
-            verdict: "unscorable",
-            startedAtMs,
-            endedAtMs,
-            latencyMs: Math.max(0, endedAtMs - startedAtMs),
-            error: Cause.isTimeoutError(error) ? "timeout" : "fetch_failed",
-          },
-        } satisfies OmniModerationRun;
-      }),
-    ),
-  );
-});
-
-/**
- * Classifies the body and chosen name with OpenAI Omni moderation. Only the
- * harassment and hate categories count. Fails closed: a missing key, an error
- * status, a timeout or a malformed response is unscorable.
- */
-export const classifyWithOmni = Effect.fn("classifyWithOmni")(function* (
-  input: ReviewScreeningInput,
-  apiKey: string,
-) {
-  return (yield* classifyWithOmniDetailed(input, apiKey)).result;
+  return run(verdict, { model, output: { results } });
 });
 
 /** Text moderation for review bodies and chosen names. */
 export class OmniModeration extends Context.Service<
   OmniModeration,
   {
-    classify(input: ReviewScreeningInput): Effect.Effect<ReviewScreeningResult>;
-    classifyDetailed?(input: ReviewScreeningInput): Effect.Effect<OmniModerationRun>;
+    classify(input: ReviewScreeningInput): Effect.Effect<OmniModerationRun>;
   }
 >()("g13/reviews/OmniModeration") {
   /** Omni with the API key read on each use. Needs `HttpClient`. */
@@ -323,29 +190,28 @@ export class OmniModeration extends Context.Service<
       OmniModeration,
       Effect.gen(function* () {
         const client = yield* HttpClient.HttpClient;
-        const runDetailed = (input: ReviewScreeningInput) =>
-          classifyWithOmniDetailed(input, apiKey()).pipe(
-            Effect.provideService(HttpClient.HttpClient, client),
-          );
         return OmniModeration.of({
-          classify: (input) => runDetailed(input).pipe(Effect.map((run) => run.result)),
-          classifyDetailed: runDetailed,
+          classify: (input) =>
+            classifyWithOmni(input, apiKey()).pipe(
+              Effect.provideService(HttpClient.HttpClient, client),
+            ),
         });
       }),
     );
 }
 
-/** Screens review text and returns both the outcome and any Omni observation. */
-export const screenReviewTextDetailed = Effect.fn("screenReviewTextDetailed")(function* (
+/**
+ * Screens review text: contact details first, then Omni, then the profanity
+ * dictionary. Returns both the outcome and any Omni observation.
+ */
+export const screenReviewText = Effect.fn("screenReviewText")(function* (
   input: ReviewScreeningInput,
 ): Effect.fn.Return<ReviewTextScreeningRun, never, OmniModeration> {
   if (hasContactDetails(input)) {
     return { outcome: "contact-details" };
   }
   const omni = yield* OmniModeration;
-  const run = omni.classifyDetailed
-    ? yield* omni.classifyDetailed(input)
-    : { result: yield* omni.classify(input) };
+  const run = yield* omni.classify(input);
   if (run.result === "flagged") {
     return { outcome: "moderation", omni: run.observation };
   }
@@ -353,11 +219,4 @@ export const screenReviewTextDetailed = Effect.fn("screenReviewTextDetailed")(fu
     return { outcome: "unscorable", omni: run.observation };
   }
   return { outcome: hasProfanity(input) ? "profanity" : "clear", omni: run.observation };
-});
-
-/** Screens review text: contact details first, then Omni, then the profanity dictionary. */
-export const screenReviewText = Effect.fn("screenReviewText")(function* (
-  input: ReviewScreeningInput,
-) {
-  return (yield* screenReviewTextDetailed(input)).outcome;
 });
