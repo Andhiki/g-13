@@ -99,6 +99,11 @@ export const AcademicRules = Schema.Struct({
       Schema.Struct({ courseId: Schema.String, companionIds: Schema.Array(Schema.String) }),
     ),
     starredPrerequisitesConcurrent: Schema.Boolean,
+    /** The links a course meets once taken, even without a pass: every one, or those listed. */
+    takenPrerequisites: Schema.Union([
+      Schema.Literal("all"),
+      Schema.Array(Schema.Struct({ source: Schema.String, target: Schema.String })),
+    ]),
   }),
 });
 export type AcademicRules = typeof AcademicRules.Type;

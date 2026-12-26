@@ -39,7 +39,7 @@ export function RoadmapResult({
   input: PlanningInput;
   update: (next: RoadmapSearch) => void;
 }) {
-  const { text } = useLocale("roadmap");
+  const { text, courseName } = useLocale("roadmap");
   const plan = getRoadmap(input);
   const passed = input.progress ? passedCredits(plan, input.progress.semester) : 0;
   const [navigation, setNavigation] = useState<{ semester: number } | null>(null);
@@ -62,6 +62,16 @@ export function RoadmapResult({
   useKeyboardShortcuts(semesterShortcuts(lastSemester, navigateToSemester));
   const selected = plan.courses.find((x) => x.course.id === selectedId);
   const data = input.edition.curriculum;
+  const repeated = selected && input.progress?.changed[selected.course.id] === "taken";
+  const waiting = repeated
+    ? plan.courses.filter(
+        (item) =>
+          !item.passed &&
+          plan.relations.some(
+            (link) => link.source === selected.course.id && link.target === item.course.id,
+          ),
+      )
+    : [];
 
   return (
     <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
@@ -154,7 +164,7 @@ export function RoadmapResult({
         modal={false}
         course={selected?.course ?? data.all.find((course) => course.id === selectedId) ?? null}
         data={data}
-        relations={plan.relations}
+        relations={input.edition.relations}
         select={choose}
         close={() => setSelectedId(null)}
         footer={
@@ -164,8 +174,18 @@ export function RoadmapResult({
                 {text(kinds[selected.kind])}{" "}
                 {selected.passed
                   ? text("· Passed")
-                  : `${text("· Planned semester")} ${selected.semester}`}
+                  : `${text(repeated ? "· Repeat in semester" : "· Planned semester")} ${selected.semester}`}
               </Typography>
+              {repeated && (
+                <Typography as="p" variant="paragraph" color="muted" className="m-0">
+                  {waiting.length
+                    ? text("Still need you to pass this first: {{v0}}.", {
+                        v0: waiting.map((item) => courseName(item.course)).join(", "),
+                      })
+                    : text("No later course in this roadmap waits for you to pass it.")}{" "}
+                  {text("Confirm with your program.")}
+                </Typography>
+              )}
               {selected.kind === "elective" && !selected.passed && (
                 <ElectiveReplacement
                   key={selected.course.id}
