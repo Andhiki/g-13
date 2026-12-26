@@ -1,3 +1,4 @@
+import { actionError } from "@/routes/dashboard/_authenticated/-client/action-error";
 import { curriculumEditRejection } from "@/server/curricula/errors";
 
 const rejections = {
@@ -9,5 +10,5 @@ const rejections = {
 /** The message for a failed curriculum edit. */
 export function curriculumEditError(error: unknown, fallback: string): string {
   const reason = curriculumEditRejection(error);
-  return reason ? rejections[reason] : fallback;
+  return reason ? rejections[reason] : actionError(error, fallback);
 }

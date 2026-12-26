@@ -120,3 +120,48 @@ test("Announcement modal keeps header and footer fixed while scrolling and switc
   await form.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(form).toBeHidden();
 });
+
+test("A form asks before dropping typed text, and a disabled announcement opens in its own tab", async ({
+  app,
+  browser,
+  screen,
+  signIn,
+}) => {
+  const title = "Pengumuman nonaktif";
+  await signIn("admin");
+  await app.open("/dashboard/announcements");
+  await screen.getByRole("button", { name: "Add announcement", exact: true }).first().click();
+  const form = screen.getByRole("dialog", { name: "Add announcement" });
+  const titles = form.getByRole("group", { name: "Title" });
+  const messages = form.getByRole("group", { name: "Message" });
+  await titles.getByRole("textbox", { name: "Indonesian" }).fill(title);
+
+  await browser.keyboard.press("Escape");
+  const discard = screen.getByRole("dialog", { name: "Discard your changes?" });
+  await discard.getByRole("button", { name: "Keep editing" }).click();
+  await expect(discard).toBeHidden();
+  await expect(titles.getByRole("textbox", { name: "Indonesian" })).toHaveValue(title);
+
+  await titles.getByRole("textbox", { name: "English" }).fill("Disabled announcement");
+  await messages.getByRole("textbox", { name: "Indonesian" }).fill("Belum tampil.");
+  await messages.getByRole("textbox", { name: "English" }).fill("Not shown yet.");
+  await form.getByRole("switch", { name: "Enabled" }).click();
+  await form.getByRole("button", { name: "Add announcement", exact: true }).click();
+  await expect(form).toBeHidden();
+  await expect(screen.getByRole("button", { name: /^disabled/i })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(screen.getByRole("article").filter({ hasText: title })).toBeVisible();
+
+  // Open by keyboard: the closing dialog's overlay can still eat a pointer click.
+  await screen
+    .getByRole("button", { name: "Add announcement", exact: true })
+    .first()
+    .press("Enter");
+  await titles.getByRole("textbox", { name: "Indonesian" }).fill("Dibuang");
+  await browser.keyboard.press("Escape");
+  await discard.getByRole("button", { name: "Discard changes" }).click();
+  await expect(discard).toBeHidden();
+  await expect(form).toBeHidden();
+});

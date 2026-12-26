@@ -22,6 +22,7 @@ import {
   RiCloseLine,
   RiErrorWarningFill,
 } from "@remixicon/react";
+import { Button } from "@/ui/button";
 import { Typography } from "@/ui/typography";
 
 export type RelationOption<Id extends string> = {
@@ -32,10 +33,11 @@ export type RelationOption<Id extends string> = {
 
 /**
  * A relationship edited where the record is inspected: chips for the linked records and a
- * searchable list to add more. Each change saves at once; removing a chip is the undo.
+ * searchable list to add more. Each change saves at once, so a finished save offers Undo.
  * `single` keeps at most one link, and choosing another replaces it. `chipShowsDetail` names a
  * chip by its option's detail, such as a course code, with the label on hover. With `onOpen`, a chip's
- * label opens the linked record. A failed save shows its reason under the field.
+ * label opens the linked record. A failed save shows its reason under the field. Set `canUndo`
+ * to false when saving the earlier links again would not restore them exactly.
  */
 export function RelationField<Id extends string>({
   label,
@@ -50,6 +52,7 @@ export function RelationField<Id extends string>({
   onOpen,
   chipShowsDetail = false,
   chipStyle,
+  canUndo = true,
 }: {
   label: string;
   options: readonly RelationOption<Id>[];
@@ -66,6 +69,7 @@ export function RelationField<Id extends string>({
   chipShowsDetail?: boolean;
   /** Tint for a linked record's chip, from the enum value its link carries. */
   chipStyle?: (id: Id) => { className: string } | undefined;
+  canUndo?: boolean;
 }) {
   const id = useId();
   const [field, setField] = useState<HTMLDivElement | null>(null);
@@ -75,6 +79,8 @@ export function RelationField<Id extends string>({
   const [open, setOpen] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [status, setStatus] = useState<"saving" | "saved" | null>(null);
+  // The links before the last saved change.
+  const [undoTo, setUndoTo] = useState<Id[] | null>(null);
   const latest = useRef(0);
   const shown = optimistic ?? [...value];
   const linkedIds = new Set(shown);
@@ -83,14 +89,19 @@ export function RelationField<Id extends string>({
   const chipText = (optionId: Id) =>
     (chipShowsDetail && byId.get(optionId)?.detail) || labelOf(optionId);
 
-  async function save(next: Id[]) {
+  async function save(next: Id[], undoing = false) {
     const change = ++latest.current;
+    const previous = shown;
     setOptimistic(next);
+    setUndoTo(null);
     setFailure(null);
     setStatus("saving");
     try {
       await onChange(next);
-      if (change === latest.current) setStatus("saved");
+      if (change === latest.current) {
+        setStatus("saved");
+        if (canUndo && !undoing) setUndoTo(previous);
+      }
     } catch (error) {
       if (change === latest.current) {
         setFailure(errorMessage(error));
@@ -106,7 +117,11 @@ export function RelationField<Id extends string>({
         <Typography as="label" variant="labelSmall" color="strong" htmlFor={id}>
           {label}
         </Typography>
-        <SaveStatus status={status} />
+        <SaveStatus
+          status={status}
+          label={label}
+          onUndo={undoTo ? () => void save(undoTo, true) : undefined}
+        />
       </div>
       <Combobox
         multiple
@@ -174,6 +189,12 @@ export function RelationField<Id extends string>({
           <ComboboxInput
             id={id}
             placeholder={placeholder}
+            onKeyDown={(event) => {
+              // Holding Backspace to clear a search must not go on to delete saved links.
+              if (event.key === "Backspace" && event.repeat && event.currentTarget.value === "") {
+                event.preventDefault();
+              }
+            }}
             className={`h-6 ${single ? "min-w-24" : "min-w-44"} flex-1 bg-transparent px-2 text-paragraph-sm text-text-strong-950 outline-none placeholder:text-text-sub-600`}
           />
         </ComboboxChips>
@@ -213,7 +234,15 @@ export function RelationField<Id extends string>({
   );
 }
 
-function SaveStatus({ status }: { status: "saving" | "saved" | null }) {
+function SaveStatus({
+  status,
+  label,
+  onUndo,
+}: {
+  status: "saving" | "saved" | null;
+  label: string;
+  onUndo: (() => void) | undefined;
+}) {
   if (status === "saving") {
     return (
       <Typography as="span" role="status" variant="caption" color="muted">
@@ -223,11 +252,23 @@ function SaveStatus({ status }: { status: "saving" | "saved" | null }) {
   }
   if (status === "saved") {
     return (
-      <span role="status" className="flex items-center gap-1 text-success-dark">
-        <RiCheckboxCircleFill aria-hidden="true" className="size-3.5" />
-        <Typography as="span" variant="caption">
-          Saved
-        </Typography>
+      <span className="flex items-center gap-1.5">
+        <span role="status" className="flex items-center gap-1 text-success-dark">
+          <RiCheckboxCircleFill aria-hidden="true" className="size-3.5" />
+          <Typography as="span" variant="caption">
+            Saved
+          </Typography>
+        </span>
+        {onUndo && (
+          <Button.Root
+            variant="link"
+            size="xxsmall"
+            aria-label={`Undo the last change to ${label}`}
+            onClick={onUndo}
+          >
+            Undo
+          </Button.Root>
+        )}
       </span>
     );
   }

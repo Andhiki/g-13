@@ -5,6 +5,7 @@ import type { QueryKey, UseQueryOptions } from "@tanstack/react-query";
 import { softDeleteStatuses } from "@/server/admin/schemas";
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
+import { actionError, alreadyChanged } from "../-client/action-error";
 import { useAdminList } from "../-client/useAdminList";
 import { useAdminSelection } from "../-client/useAdminSelection";
 import { AdminFilterBar } from "./AdminFilterBar";
@@ -116,6 +117,8 @@ function useCatalogCrud<
       onMutated?.();
       setConfirmation(null);
     },
+    // A rejected change usually means another moderator changed the record first.
+    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
   });
 
   return {
@@ -160,7 +163,8 @@ type CatalogManagementPageProps<
   record: string;
   searchPlaceholder: string;
   searchAriaLabel: string;
-  formatSaveError?: (error: unknown) => string | undefined;
+  /** A clearer reason for a failed save, when the screen knows one. */
+  formatSaveError?: (error: unknown, editing: boolean) => string | undefined;
   deleteSummary: string;
   restoreSummary: string;
   emptyIcon: ReactNode;
@@ -254,8 +258,10 @@ export function CatalogManagementPage<
   };
 
   const formError = crud.saveMutation.isError
-    ? (props.formatSaveError?.(crud.saveMutation.error) ??
-      `Could not save ${record}. Refresh and try again.`)
+    ? (props.formatSaveError?.(crud.saveMutation.error, crud.formModal.item !== null) ??
+      actionError(crud.saveMutation.error, `Could not save the ${record}.`, {
+        CONFLICT: `This ${record} was deleted. Restore it from the Deleted tab to edit it.`,
+      }))
     : undefined;
 
   const renderedRows = visibleRows.map((row) =>
@@ -377,7 +383,13 @@ export function CatalogManagementPage<
         confirmation={crud.confirmation}
         deleteSummary={props.deleteSummary}
         restoreSummary={props.restoreSummary}
-        isError={crud.lifecycleMutation.isError}
+        error={
+          crud.lifecycleMutation.isError
+            ? actionError(crud.lifecycleMutation.error, `Could not update the ${record}.`, {
+                CONFLICT: alreadyChanged,
+              })
+            : undefined
+        }
         isPending={crud.lifecycleMutation.isPending}
         onClose={crud.closeConfirmation}
         onConfirm={crud.confirmActiveLifecycle}

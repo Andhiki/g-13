@@ -41,12 +41,12 @@ export function PlacementsSection({
       saveAdminCoursePlacement({
         data: { ...target, position: editing?.position ?? null, placement },
       }),
-    "Could not save the placement. Try again.",
+    "Could not save the placement.",
     () => setEditing(undefined),
   );
   const remove = useCurriculumMutation(
     (position: number) => deleteAdminCoursePlacement({ data: { ...target, position } }),
-    "Could not remove the placement. Try again.",
+    "Could not remove the placement.",
     () => setRemoving(undefined),
   );
 
@@ -181,12 +181,12 @@ export function CurriculumCourseActions({
   const update = useCurriculumMutation(
     (details: { code: string; title: string; englishTitle: string }) =>
       updateAdminCurriculumCourse({ data: { ...target, ...details } }),
-    "Could not save the course. Try again.",
+    "Could not save the course.",
     () => setEditing(false),
   );
   const remove = useCurriculumMutation(
     () => deleteAdminCurriculumCourse({ data: target }),
-    "Could not delete the course. Try again.",
+    "Could not delete the course.",
     () => {
       setDeleting(false);
       onDeleted();

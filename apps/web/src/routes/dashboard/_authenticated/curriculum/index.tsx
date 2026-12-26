@@ -189,7 +189,7 @@ function AddCurriculumCourse({
         data: { curriculumId, ...course, id: CurriculumCourseId.make(course.id), placement },
       });
     },
-    "Could not add the course. Try again.",
+    "Could not add the course.",
     ({ curriculumCourseId }) => {
       setOpen(false);
       onCreated(curriculumCourseId);

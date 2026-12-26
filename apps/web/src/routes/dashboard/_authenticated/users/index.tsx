@@ -7,22 +7,25 @@ import { changeUserRole } from "@/server/users/handler";
 import { userStatuses } from "@/server/users/schemas";
 import type { AssignRoleInput, UserStatus } from "@/server/users/schemas";
 import { Button } from "@/ui/button";
+import { actionError } from "../-client/action-error";
 import { loadAdminRoute } from "../-client/admin-query";
+import { validateUserListSearch } from "../-client/search-params";
 import { useAdminList } from "../-client/useAdminList";
-import { useAdminSelection } from "../-client/useAdminSelection";
+import { useLinkedSelection } from "../-client/useLinkedSelection";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { AdminListView } from "../-components/AdminListView";
 import { AdminPageHeader } from "../-components/AdminPageHeader";
 import { ConfirmActionModal } from "../-components/ConfirmActionModal";
 import { ConfirmationChange } from "../-components/ConfirmationChange";
 import { DashboardRoutePending } from "../-components/DashboardPending";
-import { adminUsersQuery } from "./-client/queries";
+import { adminUserQuery, adminUsersQuery } from "./-client/queries";
 import { AdminUserRow, userTableColumns } from "./-components/AdminUserList";
 import { roleOptions } from "./-components/role-options";
 import type { AssignableRole } from "./-components/role-options";
 import { UserAccessInspector } from "./-components/UserAccessInspector";
 
 export const Route = createFileRoute("/dashboard/_authenticated/users/")({
+  validateSearch: validateUserListSearch,
   loader: ({ context }) =>
     loadAdminRoute(() => context.queryClient.fetchQuery(adminUsersQuery()), {
       forbiddenTo: "/dashboard/lecturer-reviews",
@@ -51,6 +54,7 @@ function RoleLabel({ role }: { role: AssignableRole }) {
 function AdminUsersPage() {
   const initialData = Route.useLoaderData();
   const { identity } = initialData;
+  const { user: linkedUserId } = Route.useSearch();
   const {
     status: userStatus,
     setStatus: setUserStatus,
@@ -63,9 +67,12 @@ function AdminUsersPage() {
     (nextOffset, nextStatus: UserStatus) => adminUsersQuery(nextOffset, nextStatus),
     initialData.hasRows,
   );
-  const selection = useAdminSelection(visibleRows, {
+  const selection = useLinkedSelection({
+    linkedId: linkedUserId,
+    rows: visibleRows,
+    listState,
+    recordQuery: adminUserQuery,
     fallback: (rows) => rows.find((user) => !canModerate(user.role)) ?? rows[0],
-    ...listState,
   });
   const [confirmation, setConfirmation] = useState<{
     input: AssignRoleInput;
@@ -94,7 +101,7 @@ function AdminUsersPage() {
 
   const switchStatus = (next: UserStatus) => {
     setUserStatus(next);
-    selection.setSelectedId(null);
+    selection.clearSelection();
   };
 
   return (
@@ -179,7 +186,13 @@ function AdminUsersPage() {
           </>
         }
         confirmLabel={confirmation?.input.role === "user" ? "Revoke access" : "Save role"}
-        error={mutation.isError ? "Update failed. Refresh and try again." : undefined}
+        error={
+          mutation.isError
+            ? actionError(mutation.error, "Could not update the role.", {
+                NOT_FOUND: "This account no longer exists.",
+              })
+            : undefined
+        }
         pending={mutation.isPending}
         onClose={() => setConfirmation(null)}
         onConfirm={() => {

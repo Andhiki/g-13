@@ -30,7 +30,7 @@ export const NotificationIdInput = Schema.toStandardSchemaV1(
 
 export type NotificationLinkTarget =
   | { to: "/dashboard/lecturer-reviews"; search?: { review?: string } }
-  | { to: "/dashboard/users"; search?: undefined }
+  | { to: "/dashboard/users"; search?: { user?: string } }
   | null;
 
 function resolveNotificationLink(resourceType: string, resourceId: string): NotificationLinkTarget {
@@ -38,7 +38,7 @@ function resolveNotificationLink(resourceType: string, resourceId: string): Noti
     case "lecturer_review":
       return { to: "/dashboard/lecturer-reviews", search: { review: resourceId } };
     case "user":
-      return { to: "/dashboard/users" };
+      return { to: "/dashboard/users", search: { user: resourceId } };
     default:
       return null;
   }

@@ -10,7 +10,7 @@ import {
 } from "../actor.test-support";
 import { withTestDatabase } from "../database.test-support";
 import { makeAuthUser } from "../fixtures.test-support";
-import { approveUserRole, inspectUsers } from "./service";
+import { approveUserRole, inspectUser, inspectUsers } from "./service";
 
 it(
   "enforces admin-only account approval and role updates",
@@ -29,6 +29,7 @@ it(
       await expectForbiddenForRoles(
         nonAdminRoles,
         (actor) => result(inspectUsers(actor)),
+        (actor) => result(inspectUser(actor, UserId.make("user"))),
         (actor) => result(approveUserRole(actor, { userId: UserId.make("user"), role: "admin" })),
       );
 
@@ -39,6 +40,13 @@ it(
       expect(
         await result(approveUserRole(admin, { userId: UserId.make("missing"), role: "admin" })),
       ).toEqual(errorResult("NOT_FOUND"));
+
+      // An access request links to one account, on whichever page it is.
+      expect(await run(inspectUser(admin, UserId.make("user")))).toMatchObject({
+        email: "user@example.test",
+        role: "user",
+      });
+      expect(await run(inspectUser(admin, UserId.make("missing")))).toBeNull();
 
       const initial = await run(inspectUsers(admin));
       expect(initial.hasRows).toEqual({ all: true, pending: true, approved: true });
