@@ -772,6 +772,11 @@ it(
           await run(getCoursePickerPage({ cursor: null, query: "BASIS DATA", language: "id" }))
         ).rows.map((row) => row.id),
       ).toEqual([CourseId.make("pacs"), CourseId.make("lanjut")]);
+      expect(
+        (
+          await run(getCoursePickerPage({ cursor: null, query: "Basdat", language: "id" }))
+        ).rows.map((row) => row.id),
+      ).toEqual([CourseId.make("pacs")]);
       expect(await run(getCoursePickerPage({ cursor: null, query: "%", language: "en" }))).toEqual({
         rows: [],
         nextCursor: null,

@@ -1,6 +1,6 @@
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { PaperPreview } from "./PaperPreview";
-import { formatAge, formatLongDateTime } from "@/date-format";
+import { formatLongDateTime } from "@/date-format";
 import { useLocale } from "@/useLocale";
 import { Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -11,13 +11,14 @@ import { Badge } from "@/ui/badge";
 import { Kbd } from "@/ui/kbd";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { EmptyState } from "@/ui/empty-state";
+import { SegmentedControl } from "@/ui/segmented-control";
 import { SearchField } from "@/ui/search-field";
 import { Typography } from "@/ui/typography";
 import { browseArchive, resolveArchive } from "../-shared/archive";
 import { folderSearch } from "../-shared/search";
 import { archiveUpdatedAt } from "../-shared/metadata";
 import { Route } from "@/routes/_public/exam";
-import type { ArchiveLocation } from "../-shared/contracts";
+import type { ArchiveLocation, ExamCourse, ExamPaper } from "../-shared/contracts";
 
 type ArchiveFolder = ReturnType<typeof browseArchive>;
 
@@ -90,26 +91,9 @@ function ExamBreadcrumbs({ breadcrumbs }: { breadcrumbs: ArchiveFolder["breadcru
   );
 }
 
-function ExamEntryIcon({ entry }: { entry: ArchiveFolder["entries"][number] }) {
-  if (entry.kind === "folder") {
-    return (
-      <svg
-        className="size-5 shrink-0 text-text-sub-600"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <use href="#exam-folder-icon" />
-      </svg>
-    );
-  }
-  const Icon = entry.paper.mimeType === "application/pdf" ? RiFilePdf2Line : RiFileTextLine;
-  return <Icon className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />;
-}
-
-/** Only files have a creation date, an exam and a type worth a column. */
-function hasPapers(folder: ArchiveFolder) {
-  return folder.entries.some((entry) => entry.kind === "paper");
+function hasBothExams(course: ExamCourse) {
+  const exams = new Set(course.years.flatMap((year) => year.papers.map((paper) => paper.exam)));
+  return exams.has("UTS") && exams.has("UAS");
 }
 
 const isDesktopSearch = () => window.matchMedia("(min-width: 640px)").matches;
@@ -126,72 +110,139 @@ function focusLink(list: RefObject<HTMLDivElement | null>, position: "first" | "
   target?.focus();
 }
 
-function ExamEntryRow({
-  entry,
-  location,
-}: {
-  entry: ArchiveFolder["entries"][number];
-  location: ArchiveLocation;
-}) {
-  const { text, language } = useLocale("exam");
-  const createdLabel = entry.createdAt ? formatAge(Date.parse(entry.createdAt), language) : "—";
+function FolderRow({ entry }: { entry: ArchiveFolder["entries"][number] }) {
+  const { text } = useLocale("exam");
   return (
     <Link
-      data-folder={entry.kind === "folder"}
-      data-location={entry.kind === "folder" ? JSON.stringify(entry.location) : undefined}
+      data-folder="true"
+      data-location={JSON.stringify(entry.location)}
+      data-name-only="true"
       to="/exam"
-      search={
-        entry.kind === "folder"
-          ? folderSearch(entry.location)
-          : { ...folderSearch(location), file: entry.paper.id }
-      }
+      search={folderSearch(entry.location)}
       resetScroll={false}
-      data-name-only={entry.kind === "folder"}
       className="exam-entry-row"
     >
       <span className="flex min-w-0 items-center gap-3">
-        <ExamEntryIcon entry={entry} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <Typography as="span" className="min-w-0 break-words">
-            {entry.kind === "folder" ? text(entry.name) : entry.name}
-          </Typography>
-          {entry.createdAt && (
-            <Typography as="span" variant="caption" color="muted" className="sm:hidden">
-              {text("Created")} {createdLabel}
-            </Typography>
-          )}
-        </span>
+        <svg
+          className="size-5 shrink-0 text-text-sub-600"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <use href="#exam-folder-icon" />
+        </svg>
+        <Typography as="span" className="min-w-0 break-words">
+          {text(entry.name)}
+        </Typography>
       </span>
-      {entry.kind === "paper" && (
-        <>
-          <Typography
-            as="span"
-            variant="caption"
-            color="muted"
-            className="hidden text-center sm:block"
-          >
-            {createdLabel}
-          </Typography>
-          <span className="flex justify-center text-text-sub-600">
-            {entry.paper.exam ? (
-              <Badge.Root
-                variant={entry.paper.exam === "UTS" ? "information" : "warning"}
-                size="small"
-              >
-                {text(entry.paper.exam)}
-              </Badge.Root>
-            ) : (
-              <Typography as="span" variant="caption">
-                —
-              </Typography>
-            )}
-          </span>
-          <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
-            {text("File")}
-          </Badge.Root>
-        </>
-      )}
     </Link>
+  );
+}
+
+function PaperRow({ paper, course, year }: { paper: ExamPaper; course: string; year: string }) {
+  const { text } = useLocale("exam");
+  const Icon = paper.mimeType === "application/pdf" ? RiFilePdf2Line : RiFileTextLine;
+  return (
+    <Link
+      data-paper={paper.id}
+      to="/exam"
+      search={{ course, year, file: paper.id }}
+      resetScroll={false}
+      className="exam-entry-row"
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <Icon className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />
+        <Typography as="span" className="min-w-0 break-words">
+          {paper.name}
+        </Typography>
+      </span>
+      <span className="flex justify-center text-text-sub-600">
+        {paper.exam ? (
+          <Badge.Root variant={paper.exam === "UTS" ? "information" : "warning"} size="small">
+            {text(paper.exam)}
+          </Badge.Root>
+        ) : (
+          <Typography as="span" variant="caption">
+            —
+          </Typography>
+        )}
+      </span>
+    </Link>
+  );
+}
+
+function PaperListHeader() {
+  const { text } = useLocale("exam");
+  return (
+    <div
+      className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600"
+      aria-hidden="true"
+    >
+      <Typography as="span" variant="caption">
+        {text("Name")}
+      </Typography>
+      <Typography as="span" variant="caption" className="text-center">
+        {text("Exam")}
+      </Typography>
+    </div>
+  );
+}
+
+const yearId = (year: string) => `exam-year-${year.replaceAll(/\s+/g, "-")}`;
+
+/** Every paper of the course at `course`, newest year first. */
+function PapersByYear({ years, course }: { years: ArchiveFolder["years"]; course: string }) {
+  const { text } = useLocale("exam");
+  return years.map((year) => (
+    <section
+      key={year.name}
+      id={yearId(year.name)}
+      aria-labelledby={`${yearId(year.name)}-heading`}
+      className="scroll-mt-40 lg:scroll-mt-0"
+    >
+      <div
+        id={`${yearId(year.name)}-heading`}
+        className="border-b border-stroke-soft-200 bg-bg-weak-50 px-3 py-2 lg:sticky lg:top-0 lg:z-10"
+      >
+        <Typography as="h2" variant="label" className="m-0">
+          {text(year.name)}
+        </Typography>
+      </div>
+      {year.papers.map((paper) => (
+        <PaperRow key={paper.id} paper={paper} course={course} year={year.name} />
+      ))}
+    </section>
+  ));
+}
+
+const examFilters = ["all", "UTS", "UAS"] as const;
+type ExamFilter = (typeof examFilters)[number];
+
+function ExamTypeFilter({
+  value,
+  onChange,
+}: {
+  value: ExamFilter;
+  onChange: (value: ExamFilter) => void;
+}) {
+  const { text } = useLocale("exam");
+  return (
+    <SegmentedControl.Root
+      value={value}
+      onValueChange={(next) => {
+        const filter = examFilters.find((item) => item === next);
+        if (filter) onChange(filter);
+      }}
+      aria-label={text("Exam type")}
+      className="ml-auto"
+    >
+      <SegmentedControl.Indicator />
+      {examFilters.map((item) => (
+        <SegmentedControl.Item key={item} value={item}>
+          {item === "all" ? text("All") : text(item)}
+        </SegmentedControl.Item>
+      ))}
+    </SegmentedControl.Root>
   );
 }
 
@@ -280,9 +331,10 @@ function ExamArchiveList({
         </Link>
       )}
       {folder.entries.map((entry) => (
-        <ExamEntryRow key={entry.id} entry={entry} location={location} />
+        <FolderRow key={entry.id} entry={entry} />
       ))}
-      {folder.entries.length === 0 && (
+      {location[0] !== undefined && <PapersByYear years={folder.years} course={location[0]} />}
+      {folder.entries.length === 0 && folder.years.length === 0 && (
         <EmptyState.Root align="center" role="status" className="py-16 sm:py-16">
           <EmptyState.Title>
             {location.length === 0 && query.trim()
@@ -301,8 +353,11 @@ export function ExamArchivePage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const course = Route.useLoaderData();
-  const { location, paper } = resolveArchive(search, course);
+  const { location, year, paper } = resolveArchive(search, course);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<{ course: string; exam: ExamFilter } | null>(null);
+  // A filter belongs to the course it was picked for.
+  const exam = filter && filter.course === location[0] ? filter.exam : "all";
   const searchInput = useRef<HTMLInputElement>(null);
   const focusSearch = useRef(false);
   const list = useRef<HTMLDivElement>(null);
@@ -374,9 +429,16 @@ export function ExamArchivePage() {
     }
   });
   useLayoutEffect(() => restoreFocus(), [locationKey]);
+  // A link to a year, or to a paper in it, opens the course there. Opening a paper from the
+  // list also sets the year, but keeps the course, so the list stays where it is.
+  const showLinkedYear = useEffectEvent(() => {
+    if (year) document.getElementById(yearId(year))?.scrollIntoView();
+  });
+  useLayoutEffect(() => showLinkedYear(), [course?.id]);
   const folder = browseArchive({
     location,
     query,
+    exam: exam === "all" ? null : exam,
     course,
     displayName: (item) => text(item.name),
     locale: language,
@@ -440,26 +502,14 @@ export function ExamArchivePage() {
                 />
               </form>
             )}
+            {course && hasBothExams(course) && (
+              <ExamTypeFilter
+                value={exam}
+                onChange={(next) => setFilter({ course: course.id, exam: next })}
+              />
+            )}
           </div>
-          {hasPapers(folder) && (
-            <div
-              className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600 sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-4"
-              aria-hidden="true"
-            >
-              <Typography as="span" variant="caption" className="flex items-center">
-                {text("Name")}
-              </Typography>
-              <Typography as="span" variant="caption" className="hidden text-center sm:block">
-                {text("Created")}
-              </Typography>
-              <Typography as="span" variant="caption" className="text-center">
-                {text("Exam")}
-              </Typography>
-              <Typography as="span" variant="caption" className="text-center">
-                {text("Type")}
-              </Typography>
-            </div>
-          )}
+          {folder.years.length > 0 && <PaperListHeader />}
           <ExamArchiveList
             folder={folder}
             location={location}
@@ -472,7 +522,16 @@ export function ExamArchivePage() {
       </section>
       <PaperPreview
         paper={paper}
+        years={folder.years}
         location={location}
+        onShow={(next) => {
+          // Replaces the entry, so Back leaves the preview however many papers were read.
+          void navigate({
+            search: { ...folderSearch(location), year: next.year, file: next.paper.id },
+            replace: true,
+            resetScroll: false,
+          });
+        }}
         list={list}
         onClose={() => openFolder(location)}
       />

@@ -64,6 +64,14 @@ module's file name is the course name's slug, unless the row sets its own. Keep 
 Drive file ID as each paper's `id`. Keep `sourceFolderId` and MIME types accurate. Leave
 an unknown exam label as `null` and an unknown year as “Tanpa tahun” until reviewed.
 
+Two lists outside the catalog decide how students reach a folder:
+
+- `apps/web/src/exam/exam-match.ts` maps a curriculum course to the folders that hold its
+  papers under another name. Add a folder only on an official equivalence or on file names that
+  carry the course's title.
+- `apps/web/src/courses/short-names.ts` holds short names such as "jarkom" for every course and
+  exam search, grouped by where each one was found.
+
 Do not rerun the importer over a curated catalog: source normalization cannot preserve
 human categorization choices. If retrying an incomplete initial import, compare its
 candidate with the previous catalog and manually review the differences before adopting.

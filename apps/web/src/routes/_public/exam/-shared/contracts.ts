@@ -7,7 +7,7 @@ export type ExamPaper = {
   sourceFolderId: string;
 };
 
-type ExamYear = { name: string; createdAt: string | null; papers: ExamPaper[] };
+export type ExamYear = { name: string; createdAt: string | null; papers: ExamPaper[] };
 
 /** What the archive root needs to list and search a course. */
 export type ExamCourseSummary = { id: string; name: string };
@@ -21,4 +21,5 @@ export type ExamCourseEntry = ExamCourseSummary & {
   load: () => Promise<{ default: ExamCourseDetail }>;
 };
 
-export type ArchiveLocation = [] | [courseId: string] | [courseId: string, year: string];
+/** The archive root or one course. A course lists its papers from every year on one page. */
+export type ArchiveLocation = [] | [courseId: string];

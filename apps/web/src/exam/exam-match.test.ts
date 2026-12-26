@@ -1,165 +1,109 @@
 import { expect, test } from "bun:test";
+import { normalizeCourseName } from "@/courses/short-names";
 import { examCourses } from "@/routes/_public/exam/-shared/catalog";
 import type { ExamCourseSummary } from "@/routes/_public/exam/-shared/contracts";
 import { seededEdition } from "@/test/curricula";
-import { EXCLUDED_EXAM_COURSE_IDS, EXPLICIT_EXAM_ALIASES, findExamCourse } from "./exam-match";
+import {
+  EXAM_FOLDERS_BY_TITLE,
+  EXCLUDED_EXAM_COURSE_IDS,
+  examFolderTitles,
+  findExamCourses,
+} from "./exam-match";
 
 const sampleCatalog: ExamCourseSummary[] = [
   { id: "basis-data", name: "Basis Data" },
+  { id: "jst", name: "Jaringan Syaraf Tiruan" },
   { id: "deep-learning", name: "Deep Learning" },
   { id: "sistem-pengoperasian", name: "Sistem Pengoperasian" },
-  { id: "kalkulus-dasar", name: "Kalkulus Dasar" },
-  { id: "ventura", name: "Ventura Digiral dan Inovasi Bisnis" },
-  { id: "tba", name: "Teori Bahasa & Otomata" },
-  { id: "probstat", name: "Probabilitas dan Statistik" },
-  { id: "dup-a", name: "Grafika Komputer" },
-  { id: "dup-b", name: "grafika  komputer!" },
 ];
+const ids = (title: string, englishTitle: string, catalog = sampleCatalog) =>
+  findExamCourses({ title, englishTitle }, catalog).map((entry) => entry.id);
 
-test("matches exact normalized Indonesian and English course titles", () => {
-  expect(
-    findExamCourse({ title: "  BASIS—DATA!  ", englishTitle: "Database" }, sampleCatalog)?.id,
-  ).toBe("basis-data");
-  expect(
-    findExamCourse(
-      { title: "Pembelajaran Mesin Mendalam", englishTitle: "Deep Learning" },
-      sampleCatalog,
-    )?.id,
-  ).toBe("deep-learning");
+const editions = {
+  "2021": (await seededEdition("2021")).curriculum.all,
+  "2026": (await seededEdition("2026")).curriculum.all,
+};
+const folders = (edition: keyof typeof editions, title: string) => {
+  const course = editions[edition].find((item) => item.title === title);
+  if (!course) throw new Error(`Missing ${edition} ${title}`);
+  return findExamCourses(course).map((entry) => entry.name);
+};
+
+test("matches folder names in either language, ignoring case and punctuation", () => {
+  expect(ids("  BASIS—DATA!  ", "Database")).toEqual(["basis-data"]);
+  expect(ids("deep learning", "Deep-Learning")).toEqual(["deep-learning"]);
 });
 
-test("returns the course when both titles normalize to the same exam folder", () => {
-  expect(
-    findExamCourse({ title: "Deep Learning", englishTitle: "deep-learning" }, sampleCatalog)?.id,
-  ).toBe("deep-learning");
+test("lists the folder with the course's own name before its older ones", () => {
+  expect(ids("Pembelajaran Mesin Mendalam", "Deep Learning")).toEqual(["deep-learning", "jst"]);
+  expect(ids("Sistem Operasi", "Operating Systems")).toEqual(["sistem-pengoperasian"]);
 });
 
-test("resolves verified explicit aliases for renamed, typoed, and punctuated titles", () => {
-  expect(
-    findExamCourse({ title: "Sistem Operasi", englishTitle: "Operating Systems" }, sampleCatalog)
-      ?.id,
-  ).toBe("sistem-pengoperasian");
-  expect(
-    findExamCourse(
-      {
-        title: "Ventura Digital dan Inovasi Bisnis",
-        englishTitle: "Digital Venture and Business Innovation",
-      },
-      sampleCatalog,
-    )?.id,
-  ).toBe("ventura");
-  expect(
-    findExamCourse(
-      { title: "Teori Bahasa dan Otomata", englishTitle: "Theory of Languages and Automata" },
-      sampleCatalog,
-    )?.id,
-  ).toBe("tba");
-  expect(
-    findExamCourse(
-      { title: "Probabilitas dan Statistika", englishTitle: "Probability and Statistics" },
-      sampleCatalog,
-    )?.id,
-  ).toBe("probstat");
+test("returns nothing for unmatched or blank titles and for folders the catalog lacks", () => {
+  expect(ids("Pemrosesan Bahasa Alami", "Natural Language Processing")).toEqual([]);
+  expect(ids("   ", "---")).toEqual([]);
+  expect(ids("Pemrograman", "Programming")).toEqual([]);
 });
 
-test("returns null for unmatched, blank, or missing alias target courses", () => {
-  expect(
-    findExamCourse(
-      { title: "Pemrosesan Bahasa Alami", englishTitle: "Natural Language Processing" },
-      sampleCatalog,
-    ),
-  ).toBeNull();
-  expect(findExamCourse({ title: "   ", englishTitle: "---" }, sampleCatalog)).toBeNull();
-  // Alias target "Pengantar Sistem Siber-Fisik" is absent from sampleCatalog.
-  expect(
-    findExamCourse(
-      {
-        title: "Internet of Things dan Aplikasinya",
-        englishTitle: "Internet of Things and Applications",
-      },
-      sampleCatalog,
-    ),
-  ).toBeNull();
+test("never offers a folder that points to another course's papers", () => {
+  const [id] = EXCLUDED_EXAM_COURSE_IDS;
+  const broken = { id, name: "Algoritma dan Struktur Data" };
+  expect(ids("Algoritma dan Struktur Data", "Algorithms and Data Structures", [broken])).toEqual(
+    [],
+  );
 });
 
-test("returns null when multiple distinct exam folders match ambiguously", () => {
-  // Duplicate normalized names in catalog.
-  expect(
-    findExamCourse({ title: "Grafika Komputer", englishTitle: "Computer Graphics" }, sampleCatalog),
-  ).toBeNull();
-  // Title matches one folder while English title matches a different folder.
-  expect(
-    findExamCourse({ title: "Basis Data", englishTitle: "Deep Learning" }, sampleCatalog),
-  ).toBeNull();
-  // Two explicit aliases resolve to different folders.
-  expect(
-    findExamCourse({ title: "Sistem Operasi", englishTitle: "Kalkulus 1" }, sampleCatalog),
-  ).toBeNull();
-});
-
-test("excludes broken catalog entries pointing to the wrong folder", () => {
-  const broken: ExamCourseSummary = {
-    id: "1BfLH5KnuvC_5oUADnPU1seHRYFPAADqe:Algoritma dan Struktur Data",
-    name: "Algoritma dan Struktur Data",
-  };
-  expect(
-    findExamCourse(
-      { title: "Algoritma dan Struktur Data", englishTitle: "Algorithms and Data Structures" },
-      [broken],
-    ),
-  ).toBeNull();
-});
-
-test("every explicit alias is normalized and targets a live non-excluded exam folder", () => {
-  const activeNames = new Set(
+test("every listed title and folder exists", () => {
+  const titles = new Set(
+    Object.values(editions)
+      .flat()
+      .map((course) => normalizeCourseName(course.title)),
+  );
+  const names = new Set(
     examCourses
       .filter((entry) => !EXCLUDED_EXAM_COURSE_IDS.has(entry.id))
       .map((entry) => entry.name),
   );
-  for (const [aliasKey, targetName] of Object.entries(EXPLICIT_EXAM_ALIASES)) {
-    expect(aliasKey, aliasKey).toBe(aliasKey.toLowerCase().trim().replaceAll(/\s+/g, " "));
-    expect(activeNames.has(targetName), `${aliasKey} -> ${targetName}`).toBe(true);
+  for (const [title, targets] of Object.entries(EXAM_FOLDERS_BY_TITLE)) {
+    expect(titles.has(title), title).toBe(true);
+    for (const target of targets) {
+      expect(names.has(target), `${title} -> ${target}`).toBe(true);
+      expect(normalizeCourseName(target), `${title} needs no entry`).not.toBe(title);
+      expect(examFolderTitles(target)).toContain(title);
+    }
   }
 });
 
-test("live curriculum matches resolve only to non-empty folders and skip ambiguous or broken courses", async () => {
-  const papersById = new Map<string, number>();
+test("renamed, split and lab courses find every folder that holds their papers", () => {
+  for (const edition of ["2021", "2026"] as const) {
+    expect(folders(edition, "Algoritma dan Struktur Data")).toEqual([
+      "Pemrograman 2",
+      "Algoritma Lanjut",
+    ]);
+    expect(folders(edition, "Metode Rekayasa Perangkat Lunak")).toEqual([
+      "Metode Rekayasa Perangkat Lunak",
+      "Pengembangan Perangkat Lunak",
+    ]);
+    expect(folders(edition, "Praktikum Basis Data")).toEqual(["Praktikum"]);
+  }
+  expect(folders("2026", "Manajemen Proyek")).toEqual(["Project Management"]);
+  expect(folders("2021", "Integral dan Persamaan Diferensial")).toHaveLength(3);
+});
+
+test("every match in the live curricula has papers", async () => {
+  const papers = new Map<string, number>();
   for (const entry of examCourses) {
-    const detail = (await entry.load()).default;
-    const count = detail.years.reduce((sum, year) => sum + year.papers.length, 0);
-    papersById.set(entry.id, count);
+    const { years } = (await entry.load()).default;
+    papers.set(
+      entry.id,
+      years.reduce((sum, year) => sum + year.papers.length, 0),
+    );
   }
-
-  for (const editionId of ["2021", "2026"] as const) {
-    const edition = await seededEdition(editionId);
-    let matchedCount = 0;
-    for (const course of edition.curriculum.all) {
-      const match = findExamCourse(course);
-      if (!match) continue;
-      matchedCount++;
-      expect(EXCLUDED_EXAM_COURSE_IDS.has(match.id), `${editionId} ${course.title}`).toBe(false);
-      expect(
-        papersById.get(match.id) ?? 0,
-        `${editionId} ${course.title} -> ${match.name}`,
-      ).toBeGreaterThan(0);
-    }
-    expect(matchedCount).toBeGreaterThanOrEqual(45);
-
-    for (const skippedTitle of [
-      "Agama",
-      "Algoritma dan Struktur Data",
-      "Algoritma Terdistribusi dan Pemrograman Paralel",
-    ]) {
-      const skipped = edition.curriculum.all.find((course) => course.title === skippedTitle);
-      expect(skipped, `${editionId} contains ${skippedTitle}`).toBeDefined();
-      if (skipped) expect(findExamCourse(skipped), `${editionId} ${skippedTitle}`).toBeNull();
+  for (const [edition, courses] of Object.entries(editions)) {
+    const matched = courses.filter((course) => findExamCourses(course).length > 0);
+    expect(matched.length, edition).toBeGreaterThanOrEqual(55);
+    for (const match of matched.flatMap((course) => findExamCourses(course))) {
+      expect(papers.get(match.id) ?? 0, `${edition} ${match.name}`).toBeGreaterThan(0);
     }
   }
-
-  const edition2021 = await seededEdition("2021");
-  const auditAndForensic = edition2021.curriculum.all.find(
-    (course) => course.title === "Audit dan Forensik Digital",
-  );
-  expect(auditAndForensic).toBeDefined();
-  if (auditAndForensic) expect(findExamCourse(auditAndForensic)).toBeNull();
 });
