@@ -19,6 +19,41 @@ function flexibleCourseIds(rules: SchedulingRules) {
   ]);
 }
 
+/** Courses that follow the graduation target or the internship, not their own semester. */
+function followerIds(answers: PlanningInput) {
+  const rules = answers.edition.rules.scheduling;
+  return new Set<string | null>([
+    ...rules.graduationIds,
+    ...(rules.proposalAfterRequirements ? [rules.proposalId] : []),
+    ...(answers.internship.kind === "none" ? [] : [rules.practicalWorkId]),
+  ]);
+}
+
+/** Whether the student can move an open course later. */
+export const isMovable = (item: PlannedCourse, answers: PlanningInput) =>
+  !item.passed && item.kind !== "internship" && !followerIds(answers).has(item.course.id);
+
+/**
+ * The first semester each course may take once the student has moved some later: where the plan
+ * without the moves has it, so nothing comes forward to fill a gap, or where they moved it to.
+ */
+export function earliestSemesters(
+  unmoved: readonly PlannedCourse[],
+  answers: PlanningInput,
+): ReadonlyMap<string, number> {
+  const earliest = new Map<string, number>(unmoved.map((item) => [item.course.id, item.semester]));
+  const fixed = followerIds(answers);
+  if (answers.internship.kind === "credited") fixed.add(answers.internship.course.id);
+  for (const [id, semester] of Object.entries(answers.moves)) {
+    if (!fixed.has(id)) earliest.set(id, Math.max(earliest.get(id) ?? 1, semester));
+  }
+  return earliest;
+}
+
+/** The first semester a course may take, counting from the student's current one. */
+const openFrom = (id: string, answers: PlanningInput, earliest: ReadonlyMap<string, number>) =>
+  Math.max(answers.progress?.semester ?? 1, earliest.get(id) ?? 1);
+
 /** Whether a prerequisite taken in `sourceSemester` satisfies a course in `targetSemester`. */
 export function prerequisiteSatisfied(
   sourceSemester: number,
@@ -61,11 +96,10 @@ export function totalRoadmapCredits(
 export const electiveSemester = (course: CurriculumCourse) =>
   Math.min(...course.placements.map((p) => p.semester ?? 5));
 
-/** The first semester from the student's current one that `semester` reaches in steps of `step`. */
-function firstOpenSemester(semester: number, step: number, answers: PlanningInput) {
-  const current = answers.progress?.semester ?? 1;
+/** The first semester from `from` on that `semester` reaches in steps of `step`. */
+function firstOpenSemester(semester: number, step: number, from: number) {
   let term = semester;
-  while (term < current) term += step;
+  while (term < from) term += step;
   return term;
 }
 
@@ -86,7 +120,7 @@ export function earliestElectiveSemester(
   const credits = creditsFor(course) ?? 0;
   const sources = relations.filter((r) => r.target === course.id);
   for (
-    let term = firstOpenSemester(electiveSemester(course), step, answers);
+    let term = firstOpenSemester(electiveSemester(course), step, answers.progress?.semester ?? 1);
     term <= maxSemester;
     term += step
   ) {
@@ -117,6 +151,7 @@ export function scheduleCourses(
   answers: PlanningInput,
   blocked: Set<number>,
   activities: readonly Activity[] = [],
+  earliest: ReadonlyMap<string, number> = new Map(),
 ): PlannedCourse[] {
   const current = answers.progress?.semester ?? 1;
   const all = courses.map((item) =>
@@ -159,12 +194,15 @@ export function scheduleCourses(
   let placed: PlannedCourse[] = [];
   const scheduledById = new Map(all.map((x) => [x.course.id, x]));
   // shortcut: source guidance and resolved course links only; use an academic rules engine when complete offering and equivalency data exist.
+  const moved = (item: PlannedCourse) => earliest.size > 0 && item.course.id in answers.moves;
   const place = (kind: PlannedCourse["kind"]) => {
+    const items = linkedFirst(
+      scheduled.filter((x) => x.kind === kind),
+      relations,
+    );
+    // A course the student moved chooses last, so it looks for room and crowds nothing else out.
     for (const item of prerequisitesFirst(
-      linkedFirst(
-        scheduled.filter((x) => x.kind === kind),
-        relations,
-      ),
+      [...items.filter((x) => !moved(x)), ...items.filter(moved)],
       relations,
     )) {
       const prereqs = relations
@@ -173,7 +211,11 @@ export function scheduleCourses(
           const course = scheduledById.get(r.source);
           return course ? [{ course, timing: r.timing }] : [];
         });
-      let term = firstOpenSemester(item.semester, rules.electiveSemesterStep, answers);
+      let term = firstOpenSemester(
+        item.semester,
+        rules.electiveSemesterStep,
+        openFrom(item.course.id, answers, earliest),
+      );
       while (
         term + rules.electiveSemesterStep <= lastPlanningSemester &&
         (blocked.has(term) ||
@@ -195,7 +237,7 @@ export function scheduleCourses(
   const thesis = scheduled.filter((x) => endIds.has(x.course.id));
   // The proposal follows the interest courses, and electives fill around the final thesis semester.
   const placeBeforeElectives = () => {
-    if (answers.progress) catchUp(scheduled, relations, answers, blocked, activities);
+    if (answers.progress) catchUp(scheduled, relations, answers, blocked, activities, earliest);
     placed = scheduled.filter((x) => x.kind === "required" || x.kind === "internship");
     place("interest");
     if (proposal) {
@@ -242,9 +284,10 @@ export function scheduleCourses(
 }
 
 /**
- * Moves required courses for a student who is partway through: none before the current semester,
- * and each after the open courses it requires. Courses left behind choose first, so a full
- * semester pushes the newer ones back. A plan with nothing left behind keeps its semesters.
+ * Moves required courses for a student who is partway through: none before the current semester
+ * or its own earliest one, and each after the open courses it requires. Courses left behind
+ * choose first, so a full semester pushes the newer ones back. A plan with nothing left behind
+ * keeps its semesters.
  */
 function catchUp(
   scheduled: PlannedCourse[],
@@ -252,25 +295,20 @@ function catchUp(
   answers: PlanningInput,
   blocked: ReadonlySet<number>,
   activities: readonly Activity[],
+  earliest: ReadonlyMap<string, number>,
 ) {
-  const rules = answers.edition.rules.scheduling;
-  const current = answers.progress?.semester ?? 1;
-  // These follow the graduation target or the internship, not their own semester.
-  const followers = new Set<string | null>([
-    ...rules.graduationIds,
-    ...(rules.proposalAfterRequirements ? [rules.proposalId] : []),
-    ...(answers.internship.kind === "none" ? [] : [rules.practicalWorkId]),
-  ]);
+  const from = (item: PlannedCourse) => openFrom(item.course.id, answers, earliest);
+  const followers = followerIds(answers);
   const required: PlannedCourse[] = [];
   const placed: PlannedCourse[] = [];
   for (const item of scheduled) {
     if (item.kind === "required" && !followers.has(item.course.id)) required.push(item);
     else if (item.kind === "required" || item.kind === "internship") {
-      item.semester = Math.max(item.semester, current);
+      item.semester = Math.max(item.semester, from(item));
       placed.push(item);
     }
   }
-  if (required.every((item) => item.semester >= current)) return;
+  if (required.every((item) => item.semester >= from(item))) return;
   required.sort((a, b) => a.semester - b.semester);
   const requiredById = new Map<string, PlannedCourse>(required.map((x) => [x.course.id, x]));
   for (const item of prerequisitesFirst(required, relations)) {
@@ -288,7 +326,7 @@ function catchUp(
     const step = semesterStep(item, answers);
     const terms: number[] = [];
     for (
-      let term = firstOpenSemester(item.semester, step, answers);
+      let term = firstOpenSemester(item.semester, step, from(item));
       term <= lastPlanningSemester;
       term += step
     ) {

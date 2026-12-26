@@ -19,12 +19,21 @@ export type RoadmapSearch = {
   semester?: number;
   /** Courses that differ from what `semester` implies: passed early, or not passed. */
   selesai?: Record<string, CourseStanding>;
+  /** Courses the student moved later, with the first semester each may take. */
+  pindah?: Record<string, number>;
+  /** The most credits the student may take next semester; absent for the usual 24. */
+  batas?: number;
   langkah?: string;
   hasil?: true;
 };
 /** Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default. */
 export type UpdateRoadmap = (next: RoadmapSearch, options?: { replace?: boolean }) => void;
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
+/** Credit limits below 24, which depend on the previous semester's grades. */
+export const lowerCreditLimits = [20, 15, 12] as const;
+const record = (value: unknown): [string, unknown][] =>
+  value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : [];
+const laterSemesters = [2, 3, 4, 5, 6, 7, 8];
 const standing = (value: unknown): CourseStanding | undefined =>
   typeof value === "boolean" || value === "taken" ? value : undefined;
 const exposure = (value: unknown): Exposure | undefined => exposureValues.find((x) => x === value);
@@ -38,24 +47,23 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
   const iup = yesNo(input.iup);
   const magang = yesNo(input.magang);
   const ganti: Record<string, string> = {};
-  if (kurikulum && input.ganti && typeof input.ganti === "object" && !Array.isArray(input.ganti)) {
-    for (const [from, to] of Object.entries(input.ganti).slice(0, 50)) {
+  if (kurikulum) {
+    for (const [from, to] of record(input.ganti).slice(0, 50)) {
       if (typeof to === "string" && to !== from) ganti[from] = to;
     }
   }
   const current = Number(text(input.semester));
-  const semester = [2, 3, 4, 5, 6, 7, 8].find((term) => term === current);
+  const semester = laterSemesters.find((term) => term === current);
   const selesai: Record<string, CourseStanding> = {};
-  if (
-    kurikulum &&
-    semester &&
-    input.selesai &&
-    typeof input.selesai === "object" &&
-    !Array.isArray(input.selesai)
-  ) {
-    for (const [id, value] of Object.entries(input.selesai).slice(0, 150)) {
+  const pindah: Record<string, number> = {};
+  if (kurikulum && semester) {
+    for (const [id, value] of record(input.selesai).slice(0, 150)) {
       const known = standing(value);
       if (known !== undefined) selesai[id] = known;
+    }
+    for (const [id, value] of record(input.pindah).slice(0, 50)) {
+      const term = laterSemesters.find((item) => item === value);
+      if (term !== undefined) pindah[id] = term;
     }
   }
   return {
@@ -70,6 +78,8 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
     ganti: Object.keys(ganti).length ? ganti : undefined,
     semester,
     selesai: Object.keys(selesai).length ? selesai : undefined,
+    pindah: Object.keys(pindah).length ? pindah : undefined,
+    batas: semester && lowerCreditLimits.find((limit) => limit === Number(text(input.batas))),
     langkah: typeof input.langkah === "string" ? input.langkah : undefined,
     hasil: input.hasil === true || input.hasil === "true" ? true : undefined,
   };

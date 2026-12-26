@@ -6,6 +6,7 @@ import { planActivities } from "./activities";
 import { finishedIds, openRelations } from "./progress";
 import {
   earliestElectiveSemester,
+  earliestSemesters,
   electiveSemester,
   lastPlanningSemester,
   scheduleCourses,
@@ -44,7 +45,9 @@ export type Roadmap = {
 export function buildRoadmap(answers: PlanningInput): Roadmap {
   const { curriculum: data, rules } = answers.edition;
   const relations = openRelations(answers.edition, answers.progress);
-  const fromStart = answers.progress ? buildRoadmap({ ...answers, progress: null }) : null;
+  const fromStart = answers.progress
+    ? buildRoadmap({ ...answers, progress: null, moves: {} })
+    : null;
   const finished =
     fromStart && answers.progress ? finishedIds(fromStart, answers.progress) : new Set<string>();
   const excludedCoreIds = new Set(rules.excludedCoreIds);
@@ -174,7 +177,13 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     item.course = course;
     item.semester = electiveSemester(course);
   }
-  const scheduled = scheduleCourses(courses, relations, answers, blocked, activities);
+  const schedule = (earliest?: ReadonlyMap<string, number>) =>
+    scheduleCourses(courses, relations, answers, blocked, activities, earliest);
+  // Moves change when the courses are taken, never which ones.
+  const unmoved = schedule();
+  const scheduled = Object.keys(answers.moves).length
+    ? schedule(earliestSemesters(unmoved, answers))
+    : unmoved;
   const plan: Roadmap = {
     courses: scheduled,
     activities,

@@ -139,6 +139,7 @@ export function answerQuestion(
     next.durasi = undefined;
     next.ganti = undefined;
     next.selesai = undefined;
+    next.pindah = undefined;
   }
   if (key === "minat" && value !== answers.minat) next.ganti = undefined;
   return next;
