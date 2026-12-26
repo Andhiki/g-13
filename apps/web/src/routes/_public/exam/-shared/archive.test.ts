@@ -83,10 +83,32 @@ test("course search ranks close matches and supports aliases and incomplete typo
   const results = (query: string) =>
     browseArchive({ catalog: courses, location: [], query }).entries.map((entry) => entry.id);
   expect(results("basis data")).toEqual(["basis-data", "other"]);
-  expect(results("basdat")).toEqual(["basis-data"]);
+  expect(results("basdat")).toEqual(["basis-data", "other"]);
   expect(results("algorim")).toEqual(["algorithm"]);
   expect(results("da data")).toEqual(["ambiguous"]);
   expect(results("xx")).toEqual([]);
+});
+
+test("the live archive finds folders by short name, curriculum title and paper wording", () => {
+  const first = (query: string) => browseArchive({ location: [], query }).entries[0]?.name;
+  for (const [query, name] of [
+    ["jarkom", "Jaringan Komputer"],
+    ["sisop", "Sistem Pengoperasian"],
+    ["sistem operasi", "Sistem Pengoperasian"],
+    ["rpl", "Metode Rekayasa Perangkat Lunak"],
+    ["matdis", "Matematika Diskrit"],
+    ["alpro", "Pemrograman 1"],
+    ["probstat", "Probabilitas dan Statistik"],
+    ["aljabar linier fundamental", "Aljabar Vektor dan Matriks"],
+    ["UAS jarkom 2023", "Jaringan Komputer"],
+    ["soal basdat", "Basis Data"],
+  ]) {
+    expect(first(query), query).toBe(name);
+  }
+  // "basdat" holds the letters of "asd", but it is another course.
+  expect(browseArchive({ location: [], query: "asd" }).entries.map((entry) => entry.name)).toEqual([
+    "Algoritma dan Struktur Data",
+  ]);
 });
 
 test("folder navigation sorts years newest first and resolves papers without filtering filenames", () => {

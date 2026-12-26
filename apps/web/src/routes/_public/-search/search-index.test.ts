@@ -176,6 +176,22 @@ describe("buildSearchResult", () => {
     }
   });
 
+  test("a short name finds courses, lecturers and exams alike", () => {
+    const result = buildSearchResult({
+      query: "basdat",
+      language: "en",
+      courses: { status: "ready", data: editions },
+      lecturers: { status: "ready", data: sampleLecturers },
+      exams: { status: "ready", data: createExamMatcher("en") },
+      resources: { status: "ready", data: sampleResources },
+    });
+    expect(result.groups.map((group) => group.id)).toEqual(["courses", "lecturers", "exams"]);
+    expect(matchCourseHits(editions, "basdat", 2).map((hit) => hit.course.title)).toEqual([
+      "Basis Data",
+      "Basis Data",
+    ]);
+  });
+
   test("returns zero matches when all healthy sources have no hits", () => {
     const result = buildSearchResult({
       query: "zzzz-tidak-ada",

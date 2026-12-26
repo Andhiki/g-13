@@ -1,3 +1,5 @@
+import { otherCourseNames } from "@/courses/short-names";
+import { examFolderTitles } from "@/exam/exam-match";
 import { examCourses } from "./catalog";
 import type {
   ArchiveLocation,
@@ -39,30 +41,56 @@ function oneTypoApart(query: string, title: string) {
   return edits + left.length - i + right.length - j <= 1;
 }
 
-const aliases: Record<string, string[]> = { "Basis Data": ["basdat"] };
-
 function tokens(value: string, locale: string) {
   return value.toLocaleLowerCase(locale).match(/[\p{L}\p{N}]+/gu) ?? [];
 }
+
+/** A short name such as "basdat" matches from its start: "asd" inside it means another course. */
+type SearchWord = { word: string; short: boolean };
 
 export function prepareCourseSearch(
   catalog: readonly ExamCourseSummary[],
   displayName: (course: ExamCourseSummary) => string,
   locale: string,
 ) {
-  return catalog.map((course) => ({
-    course,
-    name: displayName(course),
-    names: [course.name, displayName(course), ...(aliases[course.name] ?? [])].map((name) =>
-      tokens(name, locale),
-    ),
-  }));
+  const words = (name: string): SearchWord[] =>
+    tokens(name, locale).map((word) => ({ word, short: false }));
+  const shortWords = (name: string): SearchWord[] =>
+    tokens(name, locale).map((word) => ({ word, short: true }));
+  return catalog.map((course) => {
+    // The folder's papers may belong to courses that were renamed since.
+    const titles = [course.name, ...examFolderTitles(course.name)];
+    const other = otherCourseNames(titles);
+    const mentions = other.mentions.flatMap(shortWords);
+    return {
+      course,
+      name: displayName(course),
+      names: [
+        words(course.name),
+        words(displayName(course)),
+        ...titles.slice(1).map(words),
+        ...other.names.map(shortWords),
+        // A query may mix both, such as "praktikum basdat".
+        ...titles.map((title) => [...words(title), ...mentions]),
+      ],
+    };
+  });
 }
 
-function wordScore(query: string, word: string) {
+const paperWords = new Set(["uts", "uas", "soal", "ujian"]);
+
+/** Drops "uts", "soal" or a year next to a course name: the archive root only lists courses. */
+function courseWords(query: string, locale: string) {
+  const words = tokens(query, locale);
+  const rest = words.filter((word) => !paperWords.has(word) && !/^(19|20)\d\d$/.test(word));
+  return rest.length > 0 ? rest : words;
+}
+
+function wordScore(query: string, { word, short }: SearchWord) {
   if (query === word) return 0;
   if (word.startsWith(query)) return 1;
-  if (word.includes(query)) return 2;
+  if (short && word.length < 5) return Infinity;
+  if (!short && word.includes(query)) return 2;
   if (query.length < 4) return Infinity;
   if (oneTypoApart(query, word)) return 3;
   if (
@@ -75,7 +103,7 @@ function wordScore(query: string, word: string) {
   return Infinity;
 }
 
-function nameScore(query: string[], name: string[]) {
+function nameScore(query: string[], name: SearchWord[]) {
   if (query.length > name.length) return Infinity;
   function assign(index: number, used: Set<number>): number {
     if (index === query.length) return 0;
@@ -91,7 +119,7 @@ function nameScore(query: string[], name: string[]) {
     return best;
   }
   const score = assign(0, new Set());
-  return score === 0 && query.join(" ") === name.join(" ") ? -1 : score;
+  return score === 0 && query.join(" ") === name.map(({ word }) => word).join(" ") ? -1 : score;
 }
 
 type ArchiveEntry =
@@ -130,7 +158,7 @@ export function browseArchive({
   ];
   const course = openedCourse?.id === location[0] ? openedCourse : null;
   if (!course) {
-    const search = tokens(query, locale);
+    const search = courseWords(query, locale);
     const hasQuery = query.trim().length > 0;
     const entries: ArchiveEntry[] = (
       searchIndex ?? prepareCourseSearch(catalog, displayName, locale)

@@ -1,4 +1,5 @@
 import type { CurriculumCourse } from "@g13/domain/curricula";
+import { normalizeCourseName } from "@/courses/short-names";
 import { examCourseSummaries } from "./catalog";
 
 type ExamCourseRef = { id: string; name: string };
@@ -49,13 +50,11 @@ export const EXPLICIT_EXAM_ALIASES: Readonly<Record<string, string>> = {
   "simulasi sains": "Antrian dan Simulasi",
 };
 
-function normalizeTitle(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replaceAll(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("id")
-    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+/** Curriculum titles, in lowercase, whose papers are in the archive folder named `folder`. */
+export function examFolderTitles(folder: string): string[] {
+  return Object.entries(EXPLICIT_EXAM_ALIASES)
+    .filter(([, target]) => target === folder)
+    .map(([title]) => title);
 }
 
 function uniqueMatch(matches: ExamCourseRef[]): ExamCourseRef | null {
@@ -85,7 +84,7 @@ export function findExamCourse(
 ): ExamCourseRef | null {
   const candidateSet = new Set<string>();
   for (const raw of [course.title, course.englishTitle]) {
-    const normalized = normalizeTitle(raw);
+    const normalized = normalizeCourseName(raw);
     if (normalized) candidateSet.add(normalized);
   }
   const candidates = [...candidateSet];
@@ -94,7 +93,7 @@ export function findExamCourse(
   const byNormalizedName = new Map<string, ExamCourseRef[]>();
   for (const entry of catalog) {
     if (EXCLUDED_EXAM_COURSE_IDS.has(entry.id)) continue;
-    const key = normalizeTitle(entry.name);
+    const key = normalizeCourseName(entry.name);
     if (!key) continue;
     const group = byNormalizedName.get(key) ?? [];
     group.push(entry);
@@ -108,7 +107,7 @@ export function findExamCourse(
     ...new Set(
       candidates.flatMap((candidate) => {
         const target = EXPLICIT_EXAM_ALIASES[candidate];
-        return target ? [normalizeTitle(target)] : [];
+        return target ? [normalizeCourseName(target)] : [];
       }),
     ),
   ];
