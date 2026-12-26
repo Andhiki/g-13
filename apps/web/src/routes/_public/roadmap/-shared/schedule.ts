@@ -70,22 +70,29 @@ function firstOpenSemester(semester: number, step: number, answers: PlanningInpu
 }
 
 /**
- * The first semester an elective can take after the courses it requires, whose semesters are in
- * `semesters`, or null when none is left. Credit limits can still push it later.
+ * The first semester up to `maxSemester` an elective can take after the courses it requires,
+ * whose semesters are in `semesters`, or null when none is left. When `fit` is provided, the
+ * semester must also be unblocked and hold the course within the planning credit limit.
  */
 export function earliestElectiveSemester(
   course: CurriculumCourse,
   relations: readonly PrerequisiteRelation[],
   semesters: ReadonlyMap<string, number>,
   answers: PlanningInput,
+  maxSemester: number,
+  fit?: { blocked: ReadonlySet<number>; loads: ReadonlyMap<number, number> },
 ): number | null {
   const step = answers.edition.rules.scheduling.electiveSemesterStep;
+  const credits = creditsFor(course) ?? 0;
   const sources = relations.filter((r) => r.target === course.id);
   for (
     let term = firstOpenSemester(electiveSemester(course), step, answers);
-    term <= lastPlanningSemester;
+    term <= maxSemester;
     term += step
   ) {
+    if (fit && (fit.blocked.has(term) || (fit.loads.get(term) ?? 0) + credits > planningLimit)) {
+      continue;
+    }
     if (sources.every((r) => prerequisiteSatisfied(semesters.get(r.source) ?? 0, term, r.timing))) {
       return term;
     }
@@ -209,10 +216,7 @@ export function scheduleCourses(
         proposal.semester++;
       }
       for (const item of thesis) {
-        item.semester = Math.min(
-          lastPlanningSemester,
-          Math.max(item.semester, proposal.semester + 1),
-        );
+        item.semester = Math.min(lastPlanningSemester, Math.max(item.semester, proposal.semester));
       }
     }
     for (const item of thesis) {

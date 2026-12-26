@@ -7,7 +7,9 @@ import { finishedIds } from "./progress";
 import {
   earliestElectiveSemester,
   electiveSemester,
+  lastPlanningSemester,
   scheduleCourses,
+  semesterCredits,
   totalRoadmapCredits,
 } from "./schedule";
 import { findConflicts } from "./conflicts";
@@ -99,33 +101,49 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   const { activities, blocked } = planActivities(answers, finished);
   let total = totalRoadmapCredits(courses, activities);
   const planned = new Set<string>(courses.map((item) => item.course.id));
-  // Partway through, required courses can sit so late that an elective no longer fits after them.
-  const semesters =
-    answers.progress &&
-    new Map<string, number>(
-      scheduleCourses(courses, relations, answers, blocked, activities).map((item) => [
-        item.course.id,
-        item.semester,
-      ]),
-    );
-  for (const course of candidates) {
+  const fixedScheduled = scheduleCourses(courses, relations, answers, blocked, activities);
+  const semesters = new Map<string, number>(
+    fixedScheduled.map((item) => [item.course.id, item.semester]),
+  );
+  const loads = new Map<number, number>();
+  for (let term = 1; term <= lastPlanningSemester; term++) {
+    loads.set(term, semesterCredits(term, fixedScheduled, activities));
+  }
+  const passes: { maxSemester: number; requireFit: boolean }[] = [
+    { maxSemester: answers.lulus, requireFit: true },
+    ...(answers.lulus < lastPlanningSemester
+      ? [{ maxSemester: lastPlanningSemester, requireFit: true }]
+      : []),
+    { maxSemester: lastPlanningSemester, requireFit: false },
+  ];
+  for (const { maxSemester, requireFit } of passes) {
     if (total >= data.totalCredits) break;
-    if (planned.has(course.id)) continue;
-    // Moderators can add a prerequisite the plan does not hold; recommend another elective then.
-    if (relations.some((r) => r.target === course.id && !planned.has(r.source))) continue;
-    if (semesters) {
-      const earliest = earliestElectiveSemester(course, relations, semesters, answers);
+    for (const course of candidates) {
+      if (total >= data.totalCredits) break;
+      if (planned.has(course.id)) continue;
+      // Moderators can add a prerequisite the plan does not hold; recommend another elective then.
+      if (relations.some((r) => r.target === course.id && !planned.has(r.source))) continue;
+      const earliest = earliestElectiveSemester(
+        course,
+        relations,
+        semesters,
+        answers,
+        maxSemester,
+        requireFit ? { blocked, loads } : undefined,
+      );
       if (earliest === null) continue;
+      const credits = creditsFor(course) ?? 0;
       semesters.set(course.id, earliest);
+      loads.set(earliest, (loads.get(earliest) ?? 0) + credits);
+      planned.add(course.id);
+      courses.push({
+        course,
+        semester: electiveSemester(course),
+        kind: "elective",
+        originalId: course.id,
+      });
+      total += credits;
     }
-    planned.add(course.id);
-    courses.push({
-      course,
-      semester: electiveSemester(course),
-      kind: "elective",
-      originalId: course.id,
-    });
-    total += creditsFor(course) ?? 0;
   }
   const options = new Map<string, CurriculumCourse>(
     eligibleElectives.map((course) => [course.id, course]),

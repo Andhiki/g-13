@@ -243,3 +243,46 @@ test("a prerequisite added in the dashboard never leaves a recommended elective 
   );
   expect(plan.totalCredits).toBeGreaterThanOrEqual(144);
 });
+
+test("non-IUP seven-semester plans finish within seven semesters without overloading any semester", async () => {
+  const { interests } = await import("./options");
+  for (const kurikulum of ["2021", "2026"] as const) {
+    const edition = await seededEdition(kurikulum);
+    const durasis =
+      edition.rules.internship.kind === "credited"
+        ? [undefined, ...edition.rules.internship.options.map((option) => option.value)]
+        : [undefined, "semester"];
+    for (const minat of interests(edition)) {
+      for (const durasi of durasis) {
+        const plan = buildRoadmap(
+          validateRoadmapSearch({
+            kurikulum,
+            minat: minat.value,
+            iup: "tidak",
+            magang: durasi ? "ya" : "tidak",
+            durasi,
+            lulus: 7,
+          }),
+        );
+        expect(plan.courses.every((course) => course.semester <= 7)).toBe(true);
+        expect(plan.totalCredits).toBeGreaterThanOrEqual(144);
+        expect(conflictMessages(plan).some((text) => text.includes("setelah semester 7"))).toBe(
+          false,
+        );
+        expect(conflictMessages(plan).some((text) => text.includes("melebihi batas"))).toBe(false);
+      }
+    }
+  }
+});
+
+test("2026 seven-semester long and full internships keep proposal, seminar, and thesis in semester 7", () => {
+  for (const durasi of ["panjang", "penuh"] as const) {
+    const plan = buildRoadmap(
+      validateRoadmapSearch({ ...baseline, magang: "ya", durasi, lulus: 7 }),
+    );
+    expect(plan.courses.find((x) => x.course.id === "PACS262611")?.semester).toBe(7);
+    expect(plan.courses.find((x) => x.course.id === "PACS262701")?.semester).toBe(7);
+    expect(plan.courses.find((x) => x.course.id === "PACS262702")?.semester).toBe(7);
+    expect(plan.courses.every((x) => x.semester <= 7)).toBe(true);
+  }
+});
