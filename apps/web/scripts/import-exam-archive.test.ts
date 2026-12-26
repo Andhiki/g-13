@@ -7,6 +7,7 @@ import {
   readCatalog,
   renderCatalog,
 } from "./import-exam-archive";
+import { examCourseRows } from "@/exam/catalog";
 import { examCourses, slugifyCourse } from "@/routes/_public/exam/-shared/catalog";
 import type { ExamCourse } from "@/routes/_public/exam/-shared/contracts";
 
@@ -150,7 +151,7 @@ test("shared source folders keep distinct course identities without cycles", () 
   expect(result.catalog.map((course) => course.years[0].papers.length)).toEqual([1, 1]);
 });
 
-test("the course index omits paper metadata and each course gets its own module", () => {
+test("the course rows omit paper metadata and each course gets its own module", () => {
   const paper = {
     id: "p",
     name: "UTS.pdf",
@@ -173,15 +174,21 @@ test("the course index omits paper metadata and each course gets its own module"
     "courses/basis-data.ts",
     "courses/basis-data-2.ts",
     "courses/algoritma.ts",
-    "index.ts",
+    "catalog.ts",
   ]);
-  const index = files.get("index.ts") ?? "";
+  const index = files.get("catalog.ts") ?? "";
   expect(index).toContain('["a", "Basis Data", true]');
   expect(index).toContain('["b", "Basis-Data", false, "basis-data-2"]');
   expect(index).toContain('["c", "Algoritma"]');
   expect(index).not.toContain("sourceFolderId");
   expect(index).not.toContain("UTS.pdf");
   expect(files.get("courses/basis-data.ts")).toContain('"paper-folder"');
+});
+
+test("a candidate of the live catalog lists the same course rows as src/exam/catalog.ts", async () => {
+  const candidate = renderCatalog(await readCatalog()).get("catalog.ts") ?? "";
+  const rows = candidate.match(/examCourseRows: readonly ExamCourseRow\[\] = \[(.*),\n\];/s)?.[1];
+  expect(JSON.parse(`[${rows}]`)).toEqual(examCourseRows);
 });
 
 test("the live catalog index references every course module exactly once", async () => {

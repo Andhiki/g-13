@@ -17,6 +17,7 @@ import { getRoadmap } from "../-shared/roadmap-cache";
 import { RoadmapGraph } from "./RoadmapGraph";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { ElectiveReplacement } from "./ElectiveReplacement";
+import { replaceElective } from "../-shared/replacements";
 import type { PlanningInput } from "../-shared/planning-input";
 import type { RoadmapSearch } from "../-shared/search";
 
@@ -171,8 +172,8 @@ export function RoadmapResult({
                   item={selected}
                   plan={plan}
                   input={input}
-                  replace={(originalId, id) => {
-                    update({ ...answers, ganti: { ...answers.ganti, [originalId]: id } });
+                  replace={(id) => {
+                    update({ ...answers, ganti: replaceElective(answers.ganti, selected, id) });
                     setSelectedId(id);
                   }}
                 />

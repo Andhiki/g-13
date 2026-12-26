@@ -3,8 +3,8 @@ This oracle owns the roadmap planner's promise to a student: `buildRoadmap`
 returns a complete plan whose warnings name exactly the rules it breaks, with
 the electives the curriculum ranks first, each in the earliest semester it can
 take, and the elective dialog offers every swap that breaks no prerequisite and
-nothing else. It owns `planner.ts#buildRoadmap` and
-`replacements.ts#offeredReplacements`.
+nothing else. It owns `planner.ts#buildRoadmap`,
+`replacements.ts#offeredReplacements`, and `replacements.ts#replaceElective`.
 
 ```ts
 buildRoadmap(input)            // → every required course once, all in semesters 1–8
@@ -16,6 +16,7 @@ buildRoadmap({ ganti, … })     // → an offered swap adds no prerequisite war
 buildRoadmap({ semester: 5 })  // → passed courses before 5, every open one from 5 on
 buildRoadmap(input) electives  // → ranked candidates in order until the minimum
 offeredReplacements(…)         // → every elective that keeps the prerequisites
+replaceElective(…)             // → forgets ignored swaps to the replaced course
 buildRoadmap(2021 internship)  // → 20 recommended credits on its activity
 ```
 
@@ -50,7 +51,8 @@ fits within 24 credits, and follows its prerequisites; with none, the last
 semester of its pattern. Swaps: a replacement the dialog offers adds no
 missing or out-of-order prerequisite to the plan, and the new plan contains the
 offered course and not the replaced one, even when the offered course is one an
-earlier swap gave up. Electives: candidates are the
+earlier swap gave up, or when an ignored swap in the link leads to the replaced
+one. Electives: candidates are the
 coded electives of an interest or elective table, ranked by the chosen
 interest (its `preferredElectives` for a specialization, any placement in its
 lab for a laboratory), then official semester (none counts as 5), then code;
@@ -99,7 +101,7 @@ import type { Roadmap } from "./planner";
 import { planningInput } from "./planning-input";
 import { validateRoadmapSearch } from "./search";
 import type { RoadmapSearch } from "./search";
-import { offeredReplacements } from "./replacements";
+import { offeredReplacements, replaceElective } from "./replacements";
 import { exposureValues } from "./exposure";
 import type { Exposure } from "./exposure";
 
@@ -334,6 +336,19 @@ const constructed = [
     }),
   },
   {
+    // The shrunk history of ORACLE_SEED=1772867674. Setting the semester can leave such a swap behind.
+    name: "replacing a course an ignored link swap leads to",
+    enters: ["swap", "ignored swap to the replaced course"],
+    build: (): History => ({
+      ...base,
+      kurikulum: "2021",
+      minat: interestIndex("2021", "Lab Sistem Komputer dan Jaringan"),
+      lulus: 7,
+      ganti: [{ from: "MII21-3608", to: "MII21-2607" }],
+      swaps: [{ from: "MII21-2607", to: "MII21-3208" }],
+    }),
+  },
+  {
     name: "semester 5 with Kalkulus I left and an elective passed",
     enters: ["partway", "required course left behind", "elective passed"],
     build: (): History => ({
@@ -379,6 +394,7 @@ const states = [
   "elective with no valid semester",
   "swap",
   "swap to a course given up",
+  "ignored swap to the replaced course",
   "nothing to offer",
   "double degree",
   "prerequisite in a semester the elective could take",
@@ -520,7 +536,7 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
       swap = { out: from.course.id, in: to.id };
       search = validateRoadmapSearch({
         ...search,
-        ganti: { ...search.ganti, [from.originalId]: to.id },
+        ganti: replaceElective(search.ganti, from, to.id),
       });
     }
   } catch (error) {
@@ -946,6 +962,11 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
     if (s.swap) out.add("swap");
     const givenUp = seen.slice(0, seen.indexOf(s)).map((earlier) => earlier.swap?.out);
     if (s.swap && givenUp.includes(s.swap.in)) out.add("swap to a course given up");
+    const previous = seen[seen.indexOf(s) - 1];
+    const ignored = previous?.courses.some(
+      (c) => c.id !== s.swap?.out && search.ganti?.[c.originalId] === s.swap?.out,
+    );
+    if (s.swap && ignored) out.add("ignored swap to the replaced course");
     const step = getAcademicRules(f.kurikulum).scheduling.electiveSemesterStep;
     const at = new Map(s.courses.map((c) => [c.id, c.semester]));
     for (const c of s.courses.filter((x) => x.kind === "elective" || x.kind === "interest")) {
@@ -1326,7 +1347,10 @@ oracleProperty({
 oracleProperty({
   ...shared,
   id: "roadmap-swap-takes-effect",
-  owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
+  owns: [
+    "src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap",
+    "src/routes/_public/roadmap/-shared/replacements.ts#replaceElective",
+  ],
   law: {
     statement:
       "For every swap the dialog offers, the plan contains the offered course and not the replaced one.",

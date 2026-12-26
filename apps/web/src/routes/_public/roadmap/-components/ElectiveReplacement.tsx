@@ -34,7 +34,7 @@ export function ElectiveReplacement({
   item: PlannedCourse;
   plan: Roadmap;
   input: PlanningInput;
-  replace: (originalId: string, id: string) => void;
+  replace: (id: string) => void;
 }) {
   const { text, courseName } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
@@ -144,7 +144,7 @@ export function ElectiveReplacement({
             disabled={!course}
             onClick={() => {
               if (!course) return;
-              replace(item.originalId, course.id);
+              replace(course.id);
               setOpen(false);
             }}
           >
