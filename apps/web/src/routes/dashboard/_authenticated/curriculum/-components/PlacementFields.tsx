@@ -5,12 +5,9 @@ import {
 } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
 import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { Select } from "@/ui/select";
-import {
-  categoryAppearance,
-  groupKindAppearance,
-  sectionAppearance,
-} from "../-client/curriculum-enums";
-import type { EnumAppearance } from "../-client/curriculum-enums";
+import { groupKindAppearance, sectionAppearance } from "../-client/curriculum-enums";
+import { categoryAppearance } from "@/curriculum/category-appearance";
+import type { EnumAppearance } from "@/curriculum/category-appearance";
 import type { PlacementDraft, PlacementErrors } from "../-client/placement-draft";
 import { Typography } from "@/ui/typography";
 

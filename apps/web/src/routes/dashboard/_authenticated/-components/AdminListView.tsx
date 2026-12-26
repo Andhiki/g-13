@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Typography } from "@/ui/typography";
 import { AdminSearchHighlightScope } from "../-client/search-highlight";
 import { AdminInspectorLayout } from "./AdminInspector";
@@ -33,24 +33,12 @@ export function AdminListView({
   isPending?: boolean;
   isError?: boolean;
   errorMessage?: string;
-  pagination?: {
-    count: number;
-    offset: number;
-    label: string;
-    hasNext: boolean;
-    onPrevious: () => void;
-    onNext: () => void;
-  };
+  pagination?: ComponentProps<typeof AdminPagination>;
   banner?: ReactNode;
   columns: string;
   header: ReactNode;
   isEmpty: boolean;
-  emptyState: {
-    icon: ReactNode;
-    title: string;
-    description?: string;
-    action?: ReactNode;
-  };
+  emptyState: ComponentProps<typeof DashboardEmptyState>;
   needle?: string;
   children: ReactNode;
 }) {

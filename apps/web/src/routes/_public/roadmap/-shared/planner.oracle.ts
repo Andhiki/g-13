@@ -12,6 +12,7 @@ buildRoadmap(input).conflicts  // → one warning per broken rule, none without 
 buildRoadmap(credited 2026)    // → Magang beside Kerja Praktik, no prerequisite warning
 buildRoadmap({ lulus: 7, … })  // → no elective in 8 while semester 7 has room for it
 buildRoadmap({ ganti, … })     // → an offered swap adds no prerequisite warning
+                               // → and puts the offered course in the plan
 buildRoadmap({ semester: 5 })  // → passed courses before 5, every open one from 5 on
 buildRoadmap(input) electives  // → ranked candidates in order until the minimum
 offeredReplacements(…)         // → every elective that keeps the prerequisites
@@ -47,7 +48,9 @@ Earliest semester: each elective and interest course sits in the first
 semester of its offering pattern that, in the finished plan, is not reserved,
 fits within 24 credits, and follows its prerequisites; with none, the last
 semester of its pattern. Swaps: a replacement the dialog offers adds no
-missing or out-of-order prerequisite to the plan. Electives: candidates are the
+missing or out-of-order prerequisite to the plan, and the new plan contains the
+offered course and not the replaced one, even when the offered course is one an
+earlier swap gave up. Electives: candidates are the
 coded electives of an interest or elective table, ranked by the chosen
 interest (its `preferredElectives` for a specialization, any placement in its
 lab for a laboratory), then official semester (none counts as 5), then code;
@@ -317,6 +320,17 @@ const constructed = [
     }),
   },
   {
+    name: "swap to a course an earlier swap gave up",
+    enters: ["swap", "swap to a course given up"],
+    build: (): History => ({
+      ...base,
+      swaps: [
+        { from: "PACS262508", to: "PACS262402" },
+        { from: "PACS262422", to: "PACS262508" },
+      ],
+    }),
+  },
+  {
     name: "semester 5 with Kalkulus I left and an elective passed",
     enters: ["partway", "required course left behind", "elective passed"],
     build: (): History => ({
@@ -345,6 +359,7 @@ const states = [
   "seven semesters, off campus in 6",
   "elective with no valid semester",
   "swap",
+  "swap to a course given up",
   "nothing to offer",
   "double degree",
   "prerequisite in a semester the elective could take",
@@ -757,6 +772,12 @@ function addedBreaks(before: Snapshot, after: Snapshot) {
     .filter((k) => !old.has(k));
 }
 
+// Law 9. Where the latest swap's two courses ended up.
+function seenSwap({ courses, swap }: Snapshot) {
+  const planned = (id: string) => courses.some((c) => c.id === id);
+  return swap && { offered: planned(swap.in), replaced: planned(swap.out) };
+}
+
 // Laws 6 and 7. The elective options: coded courses of an interest or elective table.
 const electiveOptionsOf = (k: CurriculumId) =>
   getCurriculum(k).electives.filter(
@@ -883,6 +904,8 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
     if (s.courses.some(behind)) out.add("required course left behind");
     if (owedPlacement(f, s).some((p) => !p.room)) out.add("elective with no valid semester");
     if (s.swap) out.add("swap");
+    const givenUp = seen.slice(0, seen.indexOf(s)).map((earlier) => earlier.swap?.out);
+    if (s.swap && givenUp.includes(s.swap.in)) out.add("swap to a course given up");
     const step = getAcademicRules(f.kurikulum).scheduling.electiveSemesterStep;
     const at = new Map(s.courses.map((c) => [c.id, c.semester]));
     for (const c of s.courses.filter((x) => x.kind === "elective" || x.kind === "interest")) {
@@ -1256,6 +1279,35 @@ oracleProperty({
           ...s,
           activities: s.activities.map((a) => ({ ...a, credits: 0 })),
         })),
+    },
+  ],
+});
+
+oracleProperty({
+  ...shared,
+  id: "roadmap-swap-takes-effect",
+  owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
+  law: {
+    statement:
+      "For every swap the dialog offers, the plan contains the offered course and not the replaced one.",
+    authority:
+      "Decision by sultandevin (GitHub sultandevin), 2026-12-26: every swap the dialog offers takes effect.",
+    limits:
+      "Each swap is judged on the plan right after it. Swaps in a link the dialog never offered may be ignored.",
+  },
+  model: (_plan, trace) =>
+    snapshots(trace).map((s) => s.swap && { offered: true, replaced: false }),
+  check: (_plan, trace, owed) =>
+    differs("plan", "swap takes effect", snapshots(trace).map(seenSwap), owed) ?? pass,
+  calibrations: [
+    {
+      name: "a swap that changed nothing",
+      law: "swap takes effect",
+      history: { constructed: "swap to a lighter elective" },
+      corrupt: (trace) => {
+        const [before] = snapshots(trace);
+        return replace(trace, 1, (s) => ({ ...s, courses: before?.courses ?? [] }));
+      },
     },
   ],
 });

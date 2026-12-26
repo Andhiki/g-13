@@ -24,7 +24,6 @@ export function ReviewFeedPagination({ query }: { query: PaginationQuery }) {
   useEffect(() => {
     const sentinel = nextPage.current;
     if (!sentinel || !hasNextPage || isFetching || isError) return;
-    if (typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) void fetchNextPage({ cancelRefetch: false });

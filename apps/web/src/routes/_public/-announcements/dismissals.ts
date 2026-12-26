@@ -18,12 +18,7 @@ export function parseDismissedAnnouncements(
     if (!isDismissalRecord(parsed)) return {};
     const dismissals: DismissedAnnouncements = {};
     for (const [announcementId, dismissedAt] of Object.entries(parsed)) {
-      if (
-        announcementId.length === 0 ||
-        typeof dismissedAt !== "number" ||
-        !Number.isFinite(dismissedAt) ||
-        now - dismissedAt >= DISMISSAL_RETENTION_MS
-      ) {
+      if (typeof dismissedAt !== "number" || now - dismissedAt >= DISMISSAL_RETENTION_MS) {
         continue;
       }
       dismissals[announcementId] = dismissedAt;
@@ -32,19 +27,4 @@ export function parseDismissedAnnouncements(
   } catch {
     return {};
   }
-}
-
-export function dismissAnnouncement(
-  dismissals: DismissedAnnouncements,
-  announcementId: string,
-  now = Date.now(),
-): DismissedAnnouncements {
-  return { ...dismissals, [announcementId]: now };
-}
-
-export function filterAnnouncementsNotDismissed<T extends { id: string }>(
-  rows: readonly T[],
-  dismissals: DismissedAnnouncements,
-): T[] {
-  return rows.filter((row) => !(row.id in dismissals));
 }

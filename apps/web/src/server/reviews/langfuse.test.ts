@@ -2,12 +2,7 @@ import { expect, it } from "bun:test";
 import { Effect } from "effect";
 import { runWithFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
-import {
-  classifyWithGroqDetailed,
-  GROQ_ENDPOINT,
-  GROQ_MODEL,
-  GROQ_MODEL_PARAMETERS,
-} from "./contextual";
+import { classifyWithGroq, GROQ_ENDPOINT, GROQ_MODEL, GROQ_MODEL_PARAMETERS } from "./contextual";
 import {
   buildOtlpTracePayload,
   moderationOutcomeTag,
@@ -29,14 +24,13 @@ import {
   spanNames,
   spansOf,
 } from "./review.test-support";
-import { classifyWithOmniDetailed, OMNI_MODEL } from "./screening";
+import { classifyWithOmni, OMNI_MODEL } from "./screening";
 
 function attrMap(attributes: OtlpAttribute[]): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const { key, value } of attributes) {
     if ("stringValue" in value) result[key] = value.stringValue;
     else if ("intValue" in value) result[key] = value.intValue;
-    else if ("boolValue" in value) result[key] = value.boolValue;
     else result[key] = value.arrayValue.values.map((entry) => entry.stringValue);
   }
   return result;
@@ -85,7 +79,6 @@ function sampleTrace(overrides: Partial<ModerationTraceRecord> = {}): Moderation
       verdict: "clear",
       startedAtMs: 1_700_000_000_010,
       endedAtMs: 1_700_000_000_110,
-      latencyMs: 100,
       httpStatus: 200,
     },
     qwen: {
@@ -110,7 +103,6 @@ function sampleTrace(overrides: Partial<ModerationTraceRecord> = {}): Moderation
       verdict: "clear",
       startedAtMs: 1_700_000_000_120,
       endedAtMs: 1_700_000_000_240,
-      latencyMs: 120,
       httpStatus: 200,
     },
     ...overrides,
@@ -158,16 +150,6 @@ it("disables tracing with zero scheduled work when credentials are missing or in
       {
         LANGFUSE_PUBLIC_KEY: "",
         LANGFUSE_SECRET_KEY: "sk-lf-1",
-        LANGFUSE_BASE_URL: "https://cloud.langfuse.com",
-      },
-      "staging",
-    ),
-  ).toBeUndefined();
-  expect(
-    resolveLangfuseConfig(
-      {
-        LANGFUSE_PUBLIC_KEY: "pk-lf-1",
-        LANGFUSE_SECRET_KEY: "  ",
         LANGFUSE_BASE_URL: "https://cloud.langfuse.com",
       },
       "staging",
@@ -340,21 +322,11 @@ it("flushes asynchronously via schedule without blocking and fails open on error
     throw new Error("network down");
   });
   await rejected.flush();
-
-  // Throwing waitUntil scheduler fails open without propagating.
-  await recordWithStub(
-    sampleTrace(),
-    sampleConfig(),
-    async () => new Response("{}", { status: 200 }),
-    () => {
-      throw new Error("scheduler unavailable");
-    },
-  );
 });
 
 it("records Omni category_scores on success and ERROR level on failure", async () => {
   const okRun = await runWithFetch(
-    classifyWithOmniDetailed({ body: "Helpful lecture." }, "sk-test"),
+    classifyWithOmni({ body: "Helpful lecture." }, "sk-test"),
     async () =>
       omniResponse(
         [
@@ -384,14 +356,14 @@ it("records Omni category_scores on success and ERROR level on failure", async (
   });
 
   const missingKeyRun = await runWithFetch(
-    classifyWithOmniDetailed({ body: "Helpful lecture." }, ""),
+    classifyWithOmni({ body: "Helpful lecture." }, ""),
     async () => new Response("{}", { status: 200 }),
   );
   expect(missingKeyRun.result).toBe("unscorable");
   expect(missingKeyRun.observation?.error).toBe("missing_api_key");
 
   const httpErrorRun = await runWithFetch(
-    classifyWithOmniDetailed({ body: "Helpful lecture." }, "sk-test"),
+    classifyWithOmni({ body: "Helpful lecture." }, "sk-test"),
     async () => new Response("rate limit", { status: 429 }),
   );
   expect(httpErrorRun.result).toBe("unscorable");
@@ -421,7 +393,7 @@ it("records Omni category_scores on success and ERROR level on failure", async (
 
 it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () => {
   const okRun = await runWithFetch(
-    classifyWithGroqDetailed({ body: "Materi jelas.", displayName: "Budi" }, "gsk-test", {
+    classifyWithGroq({ body: "Materi jelas.", displayName: "Budi" }, "gsk-test", {
       timeoutMs: 5000,
     }),
     async (request) => {
@@ -445,7 +417,7 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
   });
 
   const badSchemaRun = await runWithFetch(
-    classifyWithGroqDetailed({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5000 }),
+    classifyWithGroq({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5000 }),
     async () =>
       groqResponse(
         { review: "maybe", chosen_name: null },
@@ -457,7 +429,7 @@ it("records Qwen usageDetails, timeouts, and schema errors cleanly", async () =>
   expect(badSchemaRun.observation.verdict).toBe("unscorable");
 
   const timeoutRun = await runWithFetch(
-    classifyWithGroqDetailed({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5 }),
+    classifyWithGroq({ body: "Materi jelas." }, "gsk-test", { timeoutMs: 5 }),
     () => new Promise<Response>(() => {}),
   );
   expect(timeoutRun.classification).toEqual({
@@ -546,7 +518,6 @@ it("scrubs PII and keys from serialized OTLP trace payloads", () => {
         verdict: "unscorable",
         startedAtMs: 100,
         endedAtMs: 200,
-        latencyMs: 100,
         httpStatus: 500,
         error: "http_500_sk-lf-secret1234",
       },

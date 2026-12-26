@@ -22,18 +22,13 @@ function ButtonSpinner({
   );
 }
 
-type ButtonContentProps = {
-  icon?: ReactNode;
-  iconPosition?: "start" | "end";
-};
-
 function ButtonContent({
   children,
   icon,
-  iconPosition = "start",
   isLoading,
   size,
-}: ButtonContentProps & {
+}: {
+  icon?: ReactNode;
   children: ReactNode;
   isLoading: boolean;
   size: "sm" | "md";
@@ -59,20 +54,19 @@ function ButtonContent({
 
   return (
     <>
-      {iconPosition === "start" && indicator}
+      {indicator}
       {children}
-      {iconPosition === "end" && indicator}
     </>
   );
 }
 
 // With asChild the click lands on the child element, not necessarily a button.
-export type ActionButtonBaseProps = Omit<ComponentProps<"button">, "onClick"> &
-  ButtonContentProps & {
-    asChild?: boolean;
-    isLoading?: boolean;
-    onClick?: MouseEventHandler<HTMLElement>;
-  };
+export type ActionButtonBaseProps = Omit<ComponentProps<"button">, "onClick"> & {
+  icon?: ReactNode;
+  asChild?: boolean;
+  isLoading?: boolean;
+  onClick?: MouseEventHandler<HTMLElement>;
+};
 
 export function ActionButton({
   asChild = false,
@@ -82,7 +76,6 @@ export function ActionButton({
   type = "button",
   isLoading = false,
   icon,
-  iconPosition,
   disabled,
   onClick,
   children,
@@ -120,12 +113,7 @@ export function ActionButton({
       onClick={handleClick}
       {...props}
     >
-      <ButtonContent
-        icon={icon}
-        iconPosition={iconPosition}
-        isLoading={isLoading}
-        size={spinnerSize}
-      >
+      <ButtonContent icon={icon} isLoading={isLoading} size={spinnerSize}>
         {children}
       </ButtonContent>
     </ButtonPrimitive>

@@ -21,7 +21,7 @@ const Highlight = createSearchHighlight(reviewSearchFields);
 
 export const reviewTableColumns = "lg:grid-cols-[minmax(190px,1.05fr)_minmax(0,2fr)_104px_148px]";
 
-type Review = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
+export type AdminReview = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
 
 export function AdminReviewRow({
   review,
@@ -29,7 +29,7 @@ export function AdminReviewRow({
   onSelect,
   onAction,
 }: {
-  review: Review;
+  review: AdminReview;
   selected: boolean;
   onSelect: () => void;
   onAction: (input: ModerateReviewInput, label: string) => void;
@@ -124,7 +124,7 @@ export function AdminReviewRow({
   );
 }
 
-function ReviewDesktopExcerpt({ review }: { review: Review }) {
+function ReviewDesktopExcerpt({ review }: { review: AdminReview }) {
   return (
     <div className="hidden min-w-0 lg:block">
       <Typography
@@ -151,7 +151,7 @@ function ReviewMobileMeta({
   submittedAt,
   submittedTitle,
 }: {
-  review: Review;
+  review: AdminReview;
   courseName: string;
   overall: number;
   ratingDetails: string;

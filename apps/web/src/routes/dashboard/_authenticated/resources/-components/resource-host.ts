@@ -1,7 +1,3 @@
 export function resourceHost(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
+  return new URL(url).hostname;
 }

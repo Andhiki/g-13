@@ -78,6 +78,19 @@ export function AdminTableMeta({ children }: { children: ReactNode }) {
   );
 }
 
+/** A right-aligned number column, shown from the table layout up. */
+export function AdminTableNumber({ children }: { children: ReactNode }) {
+  return (
+    <Typography
+      variant="caption"
+      color="muted"
+      className="hidden tabular-nums lg:block lg:text-right"
+    >
+      {children}
+    </Typography>
+  );
+}
+
 export function AdminTableAction({
   label,
   children,

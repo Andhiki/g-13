@@ -1,5 +1,5 @@
 import { expect, it, mock } from "bun:test";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { groqResponse } from "@/server/reviews/review.test-support";
 import { runWithFetch, stubFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
@@ -30,7 +30,7 @@ function classify(
   return runWithFetch(
     classifyWithGroq(options.input ?? syntheticReview, options.apiKey ?? "fake-test-key", {
       timeoutMs: options.timeoutMs ?? EVALUATION_TIMEOUT_MS,
-    }),
+    }).pipe(Effect.map((run) => run.classification)),
     stub,
   );
 }

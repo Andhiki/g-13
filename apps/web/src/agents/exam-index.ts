@@ -1,25 +1,15 @@
 import { examCourses } from "@/routes/_public/exam/-shared/catalog";
-import type { ExamCourseEntry } from "@/routes/_public/exam/-shared/contracts";
+import { compareYearNames } from "@/routes/_public/exam/-shared/archive";
 import type { ExamArchiveIndexEntry } from "./llms";
-
-function sortYears(years: string[]): string[] {
-  return [...years].sort(
-    (a, b) =>
-      Number(a === "Tanpa tahun") - Number(b === "Tanpa tahun") ||
-      b.localeCompare(a, "id", { numeric: true }),
-  );
-}
 
 /**
  * Loads the exam archive catalog and returns a compact course → available years index.
  */
-export async function loadExamArchiveIndex(
-  catalog: readonly ExamCourseEntry[] = examCourses,
-): Promise<ExamArchiveIndexEntry[]> {
+export async function loadExamArchiveIndex(): Promise<ExamArchiveIndexEntry[]> {
   return Promise.all(
-    catalog.map(async (entry) => {
+    examCourses.map(async (entry) => {
       const detail = (await entry.load()).default;
-      const years = sortYears(detail.years.map((year) => year.name));
+      const years = detail.years.map((year) => year.name).sort(compareYearNames);
       return { id: entry.id, name: entry.name, years };
     }),
   );

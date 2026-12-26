@@ -98,7 +98,6 @@ export function AdminAnnouncementRow({
         {announcement.enabled ? (
           <AdminTableAction
             label="Disable"
-            variant="neutral"
             onClick={() =>
               onLifecycle({ announcementId: announcement.id, action: "disable" }, label)
             }
@@ -108,7 +107,6 @@ export function AdminAnnouncementRow({
         ) : (
           <AdminTableAction
             label="Enable"
-            variant="neutral"
             onClick={() =>
               onLifecycle({ announcementId: announcement.id, action: "enable" }, label)
             }

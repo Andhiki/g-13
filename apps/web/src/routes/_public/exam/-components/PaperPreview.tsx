@@ -134,7 +134,7 @@ export function PaperPreview({
                     )}
                   </Button.Root>
                 </Tooltip.Trigger>
-                <Tooltip.Content size="xsmall" side="bottom">
+                <Tooltip.Content side="bottom">
                   {copied ? text("Link copied") : text("Copy link")}
                 </Tooltip.Content>
               </Tooltip.Root>

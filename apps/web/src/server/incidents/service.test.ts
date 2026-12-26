@@ -139,18 +139,7 @@ test(
   "records nothing while no webhook is configured",
   () =>
     withTestDatabase(async (db, { run }) => {
-      await run(
-        reportIncident(incident).pipe(
-          Effect.provideService(
-            ErrorWebhook,
-            ErrorWebhook.of({
-              enabled: () => false,
-              post: () => Effect.succeed(null),
-              edit: () => Effect.void,
-            }),
-          ),
-        ),
-      );
+      await run(reportIncident(incident).pipe(Effect.provide(ErrorWebhook.disabledLayer)));
       expect(await db.select().from(serverIncidents)).toEqual([]);
     }),
   30_000,

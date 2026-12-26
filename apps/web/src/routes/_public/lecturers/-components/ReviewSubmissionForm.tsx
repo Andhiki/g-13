@@ -309,14 +309,12 @@ export function ReviewSubmissionForm({
   const publishMutation = useMutation(publishLecturerReviewMutationOptions(queryClient));
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [terms, setTerms] = useState<string[]>([]);
+  const [terms] = useState(() => reviewTerms(new Date()));
   const [errors, setErrors] = useState<SubmissionErrors>({});
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- terms depend on today's date, which only the client knows
-    setTerms(reviewTerms(new Date()));
     requestAnimationFrame(() => {
       form.current?.querySelector<HTMLElement>("#review-anonymous")?.focus({ preventScroll: true });
     });

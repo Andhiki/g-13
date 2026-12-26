@@ -179,7 +179,6 @@ export function RoadmapGraph({
           stroke: focused ? "var(--color-primary-base)" : "var(--color-text-soft-400)",
           strokeWidth: focused ? 2.2 : 1.2,
         },
-        zIndex: focused ? 3 : 0,
       };
     });
   const resetKey = `roadmap:${resetVersion}`;

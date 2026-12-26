@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { seededCurriculumCatalog, seededEdition } from "@/test/curricula";
+import { seededCurriculumCatalog } from "@/test/curricula";
 import { assignedCoreSemester } from "@/courses/course-utils";
 import { courseLayout } from "@/courses/layout";
 import { LANE_STEP } from "@/graph/model";
@@ -11,7 +11,7 @@ const { cardWidth, cardHeight } = courseLayout;
 for (const { curriculum, relations } of catalog) {
   const layout = createMapLayout(curriculum, relations);
   const cardsOn = (selectedId: string | null) =>
-    buildMap(layout, selectedId, () => {}).nodes.filter((node) => node.type === "course");
+    buildMap(layout, selectedId).nodes.filter((node) => node.type === "course");
 
   test(`the ${curriculum.id} map shows every course once, on cards that do not overlap`, () => {
     const cards = cardsOn(null);
@@ -31,7 +31,7 @@ for (const { curriculum, relations } of catalog) {
   });
 
   test(`each required ${curriculum.id} course sits under its own semester`, () => {
-    const { nodes } = buildMap(layout, null, () => {});
+    const { nodes } = buildMap(layout, null);
     const xOf = (id: string) => {
       const node = nodes.find((item) => item.id === id);
       if (!node) throw new Error(`${id} is not on the map`);
@@ -67,17 +67,3 @@ for (const { curriculum, relations } of catalog) {
     }
   });
 }
-
-test("an open course marks what it needs and what needs it, not the whole chain", async () => {
-  const { curriculum, relations } = await seededEdition("2026");
-  // Pemrograman → Algoritma dan Struktur Data → Desain dan Analisis Algoritma → Pemrograman Kompetitif.
-  const { nodes } = buildMap(createMapLayout(curriculum, relations), "PACS262302", () => {});
-  const states = nodes.flatMap((node) =>
-    node.type === "course" ? [[node.id, node.data.state]] : [],
-  );
-  expect(Object.fromEntries(states)).toEqual({
-    PACS262201: "prerequisite",
-    PACS262302: "selected",
-    PACS262414: "dependent",
-  });
-});

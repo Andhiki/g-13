@@ -55,10 +55,7 @@ export function requirementText(course: CurriculumCourse) {
   ];
 }
 
-export function sourceLocation(
-  course: CurriculumCourse,
-  text: (key: string) => string = (key) => key,
-) {
+export function sourceLocation(course: CurriculumCourse, text: (key: string) => string) {
   const locations = new Set<string>();
   for (const placement of course.placements) {
     const parts = [

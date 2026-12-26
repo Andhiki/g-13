@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { RiCloseLine, RiSearchLine } from "@remixicon/react";
 import { adminSearchMaxLength } from "@/server/admin/schemas";
 import { Button } from "@/ui/button";
@@ -6,7 +6,7 @@ import { CompactButton } from "@/ui/compact-button";
 import { FormInput } from "@/ui/form-control";
 import { DetailsToggleButton } from "./AdminPageHeader";
 
-export type AdminFilterTab<T extends string> = {
+type AdminFilterTab<T extends string> = {
   value: T;
   label: string;
   /** The tab holds at least one row. A dot, because counting a tab scans it. */
@@ -20,18 +20,11 @@ type AdminFilterSearch = {
   ariaLabel: string;
 };
 
-type AdminDetailsToggle = {
-  available: boolean;
-  visible: boolean;
-  onToggle: () => void;
-};
-
 export function AdminFilterBar<T extends string>({
   ariaLabel,
   tabs,
   activeTab,
   onTabChange,
-  tabLabelClassName,
   search,
   detailsToggle,
   children,
@@ -40,9 +33,8 @@ export function AdminFilterBar<T extends string>({
   tabs: readonly AdminFilterTab<T>[];
   activeTab: T;
   onTabChange: (value: T) => void;
-  tabLabelClassName?: string;
   search?: AdminFilterSearch;
-  detailsToggle?: AdminDetailsToggle;
+  detailsToggle?: ComponentProps<typeof DetailsToggleButton>;
   children?: ReactNode;
 }) {
   const rightTools = search ? (
@@ -77,7 +69,7 @@ export function AdminFilterBar<T extends string>({
               aria-pressed={active}
               onClick={() => onTabChange(tab.value)}
             >
-              <span className={tabLabelClassName}>{tab.label}</span>
+              {tab.label}
               {tab.has && (
                 <span
                   className="ms-2 size-1.5 shrink-0 rounded-full bg-error-base"

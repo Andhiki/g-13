@@ -1,31 +1,15 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { Effect } from "effect";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
-import type {
-  NotificationEventId,
-  NotificationId,
-  NotificationPayload,
-} from "@g13/domain/notifications";
-import type { Actor, UserId } from "@g13/domain/users";
+import type { NotificationId } from "@g13/domain/notifications";
+import type { Actor } from "@g13/domain/users";
 import { hiddenNotificationTypes } from "./audience";
 import type { NotificationCursor, NotificationFilter } from "./schemas";
 import { Database, sliceKeysetPage } from "../database";
 import type { DrizzleDatabase } from "../database";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
-
-export type NotificationItem = {
-  id: NotificationId;
-  eventId: NotificationEventId;
-  type: string;
-  resourceType: string;
-  resourceId: string;
-  actorId: UserId | null;
-  payload: NotificationPayload;
-  readAt: number | null;
-  archivedAt: number | null;
-  createdAt: number;
-};
 
 function visibleTo(viewer: Actor): SQL | undefined {
   const hidden = hiddenNotificationTypes(viewer.role);
@@ -79,11 +63,9 @@ export function listUserNotifications(
     const rows = await db
       .select({
         id: notifications.id,
-        eventId: notifications.eventId,
         type: notificationEvents.type,
         resourceType: notificationEvents.resourceType,
         resourceId: notificationEvents.resourceId,
-        actorId: notificationEvents.actorId,
         payload: notificationEvents.payload,
         readAt: notifications.readAt,
         archivedAt: notifications.archivedAt,
@@ -102,7 +84,6 @@ export function listUserNotifications(
     return {
       rows: page.map((row) => ({
         ...row,
-        payload: row.payload ?? {},
         readAt: row.readAt ? row.readAt.getTime() : null,
         archivedAt: row.archivedAt ? row.archivedAt.getTime() : null,
         createdAt: row.createdAt.getTime(),
@@ -111,6 +92,10 @@ export function listUserNotifications(
     };
   });
 }
+
+export type NotificationItem = Effect.Success<
+  ReturnType<typeof listUserNotifications>
+>["rows"][number];
 
 function updateVisibleNotification(
   viewer: Actor,

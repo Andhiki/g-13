@@ -24,12 +24,6 @@ export type DispatchNotificationInput = {
   recipients: NotificationRecipients;
 };
 
-export type DispatchNotificationResult = {
-  eventId: NotificationEventId | null;
-  recipientCount: number;
-  deduplicated: boolean;
-};
-
 async function resolveRecipientIds(
   db: DrizzleDatabase,
   recipients: NotificationRecipients,
@@ -58,22 +52,18 @@ async function insertNotification(
   db: DrizzleDatabase,
   input: DispatchNotificationInput,
   now: number,
-): Promise<DispatchNotificationResult> {
+): Promise<void> {
   if (input.dedupeKey) {
     const [existing] = await db
       .select({ id: notificationEvents.id })
       .from(notificationEvents)
       .where(eq(notificationEvents.dedupeKey, input.dedupeKey))
       .limit(1);
-    if (existing) {
-      return { eventId: existing.id, recipientCount: 0, deduplicated: true };
-    }
+    if (existing) return;
   }
 
   const recipientIds = await resolveRecipientIds(db, input.recipients);
-  if (recipientIds.length === 0) {
-    return { eventId: null, recipientCount: 0, deduplicated: false };
-  }
+  if (recipientIds.length === 0) return;
 
   const eventId = NotificationEventId.make(crypto.randomUUID());
   const createdAt = new Date(now);
@@ -104,11 +94,9 @@ async function insertNotification(
   );
 
   await db.batch([eventInsert, ...notificationInserts]);
-
-  return { eventId, recipientCount: recipientIds.length, deduplicated: false };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** Records an event and one notification per recipient; a repeated `dedupeKey` is a no-op. */
 export const dispatchNotification = Effect.fn("dispatchNotification")(function* (
@@ -118,12 +106,9 @@ export const dispatchNotification = Effect.fn("dispatchNotification")(function* 
   return yield* Database.query((db) => insertNotification(db, input, now));
 });
 
-export const pruneOldNotifications = Effect.fn("pruneOldNotifications")(function* (
-  olderThanDays = 90,
-) {
-  const cutoff = new Date((yield* Clock.currentTimeMillis) - olderThanDays * DAY_MS);
+export const pruneOldNotifications = Effect.fn("pruneOldNotifications")(function* () {
+  const cutoff = new Date((yield* Clock.currentTimeMillis) - RETENTION_MS);
   yield* Database.query((db) => deleteNotificationsBefore(db, cutoff));
-  return { cutoff };
 });
 
 async function deleteNotificationsBefore(db: DrizzleDatabase, cutoff: Date) {

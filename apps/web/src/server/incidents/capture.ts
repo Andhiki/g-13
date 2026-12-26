@@ -147,15 +147,10 @@ function safeStringify(value: unknown, limit: number): string {
 
 function describeCauseChain(initialCause: unknown): string | undefined {
   const parts: string[] = [];
-  const seen = new Set<unknown>();
   for (
     let current: unknown = initialCause;
-    parts.length < MAX_CAUSE_DEPTH &&
-    current !== undefined &&
-    current !== null &&
-    !seen.has(current);
+    parts.length < MAX_CAUSE_DEPTH && current !== undefined && current !== null;
   ) {
-    seen.add(current);
     if (!(current instanceof Error)) {
       parts.push(safeStringify(current, 256));
       break;
@@ -308,7 +303,7 @@ function extractClient(request: Request, rayId: string | null): IncidentClient {
  */
 export async function captureIncidents(
   request: Request,
-  handle: (request: Request) => Response | Promise<Response>,
+  handle: () => Response | Promise<Response>,
   report: (incident: Incident) => void,
 ): Promise<Response> {
   const startedAt = Date.now();
@@ -316,7 +311,7 @@ export async function captureIncidents(
   const store: IncidentStore = { error: null, serverFn: null, user: null, input: null };
   let response: Response;
   try {
-    response = await scope.run(store, () => handle(request));
+    response = await scope.run(store, handle);
   } catch (error) {
     store.error ??= describeError(error);
     response = new Response("Internal Server Error", {

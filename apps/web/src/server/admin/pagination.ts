@@ -1,9 +1,1 @@
 export const ADMIN_PAGE_SIZE = 50;
-
-export function getPreviousAdminPageOffset(offset: number): number {
-  return Math.max(0, offset - ADMIN_PAGE_SIZE);
-}
-
-export function getNextAdminPageOffset(offset: number): number {
-  return offset + ADMIN_PAGE_SIZE;
-}

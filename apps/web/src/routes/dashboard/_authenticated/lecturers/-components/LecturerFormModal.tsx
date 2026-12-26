@@ -36,7 +36,6 @@ export function LecturerForm({
           form.setError("name", parsed.issues[0]?.message);
           return false;
         }
-        form.setErrors({});
         onSubmit(parsed.value);
       }}
     >

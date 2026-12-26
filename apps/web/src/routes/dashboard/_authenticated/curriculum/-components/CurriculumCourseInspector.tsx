@@ -8,17 +8,14 @@ import {
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
-import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
 import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
 import type { RelationOption } from "@/routes/dashboard/_authenticated/-components/RelationField";
 import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { prerequisiteRejection } from "@/server/curricula/errors";
 import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricula/handler";
-import { Typography } from "@/ui/typography";
 import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
-import { notLinkedAppearance, timingChipTint } from "../-client/curriculum-enums";
-import { textOnly } from "../-client/curriculum-course";
+import { timingChipTint } from "../-client/curriculum-enums";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { curriculumEditInvalidation } from "../-client/queries";
 
@@ -54,7 +51,6 @@ export function CurriculumCourseInspector({
     }));
   const withTiming = (timing: PrerequisiteTiming) =>
     course.prerequisites.filter((edge) => edge.timing === timing).map((edge) => edge.id);
-  const unlinked = textOnly(course);
   const titleOf = (id: string) => courses.find((entry) => entry.id === id)?.title ?? id;
   const prerequisiteSaveError = (error: unknown) => {
     const rejection = prerequisiteRejection(error);
@@ -96,24 +92,7 @@ export function CurriculumCourseInspector({
         )}
       </AdminInspectorMeta>
 
-      <PlacementsSection
-        curriculumId={curriculumId}
-        course={course}
-        renderNote={(placement) =>
-          placement.prerequisiteRaw &&
-          placement.prerequisiteRaw !== "-" && (
-            <Typography as="p" variant="caption" color="muted">
-              Printed prerequisites:{" "}
-              <span className="text-text-strong-950">{placement.prerequisiteRaw}</span>
-              {unlinked && (
-                <span className="ms-1.5 inline-flex align-middle">
-                  <EnumBadge appearance={notLinkedAppearance} />
-                </span>
-              )}
-            </Typography>
-          )
-        }
-      />
+      <PlacementsSection curriculumId={curriculumId} course={course} />
 
       <RelationField
         label="Prerequisites"

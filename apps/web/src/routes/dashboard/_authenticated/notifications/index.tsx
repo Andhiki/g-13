@@ -24,8 +24,8 @@ import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { AdminPageHeader } from "../-components/AdminPageHeader";
 import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { notificationReadMutationKey, notificationsQuery } from "./-client/queries";
-import { useNotificationActions, usePendingMutationIds } from "./-client/useNotificationActions";
+import { notificationsQuery } from "./-client/queries";
+import { useNotificationActions } from "./-client/useNotificationActions";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({
   loader: ({ context }) =>
@@ -176,7 +176,6 @@ function NotificationsListBody({
   isFetchingNextPage,
   isFetchNextPageError,
   nextPageRef,
-  pendingReadIds,
   actions,
   onViewAll,
   onRetryNextPage,
@@ -189,7 +188,6 @@ function NotificationsListBody({
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
   nextPageRef: RefObject<HTMLDivElement | null>;
-  pendingReadIds: ReadonlySet<string>;
   actions: ReturnType<typeof useNotificationActions>;
   onViewAll: () => void;
   onRetryNextPage: () => void;
@@ -220,7 +218,7 @@ function NotificationsListBody({
             key={item.id}
             item={item}
             busy={actions.isBusy(item.id)}
-            optimisticallyRead={pendingReadIds.has(item.id)}
+            optimisticallyRead={actions.pendingReadIds.has(item.id)}
             archiving={actions.isArchiving(item.id)}
             onMarkRead={(id) => actions.readMutation.mutate(id)}
             onArchive={(id) => actions.archiveMutation.mutate(id)}
@@ -249,12 +247,13 @@ function NotificationsPage() {
   const nextPage = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<NotificationFilter>("all");
   const list = useInfiniteQuery(notificationsQuery(filter));
-  const pendingReadIds = usePendingMutationIds(notificationReadMutationKey);
   const actions = useNotificationActions();
 
   const visibleRows = list.data?.pages.flatMap((page) => page.rows) ?? [];
   const displayedRows =
-    filter === "unread" ? visibleRows.filter((item) => !pendingReadIds.has(item.id)) : visibleRows;
+    filter === "unread"
+      ? visibleRows.filter((item) => !actions.pendingReadIds.has(item.id))
+      : visibleRows;
   const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } = list;
 
   useEffect(() => {
@@ -325,7 +324,6 @@ function NotificationsPage() {
           isFetchingNextPage={list.isFetchingNextPage}
           isFetchNextPageError={isFetchNextPageError}
           nextPageRef={nextPage}
-          pendingReadIds={pendingReadIds}
           actions={actions}
           onViewAll={() => selectFilter("all")}
           onRetryNextPage={() => void fetchNextPage({ cancelRefetch: false })}

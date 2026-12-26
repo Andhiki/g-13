@@ -8,15 +8,9 @@ import { activeAnnouncementsQuery } from "./queries";
 import {
   DISMISSAL_RETENTION_MS,
   DISMISSED_ANNOUNCEMENTS_KEY,
-  dismissAnnouncement,
   parseDismissedAnnouncements,
 } from "./dismissals";
-import {
-  readDismissals,
-  readServerDismissals,
-  subscribeDismissals,
-  writeDismissals,
-} from "./dismissal-store";
+import { readDismissals, subscribeDismissals, writeDismissals } from "./dismissal-store";
 import { nextVisibilityChange, visibleAnnouncements } from "./visibility";
 
 // setTimeout overflows above 2^31-1 ms; re-arm in steps for far-off windows.
@@ -32,11 +26,7 @@ const bannerSetupScript = `(function(){var bar=document.currentScript.previousEl
 export function AnnouncementBanner() {
   const { text, language } = useLocale();
   const { data, dataUpdatedAt } = useQuery({ ...activeAnnouncementsQuery(), retry: false });
-  const storedDismissals = useSyncExternalStore(
-    subscribeDismissals,
-    readDismissals,
-    readServerDismissals,
-  );
+  const storedDismissals = useSyncExternalStore(subscribeDismissals, readDismissals, () => null);
   const dismissed = parseDismissedAnnouncements(storedDismissals);
 
   // Starts at the load time, which server and client share; the timer below catches up.
@@ -122,7 +112,7 @@ export function AnnouncementBanner() {
                   countdownNow={countdownNow}
                   countdownText={text}
                   onDismiss={() =>
-                    writeDismissals(JSON.stringify(dismissAnnouncement(dismissed, row.id)))
+                    writeDismissals(JSON.stringify({ ...dismissed, [row.id]: Date.now() }))
                   }
                 />
               </div>

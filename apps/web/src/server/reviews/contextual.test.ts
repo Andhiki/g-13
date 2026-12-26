@@ -10,7 +10,8 @@ import type { ReviewScreeningInput } from "./screening";
 function screen(input: ReviewScreeningInput, stub: FetchStub, apiKey = "fake-test-key") {
   return runWithFetch(
     Effect.gen(function* () {
-      return yield* (yield* ReviewContextualScreening).screen(input);
+      const screening = yield* ReviewContextualScreening;
+      return (yield* screening.screen(input)).result;
     }).pipe(Effect.provide(ReviewContextualScreening.layer(() => apiKey))),
     stub,
   );

@@ -35,22 +35,18 @@ const glyphs = {
   },
 } satisfies Record<string, GlyphShape>;
 
-export type HalftoneGlyph = keyof typeof glyphs;
-
 function Glyph({
   id,
-  index,
   shape,
   done,
   transform,
 }: {
   id: string;
-  index: number;
   shape: GlyphShape;
   done: boolean;
   transform?: string;
 }) {
-  const cutId = `${id}-cut-${index}`;
+  const cutId = `${id}-cut`;
   const { badge } = shape;
   return (
     <g transform={transform}>
@@ -90,21 +86,19 @@ function Glyph({
 
 /** Dotted pictograms with negative-space marks. `done` swaps a glyph's mark for a check where it has one. */
 export function HalftoneIllustration({
-  items,
+  glyph,
+  transform,
   done = false,
-  width = 96,
-  height = 88,
   className = "h-24 w-auto",
 }: {
-  items: { glyph: HalftoneGlyph; transform?: string }[];
+  glyph: keyof typeof glyphs;
+  transform?: string;
   done?: boolean;
-  width?: number;
-  height?: number;
   className?: string;
 }) {
   const id = useId().replaceAll(/[^\w-]/g, "");
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} fill="none" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 96 88" fill="none" aria-hidden="true" className={className}>
       <defs>
         <pattern id={`${id}-dots`} width="3.5" height="3.5" patternUnits="userSpaceOnUse">
           <circle cx="1.75" cy="1.75" r="1.1" className="fill-primary-base" />
@@ -114,19 +108,10 @@ export function HalftoneIllustration({
           <stop offset="1" stopColor="currentColor" stopOpacity="0.35" />
         </radialGradient>
         <mask id={`${id}-fade`} className="[mask-type:alpha]">
-          <rect width={width} height={height} fill={`url(#${id}-fade-gradient)`} />
+          <rect width="96" height="88" fill={`url(#${id}-fade-gradient)`} />
         </mask>
       </defs>
-      {items.map((item, index) => (
-        <Glyph
-          key={item.glyph}
-          id={id}
-          index={index}
-          shape={glyphs[item.glyph]}
-          done={done}
-          transform={item.transform}
-        />
-      ))}
+      <Glyph id={id} shape={glyphs[glyph]} done={done} transform={transform} />
     </svg>
   );
 }

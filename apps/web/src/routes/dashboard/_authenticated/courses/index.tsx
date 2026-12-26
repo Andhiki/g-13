@@ -30,24 +30,16 @@ function AdminCoursesPage() {
     <CatalogManagementPage
       title="Courses"
       record="course"
-      pluralLabel="courses"
-      addLabel="Add course"
-      filterAriaLabel="Course status filters"
       searchPlaceholder="Filter code or course name…"
       searchAriaLabel="Filter courses"
-      inspectorTitle="Course details"
-      errorMessage="Could not load courses. Refresh or sign in again."
-      saveErrorMessage="Could not save course. Refresh and try again."
       deleteSummary="This hides the course from public catalogs and new review submissions. Existing reviews stay preserved and you can restore it anytime."
       restoreSummary="This restores the course to public catalogs and makes it available for new review submissions again."
       emptyIcon={<RiBookOpenLine />}
       emptyCopy={{
-        searchTitle: "No matching courses",
         searchDescription: "Try another search term or clear the search to see catalogue courses.",
         activeTitle: "No courses yet",
         activeDescription:
           "Courses available for students to select in public reviews are managed here. Add a course if one is missing.",
-        deletedTitle: "No deleted courses",
         deletedDescription: "Deleted courses are kept here and can be restored to the review form.",
       }}
       columns={courseTableColumns}
@@ -68,33 +60,11 @@ function AdminCoursesPage() {
         updateAdminCourse({ data: { courseId, ...values } })
       }
       changeLifecycle={(input: CourseLifecycleInput) => changeAdminCourseLifecycle({ data: input })}
-      renderRow={(course, { selected, onSelect, onEdit, onLifecycle }) => (
-        <AdminCourseRow
-          key={course.id}
-          course={course}
-          selected={selected}
-          onSelect={onSelect}
-          onEdit={onEdit}
-          onLifecycle={onLifecycle}
-        />
+      renderRow={(course, ctx) => <AdminCourseRow key={course.id} course={course} {...ctx} />}
+      renderInspector={(course, ctx) => (
+        <CourseInspector key={course.id} course={course} {...ctx} />
       )}
-      renderInspector={(course, { onEdit, onLifecycle }) => (
-        <CourseInspector
-          key={course.id}
-          course={course}
-          onEdit={onEdit}
-          onLifecycle={onLifecycle}
-        />
-      )}
-      renderForm={({ item, pending, error, onClose, onSubmit }) => (
-        <CourseForm
-          course={item}
-          pending={pending}
-          error={error}
-          onClose={onClose}
-          onSubmit={onSubmit}
-        />
-      )}
+      renderForm={({ item, ...form }) => <CourseForm course={item} {...form} />}
     />
   );
 }

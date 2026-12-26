@@ -271,7 +271,7 @@ export function CourseDetailsPanel({
             />
           </div>
           <div className="mt-4 border-t border-stroke-soft-200 pt-2">
-            <Accordion.Root key={courseKey} collapsible defaultValue="syllabus">
+            <Accordion.Root key={courseKey} collapsible defaultValue={["syllabus"]}>
               <Accordion.Item value="syllabus">
                 <Accordion.Header className="m-0 text-label-sm text-text-strong-950">
                   <Accordion.Trigger>

@@ -1,15 +1,6 @@
 import type { GroupKind, PlacementSection, PrerequisiteTiming } from "@g13/domain/curricula";
-import { categoryAppearance } from "@/curriculum/category-appearance";
+import { activity, choice, interest, required } from "@/curriculum/category-appearance";
 import type { EnumAppearance } from "@/curriculum/category-appearance";
-
-export { categoryAppearance, type EnumAppearance };
-
-// One colour per meaning, shared across enums (DESIGN.md): required work is information,
-// interest work is feature, open choices are stable, activities are away.
-const required = { tone: "information" } as const;
-const interest = { tone: "feature" } as const;
-const choice = { tone: "stable" } as const;
-const activity = { tone: "away" } as const;
 
 export const sectionAppearance: Record<PlacementSection, EnumAppearance> = {
   core: { label: "Core", ...required },

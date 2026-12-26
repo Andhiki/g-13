@@ -166,7 +166,6 @@ function MapControlPanelBody({
 
 export function MapControlPanel({
   children,
-  label,
   title,
   openLabel,
   icon,
@@ -179,7 +178,6 @@ export function MapControlPanel({
   onOpenChange,
 }: {
   children: ReactNode;
-  label: string;
   title: string;
   openLabel?: string;
   icon: typeof RiStackLine;
@@ -222,7 +220,7 @@ export function MapControlPanel({
     <section
       className={`pointer-events-none absolute right-0 z-20 ${className}`}
       style={{ width }}
-      aria-label={text(label)}
+      aria-label={text(title)}
     >
       <div
         aria-hidden="true"
@@ -274,7 +272,6 @@ export function Overlay({
   leading,
   viewControl,
   children,
-  controlsLabel,
   home,
   panelCopy = defaultPanelCopy,
   shortcutDescription,
@@ -284,7 +281,6 @@ export function Overlay({
   leading?: ReactNode;
   viewControl?: ReactNode;
   children: ReactNode;
-  controlsLabel: string;
   home?: ReactNode;
   panelCopy?: PanelCopy;
   shortcutDescription?: string;
@@ -323,7 +319,6 @@ export function Overlay({
           </div>
           {!compact && (
             <MapControlPanel
-              label={controlsLabel}
               title={panelCopy.title}
               openLabel={panelCopy.openLabel}
               icon={panelCopy.icon}

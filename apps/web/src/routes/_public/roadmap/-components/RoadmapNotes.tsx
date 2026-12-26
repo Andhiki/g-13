@@ -25,7 +25,7 @@ export function RoadmapNotes({ plan, target }: { plan: Roadmap; target: number }
             </Button.Root>
           </Modal.Trigger>
         </Tooltip.Trigger>
-        <Tooltip.Content size="xsmall" side="left">
+        <Tooltip.Content side="left">
           {text("Roadmap notes")}
           {conflicts.length ? text(" · {{v0}} items to review", { v0: conflicts.length }) : ""}
         </Tooltip.Content>

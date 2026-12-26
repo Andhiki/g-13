@@ -217,13 +217,11 @@ export function buildHomeHead({
 }) {
   const brand = brandName(common);
   if (!edition || !course) {
-    const validKurikulum =
-      edition && typeof search?.kurikulum === "string" && search.kurikulum === edition.curriculum.id
-        ? search.kurikulum
-        : undefined;
+    const kurikulum =
+      search?.kurikulum === edition?.curriculum.id ? edition?.curriculum.id : undefined;
     return publicPageHead({
       pathname: "/",
-      search: validKurikulum ? { kurikulum: validKurikulum } : undefined,
+      search: { kurikulum },
       title: formatMessage(common, seoDefaults.homeTitleKey),
       description: formatMessage(common, seoDefaults.homeDescriptionKey),
       common,

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect } from "react";
 import { shortcuts, useShortcutHint } from "@ui-sdk/react/shortcuts";
-import type { ShortcutHandler } from "@ui-sdk/react/shortcuts";
+import type { ShortcutHandler, ShortcutOptions } from "@ui-sdk/react/shortcuts";
 
 /**
  * One shortcut registration. A bare function registers plain keys; the object
@@ -8,15 +8,7 @@ import type { ShortcutHandler } from "@ui-sdk/react/shortcuts";
  * `allowInInput` fire while someone types, `repeat` fires on key hold, `when`
  * gates each press, and `description` feeds the keyboard-help panel.
  */
-export type ShortcutAction =
-  | ShortcutHandler
-  | {
-      run: ShortcutHandler;
-      description?: string;
-      allowInInput?: boolean;
-      repeat?: boolean;
-      when?: () => boolean;
-    };
+export type ShortcutAction = ShortcutHandler | (ShortcutOptions & { run: ShortcutHandler });
 
 const ShortcutsActive = createContext(true);
 

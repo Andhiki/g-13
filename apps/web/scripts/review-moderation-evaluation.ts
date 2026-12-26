@@ -210,6 +210,7 @@ export async function evaluateSyntheticCases(
             options.apiKey ?? "",
             { timeoutMs: EVALUATION_TIMEOUT_MS },
           ).pipe(
+            Effect.map((run) => run.classification),
             Effect.provide(FetchHttpClient.layer),
             Effect.provideService(FetchHttpClient.Fetch, options.fetch ?? globalThis.fetch),
           ),

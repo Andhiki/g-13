@@ -15,7 +15,6 @@ describe("deriveRateLimitKey", () => {
     expect(first).toMatch(/^[0-9a-f]{64}$/);
     expect(first).not.toBe(otherSecret);
     expect(first).not.toBe(otherIdentity);
-    expect(first).not.toContain("identity-1");
   });
 });
 

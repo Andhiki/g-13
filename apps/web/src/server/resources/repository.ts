@@ -8,7 +8,23 @@ import { allocateTableId } from "../admin/slug";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";
 import { resourceSearchFields } from "./schemas";
-import type { CreateResourceInput, UpdateResourceInput } from "./schemas";
+import type { ResourceFields, UpdateResourceInput } from "./schemas";
+
+const publicColumns = {
+  id: learningResources.id,
+  titleId: learningResources.titleId,
+  titleEn: learningResources.titleEn,
+  descriptionId: learningResources.descriptionId,
+  descriptionEn: learningResources.descriptionEn,
+  url: learningResources.url,
+};
+
+/** The editors' order; reordering reads slots in the same order the admin list shows. */
+const editorialOrder = [
+  asc(learningResources.sortOrder),
+  asc(learningResources.titleId),
+  asc(learningResources.id),
+];
 
 /** A sort slot to write; only the dragged row gets a new timestamp. */
 export type ResourceSortUpdate = Pick<Resource, "id" | "sortOrder"> & { touch?: boolean };
@@ -28,23 +44,14 @@ export function selectAdminResourceRows(
 ) {
   return db
     .select({
-      id: learningResources.id,
-      titleId: learningResources.titleId,
-      titleEn: learningResources.titleEn,
-      descriptionId: learningResources.descriptionId,
-      descriptionEn: learningResources.descriptionEn,
-      url: learningResources.url,
+      ...publicColumns,
       sortOrder: learningResources.sortOrder,
       updatedAt: learningResources.updatedAt,
       deletedAt: learningResources.deletedAt,
     })
     .from(learningResources)
     .where(where)
-    .orderBy(
-      asc(learningResources.sortOrder),
-      asc(learningResources.titleId),
-      asc(learningResources.id),
-    )
+    .orderBy(...editorialOrder)
     .limit(page.limit)
     .offset(page.offset);
 }
@@ -54,10 +61,10 @@ async function nextResourceSortOrder(db: DrizzleDatabase): Promise<number> {
   const [row] = await db
     .select({ next: sql<number>`coalesce(max(${learningResources.sortOrder}), -1) + 1` })
     .from(learningResources);
-  return Math.min(Number(row?.next ?? 0), 9999);
+  return row.next;
 }
 
-export function createResourceRecord(input: CreateResourceInput) {
+export function createResourceRecord(input: ResourceFields) {
   return Database.query(async (db) => {
     const [rawId, sortOrder] = await Promise.all([
       allocateTableId(db, learningResources, input.titleEn, "resource"),
@@ -67,11 +74,7 @@ export function createResourceRecord(input: CreateResourceInput) {
       .insert(learningResources)
       .values({
         id: ResourceId.make(rawId),
-        titleId: input.titleId,
-        titleEn: input.titleEn,
-        descriptionId: input.descriptionId,
-        descriptionEn: input.descriptionEn,
-        url: input.url,
+        ...input,
         sortOrder,
       })
       .returning({ id: learningResources.id });
@@ -79,19 +82,15 @@ export function createResourceRecord(input: CreateResourceInput) {
   });
 }
 
-export function updateResourceRecord(input: UpdateResourceInput, now: number) {
+export function updateResourceRecord({ resourceId, ...fields }: UpdateResourceInput, now: number) {
   return Database.query(async (db) => {
     const [updated] = await db
       .update(learningResources)
       .set({
-        titleId: input.titleId,
-        titleEn: input.titleEn,
-        descriptionId: input.descriptionId,
-        descriptionEn: input.descriptionEn,
-        url: input.url,
+        ...fields,
         updatedAt: new Date(now),
       })
-      .where(and(eq(learningResources.id, input.resourceId), isNull(learningResources.deletedAt)))
+      .where(and(eq(learningResources.id, resourceId), isNull(learningResources.deletedAt)))
       .returning({ id: learningResources.id });
     return updated !== undefined;
   });
@@ -104,11 +103,7 @@ export function listResourceSortOrders(ids: readonly ResourceId[]) {
       .select({ id: learningResources.id, sortOrder: learningResources.sortOrder })
       .from(learningResources)
       .where(inArray(learningResources.id, [...ids]))
-      .orderBy(
-        asc(learningResources.sortOrder),
-        asc(learningResources.titleId),
-        asc(learningResources.id),
-      );
+      .orderBy(...editorialOrder);
   });
 }
 
@@ -137,19 +132,8 @@ export function applyResourceSortOrders(updates: ResourceSortUpdate[], now: numb
  */
 export const listPublicResources = Database.query(async (db) => {
   return db
-    .select({
-      id: learningResources.id,
-      titleId: learningResources.titleId,
-      titleEn: learningResources.titleEn,
-      descriptionId: learningResources.descriptionId,
-      descriptionEn: learningResources.descriptionEn,
-      url: learningResources.url,
-    })
+    .select(publicColumns)
     .from(learningResources)
     .where(isNull(learningResources.deletedAt))
-    .orderBy(
-      asc(learningResources.sortOrder),
-      asc(learningResources.titleId),
-      asc(learningResources.id),
-    );
+    .orderBy(...editorialOrder);
 });

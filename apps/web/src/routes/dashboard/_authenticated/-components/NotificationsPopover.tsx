@@ -16,14 +16,8 @@ import { Popover } from "@/ui/popover";
 import { SmallLoading } from "@/ui/small-loading";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
-import {
-  notificationPopoverQuery,
-  notificationReadMutationKey,
-} from "../notifications/-client/queries";
-import {
-  useNotificationActions,
-  usePendingMutationIds,
-} from "../notifications/-client/useNotificationActions";
+import { notificationPopoverQuery } from "../notifications/-client/queries";
+import { useNotificationActions } from "../notifications/-client/useNotificationActions";
 
 function NotificationPopoverItem({
   item,
@@ -115,13 +109,13 @@ export function NotificationsPopover({ side = "right" }: { side?: "right" | "bot
   const { text } = useLocale("notifications");
 
   const listQuery = useQuery({ ...notificationPopoverQuery(), enabled: false });
-  const pendingReadIds = usePendingMutationIds(notificationReadMutationKey);
+  const { readMutation, readAllMutation, archiveMutation, pendingReadIds, isBusy } =
+    useNotificationActions();
   const serverRows = listQuery.data?.rows ?? [];
   const unreadItems = serverRows.filter((item) => !pendingReadIds.has(item.id));
   const hasUnread = unreadItems.length > 0;
   const items = unreadItems.slice(0, 8);
 
-  const { readMutation, readAllMutation, archiveMutation, isBusy } = useNotificationActions();
   const close = () => setOpen(false);
 
   return (
@@ -150,7 +144,6 @@ export function NotificationsPopover({ side = "right" }: { side?: "right" | "bot
         side={side}
         align="end"
         sideOffset={10}
-        showArrow={false}
         className="w-[340px] max-w-[calc(100vw-24px)] overflow-hidden p-0 sm:w-[372px]"
       >
         <div className="flex items-center justify-between gap-2 border-b border-stroke-soft-200 px-3.5 py-2.5">

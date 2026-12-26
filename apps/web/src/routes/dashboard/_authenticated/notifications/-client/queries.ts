@@ -4,7 +4,6 @@ import type { NotificationCursor, NotificationFilter } from "@/server/notificati
 import {
   ADMIN_STALE_TIME,
   adminQueryOptions,
-  adminRefetchOnFocus,
 } from "@/routes/dashboard/_authenticated/-client/admin-query";
 
 const firstPage: NotificationCursor | null = null;
@@ -20,14 +19,11 @@ export function notificationsQuery(filter: NotificationFilter = "all") {
     initialPageParam: firstPage,
     getNextPageParam: (page) => page.nextCursor,
     staleTime: ADMIN_STALE_TIME,
-    refetchOnWindowFocus: adminRefetchOnFocus,
   });
 }
 
 export function notificationPopoverQuery() {
-  return adminQueryOptions(
-    ["notifications", "popover"] as const,
-    () => loadNotifications({ data: { filter: "unread" } }),
-    { refetchOnWindowFocus: adminRefetchOnFocus },
+  return adminQueryOptions(["notifications", "popover"] as const, () =>
+    loadNotifications({ data: { filter: "unread" } }),
   );
 }

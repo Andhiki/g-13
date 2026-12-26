@@ -136,30 +136,6 @@ export function curriculumCourseExists(
   });
 }
 
-export function activeCatalogCourseExists(courseId: CourseId) {
-  return Database.query(async (db) => {
-    const [row] = await db
-      .select({ id: courses.id })
-      .from(courses)
-      .where(and(eq(courses.id, courseId), isNull(courses.deletedAt)))
-      .limit(1);
-    return row !== undefined;
-  });
-}
-
-export function setCatalogCourseLink(
-  curriculumId: CurriculumId,
-  curriculumCourseId: CurriculumCourseId,
-  courseId: CourseId | null,
-) {
-  return Database.query((db) =>
-    db
-      .update(curriculumCourses)
-      .set({ courseId })
-      .where(courseKey(curriculumId, curriculumCourseId)),
-  );
-}
-
 /**
  * Whether making `prerequisiteIds` the course's prerequisites of `timing` would need the course
  * before itself: some chain of courses leads from it to one of them, with a `before` edge on the
@@ -432,7 +408,12 @@ export function insertCurriculumCourse(
 export function updateCurriculumCourse(
   curriculumId: CurriculumId,
   curriculumCourseId: CurriculumCourseId,
-  details: { code: string; title: string; englishTitle: string },
+  details: {
+    code?: string;
+    title?: string;
+    englishTitle?: string;
+    courseId?: CourseId | null;
+  },
 ) {
   return Database.query((db) =>
     db.update(curriculumCourses).set(details).where(courseKey(curriculumId, curriculumCourseId)),

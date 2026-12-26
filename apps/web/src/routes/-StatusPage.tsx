@@ -26,7 +26,7 @@ export function StatusPage({ kind, reset }: { kind: "notFound" | "error"; reset?
         className="flex w-full max-w-lg flex-col items-center"
       >
         <HalftoneIllustration
-          items={[{ glyph: kind === "error" ? "warning" : "pin" }]}
+          glyph={kind === "error" ? "warning" : "pin"}
           className="mb-8 h-36 w-auto"
         />
         <Typography as="h1" variant="title">

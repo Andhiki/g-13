@@ -7,22 +7,16 @@ export const planningLimit = 24;
 export const lastPlanningSemester = 8;
 
 type SchedulingRules = PlanningInput["edition"]["rules"]["scheduling"];
-const flexibleIdsCache = new WeakMap<SchedulingRules, Set<string | null | undefined>>();
 
 function flexibleCourseIds(rules: SchedulingRules) {
-  let ids = flexibleIdsCache.get(rules);
-  if (!ids) {
-    ids = new Set<string | null | undefined>([
-      ...rules.graduationIds,
-      ...rules.overflowCourseIds,
-      ...(rules.communityService?.companionIds ?? []),
-      rules.communityService?.courseId,
-      rules.proposalId,
-      rules.practicalWorkId,
-    ]);
-    flexibleIdsCache.set(rules, ids);
-  }
-  return ids;
+  return new Set<string | null | undefined>([
+    ...rules.graduationIds,
+    ...rules.overflowCourseIds,
+    ...(rules.communityService?.companionIds ?? []),
+    rules.communityService?.courseId,
+    rules.proposalId,
+    rules.practicalWorkId,
+  ]);
 }
 
 /** Whether a prerequisite taken in `sourceSemester` satisfies a course in `targetSemester`. */

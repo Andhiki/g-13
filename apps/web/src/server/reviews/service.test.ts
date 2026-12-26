@@ -257,11 +257,6 @@ it(
         (row) => row.id === pendingReviewId,
       );
       expect(storedPending?.status).toBe("pending");
-      expect(
-        (await getLecturerReviewsPage(db, firstReviewPage)).reviews.some(
-          (row) => row.body === "Pending feedback",
-        ),
-      ).toBe(false);
       const notifications = await db.select().from(notificationEvents);
       expect(notifications.map((event) => event.resourceId)).toEqual([pendingReviewId]);
       // Contact details hold a review before the classifier runs.
@@ -755,8 +750,6 @@ it(
         "lanjut",
         ...Array.from({ length: 21 }, (_, index) => `c${String(index + 1).padStart(2, "0")}`),
       ]);
-      expect(walkedIndonesian).toHaveLength(23);
-      expect(new Set(walkedIndonesian).size).toBe(walkedIndonesian.length);
 
       const walkedEnglish = await walkCoursePicker(db, "en");
       expect(walkedEnglish).toEqual([

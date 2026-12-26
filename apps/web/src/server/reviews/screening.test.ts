@@ -13,8 +13,12 @@ function screen(
 ) {
   return Effect.runPromise(
     screenReviewText(input).pipe(
+      Effect.map((run) => run.outcome),
       Effect.provide(
-        Layer.succeed(OmniModeration, OmniModeration.of({ classify: () => Effect.sync(classify) })),
+        Layer.succeed(
+          OmniModeration,
+          OmniModeration.of({ classify: () => Effect.sync(() => ({ result: classify() })) }),
+        ),
       ),
     ),
   );
@@ -23,13 +27,19 @@ function screen(
 /** Screens with the live Omni client, answering its requests with `stub`. */
 function screenWithOmni(input: ReviewScreeningInput, stub: FetchStub) {
   return runWithFetch(
-    screenReviewText(input).pipe(Effect.provide(OmniModeration.layer(() => "test-key"))),
+    screenReviewText(input).pipe(
+      Effect.map((run) => run.outcome),
+      Effect.provide(OmniModeration.layer(() => "test-key")),
+    ),
     stub,
   );
 }
 
 function omni(apiKey: string, stub: FetchStub) {
-  return runWithFetch(classifyWithOmni({ body: "A review" }, apiKey), stub);
+  return runWithFetch(
+    classifyWithOmni({ body: "A review" }, apiKey).pipe(Effect.map((run) => run.result)),
+    stub,
+  );
 }
 
 it.each([

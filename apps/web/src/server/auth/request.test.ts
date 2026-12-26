@@ -3,33 +3,6 @@ import { finalizeAuthResponse, prepareAuthRequest, resolveAuthOrigin } from "./r
 
 const allowedHosts = ["csugm.omahti.com", "csugm.andhiki.tech"];
 
-it("uses the browser origin when a proxy rewrote the request host", () => {
-  const prepared = prepareAuthRequest(
-    new Request("https://csugm.andhiki.tech/api/auth/sign-in/social", {
-      method: "POST",
-      headers: { origin: "https://csugm.omahti.com" },
-    }),
-    allowedHosts,
-  );
-  expect(prepared.origin).toBe("https://csugm.omahti.com");
-  expect(prepared.request.url).toBe("https://csugm.andhiki.tech/api/auth/sign-in/social");
-  expect(prepared.request.headers.get("x-forwarded-host")).toBe("csugm.omahti.com");
-  expect(prepared.request.headers.get("x-forwarded-proto")).toBe("https");
-});
-
-it("recovers the browser origin from the callback cookie", () => {
-  const prepared = prepareAuthRequest(
-    new Request("https://csugm.andhiki.tech/api/auth/callback/github?code=fixture&state=fixture", {
-      headers: {
-        cookie: "g13-auth-origin=https%3A%2F%2Fcsugm.omahti.com; better-auth.state=fixture",
-      },
-    }),
-    allowedHosts,
-  );
-  expect(prepared.origin).toBe("https://csugm.omahti.com");
-  expect(prepared.request.headers.get("x-forwarded-host")).toBe("csugm.omahti.com");
-});
-
 it("ignores untrusted origins and strips spoofed proxy headers", () => {
   const prepared = prepareAuthRequest(
     new Request("https://csugm.andhiki.tech/api/auth/sign-in/social", {

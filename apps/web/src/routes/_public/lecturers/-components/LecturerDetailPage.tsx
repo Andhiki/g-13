@@ -30,6 +30,7 @@ import { courseDisplayName } from "@/server/reviews/course-search";
 import { updateReviewLike } from "@/server/reviews/handler";
 import type { ReviewOrder } from "@/server/reviews/schemas";
 import {
+  defaultReviewOrder,
   lecturerBrowserLikesQueryOptions,
   lecturerDetailQueryOptions,
   lecturerReviewsQueryOptions,
@@ -40,8 +41,6 @@ import { applyReviewLikeResult } from "../-client/mutations";
 import { createReviewLikeQueue } from "../-client/review-like-queue";
 import { likeErrorMessage } from "../-client/submission-error-message";
 import { validateLecturerSearch } from "../-shared/search";
-
-const defaultReviewOrder: ReviewOrder = "newest";
 
 type LecturerDetail = NonNullable<Awaited<ReturnType<typeof loadLecturerDetail>>>;
 

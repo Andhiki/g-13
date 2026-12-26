@@ -52,12 +52,6 @@ export const buttonVariants = tv({
     },
     {
       variant: "primary",
-      mode: "stroke",
-      class:
-        "bg-bg-white-0 text-primary-base ring-primary-base hover:bg-primary-alpha-10 hover:ring-transparent",
-    },
-    {
-      variant: "primary",
       mode: "lighter",
       class:
         "bg-primary-alpha-10 text-primary-base ring-transparent hover:bg-bg-white-0 hover:ring-primary-base",
@@ -99,12 +93,6 @@ export const buttonVariants = tv({
       variant: "error",
       mode: "filled",
       class: "bg-error-base text-static-white hover:bg-red-700",
-    },
-    {
-      variant: "error",
-      mode: "stroke",
-      class:
-        "bg-bg-white-0 text-error-base ring-error-base hover:bg-red-alpha-10 hover:ring-transparent",
     },
     {
       variant: "error",

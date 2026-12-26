@@ -3,12 +3,13 @@ import { consumeRateLimit } from "@g13/db/rate-limit";
 import { reviewSubmissionLimits } from "@g13/db/schema/lecturer-reviews";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";
+import { ReviewRateLimited } from "./errors";
 import { reviewRateLimitIp } from "./rate-limit-ip";
 
 const REVIEW_RATE_LIMIT_WINDOW_MS = 3_600_000;
 
 /** When the current hourly rate-limit window ends. */
-export function reviewRateLimitResetAt(now: number): number {
+function reviewRateLimitResetAt(now: number): number {
   return (Math.floor(now / REVIEW_RATE_LIMIT_WINDOW_MS) + 1) * REVIEW_RATE_LIMIT_WINDOW_MS;
 }
 
@@ -56,14 +57,14 @@ export async function allowReviewAction(
 
 export type ReviewRequester = { ip: string; browserId?: string | null };
 
-/** Consumes one unit of the requester's hourly allowance, naming the bucket when it is used up. */
+/** Consumes one unit of the requester's hourly allowance, failing and logging the bucket when it is used up. */
 export class ReviewRateLimit extends Context.Service<
   ReviewRateLimit,
   {
-    allow(
+    consume(
       requester: ReviewRequester,
       action: ReviewRateLimitAction,
-    ): Effect.Effect<ReviewRateLimitResult>;
+    ): Effect.Effect<void, ReviewRateLimited>;
   }
 >()("g13/reviews/ReviewRateLimit") {
   static readonly layer = (secret: () => string) =>
@@ -72,14 +73,16 @@ export class ReviewRateLimit extends Context.Service<
       Effect.gen(function* () {
         const database = yield* Database;
         return ReviewRateLimit.of({
-          allow: (requester, action) =>
-            Clock.currentTimeMillis.pipe(
-              Effect.flatMap((now) =>
-                database.query((db) =>
-                  allowReviewAction(db, { ...requester, secret: secret(), now }, action),
-                ),
-              ),
-            ),
+          consume: Effect.fnUntraced(function* (requester, action) {
+            const now = yield* Clock.currentTimeMillis;
+            const result = yield* database.query((db) =>
+              allowReviewAction(db, { ...requester, secret: secret(), now }, action),
+            );
+            if (result.allowed) return;
+            const resetAt = reviewRateLimitResetAt(now);
+            console.warn({ action, bucket: result.bucket, resetAt });
+            return yield* new ReviewRateLimited({ resetAt });
+          }),
         });
       }),
     );

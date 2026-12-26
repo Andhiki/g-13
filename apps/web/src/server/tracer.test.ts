@@ -74,7 +74,7 @@ test("Effect spans nest and carry request attributes", async () => {
   );
 
   expect(Exit.isFailure(exit)).toBe(true);
-  const [parentSpan, childSpan, querySpan] = spans;
+  const [parentSpan, childSpan] = spans;
   expect(spans.map((span) => [span.name, span.parent?.name])).toEqual([
     ["parent", undefined],
     ["child", "parent"],
@@ -87,7 +87,6 @@ test("Effect spans nest and carry request attributes", async () => {
   });
   expect(parentSpan?.attributes).toEqual({ "user.id": "user-1", "user.role": "admin" });
   expect(spans.every((span) => span.ended)).toBe(true);
-  expect(querySpan?.ended).toBe(true);
 });
 
 test("a declared failure leaves the span clean", async () => {

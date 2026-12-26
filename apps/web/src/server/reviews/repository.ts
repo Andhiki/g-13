@@ -11,6 +11,7 @@ import type {
   CoursePickerCursor,
   CoursePickerInput,
   LecturerReviewsInput,
+  ReviewLikeInput,
   ReviewStatus,
 } from "./schemas";
 import type { ReviewCourseOption } from "./course-search";
@@ -194,15 +195,7 @@ export function getBrowserReviewLikes(browserId: string) {
   });
 }
 
-export function writeReviewLike({
-  reviewId,
-  browserId,
-  liked,
-}: {
-  reviewId: ReviewId;
-  browserId: string;
-  liked: boolean;
-}) {
+export function writeReviewLike({ reviewId, browserId, liked }: ReviewLikeInput) {
   return Database.query(async (db) => {
     const change = liked
       ? db.insert(reviewLikes).values({ reviewId, browserId }).onConflictDoNothing()

@@ -19,7 +19,7 @@ const request = (path: string, init?: RequestInit) =>
   new Request(`https://example.test${path}`, init);
 
 /** Runs `captureIncidents` with console output silenced, collecting what it reports. */
-async function capture(req: Request, handle: (request: Request) => Response | Promise<Response>) {
+async function capture(req: Request, handle: () => Response | Promise<Response>) {
   const incidents: Incident[] = [];
   const logged: unknown[] = [];
   const consoleError = spyOn(console, "error").mockImplementation((first: unknown) => {
@@ -156,16 +156,6 @@ test("records server function name, filename, input, and handled 503 error", asy
     responseBody: "null",
     error: { name: "Error", message: "Internal /api/alumni request failed with 502" },
   });
-});
-
-test("the handler receives the request itself, not a copy", async () => {
-  const req = request("/exam");
-  let received: Request | undefined;
-  await capture(req, (handled) => {
-    received = handled;
-    return new Response("");
-  });
-  expect(received).toBe(req);
 });
 
 test("a 5xx without a recorded failure is still an incident", async () => {

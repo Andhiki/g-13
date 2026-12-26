@@ -14,7 +14,6 @@ export function providerModel(parsed: unknown, fallback: string): string {
 type ModerationHttpTiming = {
   startedAtMs: number;
   endedAtMs: number;
-  latencyMs: number;
 };
 
 export type ModerationJsonResult =
@@ -53,7 +52,6 @@ export const postModerationJson = Effect.fn("postModerationJson")(function* (opt
   const timing = (endedAtMs: number): ModerationHttpTiming => ({
     startedAtMs,
     endedAtMs,
-    latencyMs: Math.max(0, endedAtMs - startedAtMs),
   });
   const trimmedKey = options.apiKey.trim();
   if (!trimmedKey) {

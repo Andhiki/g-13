@@ -79,24 +79,21 @@ test("2021 internship recommendations replace elective credits without inventing
   );
 });
 
-for (const durasi of ["singkat", "semester"]) {
-  test(`2021 ${durasi} internship recommendation is counted once for international exposure`, () => {
-    const plan = planFor({
-      ...baseline,
-      kurikulum: "2021",
-      minat: "Lab Sistem Cerdas",
-      magang: "ya",
-      durasi,
-      iup: "ya",
-      paparan: "internship",
-      semesterPaparan: 7,
-    });
-    expect(plan.activities).toHaveLength(1);
-    expect(plan.activities[0].recommendedCredits).toBe(20);
-    expect(plan.activities[0].semester).toBe(7);
-    expect(plan.totalCredits).toBeGreaterThanOrEqual(144);
+test("2021 internship recommendation is counted once for international exposure", () => {
+  const plan = planFor({
+    ...baseline,
+    kurikulum: "2021",
+    minat: "Lab Sistem Cerdas",
+    magang: "ya",
+    iup: "ya",
+    paparan: "internship",
+    semesterPaparan: 7,
   });
-}
+  expect(plan.activities).toHaveLength(1);
+  expect(plan.activities[0].recommendedCredits).toBe(20);
+  expect(plan.activities[0].semester).toBe(7);
+  expect(plan.totalCredits).toBeGreaterThanOrEqual(144);
+});
 
 for (const semesterPaparan of [6, 7]) {
   test(`international internship in semester ${semesterPaparan} is one activity and one credit award`, () => {

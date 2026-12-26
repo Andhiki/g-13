@@ -4,21 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { childElementOf } from "./as-child";
 
-type BreadcrumbProps = ComponentProps<"div"> & { asChild?: boolean };
-
-function renderSlot(
-  asChild: boolean | undefined,
-  name: string,
-  classes: string,
-  { children, ...rest }: ComponentProps<"div">,
-) {
-  if (!asChild) {
-    return (
-      <div className={classes} {...rest}>
-        {children}
-      </div>
-    );
-  }
+function renderSlot(name: string, classes: string, { children, ...rest }: ComponentProps<"div">) {
   const child = childElementOf(children, name);
   return cloneElement(child, {
     ...rest,
@@ -29,13 +15,12 @@ function renderSlot(
   });
 }
 
-function Root({ asChild, className, ...props }: BreadcrumbProps) {
-  return renderSlot(asChild, "Breadcrumb.Root", cn("flex flex-wrap gap-1.5", className), props);
+function Root({ className, ...props }: ComponentProps<"div">) {
+  return renderSlot("Breadcrumb.Root", cn("flex flex-wrap gap-1.5", className), props);
 }
 
-function Item({ asChild, active, className, ...props }: BreadcrumbProps & { active?: boolean }) {
+function Item({ active, className, ...props }: ComponentProps<"div"> & { active?: boolean }) {
   return renderSlot(
-    asChild,
     "Breadcrumb.Item",
     cn(
       "flex items-center gap-1.5 transition-colors duration-200 ease-out text-label-sm text-text-sub-600",
@@ -48,9 +33,8 @@ function Item({ asChild, active, className, ...props }: BreadcrumbProps & { acti
   );
 }
 
-function ArrowIcon({ asChild, className, ...props }: BreadcrumbProps) {
+function ArrowIcon({ className, ...props }: ComponentProps<"div">) {
   return renderSlot(
-    asChild,
     "Breadcrumb.ArrowIcon",
     cn("flex size-5 select-none items-center justify-center text-text-disabled-300", className),
     props,

@@ -1,12 +1,13 @@
 import "@xyflow/react/dist/style.css";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Background, BackgroundVariant } from "@xyflow/react";
+import { Background, BackgroundVariant, ReactFlowProvider } from "@xyflow/react";
 import type { Edge, Node, NodeTypes, Viewport } from "@xyflow/react";
-import { EdgeRouting } from "./EdgeRouting";
-import { routedEdgeTypes } from "./edge-types";
+import { RoutedEdge } from "./EdgeRouting";
 import { MotionGraph } from "./MotionGraph";
 import { mapConnections } from "./map-connections";
+
+const edgeTypes = { routed: RoutedEdge };
 
 export function CourseGraph<N extends Node>({
   graphKey,
@@ -45,7 +46,7 @@ export function CourseGraph<N extends Node>({
   const revealedEdges = mapConnections(edges, selectedId, hoveredId);
 
   return (
-    <EdgeRouting>
+    <ReactFlowProvider>
       <MotionGraph<N>
         key={graphKey}
         active={active}
@@ -56,7 +57,7 @@ export function CourseGraph<N extends Node>({
         nodes={nodes}
         edges={revealedEdges}
         nodeTypes={nodeTypes}
-        edgeTypes={routedEdgeTypes}
+        edgeTypes={edgeTypes}
         onPaneClick={onClose}
         onNodeMouseEnter={(_, node) => {
           if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -90,6 +91,6 @@ export function CourseGraph<N extends Node>({
           size={backgroundSize}
         />
       </MotionGraph>
-    </EdgeRouting>
+    </ReactFlowProvider>
   );
 }

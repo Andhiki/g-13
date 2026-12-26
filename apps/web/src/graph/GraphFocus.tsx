@@ -59,10 +59,7 @@ export function GraphFocus({
     if (selectedId !== null) return true;
     const viewport = computeOverview();
     if (!viewport) return false;
-    if (overview.duration !== undefined) {
-      return setViewport(viewport, { duration: prefersReducedMotion() ? 0 : overview.duration });
-    }
-    return setViewport(viewport);
+    return setViewport(viewport, { duration: prefersReducedMotion() ? 0 : overview.duration });
   });
 
   useLayoutEffect(() => {

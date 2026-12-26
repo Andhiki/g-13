@@ -128,7 +128,6 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
         position: { x: LANE_X + (term - 1) * LANE_STEP, y: 100 },
         className: "w-[270px]! h-10!",
         zIndex: -1,
-        locked: true,
       }),
     );
     courses.forEach((course, index) => {
@@ -147,7 +146,6 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
       position: { x: LANE_X, y: choiceStartY },
       style: { width: (CHOICE_COLUMNS - 1) * LANE_STEP + LANE_WIDTH, height: 40 },
       zIndex: -1,
-      locked: true,
     }),
   );
   const choiceMembers = new Map<string, string[]>();
@@ -177,7 +175,6 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
           position: { x, y: groupY },
           style: { width: (columns - 1) * LANE_STEP + LANE_WIDTH, height: 56 },
           zIndex: -1,
-          locked: true,
         }),
       );
       chunk.forEach((course, index) => {
@@ -194,11 +191,7 @@ export function createMapLayout(data: Curriculum, relations: readonly Prerequisi
   return { data, graphRelations, nodes, positions, lastSemester, choiceMembers };
 }
 
-export function buildMap(
-  layout: ReturnType<typeof createMapLayout>,
-  selectedId: string | null,
-  choose: (id: string) => void,
-) {
+export function buildMap(layout: ReturnType<typeof createMapLayout>, selectedId: string | null) {
   const { data, graphRelations, lastSemester } = layout;
   const focusedRelations = selectedId
     ? graphRelations.filter(
@@ -233,7 +226,6 @@ export function buildMap(
       incoming,
       outgoing,
       (id) => positions.get(id)?.y ?? 0,
-      ROW_STEP,
     )) {
       positions.set(id, position);
     }
@@ -243,16 +235,11 @@ export function buildMap(
     const position = positions.get(course.id);
     return position ? [{ course, position }] : [];
   });
-  const coreIds = new Set(data.all.filter(isCore).map((course) => course.id));
   const { nodes: courseNodes, edges } = buildCourseGraph({
     placements,
     relations: connections,
     selectedId,
-    choose,
-    sortNeighborsByY: true,
-    coreIds,
-    edgeType: "default",
-    edgeZIndex: () => 3,
+    choose: () => {},
     edgeStyle: (relation) => ({
       stroke: selectedId
         ? relation.target === selectedId

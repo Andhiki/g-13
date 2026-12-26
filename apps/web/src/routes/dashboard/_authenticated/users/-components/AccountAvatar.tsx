@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Avatar } from "@/ui/avatar";
 
 export function AccountAvatar({ name, image }: { name: string; image: string | null }) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
   return (
-    <Avatar.Root size="32" aria-hidden="true" className="overflow-hidden text-label-xs">
+    <div
+      aria-hidden="true"
+      className="relative flex size-8 shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-bg-soft-200 text-center text-label-xs uppercase text-text-strong-950"
+    >
       {image && image !== failedImage ? (
         <img
           src={image}
@@ -19,6 +21,6 @@ export function AccountAvatar({ name, image }: { name: string; image: string | n
           .map((part) => part[0])
           .join("")
       )}
-    </Avatar.Root>
+    </div>
   );
 }

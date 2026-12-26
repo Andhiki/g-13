@@ -42,7 +42,6 @@ export function CourseForm({
           form.setErrors(fieldMessages(parsed.issues, ["code", "nameId", "nameEn"]));
           return false;
         }
-        form.setErrors({});
         onSubmit(parsed.value);
       }}
     >

@@ -6,7 +6,7 @@ import {
 } from "@/server/notifications/handler";
 import { notificationArchiveMutationKey, notificationReadMutationKey } from "./queries";
 
-export function usePendingMutationIds(mutationKey: readonly unknown[]): Set<string> {
+function usePendingMutationIds(mutationKey: readonly unknown[]): Set<string> {
   const pendingIds = useMutationState({
     filters: { mutationKey, status: "pending" },
     select: (mutation) => mutation.state.variables,
@@ -49,5 +49,5 @@ export function useNotificationActions() {
     pendingArchiveIds.has(notificationId);
   const isArchiving = (notificationId: string) => pendingArchiveIds.has(notificationId);
 
-  return { readMutation, readAllMutation, archiveMutation, isBusy, isArchiving };
+  return { readMutation, readAllMutation, archiveMutation, pendingReadIds, isBusy, isArchiving };
 }

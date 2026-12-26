@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RiChatCheckLine } from "@remixicon/react";
 import { changeReviewVisibility } from "@/server/reviews/handler";
-import type { loadModerationReviews } from "@/server/reviews/handler";
 import { reviewState, reviewTransitions } from "@/server/reviews/moderation";
 import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderation";
 import { reviewStatuses } from "@/server/reviews/schemas";
@@ -22,8 +21,9 @@ import { DashboardRoutePending } from "../-components/DashboardPending";
 import { EnumBadge } from "../-components/EnumBadge";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
 import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow";
+import type { AdminReview } from "./-components/AdminReviewRow";
 import { ReviewInspector } from "./-components/ReviewInspector";
-import { reviewStatusAppearance } from "./-components/review-actions";
+import { reviewActionDisplay, reviewStatusAppearance } from "./-components/review-actions";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews/")({
   validateSearch: validateReviewListSearch,
@@ -33,18 +33,10 @@ export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews
   component: LecturerReviewsPage,
 });
 
-type ModerationReview = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
 type ReviewConfirmation = {
   input: ModerateReviewInput;
   label: string;
   state: ReviewState;
-};
-
-const REVIEW_ACTION_LABELS: Record<ModerateReviewInput["action"], string> = {
-  approve: "Approve review",
-  delete: "Delete review",
-  hide: "Hide review",
-  restore: "Restore review",
 };
 
 const REVIEW_ACTION_SUMMARIES: Record<ModerateReviewInput["action"], string> = {
@@ -77,7 +69,7 @@ function reviewEmptyDescription(needle: string, status: ReviewStatus): string {
 
 function useReviewSelection(
   linkedReviewId: string | undefined,
-  visibleRows: ModerationReview[],
+  visibleRows: AdminReview[],
   listSettled: boolean,
   listState: { isPending: boolean; isError: boolean },
 ) {
@@ -138,14 +130,13 @@ function LecturerReviewsPage() {
     setQuery,
     needle,
     searchPending,
-    offset,
     status,
     setStatus,
     result: reviews,
     hasRows,
     listState,
     rows: visibleRows,
-    page,
+    pagination,
   } = useAdminList("all", moderationReviewsQuery, initialData.hasRows);
   const selection = useReviewSelection(
     linkedReviewId,
@@ -176,11 +167,10 @@ function LecturerReviewsPage() {
         ariaLabel="Review status filters"
         tabs={reviewStatuses.map((value) => ({
           value,
-          label: value === "all" ? "All reviews" : value,
+          label: value === "all" ? "All Reviews" : reviewStatusAppearance[value].label,
           has: hasRows[value],
         }))}
         activeTab={status}
-        tabLabelClassName="capitalize"
         onTabChange={(value) => {
           setStatus(value);
           selection.clearSelection();
@@ -191,17 +181,11 @@ function LecturerReviewsPage() {
           placeholder: "Filter lecturer, course, text…",
           ariaLabel: "Filter reviews",
         }}
-        detailsToggle={{
-          available: listState.isPending || !!selection.selected,
-          visible: selection.detailsVisible,
-          onToggle: selection.toggleDetails,
-        }}
+        detailsToggle={selection.detailsToggle}
       />
       <AdminListView
         inspectorTitle="Review details"
-        detailsVisible={selection.detailsVisible}
-        mobileDetailsOpen={selection.mobileDetailsOpen}
-        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
+        {...selection.inspector}
         details={
           selection.selected && (
             <ReviewInspector
@@ -211,17 +195,9 @@ function LecturerReviewsPage() {
             />
           )
         }
-        isPending={listState.isPending}
-        isError={listState.isError}
+        {...listState}
         errorMessage="Could not load reviews. Refresh or sign in again."
-        pagination={{
-          count: visibleRows.length,
-          offset,
-          label: "reviews",
-          hasNext: page.hasNext,
-          onPrevious: page.previous,
-          onNext: page.next,
-        }}
+        pagination={{ ...pagination, label: "reviews" }}
         columns={reviewTableColumns}
         header={
           <>
@@ -276,7 +252,7 @@ function LecturerReviewsPage() {
             {REVIEW_ACTION_SUMMARIES[action]}
           </span>
         }
-        confirmLabel={REVIEW_ACTION_LABELS[action]}
+        confirmLabel={`${reviewActionDisplay[action].label} review`}
         error={mutation.isError ? "Update failed. Refresh and try again." : undefined}
         pending={mutation.isPending}
         onClose={() => setConfirmation(null)}

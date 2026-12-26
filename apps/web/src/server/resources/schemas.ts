@@ -98,9 +98,6 @@ export const ResourceFieldSchemas = {
 export const ResourceFields = Schema.toStandardSchemaV1(Schema.Struct(resourceFields));
 export type ResourceFields = typeof ResourceFields.Type;
 
-export const CreateResourceInput = ResourceFields;
-export type CreateResourceInput = ResourceFields;
-
 export const UpdateResourceInput = Schema.toStandardSchemaV1(
   Schema.Struct({ ...resourceFields, resourceId: ResourceId }),
 );

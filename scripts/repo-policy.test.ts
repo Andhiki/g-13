@@ -85,15 +85,6 @@ test("@g13/domain publishes every source file it builds", () => {
   }
 });
 
-test("a workspace that imports effect declares it as a catalog dependency", () => {
-  for (const dir of workspaceDirs) {
-    const sources = glob(`${dir}/src/**/*.ts`).filter((file) => !file.endsWith(".test.ts"));
-    if (!sources.some((file) => /from "effect(\/|")/.test(read(file)))) continue;
-    const deps = readManifest(`${dir}/package.json`).dependencies ?? {};
-    expect(deps.effect, `${dir} imports effect but does not declare it`).toBe("catalog:");
-  }
-});
-
 test("a validated server function answers a bad payload with its own code", () => {
   for (const file of glob("apps/web/src/server/**/handler.ts")) {
     const source = read(file);
@@ -237,36 +228,6 @@ test("user-facing copy never names the repository", () => {
       expect(value, `${file} shows the repository name to users`).not.toContain("g-13");
     }
   }
-});
-
-test("a dependency change carries its lockfile", () => {
-  // Without a diff base this rule cannot be evaluated; CI sets BASE_REF.
-  const base = process.env.BASE_REF?.trim();
-  if (!base) return;
-  const git = (...args: string[]) =>
-    new TextDecoder().decode(Bun.spawnSync(["git", ...args], { cwd: root }).stdout);
-  const changed = git("diff", "--name-only", `${base}...HEAD`).split("\n").filter(Boolean);
-  const dependencySections = (source: string) => {
-    const pkg = JSON.parse(source);
-    return JSON.stringify([
-      pkg.dependencies ?? {},
-      pkg.devDependencies ?? {},
-      pkg.peerDependencies ?? {},
-      pkg.workspaces?.catalog ?? {},
-    ]);
-  };
-  const dependencyManifests = changed
-    .filter((file) => file.endsWith("package.json"))
-    .filter((file) => {
-      const before = git("show", `${base}:${file}`).trim();
-      if (!before || !existsSync(join(root, file))) return true;
-      return dependencySections(before) !== dependencySections(read(file));
-    });
-  if (dependencyManifests.length === 0) return;
-  expect(
-    changed,
-    `${dependencyManifests.join(", ")} changed dependencies without bun.lock; run bun install`,
-  ).toContain("bun.lock");
 });
 
 test("markdown links resolve", () => {

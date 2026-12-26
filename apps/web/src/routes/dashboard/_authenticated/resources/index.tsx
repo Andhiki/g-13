@@ -112,25 +112,17 @@ function AdminResourcesPage() {
     <CatalogManagementPage
       title="Learning resources"
       record="resource"
-      pluralLabel="resources"
-      addLabel="Add resource"
-      filterAriaLabel="Resource status filters"
       searchPlaceholder="Filter title, description, or link…"
       searchAriaLabel="Filter learning resources"
-      inspectorTitle="Resource details"
-      errorMessage="Could not load resources. Refresh or sign in again."
-      saveErrorMessage="Could not save resource. Refresh and try again."
       formatSaveError={invalidInputMessage}
       deleteSummary="This hides the resource from the public resources page. The record is kept and you can restore it anytime."
       restoreSummary="This restores the resource to the public page in its saved order."
       emptyIcon={<RiLinksLine />}
       emptyCopy={{
-        searchTitle: "No matching resources",
         searchDescription: "Try another search term or clear the search to see every resource.",
         activeTitle: "No learning resources yet",
         activeDescription:
           "Links shown on the public resources page are managed here. Add one to recommend a new learning resource.",
-        deletedTitle: "No deleted resources",
         deletedDescription:
           "Deleted resources are kept here and can be restored to the public page.",
       }}
@@ -176,37 +168,18 @@ function AdminResourcesPage() {
           {children}
         </SortableResourceRows>
       )}
-      renderRow={(
-        resource,
-        { selected, query, needle, rowsCount, onSelect, onEdit, onLifecycle },
-      ) => (
+      renderRow={(resource, ctx, { query, needle, rowsCount }) => (
         <AdminResourceRow
           key={resource.id}
           resource={resource}
-          selected={selected}
           sortable={!query.trim() && !needle && !reorderMutation.isPending && rowsCount > 1}
-          onSelect={onSelect}
-          onEdit={onEdit}
-          onLifecycle={onLifecycle}
+          {...ctx}
         />
       )}
-      renderInspector={(resource, { onEdit, onLifecycle }) => (
-        <ResourceInspector
-          key={resource.id}
-          resource={resource}
-          onEdit={onEdit}
-          onLifecycle={onLifecycle}
-        />
+      renderInspector={(resource, ctx) => (
+        <ResourceInspector key={resource.id} resource={resource} {...ctx} />
       )}
-      renderForm={({ item, pending, error, onClose, onSubmit }) => (
-        <ResourceForm
-          resource={item}
-          pending={pending}
-          error={error}
-          onClose={onClose}
-          onSubmit={onSubmit}
-        />
-      )}
+      renderForm={({ item, ...form }) => <ResourceForm resource={item} {...form} />}
     />
   );
 }

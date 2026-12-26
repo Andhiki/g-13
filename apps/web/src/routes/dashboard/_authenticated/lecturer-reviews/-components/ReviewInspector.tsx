@@ -16,10 +16,8 @@ import { pendingReasonLabels, reviewActions, reviewState } from "@/server/review
 import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderation";
 import { formatAbsoluteTime, formatAge, formatDate } from "@/date-format";
 import { useLocale } from "@/useLocale";
-import type { loadModerationReviews } from "@/server/reviews/handler";
+import type { AdminReview } from "./AdminReviewRow";
 import { reviewActionDisplay, reviewStatusAppearance } from "./review-actions";
-
-type Review = Awaited<ReturnType<typeof loadModerationReviews>>["rows"][number];
 
 function ReviewInspectorFooter({
   state,
@@ -106,7 +104,7 @@ export function ReviewInspector({
   review,
   onAction,
 }: {
-  review: Review;
+  review: AdminReview;
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {
   const { language } = useLocale("notifications");

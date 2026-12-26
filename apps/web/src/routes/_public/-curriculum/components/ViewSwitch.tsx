@@ -32,9 +32,7 @@ export function ViewSwitch({
           </span>
         </Button.Root>
       </Tooltip.Trigger>
-      <Tooltip.Content size="xsmall" side="bottom">
-        {label}
-      </Tooltip.Content>
+      <Tooltip.Content side="bottom">{label}</Tooltip.Content>
     </Tooltip.Root>
   );
 }

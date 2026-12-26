@@ -1,9 +1,7 @@
 import { createMiddleware } from "@tanstack/react-start";
-import type { requireAdminSession } from "./service";
+import type { Permission } from "@g13/auth";
 
-type AdminPermission = Parameters<typeof requireAdminSession>[1];
-
-function sessionMiddleware(permission?: AdminPermission) {
+function sessionMiddleware(permission?: Permission) {
   return createMiddleware({ type: "function" }).server(async ({ next }) => {
     const [
       { getRequestHeaders },
@@ -18,12 +16,7 @@ function sessionMiddleware(permission?: AdminPermission) {
     const session = permission
       ? await requireAdminSession(headers, permission)
       : await requireAuthenticatedSession(headers);
-    recordIncidentUser({
-      id: session.user.id,
-      name: session.user.name,
-      email: session.user.email,
-      role: session.user.role,
-    });
+    recordIncidentUser(session.user);
     return next({ context: { session } });
   });
 }
@@ -34,6 +27,6 @@ export const authenticatedMiddleware = sessionMiddleware();
  * Gates a server function behind an admin permission. Resolves the session
  * from the request headers and shares it with the handler as `context.session`.
  */
-export function authorize(permission: AdminPermission) {
+export function authorize(permission: Permission) {
   return sessionMiddleware(permission);
 }

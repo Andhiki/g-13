@@ -52,13 +52,12 @@ function AdminUsersPage() {
   const initialData = Route.useLoaderData();
   const { identity } = initialData;
   const {
-    offset,
     status: userStatus,
     setStatus: setUserStatus,
     hasRows,
     listState,
     rows: visibleRows,
-    page,
+    pagination,
   } = useAdminList(
     "all",
     (nextOffset, nextStatus: UserStatus) => adminUsersQuery(nextOffset, nextStatus),
@@ -78,10 +77,7 @@ function AdminUsersPage() {
   const mutation = useMutation({
     mutationFn: (input: AssignRoleInput) => changeUserRole({ data: input }),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin"] }),
-        queryClient.invalidateQueries({ queryKey: ["lecturer-reviews"] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
       setConfirmation(null);
     },
   });
@@ -118,17 +114,11 @@ function AdminUsersPage() {
         }))}
         activeTab={userStatus}
         onTabChange={switchStatus}
-        detailsToggle={{
-          available: listState.isPending || !!selection.selected,
-          visible: selection.detailsVisible,
-          onToggle: selection.toggleDetails,
-        }}
+        detailsToggle={selection.detailsToggle}
       />
       <AdminListView
         inspectorTitle="Account details"
-        detailsVisible={selection.detailsVisible}
-        mobileDetailsOpen={selection.mobileDetailsOpen}
-        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
+        {...selection.inspector}
         details={
           selection.selected && (
             <UserAccessInspector
@@ -139,17 +129,9 @@ function AdminUsersPage() {
             />
           )
         }
-        isPending={listState.isPending}
-        isError={listState.isError}
+        {...listState}
         errorMessage="Could not load accounts. Refresh or sign in again."
-        pagination={{
-          count: visibleRows.length,
-          offset,
-          label: "accounts",
-          hasNext: page.hasNext,
-          onPrevious: page.previous,
-          onNext: page.next,
-        }}
+        pagination={{ ...pagination, label: "accounts" }}
         columns={userTableColumns}
         header={
           <>

@@ -8,7 +8,6 @@ const AlumniCard = Schema.Struct({
   batch: Schema.Int,
   employer: Schema.String,
   position: Schema.String,
-  education: Schema.optional(Schema.String),
   linkedin: Schema.NullOr(Schema.String),
 });
 export type AlumniCard = typeof AlumniCard.Type;

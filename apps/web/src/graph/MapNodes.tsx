@@ -18,8 +18,7 @@ const courseStyles = tv({
       "relative flex w-full [content-visibility:auto] cursor-[var(--interactive-cursor)] flex-col items-stretch rounded-lg border-0 bg-transparent px-3 pt-[34px] pb-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary-base [[data-compact-nodes=true]_&]:justify-center [[data-compact-nodes=true]_&]:px-3 [[data-compact-nodes=true]_&]:py-2 [[data-compact-nodes=true]_&]:text-center ring-offset-2 ring-offset-bg-white-0 hover:ring-2 hover:ring-stroke-sub-300",
     surface:
       "border border-stroke-soft-200 bg-bg-white-0 group-hover:border-stroke-sub-300 group-hover:bg-bg-weak-50",
-    title:
-      "m-0 shrink-0 line-clamp-2 text-text-strong-950 group-hover:text-text-strong-950 group-focus-within:text-text-strong-950",
+    title: "m-0 shrink-0 line-clamp-2 text-text-strong-950",
     credit:
       "bg-[color-mix(in_srgb,var(--color-bg-weak-50)_65%,var(--color-bg-white-0))] group-hover:bg-bg-weak-50",
   },
@@ -34,17 +33,14 @@ const courseStyles = tv({
       selected: {
         button: "ring-2 ring-primary-base hover:ring-primary-base",
         surface: "bg-primary-lighter group-hover:bg-primary-lighter",
-        title: "text-text-strong-950",
         credit:
           "bg-[color-mix(in_srgb,var(--color-bg-weak-50)_65%,var(--color-primary-lighter))] group-hover:bg-[color-mix(in_srgb,var(--color-bg-weak-50)_65%,var(--color-primary-lighter))]",
       },
       prerequisite: {
         button: "ring-2 ring-warning-dark hover:ring-warning-dark",
-        title: "text-text-strong-950",
       },
       dependent: {
         button: "ring-2 ring-feature-dark hover:ring-feature-dark",
-        title: "text-text-strong-950",
       },
       unrelated: { root: "opacity-[0.42]" },
     },
@@ -68,10 +64,7 @@ function CourseNodeMetadata({
 }) {
   const { text, courseName } = useLocale();
   return (
-    <div
-      data-course-metadata
-      className="absolute inset-x-0 top-0 flex items-center [[data-compact-nodes=true]_&]:hidden"
-    >
+    <div className="absolute inset-x-0 top-0 flex items-center [[data-compact-nodes=true]_&]:hidden">
       <Typography
         as="span"
         variant="caption"
@@ -105,11 +98,8 @@ export const CourseNode = memo(function CourseNode({
       style={{ width: courseLayout.cardWidth }}
       className={styles.root()}
       data-course={course.id}
-      data-course-kind={choice ? "choice" : "core"}
-      data-course-state={data.state ?? undefined}
     >
       <div
-        data-course-surface
         aria-hidden="true"
         className={styles.surface({
           class:
@@ -135,7 +125,6 @@ export const CourseNode = memo(function CourseNode({
           creditClass={styles.credit()}
         />
         <Typography
-          data-course-title
           as="strong"
           variant="label"
           className={styles.title({
@@ -161,7 +150,6 @@ export const LaneNode = memo(function LaneNode({
   const section = id === "lane-choices";
   return (
     <div
-      data-map-lane
       className={
         "pointer-events-none flex size-full items-center justify-center " +
         (data.active ? "text-primary-base" : "text-text-sub-600")

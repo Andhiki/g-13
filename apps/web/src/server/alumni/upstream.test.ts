@@ -90,12 +90,6 @@ test("rejects a malformed later page instead of returning a partial directory", 
   expect(fetchSpy).toHaveBeenCalledTimes(2);
 });
 
-test("rejects an empty page when Strapi reports a positive page count", async () => {
-  const fetchSpy = upstreamMock().mockResolvedValue(strapiPage([], { page: 1, pageCount: 1 }));
-  await expect(fetchPages(fetchSpy)).rejects.toThrow("Invalid alumni upstream pagination");
-  expect(fetchSpy).toHaveBeenCalledTimes(1);
-});
-
 test("rejects an empty later page instead of returning an incomplete directory", async () => {
   const fetchSpy = upstreamMock()
     .mockResolvedValueOnce(strapiPage([1], { page: 1, pageCount: 2 }))

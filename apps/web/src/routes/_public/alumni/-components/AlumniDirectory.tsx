@@ -464,7 +464,6 @@ function AlphabetScrubber({
             <ButtonPrimitive
               key={letter}
               ref={(el) => setButtonRef(index, el)}
-              data-letter={letter}
               aria-label={letterLabel(letter)}
               onPointerEnter={(event) => tick.hover(index, event)}
               onFocus={() => tick.focus(index)}

@@ -2,8 +2,7 @@ import type { AcademicOption, CurriculumEdition } from "@g13/domain/curricula";
 import type { Exposure } from "./exposure";
 import type { Roadmap } from "./planner";
 
-export type Choice = AcademicOption;
-export const interests = ({ curriculum, rules }: CurriculumEdition): Choice[] =>
+export const interests = ({ curriculum, rules }: CurriculumEdition): AcademicOption[] =>
   curriculum.groups
     .filter((group) => group.kind === "interest")
     .map((group) => ({
@@ -14,8 +13,6 @@ export const interests = ({ curriculum, rules }: CurriculumEdition): Choice[] =>
           ? "Recommended electives from this laboratory."
           : "Includes required specialization courses.",
     }));
-
-export type { Exposure };
 
 export function exposureOptions({ rules }: CurriculumEdition) {
   return [
@@ -54,7 +51,7 @@ export function exposureOptions({ rules }: CurriculumEdition) {
       label: "Undecided",
       detail: "Remains an activity that needs planning.",
     },
-  ] satisfies (Choice & { value: Exposure })[];
+  ] satisfies (AcademicOption & { value: Exposure })[];
 }
 
 /** Courses the planner may pick as electives: coded, and in an interest or elective group. */

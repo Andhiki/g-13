@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import {
   AdminTableInspectButton,
   AdminTableMeta,
+  AdminTableNumber,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
@@ -64,32 +65,14 @@ export function CurriculumCourseRow({
           {textOnly(course) && <EnumBadge appearance={textOnlyAppearance} />}
         </AdminTableMeta>
       </div>
-      <Typography
-        variant="caption"
-        color="muted"
-        className="hidden tabular-nums lg:block lg:text-right"
-      >
-        {semesters}
-      </Typography>
-      <Typography
-        variant="caption"
-        color="muted"
-        className="hidden tabular-nums lg:block lg:text-right"
-      >
-        {placementSummary(course, "credits") || "—"}
-      </Typography>
+      <AdminTableNumber>{semesters}</AdminTableNumber>
+      <AdminTableNumber>{placementSummary(course, "credits") || "—"}</AdminTableNumber>
       {textOnly(course) ? (
         <div className="hidden lg:flex lg:justify-end">
           <EnumBadge appearance={textOnlyAppearance} />
         </div>
       ) : (
-        <Typography
-          variant="caption"
-          color="muted"
-          className="hidden tabular-nums lg:block lg:text-right"
-        >
-          {prerequisites || "—"}
-        </Typography>
+        <AdminTableNumber>{prerequisites || "—"}</AdminTableNumber>
       )}
     </AdminTableRow>
   );

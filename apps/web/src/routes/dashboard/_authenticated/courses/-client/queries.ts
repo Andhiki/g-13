@@ -1,4 +1,3 @@
-import type { CourseStatus } from "@/server/courses/schemas";
 import type { CourseId } from "@g13/domain/courses";
 import { loadAdminCourses } from "@/server/courses/handler";
 import { loadAdminCourseCurricula } from "@/server/curricula/handler";
@@ -8,10 +7,7 @@ import {
   createAdminListQuery,
 } from "@/routes/dashboard/_authenticated/-client/admin-query";
 
-export const adminCoursesQuery = createAdminListQuery<
-  CourseStatus,
-  Awaited<ReturnType<typeof loadAdminCourses>>
->("courses", "active", loadAdminCourses);
+export const adminCoursesQuery = createAdminListQuery("courses", "active", loadAdminCourses);
 
 export const adminCourseLecturersQuery = (courseId: CourseId) =>
   adminQueryOptions(["admin", "courses", "lecturers", courseId] as const, () =>

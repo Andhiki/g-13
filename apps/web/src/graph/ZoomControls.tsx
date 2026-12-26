@@ -65,7 +65,6 @@ export function ZoomControls({
       <div className="flex items-end gap-2">
         <div className="relative size-10">
           <MapControlPanel
-            label="Keyboard shortcuts"
             title="Keyboard shortcuts"
             icon={RiKeyboardLine}
             controlsId="map-keyboard-shortcuts"

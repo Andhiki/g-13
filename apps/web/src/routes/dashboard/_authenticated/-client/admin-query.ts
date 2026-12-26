@@ -4,12 +4,11 @@ import { redirect } from "@tanstack/react-router";
 import { failureCode } from "@/server/failure-code";
 
 export const ADMIN_STALE_TIME = 60 * 1000;
-export const adminRefetchOnFocus = true;
 
 export function adminQueryOptions<TData, TKey extends QueryKey, TSelect = TData>(
   queryKey: TKey,
   queryFn: () => Promise<TData>,
-  options?: { refetchOnWindowFocus?: boolean; select?: (data: TData) => TSelect },
+  options?: { select?: (data: TData) => TSelect },
 ) {
   return queryOptions({
     queryKey,
@@ -22,14 +21,12 @@ export function adminQueryOptions<TData, TKey extends QueryKey, TSelect = TData>
 
 export function createAdminListQuery<Status extends string, TData>(
   resource: string,
-  defaultStatus: Status,
+  defaultStatus: NoInfer<Status>,
   loader: (args: { data: { offset: number; status: Status; query: string } }) => Promise<TData>,
 ) {
   return (offset = 0, status: Status = defaultStatus, query = "") =>
-    adminQueryOptions(
-      ["admin", resource, offset, status, query] as const,
-      () => loader({ data: { offset, status, query } }),
-      { refetchOnWindowFocus: adminRefetchOnFocus },
+    adminQueryOptions(["admin", resource, offset, status, query] as const, () =>
+      loader({ data: { offset, status, query } }),
     );
 }
 

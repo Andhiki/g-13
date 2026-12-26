@@ -3,24 +3,18 @@ import { ReviewId } from "@g13/domain/reviews";
 import type { ReviewPendingReason } from "@g13/domain/reviews";
 import { dispatchNotification } from "../notifications/dispatch";
 import { ClientIp } from "../request-identity";
-import {
-  CaptchaRejected,
-  RequesterUnknown,
-  ReviewRateLimited,
-  ReviewReferenceNotFound,
-} from "./errors";
+import { CaptchaRejected, RequesterUnknown, ReviewReferenceNotFound } from "./errors";
 import { ModerationTracing } from "./langfuse";
 import type {
   ModerationTraceRecord,
   OmniModerationObservation,
   QwenModerationObservation,
 } from "./langfuse";
-import { ReviewRateLimit, reviewRateLimitResetAt } from "./rate-limit";
+import { ReviewRateLimit } from "./rate-limit";
 import { createReview, getReviewReferences } from "./repository";
 import type { ReviewSubmission } from "./schemas";
 import { ReviewContextualScreening } from "./contextual";
-import type { ContextualScreeningRun } from "./contextual";
-import { screenReviewTextDetailed } from "./screening";
+import { screenReviewText } from "./screening";
 import type { ReviewScreeningOutcome } from "./screening";
 import { Captcha } from "./turnstile";
 
@@ -42,15 +36,7 @@ export const submitReview = Effect.fn("submitReview")(function* (
   const references = yield* getReviewReferences(review);
   if (!references) return yield* new ReviewReferenceNotFound();
   const rateLimit = yield* ReviewRateLimit;
-  const rateLimitResult = yield* rateLimit.allow(
-    { ip, browserId: submission.browserId },
-    "submission",
-  );
-  if (!rateLimitResult.allowed) {
-    const resetAt = reviewRateLimitResetAt(yield* Clock.currentTimeMillis);
-    console.warn({ action: "submission", bucket: rateLimitResult.bucket, resetAt });
-    return yield* new ReviewRateLimited({ resetAt });
-  }
+  yield* rateLimit.consume({ ip, browserId: submission.browserId }, "submission");
 
   const reviewId = ReviewId.make(crypto.randomUUID());
   const authorName = review.anonymous ? "Anonymous" : review.authorName;
@@ -64,18 +50,14 @@ export const submitReview = Effect.fn("submitReview")(function* (
   let observedScreening: ReviewScreeningOutcome | undefined;
 
   const { pendingReasons, status } = yield* Effect.gen(function* () {
-    const screeningRun = yield* screenReviewTextDetailed(screeningInput);
+    const screeningRun = yield* screenReviewText(screeningInput);
     omniObservation = screeningRun.omni;
     const screening = screeningRun.outcome;
     observedScreening = screening;
     // Held reviews skip the contextual model so they never consume Groq quota.
     const contextualService = yield* ReviewContextualScreening;
-    const contextualRun: ContextualScreeningRun | null =
-      screening === "clear"
-        ? contextualService.screenDetailed
-          ? yield* contextualService.screenDetailed(screeningInput)
-          : { result: yield* contextualService.screen(screeningInput) }
-        : null;
+    const contextualRun =
+      screening === "clear" ? yield* contextualService.screen(screeningInput) : null;
     qwenObservation = contextualRun?.observation;
     const contextual = contextualRun ? contextualRun.result : "clear";
     const pendingReasons: ReviewPendingReason[] = [];

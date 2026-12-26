@@ -2,7 +2,7 @@ import { lazy, useEffect, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { RiRouteLine, RiSettings3Line } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
-import { useThemeMode } from "./theme-preference";
+import { usePreference } from "@ui-sdk/react/preferences";
 import { themeMode } from "./theme-preferences";
 import { useKeyboardShortcuts } from "./shortcuts";
 import { Button } from "./button";
@@ -205,7 +205,7 @@ export function AppHeader({
   announcement?: ReactNode;
   search?: ReactNode;
 } = {}) {
-  const { resolved } = useThemeMode();
+  const { resolved } = usePreference(themeMode);
   useKeyboardShortcuts({
     d: {
       run: () => themeMode.set(resolved === "dark" ? "light" : "dark"),
@@ -258,7 +258,6 @@ export function AppHeader({
           <MobileNavDrawer
             menuOpen={menuOpen}
             onOpenChange={setMenuOpen}
-            onClose={() => setMenuOpen(false)}
             brandLogo={<BrandLogo onClick={() => setMenuOpen(false)} />}
             menuIcon={<MenuIcon open={menuOpen} />}
           />

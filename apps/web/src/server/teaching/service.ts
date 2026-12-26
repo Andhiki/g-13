@@ -55,14 +55,13 @@ const validateAndReplace = Effect.fn("validateAndReplace")(function* <
     return yield* new TeachingRecordUnavailable();
   }
   yield* write(targetIds);
-  return targetIds;
 });
 
 export const setCourseLecturers = Effect.fn("setCourseLecturers")(function* (
   actor: Actor,
   input: SetCourseLecturersInput,
 ) {
-  const lecturerIds = yield* validateAndReplace(
+  yield* validateAndReplace(
     actor,
     "course.id",
     courses,
@@ -71,14 +70,13 @@ export const setCourseLecturers = Effect.fn("setCourseLecturers")(function* (
     input.lecturerIds,
     (ids) => replaceTeachingLinks("course", input.courseId, ids),
   );
-  return { courseId: input.courseId, lecturerIds };
 });
 
 export const setLecturerCourses = Effect.fn("setLecturerCourses")(function* (
   actor: Actor,
   input: SetLecturerCoursesInput,
 ) {
-  const courseIds = yield* validateAndReplace(
+  yield* validateAndReplace(
     actor,
     "lecturer.id",
     lecturers,
@@ -87,5 +85,4 @@ export const setLecturerCourses = Effect.fn("setLecturerCourses")(function* (
     input.courseIds,
     (ids) => replaceTeachingLinks("lecturer", input.lecturerId, ids),
   );
-  return { lecturerId: input.lecturerId, courseIds };
 });

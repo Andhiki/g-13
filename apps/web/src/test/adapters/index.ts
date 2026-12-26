@@ -32,10 +32,13 @@ export const e2eIntegrationsLayer = () =>
       Captcha,
       Captcha.of({ verify: (token) => Effect.succeed(token.trim() === e2eCaptcha.verifiedToken) }),
     ),
-    Layer.succeed(OmniModeration, OmniModeration.of({ classify: () => Effect.succeed("clear") })),
+    Layer.succeed(
+      OmniModeration,
+      OmniModeration.of({ classify: () => Effect.succeed({ result: "clear" }) }),
+    ),
     Layer.succeed(
       ReviewContextualScreening,
-      ReviewContextualScreening.of({ screen: () => Effect.succeed("clear") }),
+      ReviewContextualScreening.of({ screen: () => Effect.succeed({ result: "clear" }) }),
     ),
     ModerationTracing.noopLayer,
     ErrorWebhook.disabledLayer,

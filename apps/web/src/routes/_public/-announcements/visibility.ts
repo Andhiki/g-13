@@ -1,5 +1,4 @@
 import { isAnnouncementWindowActive } from "@/server/announcements/schedule";
-import { filterAnnouncementsNotDismissed } from "./dismissals";
 import type { DismissedAnnouncements } from "./dismissals";
 
 type ScheduledRow = { id: string; startsAt: Date; endsAt: Date | null };
@@ -10,8 +9,10 @@ export function visibleAnnouncements<T extends ScheduledRow>(
   dismissals: DismissedAnnouncements,
   now: number,
 ): T[] {
-  return filterAnnouncementsNotDismissed(rows, dismissals).filter((row) =>
-    isAnnouncementWindowActive(row.startsAt.getTime(), row.endsAt?.getTime() ?? null, now),
+  return rows.filter(
+    (row) =>
+      !(row.id in dismissals) &&
+      isAnnouncementWindowActive(row.startsAt.getTime(), row.endsAt?.getTime() ?? null, now),
   );
 }
 

@@ -1,6 +1,5 @@
 {
   "title": "Notifications",
-  "description": "Track recent activity relevant to your account role.",
   "filter.all": "All",
   "filter.unread": "Unread",
   "filter.archived": "Archived",
