@@ -252,8 +252,8 @@ function courseFileName(name: string, used: Set<string>) {
 }
 
 /**
- * Renders the catalog as a compact course index plus one module of paper
- * metadata per course, keyed by path relative to the catalog directory.
+ * Renders the catalog as the course rows for `src/exam/catalog.ts` plus one
+ * module of paper metadata per course, keyed by path in the candidate directory.
  */
 export function renderCatalog(catalog: readonly ExamCourse[]) {
   const files = new Map<string, string>();
@@ -274,37 +274,8 @@ export function renderCatalog(catalog: readonly ExamCourse[]) {
     return `  [${row.map((value) => JSON.stringify(value)).join(", ")}],`;
   });
   files.set(
-    "index.ts",
-    `import type { ExamCourseDetail, ExamCourseEntry } from "../contracts";
-
-export const archiveSource = ${JSON.stringify(archiveSource)};
-
-export function slugifyCourse(name: string) {
-  return (
-    name
-      .normalize("NFKD")
-      .replaceAll(/[\\u0300-\\u036f]/g, "")
-      .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "") || "course"
-  );
-}
-
-type CourseRow = readonly [folder: string, name: string, bare?: boolean, slug?: string];
-
-const rows: readonly CourseRow[] = [
-${entries.join("\n")}
-];
-
-export const examCourses: ExamCourseEntry[] = rows.map(([folder, name, bare, slug]) => {
-  const file = slug ?? slugifyCourse(name);
-  return {
-    id: bare ? folder : \`\${folder}:\${name}\`,
-    name,
-    load: (): Promise<{ default: ExamCourseDetail }> => import(\`./courses/\${file}.ts\`),
-  };
-});
-`,
+    "catalog.ts",
+    `import type { ExamCourseRow } from "@/exam/catalog";\n\nexport const examCourseRows: readonly ExamCourseRow[] = [\n${entries.join("\n")}\n];\n`,
   );
   return files;
 }
