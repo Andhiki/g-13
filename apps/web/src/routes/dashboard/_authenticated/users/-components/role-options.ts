@@ -14,18 +14,18 @@ export const roleOptions: {
     value: "admin",
     Icon: RiShieldStarLine,
     label: "Admin",
-    description: "Moderate reviews and manage users.",
+    description: "Full access, including announcements and user access.",
   },
   {
     value: "maintainer",
     Icon: RiShieldCheckLine,
     label: "Maintainer",
-    description: "Moderate lecturer reviews.",
+    description: "Moderate reviews and edit courses, curricula, lecturers, and learning resources.",
   },
   {
     value: "user",
     Icon: RiShieldCrossLine,
     label: "User",
-    description: "No moderation access.",
+    description: "No dashboard access.",
   },
 ];

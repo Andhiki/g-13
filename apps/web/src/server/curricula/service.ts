@@ -155,6 +155,9 @@ export function ruleCourseIds(rules: AcademicRules): Set<string> {
     ...(scheduling.communityService
       ? [scheduling.communityService.courseId, ...scheduling.communityService.companionIds]
       : []),
+    ...(scheduling.takenPrerequisites === "all"
+      ? []
+      : scheduling.takenPrerequisites.flatMap(({ source, target }) => [source, target])),
   ]);
 }
 

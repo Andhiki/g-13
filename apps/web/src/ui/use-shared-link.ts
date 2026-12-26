@@ -16,14 +16,15 @@ export function useSharedLink({
   const [result, setResult] = useState<SharedLink | null>(null);
   const attempt = useRef<{ selection: string; url: string } | null>(null);
 
-  useEffect(() => {
-    attempt.current = null;
-    // oxlint-disable-next-line react/set-state-in-effect -- drops an earlier selection's result so it cannot reappear if that selection returns
-    setResult(null);
-    return () => {
+  // Drops an earlier selection's result so it cannot reappear if that selection returns. Only on
+  // change: a click can come before the first effects run, and its result must stay.
+  useEffect(
+    () => () => {
       attempt.current = null;
-    };
-  }, [selection]);
+      setResult(null);
+    },
+    [selection],
+  );
 
   useEffect(() => {
     if (result?.status !== "copied" || copiedDuration === undefined) return;

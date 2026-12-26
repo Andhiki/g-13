@@ -19,6 +19,20 @@ function brokenPrerequisites({ courses, relations }: Roadmap) {
 }
 
 /**
+ * The swaps after the student replaces a planned elective. The planner ignores a swap to a course
+ * it recommends anyway, which can happen once the student sets their semester. Replacing that
+ * course would make the old swap put it back, so swaps to the replaced course are dropped.
+ */
+export function replaceElective(
+  ganti: Record<string, string> | undefined,
+  replaced: PlannedCourse,
+  id: string,
+) {
+  const others = Object.entries(ganti ?? {}).filter(([, to]) => to !== replaced.course.id);
+  return { ...Object.fromEntries(others), [replaced.originalId]: id };
+}
+
+/**
  * Courses the swap dialog offers in place of a planned elective. Partway through a degree few
  * semesters are left, so a swap that would put a course before its prerequisite is not offered.
  */
@@ -30,7 +44,7 @@ export function offeredReplacements(input: PlanningInput, plan: Roadmap, replace
   const dependent = new Set<string>(plan.relations.map((relation) => relation.target));
   return options.filter((course) => {
     if (!dependent.has(course.id)) return true;
-    const ganti = { ...input.ganti, [replaced.originalId]: course.id };
+    const ganti = replaceElective(input.ganti, replaced, course.id);
     const trial = brokenPrerequisites(buildRoadmap({ ...input, ganti }));
     return [...trial].every((pair) => known.has(pair));
   });

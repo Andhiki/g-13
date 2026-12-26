@@ -18,6 +18,7 @@ it("combines names with course terms and retains only matching course summaries"
   expect(searchLecturers(lecturers, "Afiahayati di basis data")).toEqual([
     { name: "Afiahayati", courses: [db] },
   ]);
+  expect(searchLecturers(lecturers, "basdat")).toEqual([{ name: "Afiahayati", courses: [db] }]);
   expect(searchLecturers(lecturers, "Afiahayati di mata kuliah basis data")).toEqual([
     { name: "Afiahayati", courses: [db] },
   ]);

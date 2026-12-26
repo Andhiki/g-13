@@ -1,7 +1,9 @@
 import { expect } from "e2e";
 import { test as browserTest } from "@e2e-dev/web";
 import { holdToConfirm } from "../fixtures/dashboard.ts";
+import { seedPendingAccount } from "../fixtures/database.ts";
 import { test } from "../fixtures/local-test.ts";
+import { localOrigin } from "../local-worker.ts";
 import { protectedRoutes } from "../routes.ts";
 
 const homeURL = /\/dashboard\/?(?:[?#]|$)/;
@@ -216,4 +218,28 @@ test("Admin grants and revokes access and can cancel a role change", async ({
   await signIn("user");
   await app.open("/dashboard");
   await expect(screen.getByText("Your account is awaiting approval.")).toBeVisible();
+});
+
+test("An access request opens the account that asked, not the first one waiting", async ({
+  app,
+  screen,
+  signIn,
+}) => {
+  await seedPendingAccount(localOrigin(app.baseUrl), "e2e-first", "A First Applicant");
+  await signIn("admin");
+  await app.open("/dashboard");
+  await screen
+    .getByRole("region", { name: "Access requests" })
+    .getByRole("link", { name: /fixture user/i })
+    .click();
+  const details = screen.getByRole("complementary", { name: "Selected account details" });
+  await expect(details.getByRole("heading", { name: "Fixture user" })).toBeVisible();
+
+  await app.open("/dashboard/notifications");
+  await screen
+    .getByRole("listitem")
+    .filter({ hasText: "Fixture user" })
+    .getByRole("link", { name: /buka detail|open details/i })
+    .click();
+  await expect(details.getByRole("heading", { name: "Fixture user" })).toBeVisible();
 });

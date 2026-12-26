@@ -3,7 +3,7 @@ import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useHydrated, useLocation } from "@tanstack/react-router";
 import { RiArrowLeftLine, RiFilter3Line } from "@remixicon/react";
 import { Overlay } from "@/graph/Overlay";
 import { SemesterFilter } from "@/graph/SemesterFilter";
@@ -12,13 +12,16 @@ import { RoadmapFilters } from "./RoadmapFilters";
 import { RoadmapNotes } from "./RoadmapNotes";
 import { buttonVariants } from "@/ui/button";
 import { CourseDetails } from "@/courses/CourseDetails";
+import { useCourseTrail } from "@/courses/course-trail";
+import { Route } from "@/routes/_public/roadmap";
 import { passedCredits } from "../-shared/progress";
 import { getRoadmap } from "../-shared/roadmap-cache";
 import { RoadmapGraph } from "./RoadmapGraph";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { ElectiveReplacement } from "./ElectiveReplacement";
+import { replaceElective } from "../-shared/replacements";
 import type { PlanningInput } from "../-shared/planning-input";
-import type { RoadmapSearch } from "../-shared/search";
+import type { RoadmapSearch, UpdateRoadmap } from "../-shared/search";
 
 const kinds = {
   required: "Wajib",
@@ -36,9 +39,9 @@ export function RoadmapResult({
   restart: () => void;
   answers: RoadmapSearch;
   input: PlanningInput;
-  update: (next: RoadmapSearch) => void;
+  update: UpdateRoadmap;
 }) {
-  const { text } = useLocale("roadmap");
+  const { text, courseName } = useLocale("roadmap");
   const plan = getRoadmap(input);
   const passed = input.progress ? passedCredits(plan, input.progress.semester) : 0;
   const [navigation, setNavigation] = useState<{ semester: number } | null>(null);
@@ -46,8 +49,27 @@ export function RoadmapResult({
   const reportSemesters = (next: number[]) => {
     setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
   };
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const choose = (id: string) => setSelectedId(id);
+  const historyCourse = useLocation({ select: (location) => location.state.roadmapCourse });
+  // The server renders without history state, so a reload opens the course after hydration.
+  const selectedId = (useHydrated() && historyCourse) || null;
+  const navigate = Route.useNavigate();
+  const trail = useCourseTrail();
+  const choose = (id: string) => {
+    if (id === selectedId) return;
+    const { replace, state } = trail.open(selectedId !== null);
+    // Runs from a course's click handler, not during render.
+    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
+    void navigate({
+      search: answers,
+      replace,
+      resetScroll: false,
+      state: { ...state, roadmapCourse: id },
+    });
+  };
+  const closeCourse = () => {
+    if (selectedId === null || trail.close()) return;
+    void navigate({ search: answers, replace: true, resetScroll: false });
+  };
   const lastSemester = Math.max(
     1,
     ...plan.courses.map((x) => x.semester),
@@ -55,12 +77,22 @@ export function RoadmapResult({
   );
   const navigateToSemester = (semester: number) => {
     if (semester > lastSemester) return;
-    setSelectedId(null);
+    closeCourse();
     setNavigation({ semester });
   };
   useKeyboardShortcuts(semesterShortcuts(lastSemester, navigateToSemester));
   const selected = plan.courses.find((x) => x.course.id === selectedId);
   const data = input.edition.curriculum;
+  const repeated = selected && input.progress?.changed[selected.course.id] === "taken";
+  const waiting = repeated
+    ? plan.courses.filter(
+        (item) =>
+          !item.passed &&
+          plan.relations.some(
+            (link) => link.source === selected.course.id && link.target === item.course.id,
+          ),
+      )
+    : [];
 
   return (
     <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
@@ -100,7 +132,6 @@ export function RoadmapResult({
               answers={answers}
               update={update}
               onSaved={(semester) => {
-                setSelectedId(null);
                 setNavigation(semester > 1 ? { semester } : null);
               }}
             />
@@ -109,7 +140,11 @@ export function RoadmapResult({
         }
         viewControl={<RoadmapNotes plan={plan} target={answers.lulus} />}
       >
-        <RoadmapFilters answers={answers} update={update} restart={restart} />
+        <RoadmapFilters
+          answers={answers}
+          update={(next) => update(next, { course: selectedId ?? undefined })}
+          restart={restart}
+        />
       </Overlay>
       <main className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden">
         <RoadmapGraph
@@ -140,9 +175,9 @@ export function RoadmapResult({
           )}
           selectedId={selectedId}
           choose={choose}
-          close={() => setSelectedId(null)}
+          close={closeCourse}
           onReset={() => {
-            setSelectedId(null);
+            closeCourse();
             setNavigation(null);
           }}
           navigation={navigation}
@@ -153,9 +188,9 @@ export function RoadmapResult({
         modal={false}
         course={selected?.course ?? data.all.find((course) => course.id === selectedId) ?? null}
         data={data}
-        relations={plan.relations}
+        relations={input.edition.relations}
         select={choose}
-        close={() => setSelectedId(null)}
+        close={closeCourse}
         footer={
           selected && (
             <div className="space-y-3">
@@ -163,17 +198,27 @@ export function RoadmapResult({
                 {text(kinds[selected.kind])}{" "}
                 {selected.passed
                   ? text("· Passed")
-                  : `${text("· Planned semester")} ${selected.semester}`}
+                  : `${text(repeated ? "· Repeat in semester" : "· Planned semester")} ${selected.semester}`}
               </Typography>
+              {repeated && (
+                <Typography as="p" variant="paragraph" color="muted" className="m-0">
+                  {waiting.length
+                    ? text("Still need you to pass this first: {{v0}}.", {
+                        v0: waiting.map((item) => courseName(item.course)).join(", "),
+                      })
+                    : text("No later course in this roadmap waits for you to pass it.")}{" "}
+                  {text("Confirm with your program.")}
+                </Typography>
+              )}
               {selected.kind === "elective" && !selected.passed && (
                 <ElectiveReplacement
                   key={selected.course.id}
                   item={selected}
                   plan={plan}
                   input={input}
-                  replace={(originalId, id) => {
-                    update({ ...answers, ganti: { ...answers.ganti, [originalId]: id } });
-                    setSelectedId(id);
+                  replace={(id) => {
+                    const ganti = replaceElective(answers.ganti, selected, id);
+                    update({ ...answers, ganti }, { course: id });
                   }}
                 />
               )}

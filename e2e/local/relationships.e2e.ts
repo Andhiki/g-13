@@ -107,9 +107,9 @@ test("Prerequisites are edited in the curriculum and a cycle is rejected", async
   await removeDesign.click();
   await expect(removeDesign).toBeHidden();
 
-  // Courses whose printed prerequisites resolved to no course of the edition.
+  // Courses whose printed prerequisites name no course of the edition, such as a credit minimum.
   await screen.getByRole("button", { name: /^Text only/ }).click();
-  await expect(screen.getByRole("button", { name: "Inspect Pemodelan & Simulasi" })).toBeVisible();
+  await expect(screen.getByRole("button", { name: "Inspect Kajian Literatur" })).toBeVisible();
   await expect(
     screen.getByRole("button", { name: "Inspect Desain dan Analisis Algoritma" }),
   ).toBeHidden();
@@ -181,4 +181,33 @@ test("A curriculum course is added, edited, placed and deleted", async ({
   await inspector.getByRole("button", { name: "Delete", exact: true }).press("Enter");
   await holdToConfirm(screen, "Delete course?", "Hold to Delete course");
   await expect(screen.getByRole("button", { name: "Inspect Kursus Uji Dua" })).toBeHidden();
+});
+
+test("Clearing a relation search keeps saved links, and a removed link can be undone", async ({
+  app,
+  browser,
+  screen,
+  signIn,
+}) => {
+  await signIn("maintainer");
+  await app.open("/dashboard/curriculum?edition=2026&course=PACS262302");
+  const inspector = screen.getByRole("complementary", {
+    name: "Selected curriculum course details",
+  });
+  const link = inspector.getByRole("button", { name: "Remove Algoritma dan Struktur Data" });
+  await expect(link).toBeVisible();
+
+  // A held key repeats past the last typed letter.
+  await inspector.getByRole("combobox", { name: "Prerequisites" }).fill("x");
+  for (let press = 0; press < 4; press++) await browser.keyboard.down("Backspace");
+  await browser.keyboard.up("Backspace");
+  await expect(inspector.getByRole("combobox", { name: "Prerequisites" })).toHaveValue("");
+  await expect(link).toBeVisible();
+
+  await link.click();
+  await expect(link).toBeHidden();
+  await inspector.getByRole("button", { name: "Undo the last change to Prerequisites" }).click();
+  await expect(link).toBeVisible();
+  await browser.reload();
+  await expect(link).toBeVisible();
 });

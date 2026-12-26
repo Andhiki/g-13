@@ -6818,7 +6818,7 @@
           ""
         ],
         "semester_labels": [
-          "7"
+          "5"
         ],
         "semester_labels_basis": "merged table cells visually resolved; original cell retained"
       },
@@ -7418,7 +7418,8 @@
           ""
         ],
         "semester_labels": [
-          "5"
+          "4",
+          "6"
         ],
         "semester_labels_basis": "merged table cells visually resolved; original cell retained"
       },
@@ -7472,6 +7473,7 @@
           ""
         ],
         "semester_labels": [
+          "4",
           "6"
         ],
         "semester_labels_basis": "merged table cells visually resolved; original cell retained"
@@ -7526,7 +7528,8 @@
           ""
         ],
         "semester_labels": [
-          "7"
+          "4",
+          "6"
         ],
         "semester_labels_basis": "merged table cells visually resolved; original cell retained"
       },

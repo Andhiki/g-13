@@ -6,6 +6,8 @@ import { canonicalUrl } from "@/seo/site";
 import { buildFaqPageJsonLd } from "@/seo/structured-data";
 
 export const Route = createFileRoute("/_public/faq")({
+  validateSearch: ({ tanya }: Record<string, unknown>): { tanya?: string } =>
+    typeof tanya === "string" && tanya ? { tanya } : {},
   beforeLoad: async ({ context }) => ({
     faqMessages: await loadMessages(context.language ?? "id", "faq"),
   }),

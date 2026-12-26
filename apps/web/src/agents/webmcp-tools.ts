@@ -170,8 +170,7 @@ function buildFindExamPapersTool(): WebMcpToolDefinition {
     const matchesList = direct
       ? [{ id: direct.id, name: direct.name }]
       : browseArchive({ location: [], query: rawCourse, catalog: examCourses })
-          .entries.filter((entry) => entry.kind === "folder")
-          .slice(0, 10)
+          .entries.slice(0, 10)
           .map((entry) => ({ id: entry.id, name: entry.name }));
 
     if (matchesList.length === 0) {

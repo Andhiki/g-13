@@ -35,6 +35,29 @@ test("semester numbers, stars, case, accents and separators still match the link
   expect(uncovered(target, ["calculus", "algebra"])).toEqual([]);
 });
 
+test("names the tables shorten or print in English match the linked course", () => {
+  const method = course("method", "Metode Rekayasa Perangkat Lunak");
+  const proposal = {
+    ...course("proposal", "Proposal Tugas Akhir"),
+    englishTitle: "Final Proposal",
+  };
+  const others = [algebra, calculus, method, proposal];
+  const target = course("target", "Proyek", "Metode RPL (Semester 4), Final Proposal");
+  expect(uncovered(target, [], others)).toEqual(["Metode RPL (Semester 4)", "Final Proposal"]);
+  expect(uncovered(target, ["method", "proposal"], others)).toEqual([]);
+});
+
+test("prerequisites printed without a comma are still separate", () => {
+  const target = course(
+    "target",
+    "Proyek",
+    "Kalkulus I (1) Aljabar Vektor (2)*",
+    "Kalkulus I* dan Aljabar Vektor*",
+  );
+  expect(uncovered(target, ["calculus"])).toEqual(["Aljabar Vektor (2)*", "Aljabar Vektor*"]);
+  expect(uncovered(target, ["calculus", "algebra"])).toEqual([]);
+});
+
 test("credit minimums always stay visible, even beside linked courses", () => {
   const target = course("target", "Tugas Akhir", "Kalkulus I, 96 SKS, tanpa nilai E");
   expect(uncovered(target, ["calculus"])).toEqual(["96 SKS", "tanpa nilai E"]);

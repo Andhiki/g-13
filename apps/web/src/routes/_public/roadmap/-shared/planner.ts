@@ -3,7 +3,7 @@ import { assignedCoreSemester, creditsFor } from "@/courses/course-utils";
 import type { PlanningInput } from "./planning-input";
 import { electiveOptions } from "./options";
 import { planActivities } from "./activities";
-import { finishedIds } from "./progress";
+import { finishedIds, openRelations } from "./progress";
 import {
   earliestElectiveSemester,
   electiveSemester,
@@ -42,7 +42,8 @@ export type Roadmap = {
 };
 
 export function buildRoadmap(answers: PlanningInput): Roadmap {
-  const { curriculum: data, rules, relations } = answers.edition;
+  const { curriculum: data, rules } = answers.edition;
+  const relations = openRelations(answers.edition, answers.progress);
   const fromStart = answers.progress ? buildRoadmap({ ...answers, progress: null }) : null;
   const finished =
     fromStart && answers.progress ? finishedIds(fromStart, answers.progress) : new Set<string>();

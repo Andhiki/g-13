@@ -46,14 +46,14 @@ it("seeds both editions as the curriculum documents list them", async () => {
     expect(facts).toEqual([
       {
         id: CurriculumId.make("2021"),
-        all: 171,
-        core: 57,
+        all: 173,
+        core: 59,
         electives: 114,
         groups: 8,
-        placements: 209,
-        relations: 59,
-        concurrent: 14,
-        syllabi: 146,
+        placements: 213,
+        relations: 70,
+        concurrent: 18,
+        syllabi: 149,
         requiredCredits: 104,
         totalCredits: 144,
         interestMode: "laboratory",
@@ -65,15 +65,34 @@ it("seeds both editions as the curriculum documents list them", async () => {
         electives: 62,
         groups: 8,
         placements: 144,
-        relations: 59,
-        // Migration 0014: Kerja Praktik is taken together with each Magang tier.
-        concurrent: 4,
+        relations: 65,
+        // Kerja Praktik with each Magang tier (migration 0014), and Tugas Akhir with its seminar.
+        concurrent: 5,
         syllabi: 97,
         requiredCredits: 109,
         totalCredits: 144,
         interestMode: "specialization",
       },
     ]);
+
+    // 2021 accepts a prerequisite once it was taken. 2026 does so where the semester tables print a
+    // star, whether or not the printed name resolved to a link.
+    const accepted = (id: string) =>
+      catalog.find((edition) => edition.curriculum.id === id)?.rules.scheduling.takenPrerequisites;
+    expect(accepted("2021")).toBe("all");
+    const starred = (
+      catalog.find((edition) => edition.curriculum.id === "2026")?.curriculum.all ?? []
+    )
+      .filter((course) =>
+        course.placements.some(
+          (p) => p.groupKind !== "activity" && p.prerequisiteRaw.includes("*"),
+        ),
+      )
+      .map((course) => course.id);
+    const rules2026 = accepted("2026");
+    expect(
+      [...new Set(rules2026 === "all" ? [] : rules2026?.map((link) => link.target))].sort(),
+    ).toEqual(starred.sort());
 
     // The planning rules name only courses their edition lists.
     for (const { curriculum, rules } of catalog) {

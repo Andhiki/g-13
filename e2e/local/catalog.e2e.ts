@@ -167,3 +167,35 @@ test("A deleted lecturer is removed from public search and the profile review en
   await expect(screen.getByRole("heading", { name: notFound })).toBeVisible();
   await expect(screen.getByRole("button", { name: writeReviewButton })).toBeHidden();
 });
+
+test("A failed save says why and keeps the form", async ({ app, browser, screen, signIn }) => {
+  await signIn("maintainer");
+  await app.open("/dashboard/courses");
+  const code = `E2ETEST${randomUUID().slice(0, 8)}`;
+  const form = screen.getByRole("dialog", { name: "Add course" });
+  const names = form.getByRole("group", { name: "Name" });
+  const submit = form.getByRole("button", { name: "Add course" });
+  const fillCourse = async () => {
+    // Open by keyboard: a closing dialog's overlay can still eat a pointer click.
+    await screen.getByRole("button", { name: "Add course" }).first().press("Enter");
+    await form.getByLabel("Code").fill(code);
+    await names.getByLabel("Indonesian").fill("E2E Kursus Ganda");
+    await names.getByLabel("English").fill("E2E Duplicate Course");
+  };
+  await fillCourse();
+  await submit.click();
+  await expect(form).toBeHidden();
+  await fillCourse();
+  await submit.click();
+  await expect(form.getByText(/another course already uses this code/i)).toBeVisible();
+
+  // The session ends while the form is open; signing in again saves the same form.
+  await form.getByLabel("Code").fill(`${code}B`);
+  await browser.clearCookies();
+  await submit.click();
+  await expect(form.getByText(/your session ended/i)).toBeVisible();
+  await expect(names.getByLabel("Indonesian")).toHaveValue("E2E Kursus Ganda");
+  await signIn("maintainer");
+  await submit.click();
+  await expect(form).toBeHidden();
+});

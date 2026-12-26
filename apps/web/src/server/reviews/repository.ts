@@ -15,6 +15,7 @@ import type {
   ReviewStatus,
 } from "./schemas";
 import type { ReviewCourseOption } from "./course-search";
+import { titlesByShortName } from "@/courses/short-names";
 import { adminSearchColumns } from "../admin/search";
 import { Database, sliceKeysetPage } from "../database";
 import type { DrizzleDatabase } from "../database";
@@ -27,12 +28,19 @@ const activeCourse = isNull(courses.deletedAt);
 const activeLecturer = isNull(lecturers.deletedAt);
 const COURSE_PICKER_PAGE_SIZE = 20;
 
-// Substring search over code and both names, ignoring ASCII case. `instr` rather than LIKE: D1
-// rejects LIKE patterns over 50 bytes, which full course names exceed.
+// Substring search over code and both names, ignoring ASCII case, plus short names such as
+// "jarkom". `instr` rather than LIKE: D1 rejects LIKE patterns over 50 bytes, which full course
+// names exceed.
 function courseSearchCondition(query: string): SQL | undefined {
   if (!query) return undefined;
   const contains = (column: SQLWrapper) => sql`instr(lower(${column}), lower(${query})) > 0`;
-  return or(contains(courses.code), contains(courses.nameId), contains(courses.nameEn));
+  const titles = titlesByShortName(query);
+  return or(
+    contains(courses.code),
+    contains(courses.nameId),
+    contains(courses.nameEn),
+    titles.length > 0 ? inArray(sql`lower(${courses.nameId})`, titles) : undefined,
+  );
 }
 
 export type CoursePickerPage = {

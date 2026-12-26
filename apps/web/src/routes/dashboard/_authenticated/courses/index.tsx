@@ -5,6 +5,7 @@ import {
   createAdminCourse,
   updateAdminCourse,
 } from "@/server/courses/handler";
+import { failureCode } from "@/server/failure-code";
 import type { CourseFields, CourseLifecycleInput } from "@/server/courses/schemas";
 import { loadAdminRoute } from "../-client/admin-query";
 import { validateAdminListSearch } from "../-client/search-params";
@@ -32,6 +33,11 @@ function AdminCoursesPage() {
       record="course"
       searchPlaceholder="Filter code or course name…"
       searchAriaLabel="Filter courses"
+      formatSaveError={(error, editing) =>
+        !editing && failureCode(error) === "CONFLICT"
+          ? "Another course already uses this code. It may be in the Deleted tab."
+          : undefined
+      }
       deleteSummary="This hides the course from public catalogs and new review submissions. Existing reviews stay preserved and you can restore it anytime."
       restoreSummary="This restores the course to public catalogs and makes it available for new review submissions again."
       emptyIcon={<RiBookOpenLine />}

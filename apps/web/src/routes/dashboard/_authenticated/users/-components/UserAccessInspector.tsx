@@ -155,6 +155,8 @@ export function UserAccessInspector({
   const previewRole = ownAccount || !choosing ? user.role : role;
   const permissions: [string, boolean][] = [
     ["Moderate reviews", canModerate(previewRole)],
+    ["Edit the catalog", canModerate(previewRole)],
+    ["Manage announcements", canManageUsers(previewRole)],
     ["Manage user access", canManageUsers(previewRole)],
   ];
 

@@ -1,5 +1,6 @@
 import type { ArchiveLocation } from "./contracts";
 
+/** `year` finds a repeated `file`; alone, as in older links, it scrolls the course to that year. */
 export type ArchiveSearch = { course?: string; year?: string; file?: string };
 
 export function validateArchiveSearch(input: Record<string, unknown>): ArchiveSearch {
@@ -20,5 +21,5 @@ export function validateArchiveSearch(input: Record<string, unknown>): ArchiveSe
 }
 
 export function folderSearch(location: ArchiveLocation): ArchiveSearch {
-  return { course: location[0], year: location[1] };
+  return { course: location[0] };
 }

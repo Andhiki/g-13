@@ -1,6 +1,9 @@
-import type { CurriculumId } from "@g13/domain/curricula";
+import type { CourseCategory, CurriculumId } from "@g13/domain/curricula";
+import { categoryAppearance } from "@/curriculum/category-appearance";
 import { useCurriculumCatalog } from "@/curriculum/queries";
 import { useLocale } from "@/useLocale";
+import { Badge } from "@/ui/badge";
+import { Select } from "@/ui/select";
 import { Typography } from "@/ui/typography";
 import { SegmentedControl } from "@/ui/segmented-control";
 
@@ -39,5 +42,41 @@ export function CurriculumVersionFilter({
         ))}
       </SegmentedControl.Root>
     </div>
+  );
+}
+
+export function CourseCategoryFilter({
+  categories,
+  category,
+  onChange,
+}: {
+  categories: readonly CourseCategory[];
+  category: CourseCategory | null;
+  onChange: (category: CourseCategory | null) => void;
+}) {
+  const { text } = useLocale();
+  const badge = (value: CourseCategory) => (
+    <Badge.Root variant={categoryAppearance[value].tone} size="medium" shape="tag">
+      {text(value)}
+    </Badge.Root>
+  );
+  return (
+    <Select.Root
+      variant="compact"
+      value={category ?? "all"}
+      onValueChange={(value) => onChange(categories.find((item) => item === value) ?? null)}
+    >
+      <Select.Trigger aria-label={text("Category filter")} className="h-9 min-h-9">
+        <Select.Value>{category ? badge(category) : text("All categories")}</Select.Value>
+      </Select.Trigger>
+      <Select.Content align="end" viewportClassName="max-h-80">
+        <Select.Item value="all">{text("All categories")}</Select.Item>
+        {categories.map((item) => (
+          <Select.Item key={item} value={item}>
+            {badge(item)}
+          </Select.Item>
+        ))}
+      </Select.Content>
+    </Select.Root>
   );
 }

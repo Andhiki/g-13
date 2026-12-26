@@ -119,6 +119,7 @@ describe("buildSearchResult", () => {
         lecturers: { status: "ready", data: sampleLecturers },
         exams: { status: "ready", data: createExamMatcher("id") },
         resources: { status: "ready", data: sampleResources },
+        faq: { status: "ready", data: [] },
       });
       expect(result).toEqual({
         groups: [],
@@ -137,6 +138,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: sampleLecturers },
       exams: { status: "ready", data: createExamMatcher("id") },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result.groups.map((group) => group.id)).toEqual([
@@ -167,6 +169,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: [] },
       exams: { status: "ready", data: createExamMatcher("id") },
       resources: { status: "ready", data: manyResources },
+      faq: { status: "ready", data: [] },
       limitPerGroup: 3,
     });
 
@@ -174,6 +177,23 @@ describe("buildSearchResult", () => {
     for (const group of result.groups) {
       expect(group.items.length).toBeLessThanOrEqual(3);
     }
+  });
+
+  test("a short name finds courses, lecturers and exams alike", () => {
+    const result = buildSearchResult({
+      query: "basdat",
+      language: "en",
+      courses: { status: "ready", data: editions },
+      lecturers: { status: "ready", data: sampleLecturers },
+      exams: { status: "ready", data: createExamMatcher("en") },
+      resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
+    });
+    expect(result.groups.map((group) => group.id)).toEqual(["courses", "lecturers", "exams"]);
+    expect(matchCourseHits(editions, "basdat", 2).map((hit) => hit.course.title)).toEqual([
+      "Basis Data",
+      "Basis Data",
+    ]);
   });
 
   test("returns zero matches when all healthy sources have no hits", () => {
@@ -184,6 +204,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: sampleLecturers },
       exams: { status: "ready", data: createExamMatcher("en") },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result).toEqual({
@@ -202,6 +223,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: sampleLecturers },
       exams: { status: "error" },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result.groups.map((group) => group.id)).toEqual(["lecturers", "resources"]);
@@ -218,11 +240,12 @@ describe("buildSearchResult", () => {
       lecturers: { status: "error" },
       exams: { status: "error" },
       resources: { status: "error" },
+      faq: { status: "error" },
     });
 
     expect(result.groups).toEqual([]);
     expect(result.total).toBe(0);
-    expect(result.failedSources).toEqual(["courses", "lecturers", "exams", "resources"]);
+    expect(result.failedSources).toEqual(["courses", "lecturers", "exams", "resources", "faq"]);
   });
 
   test("surfaces loading sources alongside already-ready matches", () => {
@@ -233,6 +256,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "loading" },
       exams: { status: "loading" },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result.groups.map((group) => group.id)).toEqual(["courses", "resources"]);

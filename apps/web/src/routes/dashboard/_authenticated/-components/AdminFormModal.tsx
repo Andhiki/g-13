@@ -1,10 +1,12 @@
-import { Fragment, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
 import { Modal } from "@/ui/modal";
 import { FormInput, FormTextarea } from "@/ui/form-control";
 import { Typography } from "@/ui/typography";
+import { ConfirmActionModal } from "./ConfirmActionModal";
 
 export function useFormFields<T extends Record<string, unknown>>(initial: T | (() => T)) {
   const [values, setValues] = useState<T>(initial);
@@ -33,6 +35,10 @@ export function useFormFields<T extends Record<string, unknown>>(initial: T | ((
   return { values, errors, setErrors, setValue, setError, clearError, field };
 }
 
+/**
+ * A dashboard form in a dialog. Escape, the close button or a click outside asks before it
+ * drops typed text; the form's own Cancel button closes at once.
+ */
 export function AdminFormModal({
   open,
   pending,
@@ -48,15 +54,43 @@ export function AdminFormModal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const [typed, setTyped] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  // Every opening starts clean, also after a save or Cancel closed the last one.
+  if (!open && (typed || discarding)) {
+    setTyped(false);
+    setDiscarding(false);
+  }
+
   return (
     <Modal.Root
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && !pending) onClose();
+        if (nextOpen || pending) return;
+        if (typed) setDiscarding(true);
+        else onClose();
       }}
     >
       <Modal.Content className={contentClassName} aria-describedby={undefined}>
-        {open && <Fragment key={formKey}>{children}</Fragment>}
+        {open && (
+          <div key={formKey} className="contents" onInput={() => setTyped(true)}>
+            {children}
+          </div>
+        )}
+        <ConfirmActionModal
+          open={open && discarding}
+          title="Discard your changes?"
+          description="What you typed in this form has not been saved."
+          confirmLabel="Discard changes"
+          cancelLabel="Keep editing"
+          pending={false}
+          onClose={() => setDiscarding(false)}
+          onConfirm={() => {
+            // A closing dialog keeps its last open content on screen, so this prompt closes first.
+            flushSync(() => setDiscarding(false));
+            onClose();
+          }}
+        />
       </Modal.Content>
     </Modal.Root>
   );

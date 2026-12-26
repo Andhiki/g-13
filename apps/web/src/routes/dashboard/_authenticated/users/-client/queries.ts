@@ -1,6 +1,6 @@
 import { ADMIN_PAGE_SIZE } from "@/server/admin/pagination";
 import type { UserStatus } from "@/server/users/schemas";
-import { loadAdminUsers } from "@/server/users/handler";
+import { loadAdminUser, loadAdminUsers } from "@/server/users/handler";
 import { adminQueryOptions } from "@/routes/dashboard/_authenticated/-client/admin-query";
 
 export const adminUsersQuery = (offset = 0, status: UserStatus = "all") =>
@@ -13,3 +13,6 @@ export const adminUsersQuery = (offset = 0, status: UserStatus = "all") =>
       hasNext: data.rows.length > ADMIN_PAGE_SIZE,
     };
   });
+
+export const adminUserQuery = (userId: string) =>
+  adminQueryOptions(["admin", "user", userId] as const, () => loadAdminUser({ data: { userId } }));

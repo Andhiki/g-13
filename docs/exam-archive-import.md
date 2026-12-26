@@ -4,12 +4,14 @@ The catalog contains metadata from [Himakom's exam archive](https://himakom.ugm.
 and its linked public Google Drive folders. Files stay on Drive. Browsing uses the saved
 TypeScript catalog and never lists Drive folders at runtime.
 
-The catalog lives in `apps/web/src/routes/_public/exam/-shared/catalog/`:
+The catalog has two parts:
 
-- `index.ts` lists every course's `id`, `name`, and `createdAt`, plus a `load` import of
-  its paper metadata. The archive root downloads only this index for listing and search.
-- `courses/<slug>.ts` holds one course's `sourceFolderId` and `years`. The route loader
-  imports it when a course or paper URL is opened, so each course is a separate chunk.
+- `apps/web/src/exam/catalog.ts` lists every course as one `examCourseRows` row. The
+  archive, global search, and the exam link in course details all read this list. The
+  archive root downloads only these rows for listing and search.
+- `apps/web/src/routes/_public/exam/-shared/catalog/courses/<slug>.ts` holds one
+  course's `sourceFolderId` and `years`. The route loader imports it when a course or paper
+  URL is opened, so each course is a separate chunk.
 
 ## Initial import
 
@@ -24,7 +26,9 @@ public source access, uses four concurrent requests with timeouts, and writes a 
 catalog directory plus `/tmp/exam-catalog.report.json`. It reads the live catalog as the
 previous snapshot and refuses to write directly to it.
 
-Review the report before replacing the archive's `catalog/` directory with the candidate:
+Review the report before adopting the candidate. To adopt it, replace the archive's
+`catalog/courses/` directory with the candidate's `courses/`, and `examCourseRows` in
+`apps/web/src/exam/catalog.ts` with the rows in the candidate's `catalog.ts`.
 
 - Unreadable folders and unrecognized/paginated listing formats are failures, not empty
   folders. A failed descendant preserves the entire previous course snapshot. If a new
@@ -54,10 +58,19 @@ module exactly once.
 ## Human maintenance
 
 After the initial import, edit the TypeScript catalog directly. Edit a course's papers and
-years in its `courses/` module. To add a course, create its module and add an entry with a
-`load` import to `index.ts`; to remove one, delete both. Keep an existing course's `id` when renaming it, and use the
+years in its `courses/` module. To add a course, create its module and add a row to
+`examCourseRows` in `apps/web/src/exam/catalog.ts`; to remove one, delete both. The
+module's file name is the course name's slug, unless the row sets its own. Keep an existing course's `id` when renaming it, and use the
 Drive file ID as each paper's `id`. Keep `sourceFolderId` and MIME types accurate. Leave
 an unknown exam label as `null` and an unknown year as “Tanpa tahun” until reviewed.
+
+Two lists outside the catalog decide how students reach a folder:
+
+- `apps/web/src/exam/exam-match.ts` maps a curriculum course to the folders that hold its
+  papers under another name. Add a folder only on an official equivalence or on file names that
+  carry the course's title.
+- `apps/web/src/courses/short-names.ts` holds short names such as "jarkom" for every course and
+  exam search, grouped by where each one was found.
 
 Do not rerun the importer over a curated catalog: source normalization cannot preserve
 human categorization choices. If retrying an incomplete initial import, compare its

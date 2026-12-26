@@ -4,17 +4,20 @@ import { Combobox } from "@/ui/combobox";
 import { Typography } from "@/ui/typography";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocale } from "@/useLocale";
+import { titlesByShortName } from "@/courses/short-names";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
 import { coursePickerQueryOptions } from "../-client/queries";
 
 const searchDebounceMs = 250;
 
-/** The course search's rule on the client: a case-insensitive substring of the code or a name. */
+/** The course search's rule on the client: part of the code or a name, or a short name. */
 function matchesCourseQuery(course: ReviewCourseOption, query: string) {
   const needle = query.trim().toLowerCase();
-  return [course.code, course.nameId, course.nameEn].some((field) =>
-    field.toLowerCase().includes(needle),
+  return (
+    [course.code, course.nameId, course.nameEn].some((field) =>
+      field.toLowerCase().includes(needle),
+    ) || titlesByShortName(query).includes(course.nameId.toLocaleLowerCase("id"))
   );
 }
 

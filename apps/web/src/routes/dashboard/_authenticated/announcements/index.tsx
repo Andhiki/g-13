@@ -10,6 +10,7 @@ import {
   createAdminAnnouncement,
   updateAdminAnnouncement,
 } from "@/server/announcements/handler";
+import { resolveAnnouncementStatus } from "@/server/announcements/schedule";
 import { announcementStatuses } from "@/server/announcements/schemas";
 import type {
   AnnouncementFields,
@@ -19,6 +20,7 @@ import type {
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
 import { Typography } from "@/ui/typography";
+import { actionError, alreadyChanged } from "../-client/action-error";
 import { loadAdminRoute } from "../-client/admin-query";
 import { validateAdminListSearch } from "../-client/search-params";
 import { useAdminList } from "../-client/useAdminList";
@@ -140,7 +142,7 @@ function AnnouncementReplacementModal({
   );
 }
 
-function useAnnouncementMutations(onCreated: (id: string) => void) {
+function useAnnouncementMutations(onCreated: (id: string, status: AnnouncementStatus) => void) {
   const queryClient = useQueryClient();
   const [formModal, setFormModal] = useState<{
     open: boolean;
@@ -177,7 +179,15 @@ function useAnnouncementMutations(onCreated: (id: string) => void) {
       setReplacement(null);
       await invalidate();
       setFormModal({ open: false, announcement: null });
-      if (result.created) onCreated(result.id);
+      if (result.created) {
+        const { enabled, startsAt, endsAt } = payload.values;
+        const status = resolveAnnouncementStatus({
+          enabled,
+          startsAt: new Date(startsAt),
+          endsAt: endsAt === null ? null : new Date(endsAt),
+        });
+        onCreated(result.id, status);
+      }
     },
   });
 
@@ -193,6 +203,8 @@ function useAnnouncementMutations(onCreated: (id: string) => void) {
       await invalidate();
       setConfirmation(null);
     },
+    // A rejected change usually means another admin changed the announcement first.
+    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
   });
 
   return {
@@ -293,7 +305,9 @@ function AnnouncementModals({
         pending={saveMutation.isPending}
         error={
           saveMutation.isError && !replacement
-            ? "Could not save announcement. Refresh and try again."
+            ? actionError(saveMutation.error, "Could not save the announcement.", {
+                CONFLICT: "This announcement was deleted. Copy your text before you close this.",
+              })
             : undefined
         }
         onClose={closeForm}
@@ -316,7 +330,9 @@ function AnnouncementModals({
         confirmLabel={confirmCopy?.confirmLabel ?? ""}
         error={
           lifecycleMutation.isError && !replacement
-            ? "Update failed. Refresh and try again."
+            ? actionError(lifecycleMutation.error, "Could not update the announcement.", {
+                CONFLICT: alreadyChanged,
+              })
             : undefined
         }
         pending={lifecycleMutation.isPending}
@@ -345,8 +361,8 @@ function AdminAnnouncementsPage() {
     pagination,
   } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
   const selection = useAdminSelection(visibleRows, listState);
-  const mutations = useAnnouncementMutations((id) => {
-    setStatus("live");
+  const mutations = useAnnouncementMutations((id, createdStatus) => {
+    setStatus(createdStatus);
     selection.setSelectedId(id);
   });
 
