@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RiChatCheckLine } from "@remixicon/react";
 import { changeReviewVisibility } from "@/server/reviews/handler";
@@ -8,10 +8,11 @@ import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderati
 import { reviewStatuses } from "@/server/reviews/schemas";
 import type { ReviewStatus } from "@/server/reviews/schemas";
 import { Button } from "@/ui/button";
+import { actionError, alreadyChanged } from "../-client/action-error";
 import { loadAdminRoute } from "../-client/admin-query";
 import { validateReviewListSearch } from "../-client/search-params";
 import { useAdminList } from "../-client/useAdminList";
-import { useAdminSelection } from "../-client/useAdminSelection";
+import { useLinkedSelection } from "../-client/useLinkedSelection";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { AdminListView } from "../-components/AdminListView";
 import { AdminPageHeader } from "../-components/AdminPageHeader";
@@ -21,7 +22,6 @@ import { DashboardRoutePending } from "../-components/DashboardPending";
 import { EnumBadge } from "../-components/EnumBadge";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
 import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow";
-import type { AdminReview } from "./-components/AdminReviewRow";
 import { ReviewInspector } from "./-components/ReviewInspector";
 import { reviewActionDisplay, reviewStatusAppearance } from "./-components/review-actions";
 
@@ -59,51 +59,12 @@ function reviewEmptyDescription(needle: string, status: ReviewStatus): string {
     return "Reviews flagged by screening wait in Pending; all others publish immediately.";
   }
   if (status === "pending") {
-    return "Reviews flagged by screening wait here until an admin approves or hides them.";
+    return "Reviews flagged by screening wait here until a moderator approves or hides them.";
   }
   if (status === "published") {
-    return "Reviews with every rating at 3 or higher and clear screening publish immediately and appear here.";
+    return "Reviews that pass screening publish immediately, whatever their ratings, and appear here.";
   }
-  return `Reviews appear here after an admin moves them to ${status}.`;
-}
-
-function useReviewSelection(
-  linkedReviewId: string | undefined,
-  visibleRows: AdminReview[],
-  listSettled: boolean,
-  listState: { isPending: boolean; isError: boolean },
-) {
-  const [selectedId, setSelectedId] = useState<string | null>(linkedReviewId ?? null);
-  const [syncedLinkId, setSyncedLinkId] = useState(linkedReviewId);
-  // A notification can link to a review outside the loaded page; load it directly rather
-  // than falling back to an unrelated row the moderator might act on by mistake.
-  const linkedOffPage =
-    selectedId !== null &&
-    selectedId === linkedReviewId &&
-    listSettled &&
-    !visibleRows.some((review) => review.id === selectedId);
-  const linkedReview = useQuery({
-    ...moderationReviewQuery(selectedId ?? ""),
-    enabled: linkedOffPage,
-  });
-  const selection = useAdminSelection(visibleRows, {
-    selectedId,
-    onSelectId: setSelectedId,
-    initialMobileOpen: !!linkedReviewId,
-    resolve: (id, rows) =>
-      linkedOffPage
-        ? (linkedReview.data ?? undefined)
-        : (rows.find((review) => review.id === id) ?? rows[0]),
-    ...listState,
-  });
-
-  if (syncedLinkId !== linkedReviewId) {
-    setSyncedLinkId(linkedReviewId);
-    selection.setMobileDetailsOpen(!!linkedReviewId);
-    setSelectedId(linkedReviewId ?? null);
-  }
-
-  return { ...selection, clearSelection: () => setSelectedId(null) };
+  return `Reviews appear here after a moderator moves them to ${status}.`;
 }
 
 function useModerateReview(onModerated: () => void) {
@@ -129,21 +90,19 @@ function LecturerReviewsPage() {
     query,
     setQuery,
     needle,
-    searchPending,
     status,
     setStatus,
-    result: reviews,
     hasRows,
     listState,
     rows: visibleRows,
     pagination,
   } = useAdminList("all", moderationReviewsQuery, initialData.hasRows);
-  const selection = useReviewSelection(
-    linkedReviewId,
-    visibleRows,
-    !searchPending && reviews.isSuccess,
+  const selection = useLinkedSelection({
+    linkedId: linkedReviewId,
+    rows: visibleRows,
     listState,
-  );
+    recordQuery: moderationReviewQuery,
+  });
   const [confirmation, setConfirmation] = useState<ReviewConfirmation | null>(null);
   const mutation = useModerateReview(() => setConfirmation(null));
 
@@ -253,7 +212,13 @@ function LecturerReviewsPage() {
           </span>
         }
         confirmLabel={`${reviewActionDisplay[action].label} review`}
-        error={mutation.isError ? "Update failed. Refresh and try again." : undefined}
+        error={
+          mutation.isError
+            ? actionError(mutation.error, "Could not update the review.", {
+                CONFLICT: alreadyChanged,
+              })
+            : undefined
+        }
         pending={mutation.isPending}
         onClose={() => setConfirmation(null)}
         onConfirm={() => {

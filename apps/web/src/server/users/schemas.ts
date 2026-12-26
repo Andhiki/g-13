@@ -11,6 +11,8 @@ export const UserPageInput = Schema.toStandardSchemaV1(
   }),
 );
 
+export const UserRecordInput = Schema.toStandardSchemaV1(Schema.Struct({ userId: UserId }));
+
 export const AssignRoleInput = Schema.toStandardSchemaV1(
   Schema.Struct({
     userId: UserId,

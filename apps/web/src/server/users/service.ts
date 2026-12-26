@@ -1,11 +1,11 @@
-import type { Actor } from "@g13/domain/users";
+import type { Actor, UserId } from "@g13/domain/users";
 import { Clock, Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
 import { Forbidden } from "../http-failure";
 import { Database } from "../database";
 import { dispatchNotification } from "../notifications/dispatch";
 import { UserNotFound } from "./errors";
-import { assignUserRole, listAdminUsers, selectUserHasRows } from "./repository";
+import { assignUserRole, getAdminUser, listAdminUsers, selectUserHasRows } from "./repository";
 import type { AssignRoleInput, UserStatus } from "./schemas";
 
 export const inspectUsers = Effect.fn("inspectUsers")(function* (
@@ -31,6 +31,12 @@ export const inspectUsers = Effect.fn("inspectUsers")(function* (
       approved: approvedTab.length > 0,
     },
   };
+});
+
+/** One account, for a link to it from outside the loaded page. */
+export const inspectUser = Effect.fn("inspectUser")(function* (actor: Actor, userId: UserId) {
+  if (!canManageUsers(actor.role)) return yield* new Forbidden();
+  return yield* getAdminUser(userId);
 });
 
 export const approveUserRole = Effect.fn("approveUserRole")(function* (

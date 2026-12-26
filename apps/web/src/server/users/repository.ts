@@ -3,6 +3,7 @@ import type { SQL } from "drizzle-orm";
 import { authUser } from "@g13/db/schema/auth";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";
+import type { UserId } from "@g13/domain/users";
 import type { AssignRoleInput, UserStatus } from "./schemas";
 
 /** What each status tab holds, shared by the page query and its probes. */
@@ -28,6 +29,16 @@ export function listAdminUsers(db: DrizzleDatabase, offset: number, status: User
     .orderBy(asc(authUser.name), asc(authUser.id))
     .limit(51)
     .offset(offset);
+}
+
+export function getAdminUser(userId: UserId) {
+  return Database.query(async (db) => {
+    const [user] = await db
+      .select({ ...userSummaryColumns, role: authUser.role })
+      .from(authUser)
+      .where(eq(authUser.id, userId));
+    return user ?? null;
+  });
 }
 
 export function listNewestPendingUsers(db: DrizzleDatabase, limit: number) {

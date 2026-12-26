@@ -24,6 +24,11 @@ export function validateReviewListSearch(
   };
 }
 
+/** `user` opens one account, as an access request links to it. */
+export function validateUserListSearch(search: Record<string, unknown>): { user?: string } {
+  return { user: typeof search.user === "string" ? search.user : undefined };
+}
+
 export function validateCurriculumPageSearch(search: Record<string, unknown>): {
   edition?: string;
   course?: string;

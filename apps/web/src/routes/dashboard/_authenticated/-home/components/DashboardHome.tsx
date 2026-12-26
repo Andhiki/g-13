@@ -118,7 +118,7 @@ function PendingReviewRow({ review }: { review: PendingReview }) {
 function AccessRequestRow({ user }: { user: AccessRequest }) {
   return (
     <li>
-      <Link to="/dashboard/users" className={rowClass}>
+      <Link to="/dashboard/users" search={{ user: user.id }} className={rowClass}>
         <span className="flex min-w-0 items-center gap-2.5">
           <AccountAvatar name={user.name} image={user.image} />
           <span className="flex min-w-0 flex-col">
