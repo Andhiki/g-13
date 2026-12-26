@@ -51,7 +51,7 @@ function ActivityCards({ data }: NodeProps<ActivityNode>) {
             style={{ minHeight: courseLayout.cardHeight - 24 }}
             className="rounded-[0_8px_8px_8px] border border-primary-base bg-bg-white-0 px-3 pt-2.5 pb-2.5 text-text-strong-950"
           >
-            <Typography as="h3" variant="label" className="mb-1 mt-0">
+            <Typography as="h2" variant="label" className="mb-1 mt-0">
               {text(activity.title)}
             </Typography>
             <Typography as="p" variant="caption" color="muted" className="m-0">

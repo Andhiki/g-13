@@ -56,6 +56,8 @@ export function RoadmapResult({
   const choose = (id: string) => {
     if (id === selectedId) return;
     const { replace, state } = trail.open(selectedId !== null);
+    // Runs from a course's click handler, not during render.
+    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
     void navigate({
       search: answers,
       replace,

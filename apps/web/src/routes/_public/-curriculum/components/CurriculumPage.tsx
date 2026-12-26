@@ -28,7 +28,7 @@ export function CurriculumPage() {
   // The editions have different categories; one the other edition lacks filters nothing.
   const category = categories.find((item) => item === chosenCategory) ?? null;
   const listedCourses = category
-    ? data.all.filter((course) => courseLabels(course).includes(category))
+    ? data.all.filter((course) => courseLabels(course).some((label) => label === category))
     : data.all;
   const [detailsHeight, setDetailsHeight] = useState(courseLayout.sheetHeights[0]);
   const stage = useRef<HTMLDivElement>(null);

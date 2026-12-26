@@ -104,7 +104,7 @@ function StorageList({
               <Typography as="p" variant="paragraph" color="muted" className="m-0">
                 {entry.purpose}
               </Typography>
-              <Typography as="p" variant="caption" color="soft" className="m-0">
+              <Typography as="p" variant="caption" color="muted" className="m-0">
                 {lifetimeLabel}: {entry.lifetime}
               </Typography>
             </dd>
@@ -315,11 +315,11 @@ export function PrivacyPage() {
       title={text("Privacy Notice")}
       headerAction={
         <div className="mt-4 flex flex-col gap-6">
-          <Typography as="p" variant="caption" color="soft" className="m-0">
+          <Typography as="p" variant="caption" color="muted" className="m-0">
             {effectiveLabel}
           </Typography>
           <div className="flex flex-col gap-3 border-t border-stroke-soft-200 pt-5">
-            <Typography as="span" variant="labelSmall" color="soft">
+            <Typography as="span" variant="labelSmall" color="muted">
               {text("On this page")}
             </Typography>
             <nav aria-label={text("On this page")} className="flex flex-col items-start gap-2.5">
