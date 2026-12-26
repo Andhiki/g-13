@@ -1,6 +1,7 @@
 // Pure alumni directory logic shared by the server route and the browser view.
 // No network access here: the route fetches, this module only transforms and filters.
 import { Option, Schema } from "effect";
+import { includesEveryWord } from "@/text-match";
 
 const AlumniCard = Schema.Struct({
   id: Schema.Finite,
@@ -142,10 +143,12 @@ export function collectAlumni(pages: StrapiAlumniResponse[]): AlumniDirectoryDat
 export type AlumniFilter = { batch?: number; query?: string };
 
 export function filterAlumni(items: readonly AlumniCard[], filter: AlumniFilter): AlumniCard[] {
-  const query = text(filter.query).toLowerCase();
   return items.filter((item) => {
     if (filter.batch !== undefined && item.batch !== filter.batch) return false;
-    if (!query) return true;
-    return `${item.name} ${item.employer} ${item.position}`.toLowerCase().includes(query);
+    return includesEveryWord(
+      `${item.name} ${item.employer} ${item.position}`,
+      filter.query ?? "",
+      "id",
+    );
   });
 }
