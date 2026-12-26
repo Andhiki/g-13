@@ -384,6 +384,16 @@ const constructed = [
     }),
   },
   {
+    // Desain Compiler needs Teori Bahasa dan Otomata first, and semester 8 leaves no room for both.
+    name: "2026 semester 8 asking for Desain Compiler",
+    enters: ["partway", "swap", "swap held back partway"],
+    build: (): History => ({
+      ...base,
+      semester: 8,
+      swaps: [{ from: "PACS262422", to: "PACS262404" }],
+    }),
+  },
+  {
     name: "2021 semester 8 with Kalkulus 1 left",
     enters: ["partway", "required course left behind", "outside its usual semesters"],
     build: (): History => ({
@@ -463,6 +473,7 @@ const states = [
   "order break",
   "2021 internship",
   "partway",
+  "swap held back partway",
   "required course left behind",
   "elective passed",
   "outside its usual semesters",
@@ -1038,6 +1049,17 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
   }
   if (f.kurikulum === "2021" && f.internship) out.add("2021 internship");
   if (f.semester > 1) out.add("partway");
+  if (
+    f.semester > 1 &&
+    offers(trace).some((o, i) => {
+      const plan = seen[i];
+      if (!plan || Option.isNone(o)) return false;
+      const { replaced, offered } = o.value;
+      return owedOffer(f, plan, replaced).some((id) => !offered.includes(id));
+    })
+  ) {
+    out.add("swap held back partway");
+  }
   for (const r of takenLinks(f)) {
     out.add(
       takenIsEnough(f.kurikulum, r.source, r.target)
