@@ -107,9 +107,9 @@ test("Prerequisites are edited in the curriculum and a cycle is rejected", async
   await removeDesign.click();
   await expect(removeDesign).toBeHidden();
 
-  // Courses whose printed prerequisites resolved to no course of the edition.
+  // Courses whose printed prerequisites name no course of the edition, such as a credit minimum.
   await screen.getByRole("button", { name: /^Text only/ }).click();
-  await expect(screen.getByRole("button", { name: "Inspect Pemodelan & Simulasi" })).toBeVisible();
+  await expect(screen.getByRole("button", { name: "Inspect Kajian Literatur" })).toBeVisible();
   await expect(
     screen.getByRole("button", { name: "Inspect Desain dan Analisis Algoritma" }),
   ).toBeHidden();
