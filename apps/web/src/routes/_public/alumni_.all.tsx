@@ -6,9 +6,15 @@ import { RouteErrorPage } from "../-StatusPage";
 import { brandName, formatMessage, homeBreadcrumb, pageTitle, publicPageHead } from "@/seo/head";
 import { canonicalUrl } from "@/seo/site";
 
+type AlumniDirectorySearch = { q?: string; angkatan?: number };
+
 // The trailing underscore keeps this route outside the `/alumni` layout, so the
 // featured page keeps its own header and this directory owns a full-width view.
 export const Route = createFileRoute("/_public/alumni_/all")({
+  validateSearch: ({ q, angkatan }: Record<string, unknown>): AlumniDirectorySearch => ({
+    ...(typeof q === "string" && q.trim() && { q: q.trim() }),
+    ...(typeof angkatan === "number" && { angkatan }),
+  }),
   loader: () => loadAlumniDirectoryPage(),
   pendingMs: 150,
   pendingMinMs: 300,

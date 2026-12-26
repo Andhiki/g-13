@@ -120,6 +120,8 @@
   "Course details height": "Course details height",
   "Code": "Code",
   "Category": "Category",
+  "All categories": "All categories",
+  "Category filter": "Category filter",
   "course code": "course code",
   "UGM Computer Science curriculum map": "UGM Computer Science curriculum map",
   "Build your own roadmap": "Build your own roadmap",
@@ -363,7 +365,7 @@
   "Search": "Search",
   "Search everything": "Search everything",
   "Search courses, lecturers, exams, or resources…": "Search courses, lecturers, exams, or resources…",
-  "Courses, lecturers, exam archive, and learning resources.": "Courses, lecturers, exam archive, and learning resources.",
+  "Courses, lecturers, exam archive, learning resources, and FAQ.": "Courses, lecturers, exam archive, learning resources, and FAQ.",
   "Quick links": "Quick links",
   "Open": "Open",
   "Searching…": "Searching…",
@@ -379,5 +381,6 @@
   "Browse all courses": "Browse the curriculum map and courses",
   "Browse lecturer reviews": "Browse lecturer ratings and reviews",
   "Browse curated study links": "Browse curated study links",
+  "Browse academic questions": "Browse academic questions",
   "Jump to a section or start typing.": "Jump to a section or start typing."
 }

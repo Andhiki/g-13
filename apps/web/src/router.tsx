@@ -18,6 +18,9 @@ export function getRouter() {
     // Data freshness stays with React Query's own staleTime in each loader's query.
     defaultPreloadStaleTime: 30_000,
     scrollRestoration: true,
+    // Opening a course adds history entries over the same page, so they share its scroll.
+    getScrollRestorationKey: ({ state, href }) =>
+      state.courseTrail?.scrollKey ?? state.__TSR_key ?? href,
   });
   setupRouterSsrQueryIntegration({ router, queryClient });
   return router;

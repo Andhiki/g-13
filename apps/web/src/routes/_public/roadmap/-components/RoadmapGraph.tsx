@@ -51,7 +51,7 @@ function ActivityCards({ data }: NodeProps<ActivityNode>) {
             style={{ minHeight: courseLayout.cardHeight - 24 }}
             className="rounded-[0_8px_8px_8px] border border-primary-base bg-bg-white-0 px-3 pt-2.5 pb-2.5 text-text-strong-950"
           >
-            <Typography as="h3" variant="label" className="mb-1 mt-0">
+            <Typography as="h2" variant="label" className="mb-1 mt-0">
               {text(activity.title)}
             </Typography>
             <Typography as="p" variant="caption" color="muted" className="m-0">
@@ -107,6 +107,7 @@ function RoadmapSemesterViewport({
 }
 
 export function RoadmapGraph({
+  active,
   plan,
   target,
   current,
@@ -118,6 +119,7 @@ export function RoadmapGraph({
   navigation,
   onVisibleSemesters,
 }: {
+  active: boolean;
   plan: Roadmap;
   target: number;
   current?: number;
@@ -190,6 +192,7 @@ export function RoadmapGraph({
       aria-label={text("Personal roadmap graph")}
     >
       <CourseGraph<RoadmapNode>
+        active={active}
         graphKey={`${target}:${plan.activities.map((a) => a.semester).join()}`}
         selectedId={selectedId}
         resetKey={resetKey}
@@ -202,6 +205,7 @@ export function RoadmapGraph({
         onClose={close}
       >
         <GraphFocus
+          active={active}
           resetKey={resetKey}
           stage={stage}
           selectedId={selectedId}
@@ -211,10 +215,11 @@ export function RoadmapGraph({
         <RoadmapSemesterViewport
           stageRef={stage}
           semesters={graph.semesters}
-          enabled={selectedId === null}
+          enabled={active && selectedId === null}
           onVisibleSemesters={onVisibleSemesters}
         />
         <ZoomControls
+          active={active}
           className="right-12!"
           selected={selectedId !== null}
           onReset={() => {

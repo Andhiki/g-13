@@ -335,9 +335,12 @@ export function NextSemester({
   return (
     <Modal.Root>
       <Modal.Trigger ref={trigger} asChild>
-        <Button.Root variant="neutral" className="max-[650px]:size-10">
+        <Button.Root
+          variant="neutral"
+          className="max-[720px]:size-10 min-[1100px]:max-[1420px]:size-10"
+        >
           <RiCalendarTodoLine className="size-5 shrink-0" aria-hidden="true" />
-          <span className="max-[650px]:sr-only min-[1100px]:max-[1300px]:sr-only">
+          <span className="max-[720px]:sr-only min-[1100px]:max-[1420px]:sr-only">
             {text("Next semester")}
           </span>
         </Button.Root>

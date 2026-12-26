@@ -242,10 +242,13 @@ export function RoadmapProgress({
         <Button.Root variant="neutral" mode="stroke">
           {answers.semester ? (
             <>
-              <span className="max-[361px]:sr-only">
+              <span className="max-[440px]:sr-only min-[1100px]:max-[1180px]:sr-only">
                 {text("Now in semester {{v0}}", { v0: answers.semester })}
               </span>
-              <span aria-hidden="true" className="min-[361px]:hidden">
+              <span
+                aria-hidden="true"
+                className="hidden max-[440px]:inline min-[1100px]:max-[1180px]:inline"
+              >
                 {text("Semester {{v0}}", { v0: answers.semester })}
               </span>
             </>

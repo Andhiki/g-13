@@ -34,15 +34,19 @@ export const Route = createRootRouteWithContext<{
     const language = context.language ?? readLanguage();
     return { language, common: await loadMessages(language, "common") };
   },
-  loader: async ({ context, location }) => {
-    const namespace = messageNamespace(location.pathname);
-    return {
-      language: context.language,
-      pathname: location.pathname,
-      namespace,
-      common: context.common,
-      messages: await loadMessages(context.language, namespace),
-    };
+  loader: {
+    // A background reload would show the next page before its messages are there.
+    staleReloadMode: "blocking",
+    handler: async ({ context, location }) => {
+      const namespace = messageNamespace(location.pathname);
+      return {
+        language: context.language,
+        pathname: location.pathname,
+        namespace,
+        common: context.common,
+        messages: await loadMessages(context.language, namespace),
+      };
+    },
   },
   shouldReload: true,
   head: ({ loaderData }) => {

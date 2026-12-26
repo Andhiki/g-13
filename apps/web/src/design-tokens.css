@@ -360,7 +360,7 @@
   --color-faded-base: var(--color-neutral-500);
   --color-faded-light: var(--color-neutral-alpha-24);
   --color-faded-lighter: var(--color-neutral-alpha-10);
-  --color-information-dark: var(--color-blue-400);
+  --color-information-dark: var(--color-blue-300);
   --color-information-base: var(--color-blue-500);
   --color-information-light: var(--color-blue-alpha-24);
   --color-information-lighter: var(--color-blue-alpha-16);

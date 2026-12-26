@@ -4,7 +4,7 @@ import { buildCourseGraph, createLaneNode, crossSemesterRelations } from "@/grap
 import type { CoursePlacement } from "@/graph/graph-builder";
 import { LANE_X, LANE_STEP } from "@/graph/model";
 import type { MapNode } from "@/graph/model";
-import { lastPlanningSemester, semesterCredits } from "./schedule";
+import { roadmapSemesters } from "./semesters";
 import type { Activity, Roadmap } from "./planner";
 
 export type ActivityNode = Node<{ activities: Activity[] }, "activity">;
@@ -25,16 +25,7 @@ function buildRoadmapGraph({
   summary: string;
   text: (key: string, values?: Record<string, unknown>) => string;
 }) {
-  const last = Math.min(
-    lastPlanningSemester,
-    Math.max(1, ...plan.courses.map((x) => x.semester), ...plan.activities.map((x) => x.semester)),
-  );
-  const laneSuffix = (semester: number) => {
-    if (current && semester < current) return text(" · passed");
-    if (semester === current) return text(" · now");
-    return semester > target ? text(" · beyond target") : "";
-  };
-  const semesters = Array.from({ length: last }, (_, i) => i + 1);
+  const semesters = roadmapSemesters({ plan, target, current, text });
   const nodes: RoadmapNode[] = [
     {
       id: "roadmap-title",
@@ -51,50 +42,34 @@ function buildRoadmapGraph({
   );
   const placements: CoursePlacement[] = [];
   const activityNodes: ActivityNode[] = [];
-  for (const semester of semesters) {
-    const list = plan.courses.filter((x) => x.semester === semester);
-    const credit = semesterCredits(semester, plan.courses, plan.activities);
+  for (const { semester, courses, activities, credits, suffix } of semesters) {
     const x = LANE_X + (semester - 1) * LANE_STEP;
     nodes.push(
       createLaneNode({
         id: `semester-${semester}`,
         title: text("roadmapSemester", {
           semester,
-          credits: credit,
-          suffix: laneSuffix(semester),
+          credits,
+          suffix,
         }),
         position: { x, y: 292 },
         style: { width: 270, height: 40 },
         active: semester === target || semester === current,
       }),
     );
-    list.forEach((item, index) => {
+    courses.forEach((item, index) => {
       placements.push({
         course: item.course,
         position: { x: x + 12, y: 348 + index * 120 },
         className: `pointer-events-auto! roadmap-${item.kind}`,
       });
     });
-    const activities = plan.activities.filter(
-      (a) => a.semester === semester || (semester > a.semester && semester <= a.endSemester),
-    );
-    if (semester === target) {
-      activities.push({
-        recommendedCredits: 0,
-        id: "graduation",
-        title: text("Completion target: {{v0}} semesters", { v0: target }),
-        semester,
-        endSemester: semester,
-        detail: text("Complete all requirements and review the plan notes."),
-        fullSemester: false,
-      });
-    }
     // One node per semester so the cards stack by their real heights.
     if (activities.length > 0) {
       activityNodes.push({
         id: `activities-${semester}`,
         type: "activity",
-        position: { x: x + 12, y: 348 + list.length * 120 },
+        position: { x: x + 12, y: 348 + courses.length * 120 },
         data: { activities },
         zIndex: 2,
       });
@@ -107,7 +82,7 @@ function buildRoadmapGraph({
     choose: () => {},
   });
   nodes.push(...courseNodes, ...activityNodes);
-  return { nodes, edges, semesters };
+  return { nodes, edges, semesters: semesters.map(({ semester }) => semester) };
 }
 
 const graphs = new WeakMap<Roadmap, Map<string, ReturnType<typeof buildRoadmapGraph>>>();

@@ -1,6 +1,6 @@
 import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 
-type CurriculumSearch = { kurikulum?: string; mk?: string };
+type CurriculumSearch = { kurikulum?: string; mk?: string; tampilan?: "daftar" };
 
 /** A non-empty URL search value as text; TanStack parses `?kurikulum=2026` as a number. */
 export function searchText(value: unknown): string | undefined {
@@ -26,9 +26,13 @@ export function stringifyRouterSearch(search: Record<string, unknown>): string {
 }
 
 /**
- * The map's URL: an edition and a course. Which exist is only known once the catalog loads,
+ * The map's URL: an edition, a course, and `tampilan=daftar` for the list view. Which exist is only known once the catalog loads,
  * so an unknown edition shows the newest one and an unknown course selects nothing.
  */
 export function validateCurriculumSearch(search: Record<string, unknown>): CurriculumSearch {
-  return { kurikulum: searchText(search.kurikulum), mk: searchText(search.mk) };
+  return {
+    kurikulum: searchText(search.kurikulum),
+    mk: searchText(search.mk),
+    tampilan: search.tampilan === "daftar" ? "daftar" : undefined,
+  };
 }

@@ -25,9 +25,24 @@ export type RoadmapSearch = {
   batas?: number;
   langkah?: string;
   hasil?: true;
+  tampilan?: "daftar";
 };
-/** Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default. */
-export type UpdateRoadmap = (next: RoadmapSearch, options?: { replace?: boolean }) => void;
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** The course open on the roadmap. Kept out of the URL so a shared link is only the plan. */
+    roadmapCourse?: string;
+  }
+}
+
+/**
+ * Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default.
+ * `course` stays open on the edited roadmap.
+ */
+export type UpdateRoadmap = (
+  next: RoadmapSearch,
+  options?: { replace?: boolean; course?: string },
+) => void;
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
 /** Credit limits below 24, which depend on the previous semester's grades. */
 export const lowerCreditLimits = [20, 15, 12] as const;
@@ -82,6 +97,7 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
     batas: semester && lowerCreditLimits.find((limit) => limit === Number(text(input.batas))),
     langkah: typeof input.langkah === "string" ? input.langkah : undefined,
     hasil: input.hasil === true || input.hasil === "true" ? true : undefined,
+    tampilan: input.tampilan === "daftar" ? "daftar" : undefined,
   };
 }
 

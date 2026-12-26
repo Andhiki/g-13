@@ -9,11 +9,13 @@ import { AlumniDirectoryLoading } from "./AlumniDirectoryLoading";
 import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
+import { useUrlQuery } from "@/ui/use-url-query";
 import { Typography } from "@/ui/typography";
 import { AlumniDirectoryCard } from "./AlumniDirectoryCard";
 import { filterAlumni } from "@/server/alumni/directory";
 import type { AlumniDirectoryData } from "@/server/alumni/directory";
 import { useAlumniDirectory } from "../-client/useAlumniDirectory";
+import { Route } from "../../alumni_.all";
 import { StatusPage } from "../../../-StatusPage";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
@@ -36,8 +38,27 @@ export function AlumniDirectory({ initialData }: { initialData: AlumniDirectoryD
 
 function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
   const { text } = useLocale("alumni");
-  const [batch, setBatch] = useState(allBatches);
-  const [query, setQuery] = useState("");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [query, setQuery] = useUrlQuery("/alumni/all", search.q ?? "", (q) => {
+    void navigate({
+      search: (previous) => ({ ...previous, q }),
+      replace: true,
+      resetScroll: false,
+    });
+  });
+  const batch = data.batches.find((year) => year === search.angkatan);
+  const setBatch = (value: string | null) => {
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        angkatan: data.batches.find((year) => String(year) === value),
+      }),
+      replace: true,
+      resetScroll: false,
+    });
+  };
+  const tab = batch === undefined ? allBatches : String(batch);
   const searchRef = useRef<HTMLInputElement>(null);
   const stickyMarkerRef = useRef<HTMLDivElement>(null);
   const searchSectionRef = useRef<HTMLElement>(null);
@@ -68,7 +89,7 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
   const deferredQuery = useDeferredValue(query);
 
   const filtered = filterAlumni(data.items, {
-    batch: batch === allBatches ? undefined : Number(batch),
+    batch,
     query: deferredQuery,
   });
 
@@ -91,7 +112,7 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
           </Typography>
         </header>
 
-        <Tabs value={batch} onValueChange={(value) => setBatch(value ?? allBatches)}>
+        <Tabs value={tab} onValueChange={setBatch}>
           <div ref={stickyMarkerRef} aria-hidden="true" className="relative top-3" />
           <section
             ref={searchSectionRef}
@@ -131,7 +152,7 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
               </TabsTab>
             ))}
           </TabsList>
-          <TabsPanel value={batch}>
+          <TabsPanel value={tab}>
             <Typography
               as="p"
               variant="paragraph"
