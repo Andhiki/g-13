@@ -2,12 +2,33 @@ import { useLocale } from "@/useLocale";
 import { CopyCourseButton } from "@/courses/CopyCourseButton";
 import { Typography } from "@/ui/typography";
 import { useId } from "react";
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import { Badge } from "@/ui/badge";
+import type { BadgeTone } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Table } from "@/ui/table";
 import { categoryAppearance } from "@/curriculum/category-appearance";
 import { courseLabels, semesterLabel } from "@/courses/course-utils";
-import type { CourseSection } from "../shared/list-groups";
+
+type CourseActivity = {
+  id: string;
+  title: string;
+  detail: string;
+  label: string;
+  tone: BadgeTone;
+  /** 0 when the activity carries no credits in this semester. */
+  credits: number;
+};
+
+export type CourseSection = {
+  id: string;
+  title: string;
+  courses: CurriculumCourse[];
+  kind: "semester" | "planned" | "unassigned" | "electives";
+  /** Shown beside the heading in place of the course count. */
+  summary?: string;
+  activities?: CourseActivity[];
+};
 
 function describeCourseRow(
   course: CourseSection["courses"][number],
@@ -17,11 +38,12 @@ function describeCourseRow(
   const semesterLabels = new Set(course.placements.map((placement) => placement.semesterLabel));
   const showSemesters =
     sectionKind === "electives" ||
-    semesterLabels.size > 1 ||
-    course.placements.some(
-      (placement) =>
-        placement.semesterLabel && placement.semesterLabel !== String(placement.semester),
-    );
+    (sectionKind !== "planned" &&
+      (semesterLabels.size > 1 ||
+        course.placements.some(
+          (placement) =>
+            placement.semesterLabel && placement.semesterLabel !== String(placement.semester),
+        )));
   const groupNames = new Set(
     course.placements
       .filter((placement) => placement.groupKind === "interest" || placement.groupKind === "other")
@@ -136,6 +158,42 @@ function CourseTableRow({
   );
 }
 
+function ActivityRow({ activity }: { activity: CourseActivity }) {
+  const { text } = useLocale();
+  const badge = (
+    <Badge.Root variant={activity.tone} size="medium" shape="tag">
+      {activity.label}
+    </Badge.Root>
+  );
+  return (
+    <Table.Row className="max-[640px]:border-b max-[640px]:border-stroke-soft-200">
+      <Table.Cell className="h-10 group-hover/row:bg-transparent max-[640px]:hidden">
+        <Typography as="span" variant="caption" color="muted">
+          —
+        </Typography>
+      </Table.Cell>
+      <Table.Cell className="h-10 py-2 group-hover/row:bg-transparent">
+        <Typography as="p" variant="label" color="strong" className="m-0">
+          {activity.title}
+        </Typography>
+        <Typography as="p" variant="caption" color="muted" className="m-0 mt-1">
+          {activity.detail}
+        </Typography>
+        <div className="mt-2 min-[640px]:hidden">{badge}</div>
+      </Table.Cell>
+      <Table.Cell className="h-10 group-hover/row:bg-transparent max-[640px]:hidden">
+        {badge}
+      </Table.Cell>
+      <Table.Cell className="h-10 whitespace-nowrap text-right group-hover/row:bg-transparent max-[640px]:align-top max-[640px]:pt-3">
+        <Typography as="span" variant="paragraph" color="muted" className="tabular-nums">
+          {activity.credits || "—"}
+          {activity.credits > 0 && <span className="min-[640px]:hidden"> {text("Credits")}</span>}
+        </Typography>
+      </Table.Cell>
+    </Table.Row>
+  );
+}
+
 export function CourseTable({
   section,
   selectedId,
@@ -151,7 +209,11 @@ export function CourseTable({
   return (
     <section
       id={section.id}
-      data-semester={section.kind === "semester" ? section.id.replace("semester-", "") : undefined}
+      data-semester={
+        section.kind === "semester" || section.kind === "planned"
+          ? section.id.replace("semester-", "")
+          : undefined
+      }
       aria-labelledby={headingId}
     >
       <div className="mb-3 flex items-baseline justify-between gap-4">
@@ -159,7 +221,7 @@ export function CourseTable({
           {text(section.title)}
         </Typography>
         <Typography as="span" variant="caption" color="muted">
-          {text("courseCount", { count: section.courses.length })}
+          {section.summary ?? text("courseCount", { count: section.courses.length })}
         </Typography>
       </div>
       <Table.Root aria-labelledby={headingId}>
@@ -186,6 +248,9 @@ export function CourseTable({
               selected={selectedId === course.id}
               onSelect={() => select(course.id)}
             />
+          ))}
+          {section.activities?.map((activity) => (
+            <ActivityRow key={activity.id} activity={activity} />
           ))}
         </Table.Body>
       </Table.Root>

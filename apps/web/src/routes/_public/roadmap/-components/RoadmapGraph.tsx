@@ -107,6 +107,7 @@ function RoadmapSemesterViewport({
 }
 
 export function RoadmapGraph({
+  active,
   plan,
   target,
   current,
@@ -118,6 +119,7 @@ export function RoadmapGraph({
   navigation,
   onVisibleSemesters,
 }: {
+  active: boolean;
   plan: Roadmap;
   target: number;
   current?: number;
@@ -190,6 +192,7 @@ export function RoadmapGraph({
       aria-label={text("Personal roadmap graph")}
     >
       <CourseGraph<RoadmapNode>
+        active={active}
         graphKey={`${target}:${plan.activities.map((a) => a.semester).join()}`}
         selectedId={selectedId}
         resetKey={resetKey}
@@ -202,6 +205,7 @@ export function RoadmapGraph({
         onClose={close}
       >
         <GraphFocus
+          active={active}
           resetKey={resetKey}
           stage={stage}
           selectedId={selectedId}
@@ -211,10 +215,11 @@ export function RoadmapGraph({
         <RoadmapSemesterViewport
           stageRef={stage}
           semesters={graph.semesters}
-          enabled={selectedId === null}
+          enabled={active && selectedId === null}
           onVisibleSemesters={onVisibleSemesters}
         />
         <ZoomControls
+          active={active}
           className="right-12!"
           selected={selectedId !== null}
           onReset={() => {

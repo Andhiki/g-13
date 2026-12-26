@@ -6,18 +6,19 @@ import { assignedCoreSemester, courseLabels, isCore } from "@/courses/course-uti
 import { courseLayout } from "@/courses/layout";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { CourseCategoryFilter, CurriculumVersionFilter } from "./CourseFilters";
-import { CourseList } from "./CourseList";
+import { CourseList } from "@/courses/CourseList";
 import { CourseSearch } from "./CourseSearch";
 import { CurriculumMap } from "./CurriculumMap";
 import { SemesterFilter } from "@/graph/SemesterFilter";
 import { semesterShortcuts } from "@/graph/graph-builder";
-import { ViewSwitch } from "./ViewSwitch";
+import { ViewSwitch } from "@/graph/ViewSwitch";
 import { Overlay } from "@/graph/Overlay";
+import { groupCoursesForList } from "../shared/list-groups";
 import { useCurriculumExplorer } from "../client/useCurriculumExplorer";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
 
 export function CurriculumPage() {
-  const { text } = useLocale();
+  const { text, language } = useLocale();
   const explorer = useCurriculumExplorer();
   const { curriculum, data, relations, selected, view, map } = explorer;
 
@@ -124,10 +125,8 @@ export function CurriculumPage() {
           />
         </div>
         {view === "list" && (
-          <section
-            className={`bg-bg-white-0 px-4 pb-[76px] pt-32 text-text-strong-950 transition-[padding] duration-200 ease-out motion-reduce:transition-none max-[1100px]:pt-36 max-[640px]:pt-28 ${selected ? "min-[650px]:pl-[calc(var(--course-details-width)+16px)] max-[650px]:pb-[calc(var(--course-sheet-height)+76px)]" : ""}`}
-          >
-            <div className="mx-auto max-w-3xl">
+          <CourseList
+            header={
               <div className="mb-8 flex items-center justify-between gap-4 max-[640px]:mb-4">
                 <Typography as="h1" variant="title" color="strong" className="m-0">
                   {text("Courses")}
@@ -138,15 +137,13 @@ export function CurriculumPage() {
                   onChange={setChosenCategory}
                 />
               </div>
-              <CourseList
-                navigation={semesterNavigation}
-                onVisibleSemesters={reportSemesters}
-                courses={listedCourses}
-                selectedId={selected?.id ?? null}
-                select={explorer.selectCourse}
-              />
-            </div>
-          </section>
+            }
+            sections={groupCoursesForList(listedCourses, language)}
+            navigation={semesterNavigation}
+            onVisibleSemesters={reportSemesters}
+            selectedId={selected?.id ?? null}
+            select={explorer.selectCourse}
+          />
         )}
         <CourseDetails
           onHeightChange={setDetailsHeight}

@@ -21,6 +21,7 @@ export type RoadmapSearch = {
   selesai?: Record<string, CourseStanding>;
   langkah?: string;
   hasil?: true;
+  tampilan?: "daftar";
 };
 
 declare module "@tanstack/react-router" {
@@ -86,6 +87,7 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
     selesai: Object.keys(selesai).length ? selesai : undefined,
     langkah: typeof input.langkah === "string" ? input.langkah : undefined,
     hasil: input.hasil === true || input.hasil === "true" ? true : undefined,
+    tampilan: input.tampilan === "daftar" ? "daftar" : undefined,
   };
 }
 

@@ -1,14 +1,8 @@
 import type { CurriculumCourse } from "@g13/domain/curricula";
 import { courseTitle } from "@g13/i18n";
 import type { Language } from "@g13/i18n";
+import type { CourseSection } from "@/courses/CourseTable";
 import { assignedCoreSemester, isCore } from "@/courses/course-utils";
-
-export type CourseSection = {
-  id: string;
-  title: string;
-  courses: CurriculumCourse[];
-  kind: "semester" | "unassigned" | "electives";
-};
 
 export function groupCoursesForList(
   courses: readonly CurriculumCourse[],
