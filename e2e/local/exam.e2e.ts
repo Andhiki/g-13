@@ -59,7 +59,7 @@ test("A course lists every year at once, filters by exam, and keeps old year lin
   await app.open("/exam?course=1ytONm6E_hsyid1fcycPq3khpASeqKU33&year=2019");
   await expect(screen.getByRole("heading", { name: "2019" })).toBeVisible();
   await expect(screen.getByRole("heading", { name: "2018" })).toBeVisible();
-  const midterm = screen.getByRole("link", { name: "BASIS DATA - UTS - 2019 - IUP.pdf" });
+  const midterm = screen.getByRole("link", { name: /^BASIS DATA - UTS - 2019 - IUP\.pdf/ });
   await expect(midterm).toBeVisible();
   const filter = screen.getByRole("radiogroup", { name: /jenis ujian|exam type/i });
   await filter.getByRole("radio", { name: /uas|final/i }).click();
@@ -77,11 +77,11 @@ test("The preview moves through the listed papers and closes back to the last on
     route.fulfill({ status: 200, body: "Preview fixture" }),
   );
   await app.open("/exam?course=1ytONm6E_hsyid1fcycPq3khpASeqKU33");
-  await screen.getByRole("link", { name: "UTS - Basis Data - KOM A - 2024.pdf" }).click();
+  await screen.getByRole("link", { name: /^UTS - Basis Data - KOM A - 2024\.pdf/ }).click();
   const dialog = screen.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: /sebelumnya|previous/i })).toBeDisabled();
   await dialog.getByRole("button", { name: /berikutnya|next/i }).click();
-  const second = "UTS - Basis data - KOM B - 2024.pdf";
+  const second = /^UTS - Basis data - KOM B - 2024\.pdf/;
   await expect(dialog.getByRole("heading", { name: second })).toBeVisible();
   await dialog.getByRole("button", { name: /tutup dialog|close dialog/i }).click();
   await expect(screen.getByRole("link", { name: second })).toBeFocused();
