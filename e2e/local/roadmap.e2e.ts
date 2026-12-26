@@ -290,3 +290,32 @@ test("A student who failed a course repeats it and sees what still waits for a p
     screen.getByText(/harus lulus ini dulu.*struktur data|pass this first.*data structures/i),
   ).toBeVisible();
 });
+
+test("A student adjusts next semester's courses to a lower credit limit and copies them", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await blockClipboard(browser);
+  await app.open(`${defaultPlanPath}&semester=4`);
+  // A plan with a current semester opens there, not at semester 1.
+  await expect(screen.getByText(/^semester 4 .*(sekarang|now)$/i)).toBeVisible();
+  await screen.getByRole("button", { name: /^(semester depan|next semester)$/i }).click();
+  const dialog = screen.getByRole("dialog", { name: /(rencana|plan for) semester 5/i });
+  await dialog.getByRole("radio", { name: /^15$/ }).click();
+  await expect(dialog.getByText(/undur minimal \d+ sks|move at least \d+ later/i)).toBeVisible();
+
+  const later = dialog.getByRole("button", { name: /^(undur metodologi|move .*research meth)/i });
+  await later.click();
+  await expect(later).toBeHidden();
+  await expect(dialog.getByText(/^sekarang di semester 7$|^now in semester 7/i)).toBeVisible();
+  expect(JSON.parse(new URL(await browser.url()).searchParams.get("pindah") ?? "{}")).toEqual({
+    PACS262412: 6,
+  });
+  await dialog.getByRole("button", { name: /^(salin daftar|copy list)$/i }).click();
+  await expect(
+    dialog.getByRole("textbox", { name: /daftar mata kuliah|course list/i }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: /^(kembalikan|bring) /i }).click();
+  await expect(later).toBeVisible();
+});

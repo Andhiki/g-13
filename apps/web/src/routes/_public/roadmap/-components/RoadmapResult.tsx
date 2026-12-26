@@ -1,3 +1,4 @@
+import { NextSemester } from "./NextSemester";
 import { RoadmapProgress } from "./RoadmapProgress";
 import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
@@ -14,10 +15,12 @@ import { buttonVariants } from "@/ui/button";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { passedCredits } from "../-shared/progress";
 import { getRoadmap } from "../-shared/roadmap-cache";
+import { lastPlanningSemester } from "../-shared/schedule";
 import { RoadmapGraph } from "./RoadmapGraph";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { ElectiveReplacement } from "./ElectiveReplacement";
 import { replaceElective } from "../-shared/replacements";
+import type { PlannedCourse, Roadmap } from "../-shared/planner";
 import type { PlanningInput } from "../-shared/planning-input";
 import type { RoadmapSearch } from "../-shared/search";
 
@@ -27,6 +30,43 @@ const kinds = {
   elective: "Recommended elective",
   internship: "Optional internship",
 } as const;
+
+/** When a planned course is taken, and for a repeat, what waits for the student to pass it. */
+function PlannedCourseNote({
+  item,
+  plan,
+  progress,
+}: {
+  item: PlannedCourse;
+  plan: Roadmap;
+  progress: PlanningInput["progress"];
+}) {
+  const { text, courseName } = useLocale("roadmap");
+  const { id } = item.course;
+  const repeated = progress?.changed[id] === "taken";
+  const waiting = plan.courses.filter(
+    ({ course, passed }) =>
+      !passed && plan.relations.some((link) => link.source === id && link.target === course.id),
+  );
+  const planned = text(repeated ? "· Repeat in semester" : "· Planned semester");
+  return (
+    <>
+      <Typography as="p" variant="paragraph" className="m-0">
+        {text(kinds[item.kind])} {item.passed ? text("· Passed") : `${planned} ${item.semester}`}
+      </Typography>
+      {repeated && (
+        <Typography as="p" variant="paragraph" color="muted" className="m-0">
+          {waiting.length
+            ? text("Still need you to pass this first: {{v0}}.", {
+                v0: waiting.map(({ course }) => courseName(course)).join(", "),
+              })
+            : text("No later course in this roadmap waits for you to pass it.")}{" "}
+          {text("Confirm with your program.")}
+        </Typography>
+      )}
+    </>
+  );
+}
 
 export function RoadmapResult({
   answers,
@@ -39,10 +79,13 @@ export function RoadmapResult({
   input: PlanningInput;
   update: (next: RoadmapSearch) => void;
 }) {
-  const { text, courseName } = useLocale("roadmap");
+  const { text } = useLocale("roadmap");
   const plan = getRoadmap(input);
   const passed = input.progress ? passedCredits(plan, input.progress.semester) : 0;
-  const [navigation, setNavigation] = useState<{ semester: number } | null>(null);
+  // A saved or shared plan opens where the student is, not at semesters they already passed.
+  const [navigation, setNavigation] = useState<{ semester: number } | null>(
+    input.progress && { semester: input.progress.semester },
+  );
   const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
   const reportSemesters = (next: number[]) => {
     setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
@@ -62,16 +105,6 @@ export function RoadmapResult({
   useKeyboardShortcuts(semesterShortcuts(lastSemester, navigateToSemester));
   const selected = plan.courses.find((x) => x.course.id === selectedId);
   const data = input.edition.curriculum;
-  const repeated = selected && input.progress?.changed[selected.course.id] === "taken";
-  const waiting = repeated
-    ? plan.courses.filter(
-        (item) =>
-          !item.passed &&
-          plan.relations.some(
-            (link) => link.source === selected.course.id && link.target === item.course.id,
-          ),
-      )
-    : [];
 
   return (
     <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
@@ -115,6 +148,9 @@ export function RoadmapResult({
                 setNavigation(semester > 1 ? { semester } : null);
               }}
             />
+            {input.progress && input.progress.semester < lastPlanningSemester && (
+              <NextSemester input={input} answers={answers} update={update} />
+            )}
             <RoadmapShare selection={JSON.stringify(answers)} />
           </div>
         }
@@ -170,22 +206,7 @@ export function RoadmapResult({
         footer={
           selected && (
             <div className="space-y-3">
-              <Typography as="p" variant="paragraph" className="m-0">
-                {text(kinds[selected.kind])}{" "}
-                {selected.passed
-                  ? text("· Passed")
-                  : `${text(repeated ? "· Repeat in semester" : "· Planned semester")} ${selected.semester}`}
-              </Typography>
-              {repeated && (
-                <Typography as="p" variant="paragraph" color="muted" className="m-0">
-                  {waiting.length
-                    ? text("Still need you to pass this first: {{v0}}.", {
-                        v0: waiting.map((item) => courseName(item.course)).join(", "),
-                      })
-                    : text("No later course in this roadmap waits for you to pass it.")}{" "}
-                  {text("Confirm with your program.")}
-                </Typography>
-              )}
+              <PlannedCourseNote item={selected} plan={plan} progress={input.progress} />
               {selected.kind === "elective" && !selected.passed && (
                 <ElectiveReplacement
                   key={selected.course.id}

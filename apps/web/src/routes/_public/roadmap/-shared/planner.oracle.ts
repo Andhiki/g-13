@@ -16,6 +16,8 @@ buildRoadmap({ ganti, … })     // → an offered swap adds no prerequisite war
 buildRoadmap({ semester: 5 })  // → passed courses before 5, every open one from 5 on
 buildRoadmap({ selesai: … })   // → a course taken but not passed is repeated, and holds
                                //   back only the courses that need it passed
+buildRoadmap({ pindah: … })    // → a course moved later sits there or later, and nothing
+                               //   moves forward to fill its place
 buildRoadmap(input) electives  // → ranked candidates in order until the minimum
 offeredReplacements(…)         // → every elective that keeps the prerequisites
 replaceElective(…)             // → forgets ignored swaps to the replaced course
@@ -88,6 +90,16 @@ drops exactly those links of a course the student took, so the course itself
 stays open and is repeated while the courses behind the dropped links keep
 their place. Every other link of that course still waits for the repeat.
 
+Moves: a student can move an open course later, by naming the first semester it
+may take. The rest of the plan is then laid out again with one more rule: no
+course sits earlier than it did before the move. Without that rule, moving a
+course out of a full semester would pull an elective from a later one into the
+gap, and the semester would never get lighter. The courses themselves stay the
+same: a move changes when they are taken. Courses that need the moved one
+follow it by the ordinary prerequisite rules. The thesis stages follow the
+graduation target, and the internship follows its activity (with Kerja Praktik
+beside it), so a move of one of those is ignored.
+
 The histories are generated planning answers plus up to three swaps; each swap
 names a course, and the driver maps it onto what the dialog offers at that
 step, so every swap is one a student can click. The driver records every plan
@@ -138,6 +150,7 @@ const lastSemester = 8;
 
 type Swap = { from: string; to: string };
 type Standing = boolean | "taken";
+type Move = { id: string; to: number };
 type Tick = { id: string; passed: Standing };
 type History = {
   kurikulum: CurriculumId;
@@ -152,6 +165,7 @@ type History = {
   swaps: Swap[];
   semester: number;
   ticks: Tick[];
+  moves: Move[];
 };
 
 const courseIds: string[] = [
@@ -189,6 +203,13 @@ const arbitrary = fc.record({
     }),
     { maxLength: 12 },
   ),
+  moves: fc.array(
+    fc.record({
+      id: fc.constantFrom(firstCourse, ...otherCourses),
+      to: fc.integer({ min: 2, max: lastSemester }),
+    }),
+    { maxLength: 6 },
+  ),
 });
 
 // The planning answers a history stands for. Interest and internship tier are
@@ -196,6 +217,7 @@ const arbitrary = fc.record({
 type Plan = {
   search: Record<string, unknown>;
   ticks: Record<string, Standing>;
+  moves: Record<string, number>;
   swaps: Swap[];
 };
 
@@ -215,9 +237,11 @@ function resolve(history: History): Plan {
   const tiers = internship.kind === "credited" ? internship.options.map((x) => x.value) : [];
   const names = interestNames(history);
   const ticks = Object.fromEntries(history.ticks.map(({ id, passed }) => [id, passed]));
+  const moves = Object.fromEntries(history.moves.map(({ id, to }) => [id, to]));
   return {
-    // Semester 1 has nothing behind it, so its ticks mean nothing.
+    // Ticks and moves count from a current semester on; semester 1 is the plan without one.
     ticks: history.semester > 1 ? ticks : {},
+    moves: history.semester > 1 ? moves : {},
     search: {
       kurikulum: history.kurikulum,
       minat: names[history.minat % names.length],
@@ -230,6 +254,7 @@ function resolve(history: History): Plan {
       ganti: Object.fromEntries(history.ganti.map(({ from, to }) => [from, to])),
       semester: history.semester,
       selesai: ticks,
+      pindah: moves,
     },
     swaps: history.swaps,
   };
@@ -253,6 +278,7 @@ const base: History = {
   swaps: [],
   semester: 1,
   ticks: [],
+  moves: [],
 };
 
 const constructed = [
@@ -442,6 +468,50 @@ const constructed = [
       ],
     }),
   },
+  {
+    name: "2021 semester 5 with a required course moved out of a full semester",
+    enters: ["partway", "moved"],
+    build: (): History => ({
+      ...base,
+      kurikulum: "2021",
+      minat: interestIndex("2021", "Lab Rekayasa Perangkat Lunak dan Data"),
+      semester: 5,
+      moves: [{ id: "MII21-3002", to: 7 }],
+    }),
+  },
+  {
+    name: "2026 semester 4 with an elective moved and later swapped",
+    enters: ["partway", "moved", "swap"],
+    build: (): History => ({
+      ...base,
+      semester: 4,
+      moves: [{ id: "PACS262422", to: 6 }],
+      swaps: [{ from: "PACS262402", to: "PACS262505" }],
+    }),
+  },
+  {
+    name: "2026 semester 3 with a course others need moved a year",
+    enters: ["partway", "moved", "moved with others behind it"],
+    build: (): History => ({
+      ...base,
+      semester: 3,
+      moves: [{ id: "PACS262304", to: 4 }],
+    }),
+  },
+  {
+    name: "2026 internship with the thesis and Kerja Praktik moved",
+    enters: ["credited internship", "partway", "move ignored"],
+    build: (): History => ({
+      ...base,
+      magang: true,
+      semester: 5,
+      moves: [
+        { id: "PACS262605", to: 8 },
+        { id: "PACS262702", to: 8 },
+        { id: "PACS262611", to: 8 },
+      ],
+    }),
+  },
 ];
 
 const states = [
@@ -468,6 +538,9 @@ const states = [
   "outside its usual semesters",
   "taken where taken is enough",
   "taken where a pass is needed",
+  "moved",
+  "moved with others behind it",
+  "move ignored",
 ];
 
 // --- Driver ----------------------------------------------------------------
@@ -502,6 +575,8 @@ const Snapshot = Schema.Struct({
   requiredCredits: Schema.Finite,
   totalCredits: Schema.Finite,
   warnings: Schema.Array(Schema.String),
+  /** Where the same answers put each course without the moves; null when nothing is moved. */
+  unmoved: Schema.NullOr(Schema.Record(Schema.String, Schema.Finite)),
   swap: Schema.NullOr(Schema.Struct({ out: Schema.String, in: Schema.String })),
 });
 type Snapshot = typeof Snapshot.Type;
@@ -535,8 +610,9 @@ const courseValue = (value: unknown): string | number | string[] => {
   return String(value);
 };
 
-function snapshot(roadmap: Roadmap, swap: Snapshot["swap"]): Snapshot {
+function snapshot(roadmap: Roadmap, unmoved: Roadmap | null, swap: Snapshot["swap"]): Snapshot {
   return {
+    unmoved: unmoved && Object.fromEntries(unmoved.courses.map((x) => [x.course.id, x.semester])),
     courses: roadmap.courses.map((x) => ({
       id: x.course.id,
       originalId: x.originalId,
@@ -581,7 +657,9 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
       const input = planningInput(search, catalog);
       if (!input) return observe("error", "planningInput rejected a valid search");
       const roadmap = buildRoadmap(input);
-      observe("plan", snapshot(roadmap, swap));
+      const still = planningInput(validateRoadmapSearch({ ...search, pindah: {} }), catalog);
+      const moved = Object.keys(plan.moves).length > 0;
+      observe("plan", snapshot(roadmap, moved && still ? buildRoadmap(still) : null, swap));
       const next = plan.swaps[step];
       if (!next) return;
       const electives = roadmap.courses.filter((x) => x.kind === "elective" && !x.passed);
@@ -630,6 +708,7 @@ type Facts = {
   internshipCourse: string | null;
   semester: number;
   ticks: Record<string, Standing>;
+  moves: Record<string, number>;
 };
 function facts(plan: Plan): Facts {
   const search = validateRoadmapSearch(plan.search);
@@ -648,6 +727,7 @@ function facts(plan: Plan): Facts {
     internshipCourse: tier?.courseId ?? null,
     semester: search.semester ?? 1,
     ticks: plan.ticks,
+    moves: plan.moves,
   };
 }
 
@@ -823,6 +903,12 @@ function seenInternship(f: Facts, s: Snapshot) {
   };
 }
 
+// Law 11. Open courses before the semester they were moved to, or before where they already sat.
+const seenTooEarly = (f: Facts, s: Snapshot): string[] =>
+  s.courses
+    .filter((c) => !c.passed && s.unmoved && c.semester < openFrom(f, s, c))
+    .map((c) => `${c.id}@${c.semester}`);
+
 // Law 10. The edition's links, less those of a course the student took without passing whose
 // printed rule accepts that. The 2026 star is read from the printed text of the semester tables;
 // the activity table prints it for "one package".
@@ -852,6 +938,20 @@ function owedLinks(f: Facts): string[] {
     .sort();
 }
 
+// Laws 4 and 11. The thesis stages follow the target, and the internship its activity.
+function movedTo(f: Facts, c: { id: string; kind: string }): number {
+  const rules = getAcademicRules(f.kurikulum).scheduling;
+  const follows =
+    c.kind === "internship" ||
+    rules.graduationIds.includes(c.id) ||
+    (rules.proposalAfterRequirements && c.id === rules.proposalId) ||
+    (f.internship && c.id === rules.practicalWorkId);
+  return follows ? 1 : (f.moves[c.id] ?? 1);
+}
+/** The first semester an open course may take: now, where it is moved, and where it already was. */
+const openFrom = (f: Facts, s: Snapshot, c: { id: string; kind: string }) =>
+  Math.max(f.semester, movedTo(f, c), s.unmoved?.[c.id] ?? 1);
+
 // Law 4. The earliest semester of the offering pattern that is valid in the
 // finished plan, or the pattern's last semester.
 function owedPlacement(f: Facts, s: Snapshot) {
@@ -868,7 +968,7 @@ function owedPlacement(f: Facts, s: Snapshot) {
       if (!official.length) return [];
       const pattern: number[] = [];
       for (let t = Math.min(...official); t <= lastSemester; t += step) {
-        if (t >= f.semester) pattern.push(t);
+        if (t >= openFrom(f, s, c)) pattern.push(t);
       }
       const valid = (t: number) =>
         !reserved.has(t) &&
@@ -927,7 +1027,10 @@ function owedElectives(f: Facts, s: Snapshot): string[] {
   const taken: string[] = [...passed];
   const step = rules.scheduling.electiveSemesterStep;
   const reserved = reservedSemesters(s);
-  const fixedCourses = s.courses.filter((c) => c.kind !== "elective" || c.passed);
+  // Moves change when the courses are taken, never which ones, so this counts from before them.
+  const fixedCourses = s.courses
+    .filter((c) => c.kind !== "elective" || c.passed)
+    .map((c) => ({ ...c, semester: s.unmoved?.[c.id] ?? c.semester }));
   const at = new Map(fixedCourses.map((c) => [c.id, c.semester]));
   const loads = new Map<number, number>();
   for (let term = 1; term <= lastSemester; term++) {
@@ -1038,6 +1141,23 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
   }
   if (f.kurikulum === "2021" && f.internship) out.add("2021 internship");
   if (f.semester > 1) out.add("partway");
+  for (const s of seen) {
+    for (const c of s.courses.filter((x) => !x.passed && (f.moves[x.id] ?? 1) > 1)) {
+      const before = s.unmoved?.[c.id];
+      if (movedTo(f, c) === 1) out.add("move ignored");
+      else if (before !== undefined && movedTo(f, c) > before) {
+        out.add("moved");
+        const follows = (id: string) => {
+          const from = s.unmoved?.[id];
+          const to = s.courses.find((x) => x.id === id)?.semester;
+          return from !== undefined && to !== undefined && to > from;
+        };
+        if (s.relations.some((r) => r.source === c.id && !f.moves[r.target] && follows(r.target))) {
+          out.add("moved with others behind it");
+        }
+      }
+    }
+  }
   for (const r of takenLinks(f)) {
     out.add(
       takenIsEnough(f.kurikulum, r.source, r.target)
@@ -1240,7 +1360,7 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every valid planning input and swap chain, each open elective and interest course with an official semester sits in the first semester of its offering pattern (its official semester, stepping by electiveSemesterStep, from the current semester on) that in the finished plan is not reserved, fits within 24 credits, and follows its prerequisites; with none, in the pattern's last semester, or semester 8 when the pattern has gone by.",
+      "For every valid planning input and swap chain, each open elective and interest course with an official semester sits in the first semester of its offering pattern (its official semester, stepping by electiveSemesterStep, from the current semester on, and with moves from where it was moved to and where it sat without them) that in the finished plan is not reserved, fits within 24 credits, and follows its prerequisites; with none, in the pattern's last semester, or semester 8 when the pattern has gone by.",
     authority: `${decision}: an elective left after the target while a semester inside it has room is a bug. CONTEXT.md:14: 'pilihan target selesai 7 atau 8 semester'.`,
     limits: "Electives with no official semester are not checked: no source gives their offering.",
   },
@@ -1329,7 +1449,7 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every valid planning input and swap chain, the planned electives (by the course each swap replaced) are the electives the student passed, then the elective options ranked by the chosen interest (preferredElectives for a specialization, any placement in its lab for a laboratory), then official semester (none counts as 5), then code, taken in up to three passes until the plan reaches the curriculum's credit minimum: first those with an unblocked semester up to the target that fits within 24 credits and follows their prerequisites, then (when target < 8) those that fit by semester 8, then remaining options with a semester by 8 after their prerequisites.",
+      "For every valid planning input and swap chain, the planned electives (by the course each swap replaced) are the electives the student passed, then the elective options ranked by the chosen interest (preferredElectives for a specialization, any placement in its lab for a laboratory), then official semester (none counts as 5), then code, taken in up to three passes until the plan reaches the curriculum's credit minimum: first those with an unblocked semester up to the target that fits within 24 credits and follows their prerequisites, then (when target < 8) those that fit by semester 8, then remaining options with a semester by 8 after their prerequisites. Moves change none of them.",
     authority: `${decision}: the elective picker's ranking is the intended rule; preferredElectives in packages/curriculum names each 2026 specialization's picks; target-fit passes prevent electives from spilling past the graduation target when an earlier or target semester has room.`,
     limits: "Which swaps a student makes afterwards is laws 5 and 7.",
   },
@@ -1497,6 +1617,45 @@ oracleProperty({
       history: { constructed: "2026 semester 4 with Kecerdasan Artifisial taken but not passed" },
       corrupt: (trace) =>
         replace(trace, 0, (s) => ({ ...s, relations: [...editionOf("2026").relations] })),
+    },
+  ],
+});
+
+oracleProperty({
+  ...shared,
+  id: "roadmap-moves-only-later",
+  owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
+  law: {
+    statement:
+      "For every valid planning input with moves and every swap chain, each open course the student moved sits in the semester they named or later, and no open course sits earlier than the same answers put it without the moves.",
+    authority:
+      "Decision by sultandevin (GitHub sultandevin), 2026-12-26: a course can be moved later in the roadmap, and the plan changes with it.",
+    limits:
+      "Thesis stages, the internship and the Kerja Praktik beside it follow the target and the activity, so moving them does nothing. How far a required course behind the moved one goes is in moves.test.ts. A course that only one of the two plans holds has nothing to compare.",
+  },
+  model: (_plan, trace) => snapshots(trace).map(() => []),
+  check: (plan, trace, owed) =>
+    differs(
+      "plan",
+      "moves only later",
+      snapshots(trace).map((s) => seenTooEarly(facts(plan), s)),
+      owed,
+    ) ?? pass,
+  calibrations: [
+    {
+      name: "another course pulled forward into the gap",
+      law: "moves only later",
+      history: {
+        constructed: "2021 semester 5 with a required course moved out of a full semester",
+      },
+      corrupt: (trace) =>
+        replace(trace, 0, (s) => {
+          const late = s.courses.find((c) => !c.passed && c.kind === "elective" && c.semester > 6);
+          return {
+            ...s,
+            courses: s.courses.map((c) => (c === late ? { ...c, semester: 5 } : c)),
+          };
+        }),
     },
   ],
 });
