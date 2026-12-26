@@ -119,6 +119,7 @@ describe("buildSearchResult", () => {
         lecturers: { status: "ready", data: sampleLecturers },
         exams: { status: "ready", data: createExamMatcher("id") },
         resources: { status: "ready", data: sampleResources },
+        faq: { status: "ready", data: [] },
       });
       expect(result).toEqual({
         groups: [],
@@ -137,6 +138,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: sampleLecturers },
       exams: { status: "ready", data: createExamMatcher("id") },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result.groups.map((group) => group.id)).toEqual([
@@ -167,6 +169,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: [] },
       exams: { status: "ready", data: createExamMatcher("id") },
       resources: { status: "ready", data: manyResources },
+      faq: { status: "ready", data: [] },
       limitPerGroup: 3,
     });
 
@@ -184,6 +187,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: sampleLecturers },
       exams: { status: "ready", data: createExamMatcher("en") },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result).toEqual({
@@ -202,6 +206,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "ready", data: sampleLecturers },
       exams: { status: "error" },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result.groups.map((group) => group.id)).toEqual(["lecturers", "resources"]);
@@ -218,11 +223,12 @@ describe("buildSearchResult", () => {
       lecturers: { status: "error" },
       exams: { status: "error" },
       resources: { status: "error" },
+      faq: { status: "error" },
     });
 
     expect(result.groups).toEqual([]);
     expect(result.total).toBe(0);
-    expect(result.failedSources).toEqual(["courses", "lecturers", "exams", "resources"]);
+    expect(result.failedSources).toEqual(["courses", "lecturers", "exams", "resources", "faq"]);
   });
 
   test("surfaces loading sources alongside already-ready matches", () => {
@@ -233,6 +239,7 @@ describe("buildSearchResult", () => {
       lecturers: { status: "loading" },
       exams: { status: "loading" },
       resources: { status: "ready", data: sampleResources },
+      faq: { status: "ready", data: [] },
     });
 
     expect(result.groups.map((group) => group.id)).toEqual(["courses", "resources"]);

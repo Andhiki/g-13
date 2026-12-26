@@ -8,6 +8,14 @@ export const sections = [
 
 export type SectionId = (typeof sections)[number]["id"];
 
+/** Names a question in links: `/faq?tanya=how-long-is-the-study-period`. */
+export function questionSlug(question: string) {
+  return question
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
+}
+
 export const questions: { section: SectionId; question: string; answer: string }[] = [
   {
     section: "graduation",
