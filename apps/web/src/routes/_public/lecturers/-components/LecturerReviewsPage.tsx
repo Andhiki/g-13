@@ -67,7 +67,7 @@ export function LecturerReviewsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <form
                 role="search"
-                className="min-w-32 flex-1"
+                className="min-w-32 flex-1 max-sm:basis-full"
                 {...webMcpFormProps(
                   "search_lecturers",
                   "Search CS UGM lecturers and their reviewed courses by lecturer name, course title, or course code.",
