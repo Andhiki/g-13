@@ -14,102 +14,92 @@ export const EXCLUDED_EXAM_COURSE_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Verified aliases from normalized curriculum course titles to exact exam catalog names.
- * Entries come from UGM Curriculum 2026 Table 3.13 equivalencies, spelling/punctuation
- * variants, or typos in the upstream archive folder names — each checked against the
- * actual paper filenames in the target archive folder.
+ * Archive folders that hold a course's papers under another name, by normalized curriculum
+ * title. A folder with the course's own title needs no entry and is listed before these.
+ * Every entry rests on one of:
+ *
+ * - the 2021 to 2026 equivalences (Table 3.13 of the 2026 curriculum),
+ * - the 2016 to 2021 equivalences (`docs/curriculum/sources/dcse-s1-ilkom-matakuliah-*.html`),
+ * - file names in the folder that carry the course's title,
+ * - a spelling or punctuation variant, or a typo in the folder's name.
  */
-export const EXPLICIT_EXAM_ALIASES: Readonly<Record<string, string>> = {
-  "aljabar linier fundamental": "Aljabar Vektor dan Matriks",
-  "integral dan persamaan diferensial": "Kalkulus Vektor dan Integral",
-  "probabilitas dan statistika": "Probabilitas dan Statistik",
-  "probabilitas dan proses stokastika": "Probabilitas dan Statistik",
-  "analisis algoritma dan kompleksitas": "Desain dan Analisis Algoritma",
-  "workshop implementasi rancangan perangkat lunak": "Workshop Rekayasa Perangkat Lunak",
-  "manajemen proyek teknologi informasi": "Project Management",
-  "ventura digital dan inovasi bisnis": "Ventura Digiral dan Inovasi Bisnis",
-  "pengembangan startup digital": "Ventura Digiral dan Inovasi Bisnis",
-  "proyek rekayasa perangkat lunak": "Proyek Capstone",
-  "teori bahasa dan otomata": "Teori Bahasa & Otomata",
-  "bahasa dan otomata": "Teori Bahasa & Otomata",
-  "penglihatan komputer dan analisis citra": "Penglihatan Komputer dan Analisis Visual",
-  "pengembangan aplikasi mobile": "Pengembangan Perangkat Lunak berbasis Platform",
-  "penambangan data": "Data Sains",
-  "internet of things dan aplikasinya": "Pengantar Sistem Siber-Fisik",
-  "sistem operasi": "Sistem Pengoperasian",
-  "fisika dasar 1": "Fisika Dasar I",
-  "kimia dasar 1": "Kimia Dasar",
-  "kalkulus 1": "Kalkulus Dasar",
-  "kalkulus i": "Kalkulus Dasar",
-  pemrograman: "Pemrograman 1",
-  "metodologi penelitian ilmu komputer": "Metode Penelitian",
-  "temu kembali informasi": "Sistem Temu Kembali Informasi",
-  "temu balik informasi": "Sistem Temu Kembali Informasi",
-  "kriptografi dan keamanan informasi": "Kriptografi dan Keamanan Jaringan",
-  "pemodelan simulasi": "Antrian dan Simulasi",
-  "simulasi sains": "Antrian dan Simulasi",
+export const EXAM_FOLDERS_BY_TITLE: Readonly<Record<string, readonly string[]>> = {
+  // One folder per religion.
+  agama: ["Agama Islam", "Agama Katolik", "Agama Hindu"],
+  // The 2016 curriculum split this course in two; the folder with its own name is a broken link.
+  "algoritma dan struktur data": ["Pemrograman 2", "Algoritma Lanjut"],
+  "algoritma terdistribusi dan pemrograman paralel": ["Algoritma Terdistribusi"],
+  "aljabar linier fundamental": ["Aljabar Vektor dan Matriks"],
+  "analisis algoritma dan kompleksitas": ["Desain dan Analisis Algoritma"],
+  "audit dan forensik digital": ["Forensik Digital", "Audit Teknologi Informasi"],
+  "bahasa dan otomata": ["Teori Bahasa & Otomata"],
+  "fisika dasar 1": ["Fisika Dasar I"],
+  "integral dan persamaan diferensial": [
+    "Kalkulus Vektor dan Integral",
+    "Persamaan Diferensial Elementer",
+    "Kalkulus II",
+  ],
+  "internet of things dan aplikasinya": ["Pengantar Sistem Siber-Fisik"],
+  "kalkulus 1": ["Kalkulus Dasar"],
+  "kalkulus i": ["Kalkulus Dasar"],
+  "kimia dasar 1": ["Kimia Dasar"],
+  "kriptografi dan keamanan informasi": ["Kriptografi dan Keamanan Jaringan"],
+  "manajemen proyek teknologi informasi": ["Project Management"],
+  "metode rekayasa perangkat lunak": ["Pengembangan Perangkat Lunak"],
+  "metodologi penelitian ilmu komputer": ["Metode Penelitian"],
+  "pembelajaran mesin mendalam": ["Jaringan Syaraf Tiruan"],
+  "pemodelan simulasi": ["Antrian dan Simulasi"],
+  pemrograman: ["Pemrograman 1"],
+  "penambangan data": ["Data Sains"],
+  "pengembangan aplikasi mobile": ["Pengembangan Perangkat Lunak berbasis Platform"],
+  "pengembangan startup digital": [
+    "Ventura Digiral dan Inovasi Bisnis",
+    "Enterpreneurship dan Success Skills",
+  ],
+  "penglihatan komputer dan analisis citra": ["Penglihatan Komputer dan Analisis Visual"],
+  "penulisan akademik dan etika": ["Penulisan Karya Ilmiah", "Bahasa Indonesia dan Etika Ilmiah"],
+  "penulisan dan integritas akademik": [
+    "Penulisan Karya Ilmiah",
+    "Bahasa Indonesia dan Etika Ilmiah",
+  ],
+  // One shared folder; its file names start with PASD, PBasdat, PPemrog, PJarkom or PSO.
+  "praktikum algoritma dan struktur data": ["Praktikum"],
+  "praktikum basis data": ["Praktikum"],
+  "praktikum pemrograman": ["Praktikum"],
+  "praktikum sistem komputer dan jaringan": ["Praktikum"],
+  "praktikum sistem operasi dan jaringan": ["Praktikum"],
+  "probabilitas dan proses stokastika": ["Probabilitas dan Statistik"],
+  "probabilitas dan statistika": ["Probabilitas dan Statistik", "Pengantar Statistika"],
+  "proyek rekayasa perangkat lunak": ["Proyek Capstone"],
+  "simulasi sains": ["Antrian dan Simulasi"],
+  "sistem operasi": ["Sistem Pengoperasian"],
+  "temu balik informasi": ["Sistem Temu Kembali Informasi"],
+  "temu kembali informasi": ["Sistem Temu Kembali Informasi"],
+  "teori bahasa dan otomata": ["Teori Bahasa & Otomata"],
+  "ventura digital dan inovasi bisnis": ["Ventura Digiral dan Inovasi Bisnis"],
+  "workshop implementasi rancangan perangkat lunak": ["Workshop Rekayasa Perangkat Lunak"],
 };
 
 /** Curriculum titles, in lowercase, whose papers are in the archive folder named `folder`. */
 export function examFolderTitles(folder: string): string[] {
-  return Object.entries(EXPLICIT_EXAM_ALIASES)
-    .filter(([, target]) => target === folder)
+  return Object.entries(EXAM_FOLDERS_BY_TITLE)
+    .filter(([, folders]) => folders.includes(folder))
     .map(([title]) => title);
 }
 
-function uniqueMatch(matches: ExamCourseRef[]): ExamCourseRef | null {
-  const distinct = new Map(matches.map((entry) => [entry.id, entry]));
-  return distinct.size === 1 ? ([...distinct.values()][0] ?? null) : null;
-}
-
-function matchByNormalizedName(
-  candidates: readonly string[],
-  byNormalizedName: Map<string, ExamCourseRef[]>,
-): { match: ExamCourseRef | null; matchedAny: boolean } {
-  const hits: ExamCourseRef[] = [];
-  for (const candidate of candidates) {
-    const matches = byNormalizedName.get(candidate);
-    if (matches) hits.push(...matches);
-  }
-  return { match: uniqueMatch(hits), matchedAny: hits.length > 0 };
-}
-
 /**
- * Finds the unique exam archive course matching a curriculum course, or `null` when
- * there is no conservative exact/alias match or when multiple distinct folders match.
+ * The exam archive folders that certainly hold papers of a curriculum course: the one named
+ * like the course in either language, then the ones listed in `EXAM_FOLDERS_BY_TITLE`.
  */
-export function findExamCourse(
+export function findExamCourses(
   course: Pick<CurriculumCourse, "title" | "englishTitle">,
   catalog: readonly ExamCourseRef[] = examCourseSummaries,
-): ExamCourseRef | null {
-  const candidateSet = new Set<string>();
-  for (const raw of [course.title, course.englishTitle]) {
-    const normalized = normalizeCourseName(raw);
-    if (normalized) candidateSet.add(normalized);
-  }
-  const candidates = [...candidateSet];
-  if (candidates.length === 0) return null;
-
-  const byNormalizedName = new Map<string, ExamCourseRef[]>();
-  for (const entry of catalog) {
-    if (EXCLUDED_EXAM_COURSE_IDS.has(entry.id)) continue;
-    const key = normalizeCourseName(entry.name);
-    if (!key) continue;
-    const group = byNormalizedName.get(key) ?? [];
-    group.push(entry);
-    byNormalizedName.set(key, group);
-  }
-
-  const exact = matchByNormalizedName(candidates, byNormalizedName);
-  if (exact.matchedAny) return exact.match;
-
-  const aliasTargets = [
-    ...new Set(
-      candidates.flatMap((candidate) => {
-        const target = EXPLICIT_EXAM_ALIASES[candidate];
-        return target ? [normalizeCourseName(target)] : [];
-      }),
-    ),
-  ];
-  return matchByNormalizedName(aliasTargets, byNormalizedName).match;
+): ExamCourseRef[] {
+  const usable = catalog.filter((entry) => !EXCLUDED_EXAM_COURSE_IDS.has(entry.id));
+  const titles = new Set([course.title, course.englishTitle].map(normalizeCourseName));
+  const named = usable.filter((entry) => titles.has(normalizeCourseName(entry.name)));
+  const listed = (EXAM_FOLDERS_BY_TITLE[normalizeCourseName(course.title)] ?? []).flatMap((name) =>
+    usable.filter((entry) => entry.name === name),
+  );
+  return [...new Set([...named, ...listed])];
 }

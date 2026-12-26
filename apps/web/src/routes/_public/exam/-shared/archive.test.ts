@@ -90,7 +90,8 @@ test("course search ranks close matches and supports aliases and incomplete typo
 });
 
 test("the live archive finds folders by short name, curriculum title and paper wording", () => {
-  const first = (query: string) => browseArchive({ location: [], query }).entries[0]?.name;
+  const names = (query: string) =>
+    browseArchive({ location: [], query }).entries.map((entry) => entry.name);
   for (const [query, name] of [
     ["jarkom", "Jaringan Komputer"],
     ["sisop", "Sistem Pengoperasian"],
@@ -98,17 +99,19 @@ test("the live archive finds folders by short name, curriculum title and paper w
     ["rpl", "Metode Rekayasa Perangkat Lunak"],
     ["matdis", "Matematika Diskrit"],
     ["alpro", "Pemrograman 1"],
-    ["probstat", "Probabilitas dan Statistik"],
     ["aljabar linier fundamental", "Aljabar Vektor dan Matriks"],
     ["UAS jarkom 2023", "Jaringan Komputer"],
     ["soal basdat", "Basis Data"],
   ]) {
-    expect(first(query), query).toBe(name);
+    expect(names(query)[0], query).toBe(name);
   }
-  // "basdat" holds the letters of "asd", but it is another course.
-  expect(browseArchive({ location: [], query: "asd" }).entries.map((entry) => entry.name)).toEqual([
-    "Algoritma dan Struktur Data",
-  ]);
+  // One course today, two folders in the archive.
+  expect(names("probstat")).toEqual(["Pengantar Statistika", "Probabilitas dan Statistik"]);
+  // The folder named after the course holds another one's papers, so the list leaves it out.
+  // "basdat" holds the letters of "asd", but it is another course too.
+  expect(names("struktur data").slice(0, 2)).toEqual(["Algoritma Lanjut", "Pemrograman 2"]);
+  expect(names("asd")).toEqual(["Algoritma Lanjut", "Pemrograman 2", "Praktikum"]);
+  expect(names("praktikum basdat")).toEqual(["Praktikum"]);
 });
 
 test("folder navigation sorts years newest first and resolves papers without filtering filenames", () => {

@@ -1,5 +1,5 @@
 import { otherCourseNames } from "@/courses/short-names";
-import { examFolderTitles } from "@/exam/exam-match";
+import { EXCLUDED_EXAM_COURSE_IDS, examFolderTitles } from "@/exam/exam-match";
 import { examCourses } from "./catalog";
 import type {
   ArchiveLocation,
@@ -57,23 +57,22 @@ export function prepareCourseSearch(
     tokens(name, locale).map((word) => ({ word, short: false }));
   const shortWords = (name: string): SearchWord[] =>
     tokens(name, locale).map((word) => ({ word, short: true }));
-  return catalog.map((course) => {
+  return catalog.flatMap((course) => {
+    // Its papers belong to another folder in the list. Links to it still open.
+    if (EXCLUDED_EXAM_COURSE_IDS.has(course.id)) return [];
     // The folder's papers may belong to courses that were renamed since.
     const titles = [course.name, ...examFolderTitles(course.name)];
     const other = otherCourseNames(titles);
     const mentions = other.mentions.flatMap(shortWords);
-    return {
-      course,
-      name: displayName(course),
-      names: [
-        words(course.name),
-        words(displayName(course)),
-        ...titles.slice(1).map(words),
-        ...other.names.map(shortWords),
-        // A query may mix both, such as "praktikum basdat".
-        ...titles.map((title) => [...words(title), ...mentions]),
-      ],
-    };
+    const names = [
+      words(course.name),
+      words(displayName(course)),
+      ...titles.slice(1).map(words),
+      ...other.names.map(shortWords),
+      // A query may mix both, such as "praktikum basdat".
+      ...titles.map((title) => [...words(title), ...mentions]),
+    ];
+    return [{ course, name: displayName(course), names }];
   });
 }
 

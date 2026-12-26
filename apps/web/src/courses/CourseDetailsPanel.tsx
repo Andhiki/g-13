@@ -14,7 +14,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { Link } from "@tanstack/react-router";
-import { findExamCourse } from "@/exam/exam-match";
+import { findExamCourses } from "@/exam/exam-match";
 import {
   RiArrowDownSLine,
   RiArrowRightLine,
@@ -205,20 +205,28 @@ function CourseLecturersSection({
 
 function CourseExamArchiveSection({ course }: { course: CurriculumCourse }) {
   const { text } = useLocale();
-  const examCourse = findExamCourse(course);
-  if (!examCourse) return null;
+  const folders = findExamCourses(course);
+  if (folders.length === 0) return null;
 
   return (
     <DetailsSection title={text("Exam archive")}>
-      <Link to="/exam" search={{ course: examCourse.id }} className={`${rowButtonClass} py-3`}>
-        <span className="flex min-w-0 flex-1 items-center gap-2.5">
-          <RiFileTextLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
-          <Typography as="span" className="min-w-0">
-            {text("Browse past exam papers")}
-          </Typography>
-        </span>
-        <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
-      </Link>
+      {folders.map((folder) => (
+        <Link
+          key={folder.id}
+          to="/exam"
+          search={{ course: folder.id }}
+          className={`${rowButtonClass} py-3`}
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+            <RiFileTextLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
+            {/* The archive names a folder after the course as it was called back then. */}
+            <Typography as="span" className="min-w-0">
+              {folders.length > 1 ? folder.name : text("Browse past exam papers")}
+            </Typography>
+          </span>
+          <RiArrowRightLine className="size-4 shrink-0 text-text-sub-600" aria-hidden="true" />
+        </Link>
+      ))}
     </DetailsSection>
   );
 }
