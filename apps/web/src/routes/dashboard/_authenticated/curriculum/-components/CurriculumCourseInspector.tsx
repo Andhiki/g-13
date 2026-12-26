@@ -220,6 +220,8 @@ function RequiredByField({
       emptyText="No courses match this search."
       errorMessage={errorMessage}
       onChange={save}
+      // Adding a course back always makes it a prerequisite, even if it was a corequisite.
+      canUndo={false}
       onOpen={onSelect}
       chipStyle={(id) => {
         const timing = timingOf.get(id);
