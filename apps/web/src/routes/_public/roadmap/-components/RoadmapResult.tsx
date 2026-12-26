@@ -1,7 +1,6 @@
 import { RoadmapProgress } from "./RoadmapProgress";
 import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
-import { Typography } from "@/ui/typography";
 import { useState } from "react";
 import { Link, useHydrated, useLocation } from "@tanstack/react-router";
 import { RiArrowLeftLine, RiFilter3Line } from "@remixicon/react";
@@ -18,17 +17,49 @@ import { passedCredits } from "../-shared/progress";
 import { getRoadmap } from "../-shared/roadmap-cache";
 import { RoadmapGraph } from "./RoadmapGraph";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
-import { ElectiveReplacement } from "./ElectiveReplacement";
+import { RoadmapCourseNotes } from "./RoadmapCourseNotes";
+import { RoadmapList } from "./RoadmapList";
+import { ViewSwitch } from "@/graph/ViewSwitch";
+import { courseLayout } from "@/courses/layout";
 import { replaceElective } from "../-shared/replacements";
+import type { Roadmap } from "../-shared/planner";
 import type { PlanningInput } from "../-shared/planning-input";
 import type { RoadmapSearch, UpdateRoadmap } from "../-shared/search";
 
-const kinds = {
-  required: "Wajib",
-  interest: "Required specialization",
-  elective: "Recommended elective",
-  internship: "Optional internship",
-} as const;
+function useRoadmapSummary({
+  plan,
+  answers,
+  input,
+}: {
+  plan: Roadmap;
+  answers: RoadmapSearch;
+  input: PlanningInput;
+}) {
+  const { text } = useLocale("roadmap");
+  const passed = input.progress ? passedCredits(plan, input.progress.semester) : 0;
+  return text("roadmapSummary", {
+    curriculum: input.edition.curriculum.id,
+    interest: text(
+      answers.minat && answers.minat !== "tanpa-minat"
+        ? answers.minat.replace(/^Lab /, "")
+        : "No specialization",
+    ),
+    target: answers.lulus,
+    activities:
+      plan.activities.map((activity) => text(activity.title)).join(", ") ||
+      text("No additional activities"),
+    review: plan.conflicts.length
+      ? text("reviewCount", { count: plan.conflicts.length })
+      : text("Review the roadmap notes before registering for courses."),
+  }).concat(
+    input.progress
+      ? ` ${text("You have passed {{v0}} credits, with {{v1}} still planned.", {
+          v0: passed,
+          v1: plan.totalCredits - passed,
+        })}`
+      : "",
+  );
+}
 
 export function RoadmapResult({
   answers,
@@ -41,9 +72,9 @@ export function RoadmapResult({
   input: PlanningInput;
   update: UpdateRoadmap;
 }) {
-  const { text, courseName } = useLocale("roadmap");
+  const { text } = useLocale("roadmap");
   const plan = getRoadmap(input);
-  const passed = input.progress ? passedCredits(plan, input.progress.semester) : 0;
+  const summary = useRoadmapSummary({ plan, answers, input });
   const [navigation, setNavigation] = useState<{ semester: number } | null>(null);
   const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
   const reportSemesters = (next: number[]) => {
@@ -54,6 +85,8 @@ export function RoadmapResult({
   const selectedId = (useHydrated() && historyCourse) || null;
   const navigate = Route.useNavigate();
   const trail = useCourseTrail();
+  const view = answers.tampilan === "daftar" ? "list" : "map";
+  const [detailsHeight, setDetailsHeight] = useState(courseLayout.sheetHeights[0]);
   const choose = (id: string) => {
     if (id === selectedId) return;
     const { replace, state } = trail.open(selectedId !== null);
@@ -80,22 +113,30 @@ export function RoadmapResult({
     closeCourse();
     setNavigation({ semester });
   };
-  useKeyboardShortcuts(semesterShortcuts(lastSemester, navigateToSemester));
   const selected = plan.courses.find((x) => x.course.id === selectedId);
   const data = input.edition.curriculum;
-  const repeated = selected && input.progress?.changed[selected.course.id] === "taken";
-  const waiting = repeated
-    ? plan.courses.filter(
-        (item) =>
-          !item.passed &&
-          plan.relations.some(
-            (link) => link.source === selected.course.id && link.target === item.course.id,
-          ),
-      )
-    : [];
+  const toggleView = () => {
+    // Only the view changes, so someone's shared plan still isn't saved as the visitor's own.
+    void navigate({
+      search: { ...answers, tampilan: view === "map" ? "daftar" : undefined },
+      replace: true,
+      resetScroll: false,
+      state: true,
+    });
+  };
+  useKeyboardShortcuts({
+    ...semesterShortcuts(lastSemester, navigateToSemester),
+    v: { run: toggleView, description: "Switch view" },
+  });
 
   return (
-    <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
+    <div
+      className={
+        view === "map"
+          ? "h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950"
+          : "min-h-[calc(100dvh-var(--app-header-height))] w-full bg-bg-white-0 text-text-strong-950"
+      }
+    >
       <Overlay
         shortcutDescription="Toggle filters"
         panelCopy={{
@@ -125,6 +166,7 @@ export function RoadmapResult({
             lastSemester={lastSemester}
           />
         }
+        leading={<ViewSwitch view={view} onToggle={toggleView} />}
         primary={
           <div className="flex justify-end gap-2">
             <RoadmapProgress
@@ -146,45 +188,50 @@ export function RoadmapResult({
           restart={restart}
         />
       </Overlay>
-      <main className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden">
-        <RoadmapGraph
-          plan={plan}
-          target={answers.lulus}
-          current={input.progress?.semester}
-          summary={text("roadmapSummary", {
-            curriculum: data.id,
-            interest: text(
-              answers.minat && answers.minat !== "tanpa-minat"
-                ? answers.minat.replace(/^Lab /, "")
-                : "No specialization",
-            ),
-            target: answers.lulus,
-            activities:
-              plan.activities.map((activity) => text(activity.title)).join(", ") ||
-              text("No additional activities"),
-            review: plan.conflicts.length
-              ? text("reviewCount", { count: plan.conflicts.length })
-              : text("Review the roadmap notes before registering for courses."),
-          }).concat(
-            input.progress
-              ? ` ${text("You have passed {{v0}} credits, with {{v1}} still planned.", {
-                  v0: passed,
-                  v1: plan.totalCredits - passed,
-                })}`
-              : "",
-          )}
-          selectedId={selectedId}
-          choose={choose}
-          close={closeCourse}
-          onReset={() => {
-            closeCourse();
-            setNavigation(null);
-          }}
-          navigation={navigation}
-          onVisibleSemesters={reportSemesters}
-        />
+      <main
+        style={{
+          "--course-sheet-height": `${detailsHeight}dvh`,
+          "--course-details-width": `${courseLayout.detailsWidth}px`,
+        }}
+      >
+        <div
+          aria-hidden={view !== "map"}
+          inert={view !== "map"}
+          className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden"
+          style={{ opacity: view === "map" ? 1 : 0 }}
+        >
+          <RoadmapGraph
+            active={view === "map"}
+            plan={plan}
+            target={answers.lulus}
+            current={input.progress?.semester}
+            summary={summary}
+            selectedId={selectedId}
+            choose={choose}
+            close={closeCourse}
+            onReset={() => {
+              closeCourse();
+              setNavigation(null);
+            }}
+            navigation={navigation}
+            onVisibleSemesters={reportSemesters}
+          />
+        </div>
+        {view === "list" && (
+          <RoadmapList
+            plan={plan}
+            target={answers.lulus}
+            current={input.progress?.semester}
+            summary={summary}
+            selectedId={selectedId}
+            choose={choose}
+            navigation={navigation}
+            onVisibleSemesters={reportSemesters}
+          />
+        )}
       </main>
       <CourseDetails
+        onHeightChange={setDetailsHeight}
         modal={false}
         course={selected?.course ?? data.all.find((course) => course.id === selectedId) ?? null}
         data={data}
@@ -193,36 +240,17 @@ export function RoadmapResult({
         close={closeCourse}
         footer={
           selected && (
-            <div className="space-y-3">
-              <Typography as="p" variant="paragraph" className="m-0">
-                {text(kinds[selected.kind])}{" "}
-                {selected.passed
-                  ? text("· Passed")
-                  : `${text(repeated ? "· Repeat in semester" : "· Planned semester")} ${selected.semester}`}
-              </Typography>
-              {repeated && (
-                <Typography as="p" variant="paragraph" color="muted" className="m-0">
-                  {waiting.length
-                    ? text("Still need you to pass this first: {{v0}}.", {
-                        v0: waiting.map((item) => courseName(item.course)).join(", "),
-                      })
-                    : text("No later course in this roadmap waits for you to pass it.")}{" "}
-                  {text("Confirm with your program.")}
-                </Typography>
-              )}
-              {selected.kind === "elective" && !selected.passed && (
-                <ElectiveReplacement
-                  key={selected.course.id}
-                  item={selected}
-                  plan={plan}
-                  input={input}
-                  replace={(id) => {
-                    const ganti = replaceElective(answers.ganti, selected, id);
-                    update({ ...answers, ganti }, { course: id });
-                  }}
-                />
-              )}
-            </div>
+            <RoadmapCourseNotes
+              item={selected}
+              plan={plan}
+              input={input}
+              replace={(id) => {
+                update(
+                  { ...answers, ganti: replaceElective(answers.ganti, selected, id) },
+                  { course: id },
+                );
+              }}
+            />
           )
         }
       />
