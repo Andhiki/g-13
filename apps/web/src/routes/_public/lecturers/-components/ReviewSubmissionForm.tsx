@@ -2,10 +2,8 @@ import { FormInput, FormTextarea } from "@/ui/form-control";
 import { Select } from "@/ui/select";
 import { Typography } from "@/ui/typography";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RiSpyLine, RiUserLine } from "@remixicon/react";
-import { LinkButton } from "@/ui/link-button";
 import { Switch } from "@/ui/switch";
 import { FancyButton } from "@/ui/fancy-button";
 import { reviewTerms } from "../-client/review-terms";
@@ -13,6 +11,7 @@ import { Button } from "@/ui/button";
 import { Modal } from "@/ui/modal";
 import { useLocale } from "@/useLocale";
 import { StarRatingField } from "./StarRatingField";
+import { ReviewChecksNote } from "./ReviewChecksNote";
 import { ReviewCourseField } from "./ReviewCourseField";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
 import type { ReviewDraft } from "../-shared/review-draft";
@@ -241,23 +240,7 @@ function ReviewFormFooter({
           </Typography>
         </div>
       )}
-      <Typography as="p" variant="caption" color="muted" className="mb-3 mt-0">
-        {text(
-          "Submissions are checked automatically with Cloudflare Turnstile, OpenAI, and Groq. See our",
-        )}{" "}
-        <LinkButton.Root
-          asChild
-          variant="gray"
-          size="small"
-          underline
-          className="inline h-auto whitespace-normal"
-        >
-          <Link to="/privacy" onClick={onClose}>
-            {text("Privacy Notice")}
-          </Link>
-        </LinkButton.Root>
-        .
-      </Typography>
+      <ReviewChecksNote />
       <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
         <Button.Root
           type="button"
