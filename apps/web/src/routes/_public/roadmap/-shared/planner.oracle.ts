@@ -51,8 +51,11 @@ missing or out-of-order prerequisite to the plan. Electives: candidates are the
 coded electives of an interest or elective table, ranked by the chosen
 interest (its `preferredElectives` for a specialization, any placement in its
 lab for a laboratory), then official semester (none counts as 5), then code;
-each in turn is taken when it is not planned and its prerequisites are, until
-the plan reaches the credit minimum. Offer: for a planned elective, the dialog
+they are taken in up to three passes until the plan reaches the credit minimum:
+first those with an unblocked semester up to the target that fits within 24
+credits and follows their prerequisites, then (when target < 8) those that fit
+by semester 8, then remaining candidates with a semester by 8 after their
+prerequisites. Offer: for a planned elective, the dialog
 offers every elective option that is not planned and whose prerequisites stay
 planned, and nothing when another planned course requires the elective.
 Internship credits: in 2021 the internship's activity (the exposure when the
@@ -337,6 +340,22 @@ const constructed = [
       semester: 8,
       ticks: [{ id: "MMM-1101", passed: false }],
     }),
+  },
+  {
+    name: "2021 RPLD seven semesters with internship",
+    enters: ["2021 internship"],
+    build: (): History => ({
+      ...base,
+      kurikulum: "2021",
+      minat: interestIndex("2021", "Lab Rekayasa Perangkat Lunak dan Data"),
+      magang: true,
+      lulus: 7,
+    }),
+  },
+  {
+    name: "2026 seven semesters with long internship",
+    enters: ["credited internship"],
+    build: (): History => ({ ...base, magang: true, durasi: 2, lulus: 7 }),
   },
 ];
 
@@ -766,7 +785,8 @@ const electiveOptionsOf = (k: CurriculumId) =>
 
 const first = (c: Course) => Math.min(...c.placements.map((p) => p.semester ?? 5));
 
-// Law 6. Ranked candidates, each taken when its prerequisites are planned, until the minimum.
+// Law 6. Ranked candidates, taken in up to three passes (fit within target,
+// fit by semester 8, then remaining with a semester after prerequisites), until the minimum.
 function owedElectives(f: Facts, s: Snapshot): string[] {
   const rules = getAcademicRules(f.kurikulum);
   const passed = s.courses.filter((c) => c.kind === "elective" && c.passed).map((c) => c.id);
@@ -782,35 +802,55 @@ function owedElectives(f: Facts, s: Snapshot): string[] {
   const planned = new Set(fixed);
   const taken: string[] = [...passed];
   const step = rules.scheduling.electiveSemesterStep;
-  // Partway through, an elective needs a semester left after its prerequisites.
-  const at = new Map(
-    s.courses.filter((c) => c.kind !== "elective" || c.passed).map((c) => [c.id, c.semester]),
-  );
-  const semesterLeft = (c: Course) => {
-    if (f.semester === 1) return true;
+  const reserved = reservedSemesters(s);
+  const fixedCourses = s.courses.filter((c) => c.kind !== "elective" || c.passed);
+  const at = new Map(fixedCourses.map((c) => [c.id, c.semester]));
+  const loads = new Map<number, number>();
+  for (let term = 1; term <= lastSemester; term++) {
+    loads.set(
+      term,
+      s.activities.filter((a) => a.semester === term).reduce((sum, a) => sum + a.credits, 0) +
+        fixedCourses
+          .filter((c) => c.semester === term)
+          .reduce((sum, c) => sum + creditsOf(f.kurikulum, c.id), 0),
+    );
+  }
+  const earliestTerm = (c: Course, maxTerm: number, requireFit: boolean): number | null => {
+    const cr = creditsOf(f.kurikulum, c.id);
     const needs = s.relations.filter((r) => r.target === c.id);
-    for (let t = first(c); t <= lastSemester; t += step) {
+    for (let t = first(c); t <= maxTerm; t += step) {
+      if (t < f.semester) continue;
+      if (requireFit && (reserved.has(t) || (loads.get(t) ?? 0) + cr > planningLimit)) continue;
       const after = needs.every((r) => {
         const source = at.get(r.source) ?? 0;
         return r.timing === "concurrent" ? source <= t : source < t;
       });
-      if (t < f.semester || !after) continue;
-      at.set(c.id, t);
-      return true;
+      if (after) return t;
     }
-    return false;
+    return null;
   };
   let total =
     fixed.reduce((sum, id) => sum + creditsOf(f.kurikulum, id), 0) +
     s.activities.reduce((sum, a) => sum + a.credits, 0);
-  for (const c of ranked) {
+  const passes: { maxTerm: number; requireFit: boolean }[] = [
+    { maxTerm: f.lulus, requireFit: true },
+    ...(f.lulus < lastSemester ? [{ maxTerm: lastSemester, requireFit: true }] : []),
+    { maxTerm: lastSemester, requireFit: false },
+  ];
+  for (const { maxTerm, requireFit } of passes) {
     if (total >= getCurriculum(f.kurikulum).totalCredits) break;
-    if (planned.has(c.id)) continue;
-    if (s.relations.some((r) => r.target === c.id && !planned.has(r.source))) continue;
-    if (!semesterLeft(c)) continue;
-    planned.add(c.id);
-    taken.push(c.id);
-    total += creditsOf(f.kurikulum, c.id);
+    for (const c of ranked) {
+      if (total >= getCurriculum(f.kurikulum).totalCredits) break;
+      if (planned.has(c.id)) continue;
+      if (s.relations.some((r) => r.target === c.id && !planned.has(r.source))) continue;
+      const term = earliestTerm(c, maxTerm, requireFit);
+      if (term === null) continue;
+      planned.add(c.id);
+      taken.push(c.id);
+      at.set(c.id, term);
+      loads.set(term, (loads.get(term) ?? 0) + creditsOf(f.kurikulum, c.id));
+      total += creditsOf(f.kurikulum, c.id);
+    }
   }
   return taken.sort();
 }
@@ -1151,8 +1191,8 @@ oracleProperty({
   owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
   law: {
     statement:
-      "For every valid planning input and swap chain, the planned electives (by the course each swap replaced) are the electives the student passed, then the elective options (partway through, those with a semester left after their prerequisites) ranked by the chosen interest (preferredElectives for a specialization, any placement in its lab for a laboratory), then official semester (none counts as 5), then code, each taken in turn when it is not planned and its prerequisites are, until the plan reaches the curriculum's credit minimum.",
-    authority: `${decision}: the elective picker's ranking is the intended rule; preferredElectives in packages/curriculum names each 2026 specialization's picks.`,
+      "For every valid planning input and swap chain, the planned electives (by the course each swap replaced) are the electives the student passed, then the elective options ranked by the chosen interest (preferredElectives for a specialization, any placement in its lab for a laboratory), then official semester (none counts as 5), then code, taken in up to three passes until the plan reaches the curriculum's credit minimum: first those with an unblocked semester up to the target that fits within 24 credits and follows their prerequisites, then (when target < 8) those that fit by semester 8, then remaining options with a semester by 8 after their prerequisites.",
+    authority: `${decision}: the elective picker's ranking is the intended rule; preferredElectives in packages/curriculum names each 2026 specialization's picks; target-fit passes prevent electives from spilling past the graduation target when an earlier or target semester has room.`,
     limits: "Which swaps a student makes afterwards is laws 5 and 7.",
   },
   model: (plan, trace) => snapshots(trace).map((s) => owedElectives(facts(plan), s)),
