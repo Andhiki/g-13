@@ -253,11 +253,10 @@ export function CourseDetailsPanel({
     new Set(prereqs.map((item) => item.course.id)),
   );
   const credit = creditsFor(course);
-  const courseKey = `${data.id}-${course.id}`;
 
   return (
     <>
-      <Drawer.Body className="min-h-0 overflow-y-auto">
+      <Drawer.Body key={`${data.id}-${course.id}`} className="min-h-0 overflow-y-auto">
         <div className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
           <div>
             {credit === null && (
@@ -270,8 +269,24 @@ export function CourseDetailsPanel({
               semesters={placementSemesters(course)}
             />
           </div>
+          {(prereqs.length > 0 || requirements.length > 0) && (
+            <DetailsSection title={text("Prerequisites")}>
+              {prereqs.length > 0 && <RelatedCourseList related={prereqs} select={select} />}
+              {requirements.map((item) => (
+                <Typography
+                  as="p"
+                  variant="paragraph"
+                  color="muted"
+                  key={item}
+                  className="mb-0 mt-2"
+                >
+                  {text(item)}
+                </Typography>
+              ))}
+            </DetailsSection>
+          )}
           <div className="mt-4 border-t border-stroke-soft-200 pt-2">
-            <Accordion.Root key={courseKey} collapsible defaultValue={["syllabus"]}>
+            <Accordion.Root collapsible defaultValue={["syllabus"]}>
               <Accordion.Item value="syllabus">
                 <Accordion.Header className="m-0 text-label-sm text-text-strong-950">
                   <Accordion.Trigger>
@@ -295,28 +310,8 @@ export function CourseDetailsPanel({
             </Accordion.Root>
           </div>
           {/* Below the syllabus: few courses have lecturers, and they load after the drawer opens. */}
-          <CourseLecturersSection
-            key={courseKey}
-            lecturers={lecturers}
-            onSelectLecturer={setSelectedLecturer}
-          />
+          <CourseLecturersSection lecturers={lecturers} onSelectLecturer={setSelectedLecturer} />
           <CourseExamArchiveSection course={course} />
-          {(prereqs.length > 0 || requirements.length > 0) && (
-            <DetailsSection title={text("Prerequisites")}>
-              {prereqs.length > 0 && <RelatedCourseList related={prereqs} select={select} />}
-              {requirements.map((item) => (
-                <Typography
-                  as="p"
-                  variant="paragraph"
-                  color="muted"
-                  key={item}
-                  className="mb-0 mt-2"
-                >
-                  {text(item)}
-                </Typography>
-              ))}
-            </DetailsSection>
-          )}
           {next.length > 0 && (
             <DetailsSection title={text("Prerequisite for")}>
               <RelatedCourseList related={next} select={select} />

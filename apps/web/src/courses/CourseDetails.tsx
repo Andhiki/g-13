@@ -175,6 +175,8 @@ export function CourseDetails({
     if (courseId) {
       void loadCourseDetailsPanel();
       if (noteCourseOpen(courseId)) showStarNudgeToast(text);
+      // Following a related course removes the pressed button; without focus, Escape does nothing.
+      if (document.activeElement === document.body) closeButton.current?.focus();
     }
   }, [course?.id, text]);
   const content = selection ?? lastSelection;

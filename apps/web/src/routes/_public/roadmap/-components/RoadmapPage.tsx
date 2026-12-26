@@ -65,11 +65,16 @@ export function RoadmapPage() {
     if (saved) void navigate({ search: saved, replace: true });
   }, [answers, navigate]);
   // Saves only the visitor's own edits, so opening someone's shared link keeps their saved roadmap.
-  const update: UpdateRoadmap = (next, { replace = false } = {}) => {
+  const update: UpdateRoadmap = (next, options) => {
     writeStoredRoadmap(next);
     // Runs from the quiz's answer handler, not during render.
     // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
-    void navigate({ search: next, replace, resetScroll: false });
+    void navigate({
+      search: next,
+      replace: options?.replace ?? false,
+      resetScroll: false,
+      state: { roadmapCourse: options?.course },
+    });
   };
   const restart = () => update(validateRoadmapSearch({}));
   if (answers.hasil) {

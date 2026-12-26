@@ -3,13 +3,7 @@ import { RiListUnordered, RiNodeTree } from "@remixicon/react";
 import { Tooltip } from "@/ui/tooltip";
 import { Button } from "@/ui/button";
 
-export function ViewSwitch({
-  view,
-  onViewChange,
-}: {
-  view: "map" | "list";
-  onViewChange: (view: "map" | "list") => void;
-}) {
+export function ViewSwitch({ view, onToggle }: { view: "map" | "list"; onToggle: () => void }) {
   const { text } = useLocale();
   const label = text(view === "map" ? "Show list" : "Show map");
   const Icon = view === "map" ? RiListUnordered : RiNodeTree;
@@ -25,7 +19,7 @@ export function ViewSwitch({
           aria-pressed={view === "list"}
           aria-keyshortcuts="V"
           aria-label={label}
-          onClick={() => onViewChange(view === "map" ? "list" : "map")}
+          onClick={onToggle}
         >
           <span className="flex" aria-hidden="true">
             <Icon className="size-5" />
