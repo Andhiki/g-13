@@ -115,10 +115,11 @@ function extractOmniResults(parsed: unknown): OmniResultDetail[] {
 
 /**
  * Classifies the body and chosen name with OpenAI Omni moderation and captures
- * trace metadata for Langfuse. Fails closed: a missing key, an error status, a
- * timeout or a malformed response is unscorable.
+ * trace metadata for Langfuse. Only the harassment and hate categories count.
+ * Fails closed: a missing key, an error status, a timeout or a malformed
+ * response is unscorable.
  */
-export const classifyWithOmniDetailed = Effect.fn("classifyWithOmniDetailed")(function* (
+export const classifyWithOmni = Effect.fn("classifyWithOmni")(function* (
   { body, displayName }: ReviewScreeningInput,
   apiKey: string,
 ): Effect.fn.Return<OmniModerationRun, never, HttpClient.HttpClient> {
@@ -142,7 +143,6 @@ export const classifyWithOmniDetailed = Effect.fn("classifyWithOmniDetailed")(fu
       verdict,
       startedAtMs: response.startedAtMs,
       endedAtMs: response.endedAtMs,
-      latencyMs: response.latencyMs,
       ...(response.httpStatus !== undefined ? { httpStatus: response.httpStatus } : null),
       ...(extra.error ? { error: extra.error } : null),
     },
@@ -177,24 +177,11 @@ export const classifyWithOmniDetailed = Effect.fn("classifyWithOmniDetailed")(fu
   return run(verdict, { model, output: { results } });
 });
 
-/**
- * Classifies the body and chosen name with OpenAI Omni moderation. Only the
- * harassment and hate categories count. Fails closed: a missing key, an error
- * status, a timeout or a malformed response is unscorable.
- */
-export const classifyWithOmni = Effect.fn("classifyWithOmni")(function* (
-  input: ReviewScreeningInput,
-  apiKey: string,
-) {
-  return (yield* classifyWithOmniDetailed(input, apiKey)).result;
-});
-
 /** Text moderation for review bodies and chosen names. */
 export class OmniModeration extends Context.Service<
   OmniModeration,
   {
-    classify(input: ReviewScreeningInput): Effect.Effect<ReviewScreeningResult>;
-    classifyDetailed?(input: ReviewScreeningInput): Effect.Effect<OmniModerationRun>;
+    classify(input: ReviewScreeningInput): Effect.Effect<OmniModerationRun>;
   }
 >()("g13/reviews/OmniModeration") {
   /** Omni with the API key read on each use. Needs `HttpClient`. */
@@ -203,29 +190,28 @@ export class OmniModeration extends Context.Service<
       OmniModeration,
       Effect.gen(function* () {
         const client = yield* HttpClient.HttpClient;
-        const runDetailed = (input: ReviewScreeningInput) =>
-          classifyWithOmniDetailed(input, apiKey()).pipe(
-            Effect.provideService(HttpClient.HttpClient, client),
-          );
         return OmniModeration.of({
-          classify: (input) => runDetailed(input).pipe(Effect.map((run) => run.result)),
-          classifyDetailed: runDetailed,
+          classify: (input) =>
+            classifyWithOmni(input, apiKey()).pipe(
+              Effect.provideService(HttpClient.HttpClient, client),
+            ),
         });
       }),
     );
 }
 
-/** Screens review text and returns both the outcome and any Omni observation. */
-export const screenReviewTextDetailed = Effect.fn("screenReviewTextDetailed")(function* (
+/**
+ * Screens review text: contact details first, then Omni, then the profanity
+ * dictionary. Returns both the outcome and any Omni observation.
+ */
+export const screenReviewText = Effect.fn("screenReviewText")(function* (
   input: ReviewScreeningInput,
 ): Effect.fn.Return<ReviewTextScreeningRun, never, OmniModeration> {
   if (hasContactDetails(input)) {
     return { outcome: "contact-details" };
   }
   const omni = yield* OmniModeration;
-  const run = omni.classifyDetailed
-    ? yield* omni.classifyDetailed(input)
-    : { result: yield* omni.classify(input) };
+  const run = yield* omni.classify(input);
   if (run.result === "flagged") {
     return { outcome: "moderation", omni: run.observation };
   }
@@ -233,11 +219,4 @@ export const screenReviewTextDetailed = Effect.fn("screenReviewTextDetailed")(fu
     return { outcome: "unscorable", omni: run.observation };
   }
   return { outcome: hasProfanity(input) ? "profanity" : "clear", omni: run.observation };
-});
-
-/** Screens review text: contact details first, then Omni, then the profanity dictionary. */
-export const screenReviewText = Effect.fn("screenReviewText")(function* (
-  input: ReviewScreeningInput,
-) {
-  return (yield* screenReviewTextDetailed(input)).outcome;
 });

@@ -7,7 +7,7 @@ import {
   ToastRegion,
   ToastTitle,
 } from "@ui-sdk/react/toast";
-import type { ToastOptions, ToastRegionProps } from "@ui-sdk/react/toast";
+import type { ToastOptions } from "@ui-sdk/react/toast";
 import { RiCheckboxCircleFill } from "@remixicon/react";
 import type { ReactElement, ReactNode } from "react";
 import { cn } from "./tv";
@@ -50,21 +50,14 @@ export const toast = Object.assign(
   { custom, success },
 );
 
-export function Toaster({
-  className,
-  ...props
-}: Omit<ToastRegionProps, "side" | "align" | "children">) {
+export function Toaster() {
   // The SDK's own style centers a "center" region (left 50%, translate -50%). Centering it here too
   // pushes it half its width to the left, off a phone's screen.
   return (
     <ToastRegion
       side="bottom"
       align="center"
-      className={cn(
-        "pointer-events-none fixed bottom-4 top-auto z-50 h-[var(--toast-front-height)] w-[min(356px,calc(100vw-2rem))] data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*12px)]",
-        typeof className === "string" ? className : undefined,
-      )}
-      {...props}
+      className="pointer-events-none fixed bottom-4 top-auto z-50 h-[var(--toast-front-height)] w-[min(356px,calc(100vw-2rem))] data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*12px)]"
     >
       {(data) => <ToastContent data={data.data} />}
     </ToastRegion>

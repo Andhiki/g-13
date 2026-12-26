@@ -163,7 +163,7 @@ export function DashboardHome({ initialData }: { initialData: DashboardHomeData 
             total={pendingReviews.total}
             link={<Link to="/dashboard/lecturer-reviews">All reviews</Link>}
             empty={{
-              illustration: <HalftoneIllustration items={[{ glyph: "review" }]} done />,
+              illustration: <HalftoneIllustration glyph="review" done />,
               title: "No reviews waiting",
               description: "Reviews held for moderation show up here.",
             }}
@@ -178,7 +178,7 @@ export function DashboardHome({ initialData }: { initialData: DashboardHomeData 
               total={accessRequests.total}
               link={<Link to="/dashboard/users">User access</Link>}
               empty={{
-                illustration: <HalftoneIllustration items={[{ glyph: "person" }]} done />,
+                illustration: <HalftoneIllustration glyph="person" done />,
                 title: "No access requests",
                 description: "People who sign in and wait for a role show up here.",
               }}

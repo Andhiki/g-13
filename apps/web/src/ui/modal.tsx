@@ -79,7 +79,6 @@ type ModalContentProps = Omit<
   ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
   className?: string;
-  overlayClassName?: string;
   showClose?: boolean;
   // Legacy focus-hook names are kept so existing call sites remain source-compatible. ui-sdk owns
   // Escape through its layer stack, so there is no escape hook to expose here.
@@ -182,7 +181,6 @@ function Footer({ className, ...props }: ComponentProps<"div">) {
 function Content({
   ref,
   className,
-  overlayClassName,
   children,
   showClose = true,
   onOpenAutoFocus,
@@ -194,12 +192,7 @@ function Content({
   // does not reach. `nowheel` keeps wheel events over the modal from panning the graph behind it.
   return (
     <>
-      <DialogBackdrop
-        className={cn(
-          "nowheel fixed inset-0 z-50 bg-overlay backdrop-blur-[10px] transition-opacity duration-150 ease-[ease] data-starting-style:opacity-0 data-ending-style:opacity-0",
-          overlayClassName,
-        )}
-      />
+      <DialogBackdrop className="nowheel fixed inset-0 z-50 bg-overlay backdrop-blur-[10px] transition-opacity duration-150 ease-[ease] data-starting-style:opacity-0 data-ending-style:opacity-0" />
       <DialogContent
         ref={ref}
         {...props}

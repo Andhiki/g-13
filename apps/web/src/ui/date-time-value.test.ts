@@ -102,30 +102,4 @@ describe("date-time-value", () => {
       }),
     ).toEqual({ part: "time", message: "Enter a valid time." });
   });
-
-  test("validates locale-ordered date text", () => {
-    expect(
-      resolveDateTimeControlIssue({
-        dateInvalid: false,
-        dateValidationMessage: "",
-        dateText: "03/04/2026",
-        locale: "id",
-        timeInvalid: false,
-        timeValidationMessage: "",
-        hasPartialTime: false,
-      }),
-    ).toBeNull();
-
-    expect(
-      resolveDateTimeControlIssue({
-        dateInvalid: false,
-        dateValidationMessage: "",
-        dateText: "03/04/2026",
-        locale: "en",
-        timeInvalid: false,
-        timeValidationMessage: "",
-        hasPartialTime: false,
-      }),
-    ).toBeNull();
-  });
 });

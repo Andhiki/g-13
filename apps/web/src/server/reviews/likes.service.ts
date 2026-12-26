@@ -1,7 +1,7 @@
-import { Clock, Effect } from "effect";
+import { Effect } from "effect";
 import { ClientIp } from "../request-identity";
-import { RequesterUnknown, ReviewNotFound, ReviewRateLimited } from "./errors";
-import { ReviewRateLimit, reviewRateLimitResetAt } from "./rate-limit";
+import { RequesterUnknown, ReviewNotFound } from "./errors";
+import { ReviewRateLimit } from "./rate-limit";
 import { getVisibleReviewId, writeReviewLike } from "./repository";
 import type { ReviewLikeInput } from "./schemas";
 
@@ -13,13 +13,7 @@ export const setReviewLike = Effect.fn("setReviewLike")(function* (input: Review
     return yield* new ReviewNotFound();
   }
   const rateLimit = yield* ReviewRateLimit;
-  const rateLimitResult = yield* rateLimit.allow({ ip, browserId: input.browserId }, "like");
-  if (!rateLimitResult.allowed) {
-    const resetAt = reviewRateLimitResetAt(yield* Clock.currentTimeMillis);
-    console.warn({ action: "like", bucket: rateLimitResult.bucket, resetAt });
-    return yield* new ReviewRateLimited({ resetAt });
-  }
-  const { reviewId, browserId, liked } = input;
-  const likeCount = yield* writeReviewLike({ reviewId, browserId, liked });
-  return { reviewId, liked, likeCount };
+  yield* rateLimit.consume({ ip, browserId: input.browserId }, "like");
+  const likeCount = yield* writeReviewLike(input);
+  return { reviewId: input.reviewId, liked: input.liked, likeCount };
 });

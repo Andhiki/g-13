@@ -52,12 +52,15 @@ export function runReviewProgram<A, E extends HttpFailure>(
     Layer.succeed(Captcha, Captcha.of({ verify: () => Effect.promise(verifyCaptcha) })),
     Layer.succeed(
       OmniModeration,
-      OmniModeration.of({ classify: (input) => Effect.promise(() => provider(input)) }),
+      OmniModeration.of({
+        classify: (input) => Effect.promise(async () => ({ result: await provider(input) })),
+      }),
     ),
     Layer.succeed(
       ReviewContextualScreening,
       ReviewContextualScreening.of({
-        screen: (input) => Effect.promise(() => contextualProvider(input)),
+        screen: (input) =>
+          Effect.promise(async () => ({ result: await contextualProvider(input) })),
       }),
     ),
     tracing,
@@ -93,29 +96,21 @@ export const clearOmniCategories = {
   "hate/threatening": false,
 } as const;
 
-type OmniResultSpec =
-  | {
-      flagged?: boolean;
-      categories: Record<string, unknown>;
-      category_scores?: Record<string, number>;
-    }
-  | Record<string, unknown>;
-
 export function omniResponse(
-  entries: readonly OmniResultSpec[],
-  options: { model?: string; status?: number; flagged?: boolean } = {},
+  entries: readonly Record<string, unknown>[],
+  options: { model?: string } = {},
 ) {
   const results = entries.map((entry) =>
     "categories" in entry && typeof entry.categories === "object" && entry.categories !== null
-      ? { flagged: options.flagged ?? true, ...entry }
-      : { flagged: options.flagged ?? true, categories: entry },
+      ? { flagged: true, ...entry }
+      : { flagged: true, categories: entry },
   );
   return new Response(
     JSON.stringify({
       ...(options.model ? { model: options.model } : null),
       results,
     }),
-    { status: options.status ?? 200 },
+    { status: 200 },
   );
 }
 

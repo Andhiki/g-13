@@ -52,13 +52,7 @@ export function createCourseRecord(input: CreateCourseInput) {
         nameEn: input.nameEn,
       })
       .onConflictDoNothing()
-      .returning({
-        id: courses.id,
-        code: courses.code,
-        nameId: courses.nameId,
-        nameEn: courses.nameEn,
-        deletedAt: courses.deletedAt,
-      });
+      .returning({ id: courses.id });
     return created ?? null;
   });
 }

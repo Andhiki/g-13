@@ -39,16 +39,13 @@ export function countActiveIds<Id extends string>(
   table: ActiveEntityTable<Id>,
   ids: readonly Id[],
 ) {
-  return Database.query(async (db) =>
-    ids.length === 0
-      ? 0
-      : (
-          await db
-            .select({ id: table.id })
-            .from(table)
-            .where(and(inArray(table.id, listValues(ids)), isNull(table.deletedAt)))
-        ).length,
-  );
+  return Database.query(async (db) => {
+    const rows = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(and(inArray(table.id, listValues(ids)), isNull(table.deletedAt)));
+    return rows.length;
+  });
 }
 
 /**
@@ -106,10 +103,6 @@ export function replaceTeachingLinks(
           ),
         ),
       );
-    if (targetIds.length === 0) {
-      await removeDropped;
-      return;
-    }
     await db.batch([
       removeDropped,
       db.insert(lecturerCourses).select(selectRow).onConflictDoNothing(),

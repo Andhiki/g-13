@@ -337,13 +337,12 @@ function AdminAnnouncementsPage() {
     query,
     setQuery,
     needle,
-    offset,
     status,
     setStatus,
     hasRows,
     listState,
     rows: visibleRows,
-    page,
+    pagination,
   } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
   const selection = useAdminSelection(visibleRows, listState);
   const mutations = useAnnouncementMutations((id) => {
@@ -379,17 +378,11 @@ function AdminAnnouncementsPage() {
           placeholder: "Filter announcement or title…",
           ariaLabel: "Filter announcements",
         }}
-        detailsToggle={{
-          available: listState.isPending || !!selection.selected,
-          visible: selection.detailsVisible,
-          onToggle: selection.toggleDetails,
-        }}
+        detailsToggle={selection.detailsToggle}
       />
       <AdminListView
         inspectorTitle="Announcement details"
-        detailsVisible={selection.detailsVisible}
-        mobileDetailsOpen={selection.mobileDetailsOpen}
-        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
+        {...selection.inspector}
         details={
           selection.selected && (
             <AnnouncementInspector
@@ -400,17 +393,9 @@ function AdminAnnouncementsPage() {
             />
           )
         }
-        isPending={listState.isPending}
-        isError={listState.isError}
+        {...listState}
         errorMessage="Could not load announcements. Refresh or sign in again."
-        pagination={{
-          count: visibleRows.length,
-          offset,
-          label: "announcements",
-          hasNext: page.hasNext,
-          onPrevious: page.previous,
-          onNext: page.next,
-        }}
+        pagination={{ ...pagination, label: "announcements" }}
         columns={announcementTableColumns}
         header={
           <>

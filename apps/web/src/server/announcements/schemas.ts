@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 import { AnnouncementId, announcementVariants } from "@g13/domain/announcements";
 import { adminPageInput, localizedText } from "../admin/schemas";
 import { announcementStatuses, hasValidScheduleWindow } from "./schedule";
@@ -59,21 +59,7 @@ const announcementFields = {
 };
 
 /** The admin form's fields; the form also checks that the expiry follows the start. */
-export const announcementFieldNames = [
-  "variant",
-  "titleId",
-  "titleEn",
-  "bodyId",
-  "bodyEn",
-  "ctaOpenInNewTab",
-  "ctaHref",
-  "ctaLabelId",
-  "ctaLabelEn",
-  "startsAt",
-  "endsAt",
-  "countdownAt",
-  "enabled",
-] as const satisfies readonly (keyof typeof announcementFields)[];
+export const announcementFieldNames = Struct.keys(announcementFields);
 
 /** An announcement may run forever, but it may not expire before it starts. */
 export const AnnouncementFields = Schema.toStandardSchemaV1(

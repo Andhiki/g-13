@@ -1,5 +1,5 @@
 /** Round-trip counts for a database client. One trip per statement or batch call. */
-export type RoundTripStats = { roundTrips: number; statements: number };
+export type RoundTripStats = { roundTrips: number };
 
 /**
  * Wraps a D1 binding so tests can assert how many round trips a program makes.
@@ -12,7 +12,7 @@ export function countingDatabase(db: D1Database): {
   client: D1Database;
   stats: RoundTripStats;
 } {
-  const stats: RoundTripStats = { roundTrips: 0, statements: 0 };
+  const stats: RoundTripStats = { roundTrips: 0 };
   const realByProxy = new WeakMap<object, D1PreparedStatement>();
 
   const wrapStatement = (statement: D1PreparedStatement): D1PreparedStatement => {
@@ -20,22 +20,18 @@ export function countingDatabase(db: D1Database): {
       bind: (...values: unknown[]) => wrapStatement(statement.bind(...values)),
       first: (colName?: string) => {
         stats.roundTrips++;
-        stats.statements++;
         return colName === undefined ? statement.first() : statement.first(colName);
       },
       run: () => {
         stats.roundTrips++;
-        stats.statements++;
         return statement.run();
       },
       all: () => {
         stats.roundTrips++;
-        stats.statements++;
         return statement.all();
       },
       raw: () => {
         stats.roundTrips++;
-        stats.statements++;
         return statement.raw();
       },
     };
@@ -47,13 +43,10 @@ export function countingDatabase(db: D1Database): {
     prepare: (query: string) => wrapStatement(db.prepare(query)),
     batch: (statements: D1PreparedStatement[]) => {
       stats.roundTrips++;
-      stats.statements += statements.length;
       // Miniflare serialises its statements, so hand back the real ones.
       const real = statements.map((statement) => realByProxy.get(statement) ?? statement);
       return db.batch(real);
     },
-    exec: (query: string) => db.exec(query),
-    dump: () => db.dump(),
   } as unknown as D1Database;
 
   return { client, stats };

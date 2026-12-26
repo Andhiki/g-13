@@ -30,25 +30,17 @@ function AdminLecturersPage() {
     <CatalogManagementPage
       title="Lecturers"
       record="lecturer"
-      pluralLabel="lecturers"
-      addLabel="Add lecturer"
-      filterAriaLabel="Lecturer status filters"
       searchPlaceholder="Filter lecturer name or slug…"
       searchAriaLabel="Filter lecturers"
-      inspectorTitle="Lecturer details"
-      errorMessage="Could not load lecturers. Refresh or sign in again."
-      saveErrorMessage="Could not save lecturer. Refresh and try again."
       deleteSummary="This hides the lecturer from public listings and new review submissions. Existing reviews stay preserved and you can restore them anytime."
       restoreSummary="This restores the lecturer to the public directory and makes them available for new review submissions again."
       emptyIcon={<RiUserVoiceLine />}
       emptyCopy={{
-        searchTitle: "No matching lecturers",
         searchDescription:
           "Try another search term or clear the search to see catalogue lecturers.",
         activeTitle: "No lecturers yet",
         activeDescription:
           "Lecturers in the catalogue can be selected on public review pages. Add a lecturer if someone is missing.",
-        deletedTitle: "No deleted lecturers",
         deletedDescription:
           "Deleted lecturers are kept here so they can be restored without removing their review history.",
       }}
@@ -71,33 +63,13 @@ function AdminLecturersPage() {
       changeLifecycle={(input: LecturerLifecycleInput) =>
         changeAdminLecturerLifecycle({ data: input })
       }
-      renderRow={(lecturer, { selected, onSelect, onEdit, onLifecycle }) => (
-        <AdminLecturerRow
-          key={lecturer.id}
-          lecturer={lecturer}
-          selected={selected}
-          onSelect={onSelect}
-          onEdit={onEdit}
-          onLifecycle={onLifecycle}
-        />
+      renderRow={(lecturer, ctx) => (
+        <AdminLecturerRow key={lecturer.id} lecturer={lecturer} {...ctx} />
       )}
-      renderInspector={(lecturer, { onEdit, onLifecycle }) => (
-        <LecturerInspector
-          key={lecturer.id}
-          lecturer={lecturer}
-          onEdit={onEdit}
-          onLifecycle={onLifecycle}
-        />
+      renderInspector={(lecturer, ctx) => (
+        <LecturerInspector key={lecturer.id} lecturer={lecturer} {...ctx} />
       )}
-      renderForm={({ item, pending, error, onClose, onSubmit }) => (
-        <LecturerForm
-          lecturer={item}
-          pending={pending}
-          error={error}
-          onClose={onClose}
-          onSubmit={onSubmit}
-        />
-      )}
+      renderForm={({ item, ...form }) => <LecturerForm lecturer={item} {...form} />}
     />
   );
 }

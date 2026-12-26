@@ -115,11 +115,7 @@ export function FaqPage() {
                 <Typography as="h2" variant="subtitle1" color="strong" className="m-0">
                   {text(section.title)}
                 </Typography>
-                <Accordion.Root
-                  type="single"
-                  collapsible
-                  className="mt-2 divide-y divide-stroke-soft-200"
-                >
+                <Accordion.Root collapsible className="mt-2 divide-y divide-stroke-soft-200">
                   {section.items.map((item) => (
                     <Accordion.Item key={item.question} value={item.question}>
                       <Accordion.Header>

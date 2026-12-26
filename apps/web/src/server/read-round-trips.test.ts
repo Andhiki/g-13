@@ -35,7 +35,6 @@ function withDatabase(
   return withCountingDatabase(async (database, stats, runners) => {
     await seed(database);
     stats.roundTrips = 0;
-    stats.statements = 0;
     await body(database, stats, runners);
   });
 }

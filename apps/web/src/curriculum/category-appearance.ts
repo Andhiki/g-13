@@ -4,10 +4,12 @@ import type { BadgeTone } from "@/ui/badge";
 /** How one enum value looks everywhere it appears: its words and colour (DESIGN.md). */
 export type EnumAppearance = { label: string; tone: BadgeTone };
 
-const required = { tone: "information" } as const;
-const interest = { tone: "feature" } as const;
-const choice = { tone: "stable" } as const;
-const activity = { tone: "away" } as const;
+// One colour per meaning, shared across enums (DESIGN.md): required work is information,
+// interest work is feature, open choices are stable, activities are away.
+export const required = { tone: "information" } as const;
+export const interest = { tone: "feature" } as const;
+export const choice = { tone: "stable" } as const;
+export const activity = { tone: "away" } as const;
 
 /** The document's category labels stay as printed; their colour says which family they are. */
 export const categoryAppearance: Record<CourseCategory, EnumAppearance> = {

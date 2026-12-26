@@ -5,7 +5,7 @@ import { runAndPurge } from "../edge-cache";
 import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import { listPublicResources } from "./repository";
 import {
-  CreateResourceInput,
+  ResourceFields,
   ReorderResourcesInput,
   ResourceLifecycleInput,
   ResourcePageInput,
@@ -31,7 +31,7 @@ export const loadAdminResources = createServerFn({ method: "GET" })
 
 export const createAdminResource = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
-  .validator(validateRequest(CreateResourceInput))
+  .validator(validateRequest(ResourceFields))
   .handler(({ data, context: { session } }) =>
     runAndPurge(resourcesCacheTag, createResource(session.user, data), session.user),
   );

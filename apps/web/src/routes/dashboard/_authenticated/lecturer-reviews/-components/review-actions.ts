@@ -1,6 +1,6 @@
 import { RiCheckLine, RiDeleteBinLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import type { RemixiconComponentType } from "@remixicon/react";
-import type { EnumAppearance } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
+import type { EnumAppearance } from "@/curriculum/category-appearance";
 import type { ReviewAction, ReviewState } from "@/server/reviews/moderation";
 
 export const reviewStatusAppearance = {

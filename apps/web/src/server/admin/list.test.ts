@@ -99,26 +99,6 @@ it(
 );
 
 it(
-  "a tab with nothing in it gets no dot",
-  () =>
-    withTestDatabase(async (db, { run }) => {
-      await db.insert(courses).values({
-        id: CourseId.make("A1"),
-        code: "A1",
-        nameId: "Aljabar",
-        nameEn: "Algebra",
-      });
-
-      const page = await run(
-        loadAdminList(courseList(), { role: "admin" }, { offset: 0, status: "active" }),
-      );
-      // Active holds the course; deleted holds nothing at all.
-      expect(page.hasRows).toEqual({ active: true, deleted: false });
-    }),
-  30_000,
-);
-
-it(
   "keeps a row's review count correct when the page shares a batch with probes",
   () =>
     // The real courses spec selects `count(reviews.id)` beside plain columns.

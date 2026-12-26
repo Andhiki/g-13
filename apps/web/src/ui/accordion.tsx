@@ -1,5 +1,5 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
-import type { ComponentProps, ElementType, HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   Accordion as AccordionPrimitive,
   AccordionHeader as AccordionHeaderPrimitive,
@@ -9,22 +9,6 @@ import {
 } from "@ui-sdk/react/accordion";
 import { RiAddLine, RiSubtractLine } from "@remixicon/react";
 import { cn } from "./tv";
-
-function AccordionRoot({
-  type: _type,
-  defaultValue,
-  ...props
-}: Omit<ComponentProps<typeof AccordionPrimitive>, "multiple" | "defaultValue"> & {
-  type?: "single";
-  defaultValue?: string;
-}) {
-  return (
-    <AccordionPrimitive
-      defaultValue={defaultValue !== undefined ? [defaultValue] : undefined}
-      {...props}
-    />
-  );
-}
 
 function AccordionItem({ className, ...rest }: ComponentProps<typeof AccordionItemPrimitive>) {
   return (
@@ -59,27 +43,17 @@ function AccordionTrigger({
   );
 }
 
-type AccordionArrowProps = HTMLAttributes<HTMLDivElement> & {
-  openIcon?: ElementType;
-  closeIcon?: ElementType;
-};
-
-function AccordionArrow({
-  className,
-  openIcon: OpenIcon = RiAddLine,
-  closeIcon: CloseIcon = RiSubtractLine,
-  ...rest
-}: AccordionArrowProps) {
+function AccordionArrow({ className, ...rest }: ComponentProps<typeof RiAddLine>) {
   return (
     <>
-      <OpenIcon
+      <RiAddLine
         className={cn(
           "size-5 text-text-sub-600 transition duration-200 ease-out group-hover/accordion:text-text-strong-950 group-data-open/accordion:hidden",
           className,
         )}
         {...rest}
       />
-      <CloseIcon
+      <RiSubtractLine
         className={cn("size-5 text-text-sub-600 hidden group-data-open/accordion:block", className)}
         {...rest}
       />
@@ -112,7 +86,7 @@ function AccordionContent({
 }
 
 export const Accordion = {
-  Root: AccordionRoot,
+  Root: AccordionPrimitive,
   Header: AccordionHeaderPrimitive,
   Item: AccordionItem,
   Trigger: AccordionTrigger,

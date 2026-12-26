@@ -19,7 +19,6 @@ import {
   PrerequisiteRejected,
 } from "./errors";
 import {
-  activeCatalogCourseExists,
   curriculumCourseExists,
   deleteCurriculumCourse,
   deletePlacement,
@@ -35,9 +34,10 @@ import {
   getCurriculumEditionData,
   getPrerequisiteGraph,
   replacePrerequisites,
-  setCatalogCourseLink,
 } from "./repository";
-import { equalWeightAverage } from "../reviews/read.service";
+import { courses } from "@g13/db/schema/courses";
+import { countActiveIds } from "../teaching/repository";
+import { overallAverage } from "../reviews/read.service";
 import type {
   CreateCurriculumCourseInput,
   CurriculumCourseInput,
@@ -244,10 +244,12 @@ export const linkCatalogCourse = Effect.fn("linkCatalogCourse")(function* (
   input: LinkCatalogCourseInput,
 ) {
   yield* requireCourseAccess(actor, input.curriculumCourseId, input.curriculumId);
-  if (input.courseId && !(yield* activeCatalogCourseExists(input.courseId))) {
+  if (input.courseId && (yield* countActiveIds(courses, [input.courseId])) === 0) {
     return yield* new CatalogCourseUnavailable();
   }
-  yield* setCatalogCourseLink(input.curriculumId, input.curriculumCourseId, input.courseId);
+  yield* updateCurriculumCourse(input.curriculumId, input.curriculumCourseId, {
+    courseId: input.courseId,
+  });
   return input;
 });
 
@@ -406,11 +408,7 @@ export const getCourseDetails = Effect.fn("getCourseDetails")(function* (
       id: lecturer.id,
       name: lecturer.name,
       reviewCount: Number(lecturer.reviewCount),
-      overallAverage: equalWeightAverage(
-        lecturer.clarityAverage,
-        lecturer.supportAverage,
-        lecturer.organizationAverage,
-      ),
+      overallAverage: overallAverage(lecturer),
     })),
   };
 });

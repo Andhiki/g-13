@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryKey, UseQueryOptions } from "@tanstack/react-query";
+import { softDeleteStatuses } from "@/server/admin/schemas";
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
 import { useAdminList } from "../-client/useAdminList";
@@ -12,16 +13,13 @@ import { AdminListView } from "./AdminListView";
 import { AdminPageHeader } from "./AdminPageHeader";
 import { RecordLifecycleModal } from "./RecordLifecycleModal";
 
-type CatalogStatus = "active" | "deleted";
-
-const catalogStatuses = ["active", "deleted"] as const satisfies readonly CatalogStatus[];
+type CatalogStatus = (typeof softDeleteStatuses)[number];
 
 function catalogEmptyAction({
   needle,
   status,
   activeHasRows,
-  pluralLabel,
-  addLabel,
+  record,
   onClearSearch,
   onViewActive,
   onCreate,
@@ -29,8 +27,7 @@ function catalogEmptyAction({
   needle: string;
   status: CatalogStatus;
   activeHasRows: boolean;
-  pluralLabel: string;
-  addLabel: string;
+  record: string;
   onClearSearch: () => void;
   onViewActive: () => void;
   onCreate: () => void;
@@ -45,14 +42,14 @@ function catalogEmptyAction({
   if (status === "deleted" && activeHasRows) {
     return (
       <Button.Root size="small" variant="neutral" mode="stroke" onClick={onViewActive}>
-        View active {pluralLabel}
+        View active {record}s
       </Button.Root>
     );
   }
   if (status === "active") {
     return (
       <FancyButton.Root size="small" onClick={onCreate}>
-        {addLabel}
+        Add {record}
       </FancyButton.Root>
     );
   }
@@ -161,24 +158,16 @@ type CatalogManagementPageProps<
 > = {
   title: string;
   record: string;
-  pluralLabel: string;
-  addLabel: string;
-  filterAriaLabel: string;
   searchPlaceholder: string;
   searchAriaLabel: string;
-  inspectorTitle: string;
-  errorMessage: string;
-  saveErrorMessage: string;
   formatSaveError?: (error: unknown) => string | undefined;
   deleteSummary: string;
   restoreSummary: string;
   emptyIcon: ReactNode;
   emptyCopy: {
-    searchTitle: string;
     searchDescription: string;
     activeTitle: string;
     activeDescription: string;
-    deletedTitle: string;
     deletedDescription: string;
   };
   columns: string;
@@ -202,13 +191,11 @@ type CatalogManagementPageProps<
     row: Data["rows"][number],
     ctx: {
       selected: boolean;
-      query: string;
-      needle: string;
-      rowsCount: number;
       onSelect: () => void;
       onEdit: (row: Data["rows"][number]) => void;
       onLifecycle: (input: LifecycleInput, label: string) => void;
     },
+    list: { query: string; needle: string; rowsCount: number },
   ) => ReactNode;
   renderInspector: (
     row: Data["rows"][number],
@@ -233,17 +220,18 @@ export function CatalogManagementPage<
   Key extends QueryKey,
 >(props: CatalogManagementPageProps<Data, Fields, LifecycleInput, Key>) {
   type Row = Data["rows"][number];
+  const { record } = props;
+  const recordTitle = record.charAt(0).toUpperCase() + record.slice(1);
   const {
     query,
     setQuery,
     needle,
-    offset,
     status,
     setStatus,
     hasRows,
     listState,
     rows: baseRows,
-    page,
+    pagination,
   } = useAdminList("active", props.listQuery, props.initialHasRows);
   const visibleRows = props.transformRows ? props.transformRows(baseRows, needle) : baseRows;
   const selection = useAdminSelection<Row>(visibleRows, listState);
@@ -266,19 +254,21 @@ export function CatalogManagementPage<
   };
 
   const formError = crud.saveMutation.isError
-    ? (props.formatSaveError?.(crud.saveMutation.error) ?? props.saveErrorMessage)
+    ? (props.formatSaveError?.(crud.saveMutation.error) ??
+      `Could not save ${record}. Refresh and try again.`)
     : undefined;
 
   const renderedRows = visibleRows.map((row) =>
-    props.renderRow(row, {
-      selected: selection.selected?.id === row.id,
-      query,
-      needle,
-      rowsCount: visibleRows.length,
-      onSelect: () => selection.select(row.id),
-      onEdit: crud.openEdit,
-      onLifecycle: crud.confirmLifecycle,
-    }),
+    props.renderRow(
+      row,
+      {
+        selected: selection.selected?.id === row.id,
+        onSelect: () => selection.select(row.id),
+        onEdit: crud.openEdit,
+        onLifecycle: crud.confirmLifecycle,
+      },
+      { query, needle, rowsCount: visibleRows.length },
+    ),
   );
 
   return (
@@ -287,13 +277,13 @@ export function CatalogManagementPage<
         title={props.title}
         action={
           <FancyButton.Root size="xxsmall" onClick={crud.openCreate}>
-            {props.addLabel}
+            Add {record}
           </FancyButton.Root>
         }
       />
       <AdminFilterBar
-        ariaLabel={props.filterAriaLabel}
-        tabs={catalogStatuses.map((value) => ({
+        ariaLabel={`${recordTitle} status filters`}
+        tabs={softDeleteStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
           has: hasRows[value],
@@ -309,17 +299,11 @@ export function CatalogManagementPage<
           placeholder: props.searchPlaceholder,
           ariaLabel: props.searchAriaLabel,
         }}
-        detailsToggle={{
-          available: listState.isPending || !!selection.selected,
-          visible: selection.detailsVisible,
-          onToggle: selection.toggleDetails,
-        }}
+        detailsToggle={selection.detailsToggle}
       />
       <AdminListView
-        inspectorTitle={props.inspectorTitle}
-        detailsVisible={selection.detailsVisible}
-        mobileDetailsOpen={selection.mobileDetailsOpen}
-        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
+        inspectorTitle={`${recordTitle} details`}
+        {...selection.inspector}
         details={
           selection.selected &&
           props.renderInspector(selection.selected, {
@@ -327,21 +311,18 @@ export function CatalogManagementPage<
             onLifecycle: crud.confirmLifecycle,
           })
         }
-        isPending={listState.isPending}
-        isError={listState.isError}
-        errorMessage={props.errorMessage}
+        {...listState}
+        errorMessage={`Could not load ${record}s. Refresh or sign in again.`}
         pagination={{
-          count: visibleRows.length,
-          offset,
-          label: props.pluralLabel,
-          hasNext: page.hasNext,
+          ...pagination,
+          label: `${record}s`,
           onPrevious: () => {
             props.onResetView?.();
-            page.previous();
+            pagination.onPrevious();
           },
           onNext: () => {
             props.onResetView?.();
-            page.next();
+            pagination.onNext();
           },
         }}
         banner={props.banner}
@@ -351,10 +332,10 @@ export function CatalogManagementPage<
         emptyState={{
           icon: props.emptyIcon,
           title: needle
-            ? props.emptyCopy.searchTitle
+            ? `No matching ${record}s`
             : status === "active"
               ? props.emptyCopy.activeTitle
-              : props.emptyCopy.deletedTitle,
+              : `No deleted ${record}s`,
           description: needle
             ? props.emptyCopy.searchDescription
             : status === "active"
@@ -364,8 +345,7 @@ export function CatalogManagementPage<
             needle,
             status,
             activeHasRows: hasRows.active,
-            pluralLabel: props.pluralLabel,
-            addLabel: props.addLabel,
+            record,
             onClearSearch: () => setQuery(""),
             onViewActive: () => switchStatus("active"),
             onCreate: crud.openCreate,
@@ -393,7 +373,7 @@ export function CatalogManagementPage<
         })}
       </AdminFormModal>
       <RecordLifecycleModal
-        record={props.record}
+        record={record}
         confirmation={crud.confirmation}
         deleteSummary={props.deleteSummary}
         restoreSummary={props.restoreSummary}

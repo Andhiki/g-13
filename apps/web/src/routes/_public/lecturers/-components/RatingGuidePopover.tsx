@@ -32,7 +32,6 @@ export function RatingGuidePopover() {
       </Popover.Trigger>
       <Popover.Content
         inline
-        showArrow={false}
         aria-labelledby="rating-guide-title"
         className="absolute start-0 top-full mt-2 w-full max-w-sm rounded-10 p-4 text-left focus:outline-none"
       >

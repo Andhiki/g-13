@@ -10,13 +10,11 @@ import { Settings } from "./settings";
 export function MobileNavDrawer({
   menuOpen,
   onOpenChange,
-  onClose,
   brandLogo,
   menuIcon,
 }: {
   menuOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onClose: () => void;
   brandLogo: ReactNode;
   menuIcon: ReactNode;
 }) {
@@ -51,7 +49,7 @@ export function MobileNavDrawer({
               <Link
                 to={item.to}
                 search={"search" in item ? item.search : undefined}
-                onClick={onClose}
+                onClick={() => onOpenChange(false)}
                 activeProps={ACTIVE_NAV_PROPS}
               >
                 {t(item.labelKey)}

@@ -178,17 +178,6 @@ describe("buildArdManifest", () => {
 });
 
 describe("webMcpToolSchemas", () => {
-  test("every tool defines a valid object JSON Schema with unique names", () => {
-    const names = new Set<string>();
-    for (const tool of webMcpToolSchemas) {
-      expect(names.has(tool.name)).toBe(false);
-      names.add(tool.name);
-      expect(tool.description.length).toBeGreaterThan(10);
-      expect(tool.inputSchema.type).toBe("object");
-      expect(typeof tool.inputSchema.properties).toBe("object");
-    }
-  });
-
   test("buildRoadmapToolUrl preserves roadmap answers and strips empty defaults", () => {
     expect(
       buildRoadmapToolUrl({

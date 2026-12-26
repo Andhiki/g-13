@@ -56,7 +56,6 @@ function SemesterTrack({
       >
         <div
           aria-hidden="true"
-          data-semester-band=""
           style={{
             clipPath: bandClip,
             opacity: visible.length ? 1 : 0,

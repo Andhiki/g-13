@@ -2,7 +2,7 @@ import { searchText } from "@/search";
 
 const adminSearchMaxLength = 512;
 
-export type AdminListSearch = { q?: string };
+type AdminListSearch = { q?: string };
 
 /**
  * Pure URL search validators for dashboard routes. Kept free of `effect/Schema`

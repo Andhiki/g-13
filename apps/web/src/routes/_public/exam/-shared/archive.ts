@@ -161,11 +161,7 @@ export function browseArchive({
   const year = course.years.find((entry) => entry.name === location[1]);
   if (!year) {
     const entries: ArchiveEntry[] = [...course.years]
-      .sort(
-        (a, b) =>
-          Number(a.name === "Tanpa tahun") - Number(b.name === "Tanpa tahun") ||
-          b.name.localeCompare(a.name, "id", { numeric: true }),
-      )
+      .sort((a, b) => compareYearNames(a.name, b.name))
       .map((entry) => ({
         kind: "folder",
         id: entry.name,
@@ -222,4 +218,12 @@ export function resolveArchive(
     location: [course.id, year.name],
     paper: year.papers.find((entry) => entry.id === search.file) ?? null,
   };
+}
+
+/** Newest year first, with undated papers last. */
+export function compareYearNames(a: string, b: string) {
+  return (
+    Number(a === "Tanpa tahun") - Number(b === "Tanpa tahun") ||
+    b.localeCompare(a, "id", { numeric: true })
+  );
 }

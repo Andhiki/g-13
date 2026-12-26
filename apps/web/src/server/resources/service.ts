@@ -21,7 +21,7 @@ import {
 } from "./repository";
 import type { ResourceSortUpdate } from "./repository";
 import type {
-  CreateResourceInput,
+  ResourceFields,
   ReorderResourcesInput,
   ResourceLifecycleInput,
   ResourceStatus,
@@ -50,7 +50,7 @@ export const inspectResources = Effect.fn("inspectResources")(function* (
 
 export const createResource = Effect.fn("createResource")(function* (
   actor: Actor,
-  input: CreateResourceInput,
+  input: ResourceFields,
 ) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
   const created = yield* createResourceRecord(input);
@@ -100,9 +100,6 @@ export const reorderResources = Effect.fn("reorderResources")(function* (
   const slots = currentRows.map((row) => row.sortOrder);
   const oldIndex = currentOrder.indexOf(input.movedId);
   const newIndex = input.orderedIds.indexOf(input.movedId);
-  if (oldIndex < 0 || newIndex < 0) {
-    return yield* new ResourceActionUnavailable();
-  }
 
   // A single drag moves one row; every other row keeps its relative order.
   const currentWithoutMoved = currentOrder.filter((id) => id !== input.movedId);

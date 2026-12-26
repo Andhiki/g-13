@@ -45,9 +45,7 @@ export function CopyCourseButton({ value, label }: { value: string; label: strin
             </span>
           </CompactButton>
         </Tooltip.Trigger>
-        <Tooltip.Content size="xsmall" side="bottom">
-          {statusLabel}
-        </Tooltip.Content>
+        <Tooltip.Content side="bottom">{statusLabel}</Tooltip.Content>
       </Tooltip.Root>
       <span role="status" className="sr-only">
         {status === "idle" ? "" : statusLabel}

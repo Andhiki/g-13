@@ -11,10 +11,8 @@ const badgeVariants = tv({
       medium: "h-5 gap-1.5 px-2 text-label-2xs",
     },
     variant: {
-      filled: "bg-faded-base text-static-white",
       light: "bg-faded-light text-faded-dark",
       lighter: "bg-faded-lighter text-faded-base",
-      stroke: "ring-1 ring-inset ring-current text-faded-base",
       information: "bg-information-light text-information-dark",
       warning: "bg-warning-light text-warning-dark",
       success: "bg-success-light text-success-dark",
@@ -30,7 +28,7 @@ const badgeVariants = tv({
       tag: "h-auto rounded-xl px-2.5 py-1 leading-4 whitespace-normal",
     },
   },
-  defaultVariants: { variant: "filled", size: "small", shape: "pill" },
+  defaultVariants: { size: "small", shape: "pill" },
 });
 
 type BadgeProps = ComponentProps<"div"> & VariantProps<typeof badgeVariants>;

@@ -8,7 +8,6 @@ export function useAdminSelection<Row extends { id: string }>(
   options?: {
     selectedId?: string | null;
     onSelectId?: (id: string) => void;
-    initialSelectedId?: string | null;
     initialMobileOpen?: boolean;
     fallback?: (rows: readonly Row[]) => Row | undefined;
     resolve?: (selectedId: string | null, rows: readonly Row[]) => Row | undefined;
@@ -18,9 +17,7 @@ export function useAdminSelection<Row extends { id: string }>(
 ) {
   const { detailsOpen, setDetailsOpen } = useAdminLayout();
   const isDesktop = useMediaQuery(desktopInspectorQuery, null) ?? true;
-  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(
-    options?.initialSelectedId ?? null,
-  );
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(options?.initialMobileOpen ?? false);
 
   const selectedId = options?.selectedId !== undefined ? options.selectedId : internalSelectedId;
@@ -43,17 +40,22 @@ export function useAdminSelection<Row extends { id: string }>(
     setMobileDetailsOpen(!isDesktop);
   };
 
-  const toggleDetails = () => setDetailsOpen((open) => !open);
-
   return {
-    selectedId,
-    setSelectedId,
-    mobileDetailsOpen,
-    setMobileDetailsOpen,
-    detailsOpen,
-    toggleDetails,
     selected,
-    detailsVisible,
     select,
+    setSelectedId,
+    setMobileDetailsOpen,
+    /** Props for `AdminFilterBar`. */
+    detailsToggle: {
+      available: isPending || !!selected,
+      visible: detailsVisible,
+      onToggle: () => setDetailsOpen((open) => !open),
+    },
+    /** Props for `AdminListView`. */
+    inspector: {
+      detailsVisible,
+      mobileDetailsOpen,
+      onMobileDetailsOpenChange: setMobileDetailsOpen,
+    },
   };
 }

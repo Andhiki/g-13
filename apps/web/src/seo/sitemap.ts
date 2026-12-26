@@ -18,8 +18,8 @@ type SitemapEdition = {
 
 export type SitemapData = {
   editions: readonly SitemapEdition[];
-  examCourses: readonly { id: string; createdAt?: string | null }[];
-  examUpdatedAt?: string;
+  examCourses: readonly { id: string }[];
+  examUpdatedAt: string;
   lecturers: readonly { id: string }[];
 };
 
@@ -44,19 +44,11 @@ export function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
-/** Formats a timestamp as a W3C date (`YYYY-MM-DD`), or returns undefined when invalid. */
-export function formatLastMod(value: string | null | undefined): string | undefined {
-  if (!value) return undefined;
-  const timestamp = Date.parse(value);
-  if (Number.isNaN(timestamp)) return undefined;
-  return new Date(timestamp).toISOString().slice(0, 10);
-}
-
 /** Collects every canonical, indexable public URL for the sitemap, without duplicates. */
 export function buildSitemapEntries(data: SitemapData): SitemapEntry[] {
   const entries: SitemapEntry[] = [];
   const seen = new Set<string>();
-  const examLastMod = formatLastMod(data.examUpdatedAt);
+  const examLastMod = data.examUpdatedAt.slice(0, 10);
 
   const add = (loc: string, lastmod?: string) => {
     if (seen.has(loc)) return;
@@ -75,10 +67,7 @@ export function buildSitemapEntries(data: SitemapData): SitemapEntry[] {
   }
 
   for (const course of data.examCourses) {
-    add(
-      canonicalUrl("/exam", { course: course.id }),
-      formatLastMod(course.createdAt) ?? examLastMod,
-    );
+    add(canonicalUrl("/exam", { course: course.id }), examLastMod);
   }
 
   for (const lecturer of data.lecturers) {

@@ -36,7 +36,7 @@ export function buildSiteGraphJsonLd({
   siteName: string;
   description: string;
   language: Language;
-  navigation?: readonly BreadcrumbItem[];
+  navigation: readonly BreadcrumbItem[];
 }) {
   return {
     "@context": schemaContext,
@@ -64,11 +64,11 @@ export function buildSiteGraphJsonLd({
         inLanguage: language,
         publisher: { "@id": organizationId },
       },
-      ...(navigation?.map((item) => ({
+      ...navigation.map((item) => ({
         "@type": "SiteNavigationElement",
         name: item.name,
         url: item.url,
-      })) ?? []),
+      })),
     ],
   };
 }
@@ -129,8 +129,8 @@ export function buildCourseJsonLd({
   courseCode: string;
   name: string;
   description: string;
-  numberOfCredits?: number | null;
-  prerequisiteNames?: readonly string[];
+  numberOfCredits: number | null;
+  prerequisiteNames: readonly string[];
 }) {
   const course: Record<string, unknown> = {
     "@context": schemaContext,
@@ -145,12 +145,9 @@ export function buildCourseJsonLd({
       sameAs: "https://ugm.ac.id",
     },
   };
-  if (courseCode.trim()) course.courseCode = courseCode.trim();
-  if (typeof numberOfCredits === "number" && Number.isFinite(numberOfCredits)) {
-    course.numberOfCredits = numberOfCredits;
-  }
-  const prerequisites = (prerequisiteNames ?? []).filter((value) => value.trim().length > 0);
-  if (prerequisites.length > 0) course.coursePrerequisites = prerequisites;
+  if (courseCode) course.courseCode = courseCode;
+  if (numberOfCredits !== null) course.numberOfCredits = numberOfCredits;
+  if (prerequisiteNames.length > 0) course.coursePrerequisites = prerequisiteNames;
   return course;
 }
 
@@ -166,9 +163,9 @@ export function buildCollectionPageJsonLd({
   language: Language;
   name: string;
   description: string;
-  numberOfItems?: number;
+  numberOfItems: number;
 }) {
-  const page: Record<string, unknown> = {
+  return {
     "@context": schemaContext,
     "@type": "CollectionPage",
     url,
@@ -176,12 +173,6 @@ export function buildCollectionPageJsonLd({
     description,
     inLanguage: language,
     isPartOf: { "@id": websiteId },
+    mainEntity: { "@type": "ItemList", numberOfItems },
   };
-  if (typeof numberOfItems === "number" && Number.isFinite(numberOfItems) && numberOfItems >= 0) {
-    page.mainEntity = {
-      "@type": "ItemList",
-      numberOfItems,
-    };
-  }
-  return page;
 }

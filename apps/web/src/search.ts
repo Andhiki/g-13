@@ -13,9 +13,7 @@ export function searchText(value: unknown): string | undefined {
  * course deep links match without triggering a quoting redirect.
  */
 export function parseRouterSearch(searchStr: string): Record<string, unknown> {
-  const parsed: unknown = defaultParseSearch(searchStr);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-  const result: Record<string, unknown> = Object.fromEntries(Object.entries(parsed));
+  const result: Record<string, unknown> = { ...defaultParseSearch(searchStr) };
   if (typeof result.kurikulum === "number" && Number.isFinite(result.kurikulum)) {
     result.kurikulum = String(result.kurikulum);
   }

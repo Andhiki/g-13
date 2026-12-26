@@ -79,10 +79,8 @@ export function formatMonthYear(date: Date, locale: string): string {
 }
 
 /** A full Jakarta date and time, cached per locale. */
-export function formatLongDateTime(date: Date | number | string, locale: string): string {
-  return longDateTimeFormatters[langKey(locale)].format(
-    date instanceof Date ? date : new Date(date),
-  );
+export function formatLongDateTime(date: string, locale: string): string {
+  return longDateTimeFormatters[langKey(locale)].format(new Date(date));
 }
 
 /** How old something is, in whole days, months, or years. */

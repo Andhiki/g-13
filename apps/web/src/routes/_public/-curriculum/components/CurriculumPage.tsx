@@ -49,7 +49,6 @@ export function CurriculumPage() {
       }
     >
       <Overlay
-        controlsLabel={text("Curriculum")}
         shortcutDescription="Toggle curriculum selection"
         navigation={
           <SemesterFilter
@@ -88,7 +87,6 @@ export function CurriculumPage() {
       >
         <div
           ref={stage}
-          data-map-stage
           aria-hidden={view !== "map"}
           inert={view !== "map"}
           className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden"

@@ -61,20 +61,10 @@ export function RoadmapResult({
   useKeyboardShortcuts(semesterShortcuts(lastSemester, navigateToSemester));
   const selected = plan.courses.find((x) => x.course.id === selectedId);
   const data = input.edition.curriculum;
-  const detailsData = {
-    ...data,
-    all: [
-      ...data.all,
-      ...plan.courses
-        .filter((x) => !data.all.some((c) => c.id === x.course.id))
-        .map((x) => x.course),
-    ],
-  };
 
   return (
     <div className="h-[calc(100dvh-var(--app-header-height))] w-full overflow-hidden bg-bg-weak-25 text-text-strong-950">
       <Overlay
-        controlsLabel={text("Roadmap filters")}
         shortcutDescription="Toggle filters"
         panelCopy={{
           title: text("Roadmap filters"),
@@ -162,7 +152,7 @@ export function RoadmapResult({
       <CourseDetails
         modal={false}
         course={selected?.course ?? data.all.find((course) => course.id === selectedId) ?? null}
-        data={detailsData}
+        data={data}
         relations={plan.relations}
         select={choose}
         close={() => setSelectedId(null)}

@@ -1,6 +1,7 @@
 import {
   AdminTableInspectButton,
   AdminTableMeta,
+  AdminTableNumber,
   AdminTableRow,
 } from "@/routes/dashboard/_authenticated/-components/AdminTable";
 import { CatalogRowActions } from "@/routes/dashboard/_authenticated/-components/CatalogLifecycleActions";
@@ -68,13 +69,7 @@ export function AdminCourseRow({
         </AdminTableMeta>
       </div>
 
-      <Typography
-        variant="caption"
-        color="muted"
-        className="hidden tabular-nums lg:block lg:text-right"
-      >
-        {course.reviewCount}
-      </Typography>
+      <AdminTableNumber>{course.reviewCount}</AdminTableNumber>
 
       <CatalogRowActions
         deleted={deleted}

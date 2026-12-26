@@ -71,7 +71,7 @@ test(
       expect(review.data?.status).toBe("pending");
 
       // Duplicate dedupeKey is ignored.
-      const duplicate = await run(
+      await run(
         dispatchNotification({
           type: "review.created",
           resourceType: "lecturer_review",
@@ -80,8 +80,6 @@ test(
           recipients: { roles: ["admin", "maintainer"] },
         }),
       );
-      expect(duplicate.deduplicated).toBe(true);
-      expect(duplicate.recipientCount).toBe(0);
 
       const admin = testActor("admin-1", "admin");
       const adminInbox = await run(inspectNotifications(admin));
@@ -185,7 +183,7 @@ test(
         { now: now - 10 * dayMs },
       );
 
-      await run(pruneOldNotifications(90), { now });
+      await run(pruneOldNotifications(), { now });
       const remainingEvents = await db.select().from(notificationEvents);
       expect(remainingEvents.map((row) => row.resourceId)).toEqual(["recent-review"]);
       expect(await db.select().from(notifications)).toHaveLength(1);

@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import type { Edge } from "@xyflow/react";
 import { isCore } from "@/courses/course-utils";
 import { LANE_STEP } from "./model";
-import type { CourseNodeData, LaneNodeData, MapCourseState, MapNode } from "./model";
+import type { CourseNodeData, MapCourseState, MapNode } from "./model";
 
 export type CourseNode = Extract<MapNode, { type: "course" }>;
 export type LaneNode = Extract<MapNode, { type: "lane" }>;
@@ -47,13 +47,7 @@ export function createLaneNode(options: {
   style?: CSSProperties;
   className?: string;
   zIndex?: number;
-  locked?: boolean;
 }): LaneNode {
-  const data: LaneNodeData = {
-    kind: "lane",
-    title: options.title,
-    active: options.active ?? false,
-  };
   return {
     id: options.id,
     type: "lane",
@@ -61,9 +55,7 @@ export function createLaneNode(options: {
     ...(options.style ? { style: options.style } : null),
     ...(options.className ? { className: options.className } : null),
     ...(options.zIndex !== undefined ? { zIndex: options.zIndex } : null),
-    data,
-    selectable: false,
-    ...(options.locked ? { draggable: false, connectable: false } : null),
+    data: { title: options.title, active: options.active ?? false },
   };
 }
 
@@ -91,7 +83,6 @@ export function focusNeighborPositions(
   incoming: readonly string[],
   outgoing: readonly string[],
   yOf: (id: string) => number,
-  rowStep = 120,
 ): Map<string, { x: number; y: number }> {
   const positions = new Map<string, { x: number; y: number }>();
   for (const [offset, ids] of [
@@ -102,7 +93,7 @@ export function focusNeighborPositions(
     sorted.forEach((id, index) => {
       positions.set(id, {
         x: center.x + offset,
-        y: center.y + (index - (sorted.length - 1) / 2) * rowStep,
+        y: center.y + (index - (sorted.length - 1) / 2) * 120,
       });
     });
   }
@@ -120,34 +111,20 @@ export function buildCourseGraph(options: {
   relations: readonly PrerequisiteRelation[];
   selectedId: string | null;
   choose: (id: string) => void;
-  sortNeighborsByY?: boolean;
-  coreIds?: ReadonlySet<string>;
-  edgeType?: "default" | "routed";
   edgeStyle?: (relation: PrerequisiteRelation) => CSSProperties;
-  edgeZIndex?: (relation: PrerequisiteRelation) => number;
 }): { nodes: CourseNode[]; edges: Edge[] } {
   const { placements, relations, selectedId, choose } = options;
-  const positions = new Map<string, (typeof placements)[number]["position"]>(
-    placements.map(({ course, position }) => [course.id, position]),
-  );
   const incoming = new Map<string, string[]>();
   const outgoing = new Map<string, string[]>();
   for (const relation of relations) {
     outgoing.set(relation.source, [...(outgoing.get(relation.source) ?? []), relation.target]);
     incoming.set(relation.target, [...(incoming.get(relation.target) ?? []), relation.source]);
   }
-  const byVerticalPosition = (left: string, right: string) =>
-    (positions.get(left)?.y ?? 0) - (positions.get(right)?.y ?? 0);
 
   const nodes: CourseNode[] = placements.map(({ course, position, className }) => {
     const courseIncoming = incoming.get(course.id) ?? [];
     const courseOutgoing = outgoing.get(course.id) ?? [];
-    if (options.sortNeighborsByY) {
-      courseIncoming.sort(byVerticalPosition);
-      courseOutgoing.sort(byVerticalPosition);
-    }
     const data: CourseNodeData = {
-      kind: "course",
       course,
       state: courseSelectionState(course.id, selectedId, courseIncoming, courseOutgoing),
       incoming: courseIncoming,
@@ -164,13 +141,11 @@ export function buildCourseGraph(options: {
     };
   });
 
-  const coreIds =
-    options.coreIds ??
-    new Set(placements.filter(({ course }) => isCore(course)).map(({ course }) => course.id));
-  const edgeType = options.edgeType ?? "routed";
+  const coreIds = new Set(
+    placements.filter(({ course }) => isCore(course)).map(({ course }) => course.id),
+  );
   const edges: Edge[] = relations.map((relation) => ({
     id: `${relation.source}->${relation.target}`,
-    type: edgeType,
     source: relation.source,
     target: relation.target,
     sourceHandle: "out",
@@ -179,7 +154,6 @@ export function buildCourseGraph(options: {
       optional: !coreIds.has(relation.source) || !coreIds.has(relation.target),
     },
     ...(options.edgeStyle ? { style: options.edgeStyle(relation) } : null),
-    ...(options.edgeZIndex ? { zIndex: options.edgeZIndex(relation) } : null),
   }));
 
   return { nodes, edges };

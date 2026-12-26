@@ -22,7 +22,6 @@ type TurnstileApi = {
   execute: (container: string | HTMLElement) => void;
   reset: (widgetId?: string) => void;
   remove: (widgetId?: string) => void;
-  getResponse: (widgetId?: string) => string | undefined;
 };
 
 declare global {
@@ -35,14 +34,10 @@ const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render
 let scriptPromise: Promise<TurnstileApi> | null = null;
 
 function loadTurnstile(): Promise<TurnstileApi> {
-  if (typeof window === "undefined") {
-    return Promise.reject(new Error("Turnstile requires a browser environment"));
-  }
   if (window.turnstile) return Promise.resolve(window.turnstile);
   if (scriptPromise) return scriptPromise;
   scriptPromise = new Promise<TurnstileApi>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
-    const script = existing ?? document.createElement("script");
+    const script = document.createElement("script");
     script.addEventListener(
       "load",
       () => {
@@ -64,13 +59,11 @@ function loadTurnstile(): Promise<TurnstileApi> {
       },
       { once: true },
     );
-    if (!existing) {
-      script.src = SCRIPT_SRC;
-      script.async = true;
-      script.defer = true;
-      // oxlint-disable-next-line unicorn/prefer-dom-node-append -- Cloudflare Workers types declare Element.append for HTMLRewriter
-      document.head.appendChild(script);
-    }
+    script.src = SCRIPT_SRC;
+    script.async = true;
+    script.defer = true;
+    // oxlint-disable-next-line unicorn/prefer-dom-node-append -- Cloudflare Workers types declare Element.append for HTMLRewriter
+    document.head.appendChild(script);
   });
   return scriptPromise;
 }

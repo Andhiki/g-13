@@ -1,12 +1,7 @@
 import { useContext } from "react";
-import type { ReactNode } from "react";
-import { BaseEdge, ReactFlowProvider } from "@xyflow/react";
+import { BaseEdge } from "@xyflow/react";
 import type { Edge, EdgeProps } from "@xyflow/react";
 import { ConnectionPaths } from "./graph-context";
-
-export function EdgeRouting({ children }: { children: ReactNode }) {
-  return <ReactFlowProvider>{children}</ReactFlowProvider>;
-}
 
 export function RoutedEdge(
   props: EdgeProps<Edge<{ visible: boolean; charging: boolean; moving: boolean; active: boolean }>>,
@@ -27,7 +22,6 @@ export function RoutedEdge(
       <BaseEdge
         id={props.id}
         path={path}
-        data-routed="true"
         interactionWidth={props.interactionWidth}
         className="transition-[stroke,stroke-width] duration-150 motion-reduce:transition-none"
         style={style}

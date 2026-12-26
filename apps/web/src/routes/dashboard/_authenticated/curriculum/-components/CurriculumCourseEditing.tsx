@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import type { CurriculumId, Placement } from "@g13/domain/curricula";
 import { AdminFormModal } from "@/routes/dashboard/_authenticated/-components/AdminFormModal";
@@ -12,11 +11,13 @@ import {
   saveAdminCoursePlacement,
   updateAdminCurriculumCourse,
 } from "@/server/curricula/handler";
+import { categoryAppearance } from "@/curriculum/category-appearance";
 import { Button } from "@/ui/button";
 import { CompactButton } from "@/ui/compact-button";
 import { Typography } from "@/ui/typography";
+import { textOnly } from "../-client/curriculum-course";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
-import { categoryAppearance } from "../-client/curriculum-enums";
+import { notLinkedAppearance } from "../-client/curriculum-enums";
 import { useCurriculumMutation } from "../-client/queries";
 import { CurriculumCourseFormModal } from "./CurriculumCourseFormModal";
 import { PlacementForm } from "./PlacementFormModal";
@@ -25,11 +26,9 @@ import { PlacementForm } from "./PlacementFormModal";
 export function PlacementsSection({
   curriculumId,
   course,
-  renderNote,
 }: {
   curriculumId: CurriculumId;
   course: AdminCurriculumCourse;
-  renderNote: (placement: AdminCurriculumCourse["placements"][number]) => ReactNode;
 }) {
   const target = { curriculumId, curriculumCourseId: course.id };
   const [editing, setEditing] = useState<{
@@ -107,7 +106,17 @@ export function PlacementsSection({
                 </CompactButton>
               </span>
             </div>
-            {renderNote({ position, ...placement })}
+            {placement.prerequisiteRaw && placement.prerequisiteRaw !== "-" && (
+              <Typography as="p" variant="caption" color="muted">
+                Printed prerequisites:{" "}
+                <span className="text-text-strong-950">{placement.prerequisiteRaw}</span>
+                {textOnly(course) && (
+                  <span className="ms-1.5 inline-flex align-middle">
+                    <EnumBadge appearance={notLinkedAppearance} />
+                  </span>
+                )}
+              </Typography>
+            )}
           </li>
         ))}
       </ul>

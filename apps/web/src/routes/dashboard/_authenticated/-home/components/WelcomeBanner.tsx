@@ -16,7 +16,8 @@ export function WelcomeBanner({
   return (
     <section className="flex items-center gap-4">
       <HalftoneIllustration
-        items={[{ glyph: "hand", transform: "rotate(-12 48 50)" }]}
+        glyph="hand"
+        transform="rotate(-12 48 50)"
         className="h-14 w-auto shrink-0 overflow-visible sm:h-16"
       />
       <div className="min-w-0 space-y-1">

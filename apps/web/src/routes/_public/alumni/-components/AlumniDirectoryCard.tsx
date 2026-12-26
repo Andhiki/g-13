@@ -59,7 +59,6 @@ export function AlumniDirectoryCard({ alumnus }: { alumnus: AlumniCard }) {
         <div className="flex items-start gap-2">
           <RiGraduationCapLine aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <Typography as="p" className="m-0 min-w-0 break-words">
-            {alumnus.education && `${alumnus.education} · `}
             {text("Class of {{v0}}", { v0: String(alumnus.batch) })}
           </Typography>
         </div>

@@ -1,8 +1,7 @@
 import { usePreference } from "@ui-sdk/react/preferences";
 import { RiComputerLine, RiMoonLine, RiSunLine } from "@remixicon/react";
-import { useThemePreference } from "./theme-preference";
 import type { ThemeMode } from "./theme-preference";
-import { themeMode } from "./theme-preferences";
+import { darkThemePreference, lightThemePreference, themeMode } from "./theme-preferences";
 import { Typography } from "./typography";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl } from "./segmented-control";
@@ -81,7 +80,8 @@ function ColorSchemeCard({
 export function ThemeSwitch() {
   const { t } = useTranslation();
   const mode = usePreference(themeMode);
-  const { schemes, setScheme } = useThemePreference();
+  const light = usePreference(lightThemePreference);
+  const dark = usePreference(darkThemePreference);
 
   return (
     <div className="space-y-5">
@@ -124,8 +124,10 @@ export function ThemeSwitch() {
             <ColorSchemeCard
               key={theme}
               mode={theme}
-              selectedScheme={schemes[theme]}
-              onSelect={(scheme) => setScheme(theme, scheme)}
+              selectedScheme={(theme === "light" ? light : dark).value}
+              onSelect={(scheme) =>
+                (theme === "light" ? lightThemePreference : darkThemePreference).set(scheme)
+              }
             />
           ))}
         </div>

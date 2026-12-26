@@ -131,7 +131,6 @@ export function buildLlmsFullTxt({
     "",
   ];
 
-  // Curricula
   lines.push("## Curricula", "");
   for (const edition of catalog) {
     const { curriculum, relations } = edition;
@@ -179,7 +178,6 @@ export function buildLlmsFullTxt({
     lines.push("");
   }
 
-  // FAQ
   lines.push("## FAQ", "");
   for (const section of faqSections) {
     const sectionItems = faqQuestions.filter((item) => item.section === section.id);
@@ -190,7 +188,6 @@ export function buildLlmsFullTxt({
     }
   }
 
-  // Exam archive index
   lines.push(
     "## Exam Archive Index",
     "",

@@ -33,7 +33,6 @@ function StarRatingInput({
     id: number;
     startX: number;
     captured: boolean;
-    dragged: boolean;
   } | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -48,7 +47,6 @@ function StarRatingInput({
           id: event.pointerId,
           startX: event.clientX,
           captured: false,
-          dragged: false,
         };
       }}
       onPointerMove={(event) => {
@@ -57,7 +55,6 @@ function StarRatingInput({
         if (!active.captured) {
           if (Math.abs(event.clientX - active.startX) < 6) return;
           active.captured = true;
-          active.dragged = true;
           event.currentTarget.setPointerCapture(event.pointerId);
         }
         const next = scoreFromPointerX(event.currentTarget, event.clientX, value);
@@ -65,7 +62,7 @@ function StarRatingInput({
       }}
       onPointerUp={(event) => {
         if (pointerRef.current?.id !== event.pointerId) return;
-        if (pointerRef.current.dragged) suppressClickRef.current = true;
+        if (pointerRef.current.captured) suppressClickRef.current = true;
         pointerRef.current = null;
       }}
       onPointerCancel={() => {

@@ -174,16 +174,7 @@ for (const failure of [
 ]) {
   test(`Review submission recovery: ${failure.name}`, async ({ app, browser, screen }) => {
     if (failure.name === "submission limit reached") {
-      await app.open(profile);
-      await expect
-        .poll(() =>
-          browser.evaluate(() => Boolean(localStorage.getItem("lecturer-review-browser-id"))),
-        )
-        .toBe(true);
-      const browserId = await browser.evaluate(
-        () => localStorage.getItem("lecturer-review-browser-id") ?? "",
-      );
-      await exhaustReviewLimit(localOrigin(app.baseUrl), "submission", browserId);
+      await exhaustReviewLimit(localOrigin(app.baseUrl), "submission");
     }
     const body = `This disposable review should never appear ${randomUUID()}.`;
     const submit = await fillReview({ app, browser, screen }, body, failure);

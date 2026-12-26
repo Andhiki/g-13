@@ -19,43 +19,24 @@ export const typographyVariants = tv({
       question: "font-display text-title-h5 sm:text-title-h4",
     },
     weight: {
-      inherit: "",
       medium: "font-medium",
-      semibold: "font-semibold",
-      bold: "font-bold",
     },
     color: {
       inherit: "",
       strong: "text-text-strong-950",
       muted: "text-text-sub-600",
       soft: "text-text-soft-400",
-      brand: "text-primary-base",
       danger: "text-error-base",
     },
     wrap: {
-      inherit: "",
       pretty: "text-pretty",
-      balance: "text-balance",
     },
   },
-  defaultVariants: { variant: "paragraph", weight: "inherit", color: "inherit", wrap: "inherit" },
+  defaultVariants: { variant: "paragraph", color: "inherit" },
 });
 
 type TextElement =
-  | "h1"
-  | "h2"
-  | "h3"
-  | "h4"
-  | "h5"
-  | "h6"
-  | "p"
-  | "span"
-  | "label"
-  | "small"
-  | "strong"
-  | "time"
-  | "dt"
-  | "dd";
+  "h1" | "h2" | "h3" | "h4" | "p" | "span" | "label" | "small" | "strong" | "time" | "dt" | "dd";
 type TypographyProps<T extends TextElement> = ComponentPropsWithRef<T> &
   VariantProps<typeof typographyVariants> & { as?: T };
 

@@ -1,9 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loadAdminCurriculum } from "@/server/curricula/handler";
-import {
-  adminQueryOptions,
-  adminRefetchOnFocus,
-} from "@/routes/dashboard/_authenticated/-client/admin-query";
+import { adminQueryOptions } from "@/routes/dashboard/_authenticated/-client/admin-query";
 import { curriculumEditError } from "./curriculum-edit-error";
 
 /** Every query a curriculum edit changes: the dashboard's and the public catalog. */
@@ -13,10 +10,8 @@ export const curriculumEditInvalidation = {
 };
 
 export const adminCurriculumQuery = (curriculumId: string | null) =>
-  adminQueryOptions(
-    ["admin", "curriculum", curriculumId] as const,
-    () => loadAdminCurriculum({ data: { curriculumId } }),
-    { refetchOnWindowFocus: adminRefetchOnFocus },
+  adminQueryOptions(["admin", "curriculum", curriculumId] as const, () =>
+    loadAdminCurriculum({ data: { curriculumId } }),
   );
 
 export function useCurriculumMutation<TVariables, TData>(

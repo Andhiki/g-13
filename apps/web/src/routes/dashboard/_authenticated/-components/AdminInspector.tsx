@@ -220,7 +220,7 @@ export function AdminInspectorTimeRow({
   );
 }
 
-export type AdminInspectorAction = {
+type AdminInspectorAction = {
   label: string;
   Icon: RemixiconComponentType;
   tone: "primary" | "neutral" | "error";

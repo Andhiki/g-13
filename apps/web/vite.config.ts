@@ -54,26 +54,6 @@ export default defineConfig({
         // Dynamic SSR is required for `/exam?course=<slug>` per-course metadata, `/faq` locale
         // cookies, HTTP `Link` discovery headers, and fresh D1 reads on curriculum/directory pages.
         enabled: false,
-        autoSubfolderIndex: false,
-        crawlLinks: true,
-        failOnError: false,
-        filter: ({ path }) =>
-          path !== "/" &&
-          path !== "/robots.txt" &&
-          path !== "/sitemap.xml" &&
-          path !== "/llms.txt" &&
-          path !== "/llms-full.txt" &&
-          !path.startsWith("/.well-known") &&
-          !path.startsWith("/exam") &&
-          !path.startsWith("/faq") &&
-          !path.startsWith("/privacy") &&
-          !path.startsWith("/roadmap") &&
-          !path.includes("?") &&
-          !path.startsWith("/dashboard") &&
-          !path.startsWith("/resources") &&
-          !path.startsWith("/lecturers") &&
-          !path.startsWith("/alumni") &&
-          !path.startsWith("/api"),
       },
     }),
     react(),

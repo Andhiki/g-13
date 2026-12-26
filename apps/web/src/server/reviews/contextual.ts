@@ -15,7 +15,6 @@ export const GROQ_MODEL_PARAMETERS = {
 
 export type ModerationDecision = "clear" | "flag" | "uncertain";
 export type ModelStatus = "ok" | "request_error" | "validation_error" | "not_run";
-export type ModerationInput = { body: string; displayName?: string };
 
 export type ModelClassification = {
   status: ModelStatus;
@@ -90,11 +89,9 @@ function readTokenCount(value: unknown): number | undefined {
 function extractUsageDetails(envelope: unknown): TokenUsageDetails | undefined {
   if (!isRecord(envelope) || !isRecord(envelope.usage)) return undefined;
   const usage = envelope.usage;
-  const input = readTokenCount(usage.prompt_tokens) ?? readTokenCount(usage.input_tokens);
-  const output = readTokenCount(usage.completion_tokens) ?? readTokenCount(usage.output_tokens);
-  const total =
-    readTokenCount(usage.total_tokens) ??
-    (input !== undefined && output !== undefined ? input + output : undefined);
+  const input = readTokenCount(usage.prompt_tokens);
+  const output = readTokenCount(usage.completion_tokens);
+  const total = readTokenCount(usage.total_tokens);
   if (input === undefined && output === undefined && total === undefined) return undefined;
   return {
     ...(input !== undefined ? { input } : null),
@@ -106,7 +103,7 @@ function extractUsageDetails(envelope: unknown): TokenUsageDetails | undefined {
 /** Validates Groq's chat completion envelope and the model's strict-JSON answer. */
 function parseGroqEnvelope(
   envelope: unknown,
-  input: ModerationInput,
+  input: ReviewScreeningInput,
 ): { classification: ModelClassification; rawContent?: string } {
   if (!isRecord(envelope)) {
     return { classification: invalidModelOutput(null, "provider_envelope_not_object") };
@@ -181,10 +178,13 @@ function groqRun(
 
 /**
  * Sends the review and chosen name to Groq in one strict-JSON request and
- * captures the request/response observation for Langfuse tracing.
+ * captures the request/response observation for Langfuse tracing. Callers
+ * choose the timeout: the submission path uses 5 seconds, the offline
+ * evaluation keeps the pilot's 10. Never fails: request problems are
+ * `request_error` and malformed output is `validation_error`, each with a code.
  */
-export const classifyWithGroqDetailed = Effect.fn("classifyWithGroqDetailed")(function* (
-  input: ModerationInput,
+export const classifyWithGroq = Effect.fn("classifyWithGroq")(function* (
+  input: ReviewScreeningInput,
   apiKey: string,
   options: { timeoutMs: number },
 ): Effect.fn.Return<GroqClassificationRun, never, HttpClient.HttpClient> {
@@ -216,7 +216,6 @@ export const classifyWithGroqDetailed = Effect.fn("classifyWithGroqDetailed")(fu
   const timing = {
     startedAtMs: response.startedAtMs,
     endedAtMs: response.endedAtMs,
-    latencyMs: response.latencyMs,
     ...(response.httpStatus !== undefined ? { httpStatus: response.httpStatus } : null),
   };
 
@@ -255,20 +254,6 @@ export const classifyWithGroqDetailed = Effect.fn("classifyWithGroqDetailed")(fu
   });
 });
 
-/**
- * Sends the review and chosen name to Groq in one strict-JSON request.
- * Callers choose the timeout: the submission path uses 5 seconds, the
- * offline evaluation keeps the pilot's 10. Never fails: request problems are
- * `request_error` and malformed output is `validation_error`, each with a code.
- */
-export const classifyWithGroq = Effect.fn("classifyWithGroq")(function* (
-  input: ModerationInput,
-  apiKey: string,
-  options: { timeoutMs: number },
-) {
-  return (yield* classifyWithGroqDetailed(input, apiKey, options)).classification;
-});
-
 const SUBMISSION_TIMEOUT_MS = 5000;
 
 /** Fails closed: only an explicit clear decision lets a review publish. */
@@ -287,8 +272,7 @@ function contextualResult(classification: ModelClassification): ReviewContextual
 export class ReviewContextualScreening extends Context.Service<
   ReviewContextualScreening,
   {
-    screen(input: ReviewScreeningInput): Effect.Effect<ReviewContextualResult>;
-    screenDetailed?(input: ReviewScreeningInput): Effect.Effect<ContextualScreeningRun>;
+    screen(input: ReviewScreeningInput): Effect.Effect<ContextualScreeningRun>;
   }
 >()("g13/reviews/ReviewContextualScreening") {
   /** Groq with the API key read on each use. Needs `HttpClient`. */
@@ -297,17 +281,15 @@ export class ReviewContextualScreening extends Context.Service<
       ReviewContextualScreening,
       Effect.gen(function* () {
         const client = yield* HttpClient.HttpClient;
-        const runDetailed = (input: ReviewScreeningInput) =>
-          classifyWithGroqDetailed(input, apiKey(), { timeoutMs: SUBMISSION_TIMEOUT_MS }).pipe(
-            Effect.map((run): ContextualScreeningRun => ({
-              result: contextualResult(run.classification),
-              observation: run.observation,
-            })),
-            Effect.provideService(HttpClient.HttpClient, client),
-          );
         return ReviewContextualScreening.of({
-          screen: (input) => runDetailed(input).pipe(Effect.map((run) => run.result)),
-          screenDetailed: runDetailed,
+          screen: (input) =>
+            classifyWithGroq(input, apiKey(), { timeoutMs: SUBMISSION_TIMEOUT_MS }).pipe(
+              Effect.map((run) => ({
+                result: contextualResult(run.classification),
+                observation: run.observation,
+              })),
+              Effect.provideService(HttpClient.HttpClient, client),
+            ),
         });
       }),
     );

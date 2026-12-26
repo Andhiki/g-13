@@ -219,7 +219,6 @@ export function AdminFormField({
           inputMode={inputMode}
           autoComplete={autoComplete}
           maxLength={type === "text" ? maxLength : undefined}
-          step={type === "number" ? 1 : undefined}
         />
       )}
       {error && (

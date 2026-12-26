@@ -5,7 +5,6 @@ import type {
 } from "@g13/domain/curricula";
 import type { QueryClient } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
-import { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import {
   courseLabels,
   creditsFor,
@@ -134,10 +133,7 @@ function buildGetCourseTool(queryClient: QueryClient): WebMcpToolDefinition {
     let syllabusSummary: string | null;
     try {
       const details = await queryClient.ensureQueryData(
-        courseDetailsQuery(
-          CurriculumId.make(edition.curriculum.id),
-          CurriculumCourseId.make(course.id),
-        ),
+        courseDetailsQuery(edition.curriculum.id, course.id),
       );
       syllabusSummary = details.syllabus?.description ?? null;
     } catch {

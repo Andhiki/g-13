@@ -1,7 +1,5 @@
 import { Badge } from "@/ui/badge";
-import type { BadgeTone } from "@/ui/badge";
-
-export type EnumAppearance = { label: string; tone: BadgeTone };
+import type { EnumAppearance } from "@/curriculum/category-appearance";
 
 /** An enum value as a badge with its colour (DESIGN.md). */
 export function EnumBadge({ appearance: { label, tone } }: { appearance: EnumAppearance }) {

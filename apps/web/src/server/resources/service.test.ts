@@ -10,7 +10,6 @@ import { withTestDatabase } from "../database.test-support";
 import { validateInput } from "../validation";
 import { listPublicResources } from "./repository";
 import { ReorderResourcesInput, ResourceFields } from "./schemas";
-import type { CreateResourceInput } from "./schemas";
 import {
   changeResourceLifecycle,
   createResource,
@@ -22,7 +21,7 @@ import {
 const forbiddenResult = errorResult("FORBIDDEN");
 const unavailableResult = errorResult("CONFLICT");
 
-function resourceFields(overrides: Partial<CreateResourceInput> = {}): CreateResourceInput {
+function resourceFields(overrides: Partial<ResourceFields> = {}): ResourceFields {
   return {
     titleId: "Template LaTeX Skripsi DIKE UGM",
     titleEn: "DIKE UGM Skripsi LaTeX template",
@@ -40,7 +39,7 @@ it(
       const admin = testActor("admin", "admin");
       const maintainer = testActor("maintainer", "maintainer");
       const forbidden = testActor("visitor", "user");
-      const addResource = (actor: typeof admin, overrides?: Partial<CreateResourceInput>) =>
+      const addResource = (actor: typeof admin, overrides?: Partial<ResourceFields>) =>
         run(createResource(actor, resourceFields(overrides)));
 
       await expectForbiddenForRoles(

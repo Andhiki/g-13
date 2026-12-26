@@ -83,18 +83,13 @@ function spaceVerticalRuns(
   }
 }
 
-export function connectionRoutes(
-  nodes: RoutingNode[],
-  edges: Edge[],
-  options: { includeUnrevealed?: boolean } = {},
-) {
-  const routes = new Map<string, { path: string; points: number[][] }>();
+export function connectionRoutes(nodes: RoutingNode[], edges: Edge[]) {
+  const routes = new Map<string, { path: string }>();
   const occupied: Vertical[] = [];
   const centered = new Map<string, number[][]>();
   const obstacles = nodes.map((node) => ({ ...node, data: {} }));
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
   const routable = edges
-    .filter((edge) => !edge.hidden && (options.includeUnrevealed || edge.data?.visible !== false))
     .sort((a, b) => Number(!!a.data?.optional) - Number(!!b.data?.optional))
     .flatMap((edge) => {
       const source = nodesById.get(edge.source)?.source;
@@ -113,10 +108,6 @@ export function connectionRoutes(
     ) {
       routes.set(edge.id, {
         path: `M ${source.x},${source.y} L ${target.x},${target.y}`,
-        points: [
-          [source.x, source.y],
-          [target.x, target.y],
-        ],
       });
       continue;
     }
@@ -164,10 +155,6 @@ export function connectionRoutes(
           sourcePosition: Position.Right,
           targetPosition: Position.Left,
         })[0],
-        points: [
-          [source.x, source.y],
-          [target.x, target.y],
-        ],
       });
       continue;
     }
@@ -177,7 +164,7 @@ export function connectionRoutes(
       rawPoints.map((point) => [...point]),
     );
     spaceVerticalRuns(points, edge, nodes, otherNodes, occupied);
-    routes.set(edge.id, { path: connectionPath(source, target, points, nodes), points });
+    routes.set(edge.id, { path: connectionPath(source, target, points, nodes) });
   }
   return routes;
 }

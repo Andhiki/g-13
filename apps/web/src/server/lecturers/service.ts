@@ -27,7 +27,7 @@ import {
   softDeleteCondition,
   softDeleteStatuses,
 } from "../admin/list";
-import { equalWeightAverage } from "../reviews/read.service";
+import { overallAverage } from "../reviews/read.service";
 
 type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
@@ -45,21 +45,13 @@ function composeLecturerDirectory(data: DirectoryData) {
       id: lecturer.id,
       name: lecturer.name,
       reviewCount: Number(lecturer.reviewCount),
-      overallAverage: equalWeightAverage(
-        lecturer.clarityAverage,
-        lecturer.supportAverage,
-        lecturer.organizationAverage,
-      ),
+      overallAverage: overallAverage(lecturer),
       courses: (coursesByLecturer.get(lecturer.id) ?? []).map((course) => ({
         courseId: course.courseId,
         code: course.code,
         nameId: course.nameId,
         nameEn: course.nameEn,
-        overallAverage: equalWeightAverage(
-          course.clarityAverage,
-          course.supportAverage,
-          course.organizationAverage,
-        ),
+        overallAverage: overallAverage(course),
       })),
     })),
   };
@@ -70,11 +62,7 @@ function composeLecturerDetail(data: DetailData) {
   return {
     lecturer: {
       ...lecturer,
-      overallAverage: equalWeightAverage(
-        lecturer.clarityAverage,
-        lecturer.supportAverage,
-        lecturer.organizationAverage,
-      ),
+      overallAverage: overallAverage(lecturer),
       courses,
       taughtCourses,
     },

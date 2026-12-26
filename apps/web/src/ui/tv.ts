@@ -12,7 +12,7 @@ const twMergeConfig = {
         {
           text: [
             (value: string) =>
-              /^(title-h[1-6]|label-(2xs|xs|sm|md|lg|xl)|paragraph-(xs|sm|md|lg|xl))$/.test(value),
+              /^(title-h[1-5]|label-(2xs|xs|sm|md|lg)|paragraph-(xs|sm|md))$/.test(value),
           ],
         },
       ],

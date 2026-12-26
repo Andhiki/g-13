@@ -1,7 +1,14 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { FocusEvent } from "react";
 import { ReactFlow, useReactFlow, useStore } from "@xyflow/react";
-import type { Edge, Node, ReactFlowProps, Viewport, XYPosition } from "@xyflow/react";
+import type {
+  Edge,
+  Node,
+  ReactFlowProps,
+  ReactFlowState,
+  Viewport,
+  XYPosition,
+} from "@xyflow/react";
 import { ConnectionPaths, GraphOrigin } from "./graph-context";
 import { getConnectionRoutes, routingRequest } from "./routing-cache";
 import type { RoutingNode } from "./connection-routes";
@@ -142,20 +149,7 @@ function buildRoutingNodes<N extends Node>(
   });
 }
 
-function areNodesInitialized(
-  state: {
-    nodeLookup: Map<
-      string,
-      {
-        hidden?: boolean;
-        type?: string;
-        measured: { width?: number; height?: number };
-        internals: { handleBounds?: unknown };
-      }
-    >;
-  },
-  initialized: boolean,
-) {
+function areNodesInitialized(state: ReactFlowState, initialized: boolean) {
   if (initialized) return true;
   if (state.nodeLookup.size === 0) return false;
   return Array.from(state.nodeLookup.values()).every(
@@ -208,7 +202,6 @@ function useMotionGraphRouting<N extends Node>({
   resetKey,
   navigation,
   active,
-  onMoveEnd,
 }: {
   nodes: N[];
   edges: Edge[];
@@ -216,7 +209,6 @@ function useMotionGraphRouting<N extends Node>({
   resetKey: string;
   navigation: { semester: number } | null;
   active: boolean;
-  onMoveEnd?: ReactFlowProps<N, Edge>["onMoveEnd"];
 }) {
   const { getViewport, setViewport, getInternalNode, viewportInitialized } = useReactFlow();
   const [routes, setRoutes] = useState<Awaited<ReturnType<typeof getConnectionRoutes>>>(new Map());
@@ -238,9 +230,6 @@ function useMotionGraphRouting<N extends Node>({
     cameraMoving: false,
     inFlight: false,
     offset: { x: 0, y: 0 },
-  });
-  const settled = useEffectEvent(() => {
-    if (active) onMoveEnd?.(null, getViewport());
   });
   // Edges restyle on hover; routes are recomputed when nodes move, reading the edges then.
   const routeRequest = useEffectEvent((nodes: RoutingNode[]) => routingRequest(nodes, edges));
@@ -345,7 +334,6 @@ function useMotionGraphRouting<N extends Node>({
         setMoving(false);
         current.current = targets;
         setDisplayed(targets);
-        if (active) frame = requestAnimationFrame(settled);
       }
     };
     const next = buildTransitionNodes(targets, leaving, animate);
@@ -438,8 +426,6 @@ export function MotionGraph<N extends Node>({
   resetKey,
   navigation,
   active = true,
-  onMoveStart,
-  onMoveEnd,
   onFocusCapture,
   ...props
 }: ReactFlowProps<N, Edge> & {
@@ -458,7 +444,6 @@ export function MotionGraph<N extends Node>({
       resetKey,
       navigation,
       active,
-      onMoveEnd,
     });
 
   const revealFocus = useRevealFocus(selectedId);
@@ -482,14 +467,10 @@ export function MotionGraph<N extends Node>({
             revealFocus(event);
             onFocusCapture?.(event);
           }}
-          onMoveEnd={(event, viewport) => {
-            setViewportMoving(false);
-            onMoveEnd?.(event, viewport);
-          }}
-          onMoveStart={(event, viewport) => {
+          onMoveEnd={() => setViewportMoving(false)}
+          onMoveStart={(event) => {
             setViewportMoving(true);
             if (event) stopCameraFollow();
-            onMoveStart?.(event, viewport);
           }}
           nodes={displayed}
           edges={visibleEdges}

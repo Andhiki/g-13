@@ -94,11 +94,7 @@ function AdminCurriculumPage() {
           placeholder: "Filter courses…",
           ariaLabel: "Filter curriculum courses",
         }}
-        detailsToggle={{
-          available: !!selection.selected,
-          visible: selection.detailsVisible,
-          onToggle: selection.toggleDetails,
-        }}
+        detailsToggle={selection.detailsToggle}
       >
         <Button.Root
           size="xxsmall"
@@ -113,9 +109,7 @@ function AdminCurriculumPage() {
       </AdminFilterBar>
       <AdminListView
         inspectorTitle="Course details"
-        detailsVisible={selection.detailsVisible}
-        mobileDetailsOpen={selection.mobileDetailsOpen}
-        onMobileDetailsOpenChange={selection.setMobileDetailsOpen}
+        {...selection.inspector}
         details={
           selection.selected && (
             <CurriculumCourseInspector

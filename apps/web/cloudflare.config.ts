@@ -1,11 +1,6 @@
 import { bindings, defineConfig } from "cf/config";
 import { localOrigin, localE2eResourceName, localE2eDatabaseId } from "../../e2e/local-worker.ts";
 
-/**
- * Secret-like files were detected but not read or migrated: .dev.vars.example. Only `secrets.required` entries are migrated.
- * @see https://developers.cloudflare.com/workers/configuration/secrets/
- */
-
 const D1 = {
   staging: {
     name: "g-13-staging",

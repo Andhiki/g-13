@@ -14,10 +14,6 @@ export function readDismissals(): string | null {
   }
 }
 
-export function readServerDismissals(): string | null {
-  return null;
-}
-
 export function subscribeDismissals(listener: () => void) {
   const onStorage = (event: StorageEvent) => {
     if (event.key !== DISMISSED_ANNOUNCEMENTS_KEY) return;

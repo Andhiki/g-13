@@ -72,39 +72,33 @@ function ProgressForm({
   const planned = fromStart.courses.filter((item) => item.kind !== "elective");
   const plannedIds = new Set<string>(planned.map((item) => item.course.id));
   const internshipIsCourse = planned.some((item) => item.kind === "internship");
-  const earlier =
-    draft.semester > 1
-      ? semesters
-          .filter((semester) => semester < draft.semester)
-          .map((semester) => ({
-            semester,
-            entries: [
-              ...planned
-                .filter((item) => item.semester === semester)
-                .map((item) => courseEntry(item.course)),
-              ...fromStart.activities
-                .filter(
-                  (activity) =>
-                    activity.endSemester === semester &&
-                    !(internshipIsCourse && activity.id === "internship"),
-                )
-                .map((activity) => ({
-                  id: activity.id,
-                  name: text(activity.title),
-                  credits: activity.recommendedCredits,
-                })),
-            ],
-          }))
-      : [];
-  const others =
-    draft.semester > 1
-      ? [
-          ...planned.filter((item) => item.semester >= draft.semester).map((item) => item.course),
-          ...input.edition.curriculum.electives.filter((course) => !plannedIds.has(course.id)),
-        ]
-          .map(courseEntry)
-          .sort((a, b) => a.name.localeCompare(b.name, language))
-      : [];
+  const earlier = semesters
+    .filter((semester) => semester < draft.semester)
+    .map((semester) => ({
+      semester,
+      entries: [
+        ...planned
+          .filter((item) => item.semester === semester)
+          .map((item) => courseEntry(item.course)),
+        ...fromStart.activities
+          .filter(
+            (activity) =>
+              activity.endSemester === semester &&
+              !(internshipIsCourse && activity.id === "internship"),
+          )
+          .map((activity) => ({
+            id: activity.id,
+            name: text(activity.title),
+            credits: activity.recommendedCredits,
+          })),
+      ],
+    }));
+  const others = [
+    ...planned.filter((item) => item.semester >= draft.semester).map((item) => item.course),
+    ...input.edition.curriculum.electives.filter((course) => !plannedIds.has(course.id)),
+  ]
+    .map(courseEntry)
+    .sort((a, b) => a.name.localeCompare(b.name, language));
 
   const save = () => {
     const implied = finishedIds(fromStart, { ...draft, changed: {} });

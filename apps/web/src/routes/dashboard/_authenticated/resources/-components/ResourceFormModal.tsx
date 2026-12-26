@@ -69,7 +69,6 @@ export function ResourceForm({
           form.setErrors(fieldMessages(parsed.issues, resourceFieldNames));
           return false;
         }
-        form.setErrors({});
         onSubmit(parsed.value);
       }}
     >

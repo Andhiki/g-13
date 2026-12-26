@@ -36,7 +36,6 @@ type ItemProps = Omit<
 type DialogProps = CommandProps & {
   children: ReactNode;
   className?: string;
-  overlayClassName?: string;
   onCloseAutoFocus?: ComponentProps<typeof Modal.Content>["onCloseAutoFocus"];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -45,7 +44,6 @@ type DialogProps = CommandProps & {
 function Dialog({
   children,
   className,
-  overlayClassName,
   onCloseAutoFocus,
   open,
   onOpenChange,
@@ -54,7 +52,6 @@ function Dialog({
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange} presentation="dialog">
       <Modal.Content
-        overlayClassName={overlayClassName}
         showClose={false}
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(

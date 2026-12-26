@@ -13,9 +13,8 @@ import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
 import { Typography } from "@/ui/typography";
-import { browseArchive, prepareCourseSearch, resolveArchive } from "../-shared/archive";
+import { browseArchive, resolveArchive } from "../-shared/archive";
 import { folderSearch } from "../-shared/search";
-import { examCourses } from "../-shared/catalog";
 import { archiveUpdatedAt } from "../-shared/metadata";
 import { Route } from "@/routes/_public/exam";
 import type { ArchiveLocation } from "../-shared/contracts";
@@ -61,17 +60,16 @@ function ExamKeyboardTips() {
 function ExamBreadcrumbs({ breadcrumbs }: { breadcrumbs: ArchiveFolder["breadcrumbs"] }) {
   const { text } = useLocale("exam");
   return (
-    <Breadcrumb.Root asChild>
+    <Breadcrumb.Root>
       <nav aria-label={text("Folder location")} className="min-w-0">
         {breadcrumbs.map((crumb, index) => (
           <Fragment key={crumb.name}>
             {index > 0 && (
-              <Breadcrumb.ArrowIcon asChild>
+              <Breadcrumb.ArrowIcon>
                 <RiArrowRightSLine aria-hidden="true" />
               </Breadcrumb.ArrowIcon>
             )}
             <Breadcrumb.Item
-              asChild
               active={index === breadcrumbs.length - 1}
               className="min-w-0 max-w-full break-words"
             >
@@ -131,11 +129,9 @@ function focusLink(list: RefObject<HTMLDivElement | null>, position: "first" | "
 function ExamEntryRow({
   entry,
   location,
-  showDetails,
 }: {
   entry: ArchiveFolder["entries"][number];
   location: ArchiveLocation;
-  showDetails: boolean;
 }) {
   const { text, language } = useLocale("exam");
   const createdLabel = entry.createdAt ? formatAge(Date.parse(entry.createdAt), language) : "—";
@@ -150,7 +146,7 @@ function ExamEntryRow({
           : { ...folderSearch(location), file: entry.paper.id }
       }
       resetScroll={false}
-      data-name-only={!showDetails}
+      data-name-only={entry.kind === "folder"}
       className="exam-entry-row"
     >
       <span className="flex min-w-0 items-center gap-3">
@@ -166,7 +162,7 @@ function ExamEntryRow({
           )}
         </span>
       </span>
-      {showDetails && (
+      {entry.kind === "paper" && (
         <>
           <Typography
             as="span"
@@ -177,7 +173,7 @@ function ExamEntryRow({
             {createdLabel}
           </Typography>
           <span className="flex justify-center text-text-sub-600">
-            {entry.kind === "paper" && entry.paper.exam ? (
+            {entry.paper.exam ? (
               <Badge.Root
                 variant={entry.paper.exam === "UTS" ? "information" : "warning"}
                 size="small"
@@ -191,7 +187,7 @@ function ExamEntryRow({
             )}
           </span>
           <Badge.Root variant="light" size="small" className="w-fit justify-self-center rounded-md">
-            {entry.kind === "folder" ? text("Folder") : text("File")}
+            {text("File")}
           </Badge.Root>
         </>
       )}
@@ -254,7 +250,6 @@ function ExamArchiveList({
 }) {
   const { text } = useLocale("exam");
   const parent = folder.breadcrumbs.at(-2);
-  const showDetails = hasPapers(folder);
   return (
     <div
       ref={list}
@@ -285,7 +280,7 @@ function ExamArchiveList({
         </Link>
       )}
       {folder.entries.map((entry) => (
-        <ExamEntryRow key={entry.id} entry={entry} location={location} showDetails={showDetails} />
+        <ExamEntryRow key={entry.id} entry={entry} location={location} />
       ))}
       {folder.entries.length === 0 && (
         <EmptyState.Root align="center" role="status" className="py-16 sm:py-16">
@@ -379,15 +374,10 @@ export function ExamArchivePage() {
     }
   });
   useLayoutEffect(() => restoreFocus(), [locationKey]);
-  const searchIndex =
-    course?.id === location[0]
-      ? undefined
-      : prepareCourseSearch(examCourses, (item) => text(item.name), language);
   const folder = browseArchive({
     location,
     query,
     course,
-    searchIndex,
     displayName: (item) => text(item.name),
     locale: language,
   });

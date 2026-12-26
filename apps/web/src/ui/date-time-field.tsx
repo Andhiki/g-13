@@ -103,7 +103,6 @@ export function DateTimeField({
   name,
   label,
   value,
-  locale,
   error,
   errorPart = "both",
   disabled = false,
@@ -117,7 +116,6 @@ export function DateTimeField({
   name: string;
   label: string;
   value: DateTimeParts;
-  locale?: string;
   error?: string;
   errorPart?: "date" | "time" | "both";
   disabled?: boolean;
@@ -127,7 +125,6 @@ export function DateTimeField({
   onInputActivity?: () => void;
 }) {
   const { language } = useLocale();
-  const effectiveLocale = locale ?? language;
   const [datePickerController] = useState(createDatePickerController);
   const [timeInputController] = useState(createTimeInputController);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -153,14 +150,14 @@ export function DateTimeField({
           ),
           dateValidationMessage: dateInput?.validationMessage ?? "",
           dateText: dateInput?.value ?? "",
-          locale: effectiveLocale,
+          locale: language,
           timeInvalid: Boolean(timeGroupInvalid || invalidTimeSegment),
           timeValidationMessage: invalidTimeSegment?.validationMessage ?? "",
           hasPartialTime: filledCount > 0 && filledCount < segments.length,
         });
       },
     }),
-    [effectiveLocale],
+    [language],
   );
 
   const hasValue = value.date !== null || value.time !== null || hasDateDraft || hasTimeDraft;
@@ -205,7 +202,7 @@ export function DateTimeField({
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker
           presentation="auto"
-          locale={effectiveLocale}
+          locale={language}
           name={name}
           disabled={disabled}
           required={required}
@@ -221,7 +218,7 @@ export function DateTimeField({
             invalid={dateInvalid}
             descriptionId={error ? `${hintId} ${errorId}` : hintId}
             hintId={hintId}
-            placeholder={datePattern(effectiveLocale).placeholder}
+            placeholder={datePattern(language).placeholder}
             onDraftChange={(input) => {
               setHasDateDraft(input.trim().length > 0);
               onInputActivity?.();
@@ -231,7 +228,7 @@ export function DateTimeField({
         </DatePicker>
         <TimeInput
           ref={timeGroupRef}
-          locale={effectiveLocale}
+          locale={language}
           hourCycle={24}
           disabled={disabled}
           aria-label={`${label} time`}

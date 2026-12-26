@@ -16,7 +16,6 @@
     "lint": "oxlint --deny-warnings src scripts vite.config.ts vitest.oracle.config.ts",
     "lint:fix": "oxlint --fix src scripts vite.config.ts vitest.oracle.config.ts",
     "evaluate:moderation": "bun scripts/evaluate-review-moderation.ts",
-    "check": "bun run lint && bun run typecheck && bun run test",
     "test": "bun test --preload ./src/test/setup.ts src scripts && bun run test:oracles",
     "test:oracles": "vitest run --config vitest.oracle.config.ts"
   },

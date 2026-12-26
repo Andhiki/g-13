@@ -1,4 +1,4 @@
-import type { EnumAppearance } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
+import type { EnumAppearance } from "@/curriculum/category-appearance";
 import type { AnnouncementStatus } from "@/server/announcements/schedule";
 
 export const announcementStatusAppearance = {
