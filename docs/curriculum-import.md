@@ -18,6 +18,8 @@ extraction tools may help with one document, but do not commit them.
   not read.
 - `docs/curriculum/<id>/syllabi.json`: syllabus records keyed by course code
   without hyphens.
+- `docs/curriculum/source-conflicts.md`: places where a document contradicts itself, with
+  pages. Add a case there instead of choosing an answer.
 - `docs/curriculum/data/`: page manifests, visual transcriptions, and independent
   audit reports.
 
@@ -96,7 +98,9 @@ silently treat a new edition as 2026.
    100 KB limit and separate statements with `--> statement-breakpoint`.
 4. Pin the edition's facts (course, placement, edge and syllabus counts, credit
    totals, special rules) in `apps/web/src/server/curricula/seed.test.ts`, and add
-   planner tests for its special rules.
+   planner tests for its special rules. Extend `evidence.test.ts` next to it, which compares
+   the migrated placements, elective slots, prerequisites and syllabi with the evidence JSON.
+   A migration that corrects the data also corrects that JSON.
 5. Run `bun run check` and `bun run build`. Inspect the map and the roadmap,
    including source warnings.
 6. Summarize the edition and its sources in the pull request description.

@@ -46,14 +46,14 @@ it("seeds both editions as the curriculum documents list them", async () => {
     expect(facts).toEqual([
       {
         id: CurriculumId.make("2021"),
-        all: 171,
-        core: 57,
+        all: 173,
+        core: 59,
         electives: 114,
         groups: 8,
-        placements: 209,
-        relations: 59,
-        concurrent: 14,
-        syllabi: 146,
+        placements: 213,
+        relations: 70,
+        concurrent: 18,
+        syllabi: 149,
         requiredCredits: 104,
         totalCredits: 144,
         interestMode: "laboratory",
@@ -65,9 +65,9 @@ it("seeds both editions as the curriculum documents list them", async () => {
         electives: 62,
         groups: 8,
         placements: 144,
-        relations: 59,
-        // Migration 0014: Kerja Praktik is taken together with each Magang tier.
-        concurrent: 4,
+        relations: 65,
+        // Kerja Praktik with each Magang tier (migration 0014), and Tugas Akhir with its seminar.
+        concurrent: 5,
         syllabi: 97,
         requiredCredits: 109,
         totalCredits: 144,

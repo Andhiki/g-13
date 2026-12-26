@@ -13,7 +13,7 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "graduation",
     question: "How many SKS are needed to graduate?",
     answer:
-      "You need a minimum of 144 SKS: 109 compulsory, 9–15 specialization compulsory, and 20–26 elective credits.",
+      "You need a minimum of 144 SKS. In the 2026 curriculum that is 109 compulsory, 9–15 specialization compulsory, and 20–26 elective credits. In the 2021 curriculum it is 104 compulsory and at least 40 elective credits.",
   },
   {
     section: "graduation",
@@ -30,13 +30,13 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "graduation",
     question: "What are the yudisium requirements?",
     answer:
-      "Complete all required courses and the TA, earn at least 144 SKS with an IPK of at least 2.00, have no E grades, keep D grades at or below 25%, and earn at least a C in civics, religion, and KKN.",
+      "Complete all required courses and the TA, earn at least 144 SKS with an IPK of at least 2.00, have no E grades, keep D grades at or below 25%, and earn at least a C in religion, Pancasila, civics, Indonesian, and KKN.",
   },
   {
     section: "graduation",
     question: "What graduation predicates are used?",
     answer:
-      "The predicates include Summa Cumlaude, Magna Cumlaude, Cumlaude (with a 10-semester limit), and lower tiers.",
+      "The predicates are Summa Cumlaude, Magna Cumlaude, and Cumlaude (each with a 10-semester limit), then lower tiers.",
   },
   {
     section: "graduation",
@@ -77,7 +77,7 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "curriculum",
     question: "How many specialization and elective credits are required?",
     answer:
-      "You need 9–15 SKS for specialization compulsory courses and 20–26 SKS for general electives.",
+      "In the 2026 curriculum, you need 9–15 SKS for specialization compulsory courses and 20–26 SKS for general electives. In the 2021 curriculum, you need at least 40 SKS of electives.",
   },
   {
     section: "curriculum",
@@ -148,6 +148,11 @@ export const questions: { section: SectionId; question: string; answer: string }
     question: "What if a new compulsory course is added in 2026?",
     answer:
       "Courses that are compulsory in 2026 but were not compulsory in 2021 are not mandatory for students from the 2025 cohort and earlier.",
+  },
+  {
+    section: "transition",
+    question: "What if a 2021 compulsory course stays compulsory in 2026?",
+    answer: "It is still mandatory for students from the 2025 cohort and earlier.",
   },
   {
     section: "transition",
