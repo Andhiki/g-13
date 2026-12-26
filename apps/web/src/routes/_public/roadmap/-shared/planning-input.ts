@@ -1,14 +1,14 @@
 import type { AcademicOption, CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
 import { electiveOptions, exposureOptions, interests } from "./options";
 import type { Exposure } from "./exposure";
-import type { RoadmapSearch } from "./search";
+import type { CourseStanding, RoadmapSearch } from "./search";
 
 type InternshipOption = AcademicOption & { fullSemester: boolean };
 export type Progress = {
   /** The semester the student is in, 2 to 8. */
   semester: number;
   /** Course and activity IDs whose state differs from what the semester implies. */
-  changed: Record<string, boolean>;
+  changed: Record<string, CourseStanding>;
 };
 export type PlanningInput = {
   edition: CurriculumEdition;

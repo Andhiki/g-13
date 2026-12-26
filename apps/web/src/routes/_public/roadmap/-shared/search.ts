@@ -2,6 +2,9 @@ import { searchText as text } from "@/search";
 import { exposureValues } from "./exposure";
 import type { Exposure } from "./exposure";
 
+/** Passed, not taken yet, or taken without passing. */
+export type CourseStanding = boolean | "taken";
+
 export type RoadmapSearch = {
   kurikulum?: string;
   minat?: string;
@@ -14,14 +17,16 @@ export type RoadmapSearch = {
   ganti?: Record<string, string>;
   /** The semester the student is in; absent for a plan from semester 1. */
   semester?: number;
-  /** Courses that differ from what `semester` implies: passed early (true) or not passed (false). */
-  selesai?: Record<string, boolean>;
+  /** Courses that differ from what `semester` implies: passed early, or not passed. */
+  selesai?: Record<string, CourseStanding>;
   langkah?: string;
   hasil?: true;
 };
 /** Saves the visitor's edited roadmap and moves the URL to it, as a new history entry by default. */
 export type UpdateRoadmap = (next: RoadmapSearch, options?: { replace?: boolean }) => void;
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
+const standing = (value: unknown): CourseStanding | undefined =>
+  typeof value === "boolean" || value === "taken" ? value : undefined;
 const exposure = (value: unknown): Exposure | undefined => exposureValues.find((x) => x === value);
 
 /**
@@ -40,7 +45,7 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
   }
   const current = Number(text(input.semester));
   const semester = [2, 3, 4, 5, 6, 7, 8].find((term) => term === current);
-  const selesai: Record<string, boolean> = {};
+  const selesai: Record<string, CourseStanding> = {};
   if (
     kurikulum &&
     semester &&
@@ -48,8 +53,9 @@ export function validateRoadmapSearch(input: Record<string, unknown>): RoadmapSe
     typeof input.selesai === "object" &&
     !Array.isArray(input.selesai)
   ) {
-    for (const [id, done] of Object.entries(input.selesai).slice(0, 150)) {
-      if (typeof done === "boolean") selesai[id] = done;
+    for (const [id, value] of Object.entries(input.selesai).slice(0, 150)) {
+      const known = standing(value);
+      if (known !== undefined) selesai[id] = known;
     }
   }
   return {

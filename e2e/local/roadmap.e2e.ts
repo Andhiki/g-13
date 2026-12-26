@@ -259,3 +259,34 @@ test("A student partway through plans the rest from their current semester", asy
   await browser.reload();
   await planned();
 });
+
+test("A student who failed a course repeats it and sees what still waits for a pass", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open(defaultPlanPath);
+  await screen.getByRole("button", { name: /^(atur semesterku|set my semester)$/i }).click();
+  const dialog = screen.getByRole("dialog", {
+    name: /kamu sekarang di semester berapa|which semester are you in/i,
+  });
+  await dialog.getByRole("radio", { name: /^semester 2$/i }).click();
+  await dialog.getByRole("checkbox", { name: /^(?:pemrograman|programming)\s*3/i }).click();
+  const failed = dialog.getByRole("radio", { name: /^(tidak lulus|taken, not passed)$/i });
+  await failed.click();
+  await expect(failed).toBeChecked();
+  await dialog.getByRole("button", { name: /^(perbarui roadmap|update roadmap)$/i }).click();
+  await expect(dialog).toBeHidden();
+  const params = new URL(await browser.url()).searchParams;
+  expect(JSON.parse(params.get("selesai") ?? "{}")).toEqual({ PAKF262105: "taken" });
+
+  await screen
+    .getByRole("button", {
+      name: /buka detail pemrograman$|open details programming$/i,
+    })
+    .click();
+  await expect(screen.getByText(/(mengulang di semester|repeat in semester) 3/i)).toBeVisible();
+  await expect(
+    screen.getByText(/harus lulus ini dulu.*struktur data|pass this first.*data structures/i),
+  ).toBeVisible();
+});

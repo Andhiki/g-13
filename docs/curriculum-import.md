@@ -80,7 +80,8 @@ edition.
 Populate every field in `AcademicRules` from supported source evidence: interest
 grouping and exemptions, elective recommendations, internship choices and recognized
 course IDs, graduation and proposal placement, practical work, community-service
-constraints, and starred-prerequisite semantics. Course references are curriculum
+constraints, starred-prerequisite semantics, and which prerequisites stand on a course
+taken without a pass (`takenPrerequisites`). Course references are curriculum
 course IDs of the same edition. Unsupported recognition stays explicit in reading
 notes. A new kind of rule may require extending the contract and the planner; never
 silently treat a new edition as 2026.

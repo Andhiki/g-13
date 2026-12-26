@@ -1,3 +1,4 @@
+import type { CurriculumEdition, PrerequisiteRelation } from "@g13/domain/curricula";
 import type { Roadmap } from "./planner";
 import type { Progress } from "./planning-input";
 import { totalRoadmapCredits } from "./schedule";
@@ -16,11 +17,28 @@ export function finishedIds(fromStart: Roadmap, { semester, changed }: Progress)
       .filter((activity) => activity.endSemester < semester)
       .map((activity) => activity.id),
   ]);
-  for (const [id, done] of Object.entries(changed)) {
-    if (done) finished.add(id);
+  for (const [id, standing] of Object.entries(changed)) {
+    if (standing === true) finished.add(id);
     else finished.delete(id);
   }
   return finished;
+}
+
+/**
+ * The prerequisite links a plan still has to respect. A course the student took without passing
+ * already meets the links that only ask for that, so just the others wait for the repeat.
+ */
+export function openRelations(
+  { relations, rules }: CurriculumEdition,
+  progress: Progress | null,
+): readonly PrerequisiteRelation[] {
+  const accepted = rules.scheduling.takenPrerequisites;
+  return relations.filter(
+    ({ source, target }) =>
+      progress?.changed[source] !== "taken" ||
+      (accepted !== "all" &&
+        !accepted.some((link) => link.source === source && link.target === target)),
+  );
 }
 
 /** Credits of the courses and activities a plan holds as passed before `semester`. */

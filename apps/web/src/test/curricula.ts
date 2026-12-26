@@ -28,6 +28,7 @@ export function emptyAcademicRules(
       electiveSemesterStep: 1,
       communityService: null,
       starredPrerequisitesConcurrent: false,
+      takenPrerequisites: [],
       ...schedulingOverrides,
     },
   };

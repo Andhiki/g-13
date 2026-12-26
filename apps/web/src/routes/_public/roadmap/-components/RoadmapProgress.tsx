@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { CurriculumCourse } from "@g13/domain/curricula";
 import { creditsFor } from "@/courses/course-utils";
 import { useLocale } from "@/useLocale";
@@ -14,35 +14,55 @@ import { finishedIds, passedCredits } from "../-shared/progress";
 import { getRoadmap } from "../-shared/roadmap-cache";
 import { lastPlanningSemester } from "../-shared/schedule";
 import { validateRoadmapSearch } from "../-shared/search";
-import type { RoadmapSearch } from "../-shared/search";
+import type { CourseStanding, RoadmapSearch } from "../-shared/search";
 
-type Entry = { id: string; name: string; credits: number };
+type Entry = { id: string; name: string; credits: number; isCourse?: true };
 const semesters = Array.from({ length: lastPlanningSemester }, (_, index) => index + 1);
 
 function ProgressList({
   entries,
   finished,
-  toggle,
+  changed,
+  setStanding,
 }: {
   entries: Entry[];
   finished: ReadonlySet<string>;
-  toggle: (id: string, done: boolean) => void;
+  /** Given for earlier semesters, whose open courses may have been taken without a pass. */
+  changed?: Progress["changed"];
+  setStanding: (id: string, standing: CourseStanding) => void;
 }) {
   const { text } = useLocale("roadmap");
   return (
     <div>
       {entries.map((entry) => (
-        <CheckboxRow
-          key={entry.id}
-          checked={finished.has(entry.id)}
-          onCheckedChange={(done) => toggle(entry.id, done)}
-          detail={
-            entry.credits > 0 &&
-            text(entry.credits === 1 ? "{{v0}} credit" : "{{v0}} credits", { v0: entry.credits })
-          }
-        >
-          {entry.name}
-        </CheckboxRow>
+        <Fragment key={entry.id}>
+          <CheckboxRow
+            checked={finished.has(entry.id)}
+            onCheckedChange={(done) => setStanding(entry.id, done)}
+            detail={
+              entry.credits > 0 &&
+              text(entry.credits === 1 ? "{{v0}} credit" : "{{v0}} credits", { v0: entry.credits })
+            }
+          >
+            {entry.name}
+          </CheckboxRow>
+          {changed && entry.isCourse && !finished.has(entry.id) && (
+            <SegmentedControl.Root
+              className="mb-2 ml-7.5"
+              value={changed[entry.id] === "taken" ? "taken" : "open"}
+              onValueChange={(value) => {
+                if (value !== null) setStanding(entry.id, value === "taken" ? "taken" : false);
+              }}
+              aria-label={text("Have you taken {{v0}}?", { v0: entry.name })}
+            >
+              <SegmentedControl.Indicator />
+              <SegmentedControl.Item value="open">{text("Not taken yet")}</SegmentedControl.Item>
+              <SegmentedControl.Item value="taken">
+                {text("Taken, not passed")}
+              </SegmentedControl.Item>
+            </SegmentedControl.Root>
+          )}
+        </Fragment>
       ))}
     </div>
   );
@@ -61,13 +81,14 @@ function ProgressForm({
   const target: PlanningInput = draft.semester === 8 ? { ...input, lulus: 8 } : input;
   const fromStart = getRoadmap({ ...target, progress: null });
   const finished = finishedIds(fromStart, draft);
-  const toggle = (id: string, done: boolean) =>
-    setDraft({ ...draft, changed: { ...draft.changed, [id]: done } });
+  const setStanding = (id: string, standing: CourseStanding) =>
+    setDraft({ ...draft, changed: { ...draft.changed, [id]: standing } });
 
   const courseEntry = (course: CurriculumCourse): Entry => ({
     id: course.id,
     name: courseName(course),
     credits: creditsFor(course) ?? 0,
+    isCourse: true,
   });
   const planned = fromStart.courses.filter((item) => item.kind !== "elective");
   const plannedIds = new Set<string>(planned.map((item) => item.course.id));
@@ -105,7 +126,9 @@ function ProgressForm({
     onSave({
       semester: draft.semester,
       changed: Object.fromEntries(
-        Object.entries(draft.changed).filter(([id, done]) => done !== implied.has(id)),
+        Object.entries(draft.changed).filter(
+          ([id, standing]) => (standing === true) !== implied.has(id),
+        ),
       ),
     });
   };
@@ -149,7 +172,7 @@ function ProgressForm({
           <div className="mt-5 space-y-4">
             <Typography as="p" variant="paragraph" color="muted">
               {text(
-                "Required courses from earlier semesters count as passed. Untick the ones you have not passed yet.",
+                "Required courses from earlier semesters count as passed. Untick the ones you have not passed yet, and say whether you took them.",
               )}
             </Typography>
             {earlier.map(({ semester, entries }) => (
@@ -157,7 +180,12 @@ function ProgressForm({
                 <Typography as="h3" variant="label" className="mb-1">
                   {text("Semester {{v0}}", { v0: semester })}
                 </Typography>
-                <ProgressList entries={entries} finished={finished} toggle={toggle} />
+                <ProgressList
+                  entries={entries}
+                  finished={finished}
+                  changed={draft.changed}
+                  setStanding={setStanding}
+                />
               </section>
             ))}
             <Accordion.Root collapsible>
@@ -169,7 +197,7 @@ function ProgressForm({
                   </Accordion.Trigger>
                 </Accordion.Header>
                 <Accordion.Content>
-                  <ProgressList entries={others} finished={finished} toggle={toggle} />
+                  <ProgressList entries={others} finished={finished} setStanding={setStanding} />
                 </Accordion.Content>
               </Accordion.Item>
             </Accordion.Root>
@@ -214,7 +242,7 @@ export function RoadmapProgress({
         <Button.Root variant="neutral" mode="stroke">
           {answers.semester ? (
             <>
-              <span className="max-[360px]:sr-only">
+              <span className="max-[361px]:sr-only">
                 {text("Now in semester {{v0}}", { v0: answers.semester })}
               </span>
               <span aria-hidden="true" className="min-[361px]:hidden">

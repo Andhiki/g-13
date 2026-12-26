@@ -14,6 +14,8 @@ buildRoadmap({ lulus: 7, … })  // → no elective in 8 while semester 7 has ro
 buildRoadmap({ ganti, … })     // → an offered swap adds no prerequisite warning
                                // → and puts the offered course in the plan
 buildRoadmap({ semester: 5 })  // → passed courses before 5, every open one from 5 on
+buildRoadmap({ selesai: … })   // → a course taken but not passed is repeated, and holds
+                               //   back only the courses that need it passed
 buildRoadmap(input) electives  // → ranked candidates in order until the minimum
 offeredReplacements(…)         // → every elective that keeps the prerequisites
 buildRoadmap(2021 internship)  // → 20 recommended credits on its activity
@@ -71,6 +73,16 @@ odd or even semesters gets one warning. Which required courses count as passed
 without a tick, and where a required course left behind goes, is in
 progress.test.ts.
 
+Taken, not passed: a student can also say that they took a course without
+passing it. The books let some prerequisites stand on that alone. In 2021 it is
+every one (printed p. 258: a prerequisite "harus telah diikuti oleh mahasiswa
+sampai dengan ujian akhir"); in 2026 it is the starred ones of the semester
+tables (printed p. 170: "sudah pernah diambil sebelumnya (tidak harus lulus)"),
+while the star on Magang's Kerja Praktik means one package instead. The plan
+drops exactly those links of a course the student took, so the course itself
+stays open and is repeated while the courses behind the dropped links keep
+their place. Every other link of that course still waits for the repeat.
+
 The histories are generated planning answers plus up to three swaps; each swap
 names a course, and the driver maps it onto what the dialog offers at that
 step, so every swap is one a student can click. The driver records every plan
@@ -120,7 +132,8 @@ const lastSemester = 8;
 // --- Histories -------------------------------------------------------------
 
 type Swap = { from: string; to: string };
-type Tick = { id: string; passed: boolean };
+type Standing = boolean | "taken";
+type Tick = { id: string; passed: Standing };
 type History = {
   kurikulum: CurriculumId;
   minat: number;
@@ -165,14 +178,21 @@ const arbitrary = fc.record({
   swaps: fc.array(swapArbitrary, { maxLength: 3 }),
   semester: fc.integer({ min: 1, max: lastSemester }),
   ticks: fc.array(
-    fc.record({ id: fc.constantFrom(firstCourse, ...otherCourses), passed: fc.boolean() }),
+    fc.record({
+      id: fc.constantFrom(firstCourse, ...otherCourses),
+      passed: fc.constantFrom<Standing>(true, false, "taken"),
+    }),
     { maxLength: 12 },
   ),
 });
 
 // The planning answers a history stands for. Interest and internship tier are
 // indexes into the curriculum's own lists, so every history is a valid input.
-type Plan = { search: Record<string, unknown>; swaps: Swap[] };
+type Plan = {
+  search: Record<string, unknown>;
+  ticks: Record<string, Standing>;
+  swaps: Swap[];
+};
 
 function interestNames(history: History): string[] {
   const names = getCurriculum(history.kurikulum)
@@ -189,7 +209,10 @@ function resolve(history: History): Plan {
   const { internship } = getAcademicRules(history.kurikulum);
   const tiers = internship.kind === "credited" ? internship.options.map((x) => x.value) : [];
   const names = interestNames(history);
+  const ticks = Object.fromEntries(history.ticks.map(({ id, passed }) => [id, passed]));
   return {
+    // Semester 1 has nothing behind it, so its ticks mean nothing.
+    ticks: history.semester > 1 ? ticks : {},
     search: {
       kurikulum: history.kurikulum,
       minat: names[history.minat % names.length],
@@ -201,7 +224,7 @@ function resolve(history: History): Plan {
       semesterPaparan: history.semesterPaparan,
       ganti: Object.fromEntries(history.ganti.map(({ from, to }) => [from, to])),
       semester: history.semester,
-      selesai: Object.fromEntries(history.ticks.map(({ id, passed }) => [id, passed])),
+      selesai: ticks,
     },
     swaps: history.swaps,
   };
@@ -352,6 +375,39 @@ const constructed = [
       ticks: [{ id: "MMM-1101", passed: false }],
     }),
   },
+  {
+    name: "2021 semester 3 with Algoritma dan Struktur Data taken but not passed",
+    enters: ["partway", "taken where taken is enough"],
+    build: (): History => ({
+      ...base,
+      kurikulum: "2021",
+      minat: interestIndex("2021", "Lab Sistem Cerdas"),
+      semester: 3,
+      ticks: [{ id: "MII21-1203", passed: "taken" }],
+    }),
+  },
+  {
+    name: "2026 semester 4 with Kecerdasan Artifisial taken but not passed",
+    enters: ["partway", "taken where taken is enough", "taken where a pass is needed"],
+    build: (): History => ({
+      ...base,
+      semester: 4,
+      ticks: [{ id: "PACS262304", passed: "taken" }],
+    }),
+  },
+  {
+    name: "2026 semester 7 with Kerja Praktik taken but not passed",
+    enters: ["credited internship", "partway", "taken where a pass is needed"],
+    build: (): History => ({
+      ...base,
+      magang: true,
+      semester: 7,
+      ticks: [
+        { id: "PACS262605", passed: "taken" },
+        { id: "PACS262608", passed: false },
+      ],
+    }),
+  },
 ];
 
 const states = [
@@ -375,6 +431,8 @@ const states = [
   "required course left behind",
   "elective passed",
   "outside its usual semesters",
+  "taken where taken is enough",
+  "taken where a pass is needed",
 ];
 
 // --- Driver ----------------------------------------------------------------
@@ -536,7 +594,7 @@ type Facts = {
   exposure: Exposure | undefined;
   internshipCourse: string | null;
   semester: number;
-  ticks: Record<string, boolean>;
+  ticks: Record<string, Standing>;
 };
 function facts(plan: Plan): Facts {
   const search = validateRoadmapSearch(plan.search);
@@ -554,7 +612,7 @@ function facts(plan: Plan): Facts {
     exposure: search.iup === "ya" ? search.paparan : undefined,
     internshipCourse: tier?.courseId ?? null,
     semester: search.semester ?? 1,
-    ticks: search.selesai ?? {},
+    ticks: plan.ticks,
   };
 }
 
@@ -642,8 +700,8 @@ function seenShape(f: Facts, s: Snapshot) {
       .filter(([id, passed]) => {
         const course = s.courses.find((c) => c.id === id);
         return course
-          ? course.passed !== passed
-          : passed && getCurriculum(f.kurikulum).electives.some((c) => c.id === id);
+          ? course.passed !== (passed === true)
+          : passed === true && getCurriculum(f.kurikulum).electives.some((c) => c.id === id);
       })
       .map(([id]) => id),
     totalCredits: s.totalCredits,
@@ -728,6 +786,35 @@ function seenInternship(f: Facts, s: Snapshot) {
     sameSemester: magang?.semester === kp?.semester,
     warned: brokenLinks(s).some((l) => l.target === magang?.id && l.source === kp?.id),
   };
+}
+
+// Law 10. The edition's links, less those of a course the student took without passing whose
+// printed rule accepts that. The 2026 star is read from the printed text of the semester tables;
+// the activity table prints it for "one package".
+const plain = (value: string) => value.replaceAll(/\s*\(\d+\)/g, "").replaceAll(/\s+/g, " ");
+function takenIsEnough(k: CurriculumId, source: string, target: string): boolean {
+  if (k === "2021") return true;
+  const { all } = getCurriculum(k);
+  const title = all.find((c) => c.id === source)?.title;
+  return (all.find((c) => c.id === target)?.placements ?? []).some(
+    (p) => p.groupKind !== "activity" && plain(p.prerequisiteRaw).includes(`${title}*`),
+  );
+}
+const relationKey = (r: { source: string; target: string; timing: string }) =>
+  `${r.source}>${r.target}:${r.timing}`;
+function takenLinks(f: Facts) {
+  return editionOf(f.kurikulum).relations.filter((r) => f.ticks[r.source] === "taken");
+}
+function owedLinks(f: Facts): string[] {
+  const met = new Set(
+    takenLinks(f)
+      .filter((r) => takenIsEnough(f.kurikulum, r.source, r.target))
+      .map(relationKey),
+  );
+  return editionOf(f.kurikulum)
+    .relations.map(relationKey)
+    .filter((key) => !met.has(key))
+    .sort();
 }
 
 // Law 4. The earliest semester of the offering pattern that is valid in the
@@ -895,6 +982,13 @@ function reached(plan: Plan, trace: readonly Observation[]): string[] {
   }
   if (f.kurikulum === "2021" && f.internship) out.add("2021 internship");
   if (f.semester > 1) out.add("partway");
+  for (const r of takenLinks(f)) {
+    out.add(
+      takenIsEnough(f.kurikulum, r.source, r.target)
+        ? "taken where taken is enough"
+        : "taken where a pass is needed",
+    );
+  }
   for (const s of seen) {
     if (s.courses.some((c) => c.kind === "elective" && c.passed)) out.add("elective passed");
     const behind = (c: Snapshot["courses"][number]) =>
@@ -1308,6 +1402,37 @@ oracleProperty({
         const [before] = snapshots(trace);
         return replace(trace, 1, (s) => ({ ...s, courses: before?.courses ?? [] }));
       },
+    },
+  ],
+});
+
+oracleProperty({
+  ...shared,
+  id: "roadmap-taken-prerequisites",
+  owns: ["src/routes/_public/roadmap/-shared/planner.ts#buildRoadmap"],
+  law: {
+    statement:
+      "For every valid planning input and swap chain, the plan's prerequisite links are the edition's links, except each link whose source the student took without passing and whose printed rule accepts that: every link in 2021, and the starred links of the semester tables in 2026.",
+    authority:
+      "Kurikulum 2021 rev. 2023, printed p. 258: a prerequisite 'harus telah diikuti oleh mahasiswa sampai dengan ujian akhir'. Kurikulum Sarjana 2026, printed p. 170: '*) Mata kuliah prasyarat sudah pernah diambil sebelumnya (tidak harus lulus)'. Decision by sultandevin (GitHub sultandevin), 2026-12-26: plan a failed course by these rules.",
+    limits:
+      "The 2026 book says nothing about unstarred links, so they keep needing a pass. Links a moderator adds in 2026 need a pass too. Whether the student stayed until the final exam, which 2021 asks for, is not known.",
+  },
+  model: (plan, trace) => snapshots(trace).map(() => owedLinks(facts(plan))),
+  check: (_plan, trace, owed) =>
+    differs(
+      "plan",
+      "taken prerequisites",
+      snapshots(trace).map((s) => s.relations.map(relationKey).sort()),
+      owed,
+    ) ?? pass,
+  calibrations: [
+    {
+      name: "the course still blocks what it no longer should",
+      law: "taken prerequisites",
+      history: { constructed: "2026 semester 4 with Kecerdasan Artifisial taken but not passed" },
+      corrupt: (trace) =>
+        replace(trace, 0, (s) => ({ ...s, relations: [...editionOf("2026").relations] })),
     },
   ],
 });

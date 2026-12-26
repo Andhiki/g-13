@@ -56,6 +56,43 @@ test("a failed first-semester course waits a year and pushes back what needs it"
   expect(semesterOf(plan, "MII21-1006")).toBe(2);
 });
 
+test("a course taken but not passed is repeated without holding back what the books still allow", () => {
+  // 2021, printed p. 258: a prerequisite only has to have been followed through the final exam.
+  const asd = "MII21-1203";
+  const notTaken = planFor({ ...regular2021, semester: 3, selesai: { [asd]: false } });
+  const failed = planFor({ ...regular2021, semester: 3, selesai: { [asd]: "taken" } });
+  const onTrack = planFor({ ...regular2021, semester: 3 });
+  expect(semesterOf(failed, asd)).toBe(4);
+  // Analisis Algoritma, Workshop Implementasi and Pengolahan Citra Digital all need it.
+  for (const id of ["MII21-2201", "MII21-2504", "MII21-2204"]) {
+    expect(semesterOf(failed, id)).toBe(semesterOf(onTrack, id));
+    expect(semesterOf(notTaken, id)).toBeGreaterThan(semesterOf(onTrack, id) ?? 8);
+  }
+  expect(conflictMessages(failed)).toEqual(conflictMessages(onTrack));
+  // The repeat earns its credits only once it is passed.
+  expect(passedCredits(failed, 3)).toBe(passedCredits(notTaken, 3));
+});
+
+test("in 2026 only the starred prerequisites stand on a course taken but not passed", () => {
+  // Printed p. 170: "*) Mata kuliah prasyarat sudah pernah diambil sebelumnya (tidak harus lulus)."
+  const ai = "PACS262304";
+  const search = { ...regular2026, minat: "Kecerdasan Artifisial", semester: 4 };
+  const notTaken = planFor({ ...search, selesai: { [ai]: false } });
+  const failed = planFor({ ...search, selesai: { [ai]: "taken" } });
+  expect(semesterOf(failed, ai)).toBe(5);
+  // Pembelajaran Mesin and Workshop Proyek Kecerdasan Artifisial are starred.
+  for (const id of ["PACS262413", "PACS262424"]) {
+    expect(semesterOf(notTaken, id)).toBe(6);
+    expect(semesterOf(failed, id)).toBe(4);
+  }
+  // Every other course that needs it still comes after the repeat.
+  const waiting = failed.relations.filter((relation) => relation.source === ai);
+  expect(waiting.length).toBeGreaterThan(0);
+  for (const { target } of waiting) {
+    expect(semesterOf(failed, target) ?? 9).toBeGreaterThan(5);
+  }
+});
+
 test("courses left behind never land before the current semester or over 24 credits early on", () => {
   const plan = planFor({
     ...regular2026,
@@ -162,10 +199,10 @@ test("the link carries the semester, and older links still open the plan from se
   const search = validateRoadmapSearch({
     ...regular2026,
     semester: "5",
-    selesai: { PAKF262103: false, PACS262422: true, PACS262101: "ya" },
+    selesai: { PAKF262103: false, PACS262422: true, PACS262304: "taken", PACS262101: "ya" },
   });
   expect(search.semester).toBe(5);
-  expect(search.selesai).toEqual({ PAKF262103: false, PACS262422: true });
+  expect(search.selesai).toEqual({ PAKF262103: false, PACS262422: true, PACS262304: "taken" });
   const serialized = JSON.stringify(search);
   expect(buildRoadmap(validateRoadmapSearch(JSON.parse(serialized)))).toEqual(buildRoadmap(search));
 

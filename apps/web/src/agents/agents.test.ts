@@ -82,6 +82,7 @@ const sampleCatalog: CurriculumEdition[] = [
         electiveSemesterStep: 1,
         communityService: null,
         starredPrerequisitesConcurrent: false,
+        takenPrerequisites: [],
       },
     },
     relations: [

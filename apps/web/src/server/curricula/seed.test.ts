@@ -75,6 +75,25 @@ it("seeds both editions as the curriculum documents list them", async () => {
       },
     ]);
 
+    // 2021 accepts a prerequisite once it was taken. 2026 does so where the semester tables print a
+    // star, whether or not the printed name resolved to a link.
+    const accepted = (id: string) =>
+      catalog.find((edition) => edition.curriculum.id === id)?.rules.scheduling.takenPrerequisites;
+    expect(accepted("2021")).toBe("all");
+    const starred = (
+      catalog.find((edition) => edition.curriculum.id === "2026")?.curriculum.all ?? []
+    )
+      .filter((course) =>
+        course.placements.some(
+          (p) => p.groupKind !== "activity" && p.prerequisiteRaw.includes("*"),
+        ),
+      )
+      .map((course) => course.id);
+    const rules2026 = accepted("2026");
+    expect(
+      [...new Set(rules2026 === "all" ? [] : rules2026?.map((link) => link.target))].sort(),
+    ).toEqual(starred.sort());
+
     // The planning rules name only courses their edition lists.
     for (const { curriculum, rules } of catalog) {
       const listed = new Set<string>(curriculum.all.map((course) => course.id));
