@@ -169,12 +169,13 @@ html[data-dark-theme="himakom"].dark {
 }
 
 /* Off-screen exam archive rows skip layout and paint; shared rule avoids repeating long utility lists on 100+ SSR rows. */
+/* The scroll margins keep a focused row clear of the sticky toolbar and year headings. */
 .exam-entry-row {
-  @apply grid w-full [content-visibility:auto] [contain-intrinsic-size:auto_49px] grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-x-2 rounded-none border-b border-stroke-soft-200 bg-transparent px-3 py-3 text-left text-paragraph-sm text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)] sm:grid-cols-[minmax(0,1fr)_140px_76px_84px] sm:gap-x-4;
+  @apply grid w-full scroll-mt-32 lg:scroll-mt-10 [content-visibility:auto] [contain-intrinsic-size:auto_20px] grid-cols-[minmax(0,1fr)_64px] items-center gap-x-2 rounded-none border-b border-stroke-soft-200 bg-transparent px-3 py-3 text-left text-paragraph-sm text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)];
 }
 
 .exam-entry-row[data-name-only="true"] {
-  @apply grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)];
+  @apply grid-cols-[minmax(0,1fr)];
 }
 
 [data-graph-active="false"] *,

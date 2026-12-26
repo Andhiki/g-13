@@ -3,7 +3,7 @@ import { browseArchive, loadExamCourse, paperLinks, resolveArchive } from "./arc
 import { folderSearch, validateArchiveSearch } from "./search";
 import type { ArchiveSearch } from "./search";
 import { examCourses } from "./catalog";
-import type { ArchiveLocation, ExamCourse, ExamCourseEntry } from "./contracts";
+import type { ArchiveLocation, ExamCourse, ExamCourseEntry, ExamPaper } from "./contracts";
 
 const catalog = [
   {
@@ -114,45 +114,60 @@ test("the live archive finds folders by short name, curriculum title and paper w
   expect(names("praktikum basdat")).toEqual(["Praktikum"]);
 });
 
-test("folder navigation sorts years newest first and resolves papers without filtering filenames", () => {
-  expect(browseArchive(open(["basis-data"])).entries.map((entry) => entry.name)).toEqual([
-    "2024",
-    "2023",
-    "Tanpa tahun",
+test("a course lists its papers of every year at once, newest year and UTS first", () => {
+  const paper = (name: string, exam: ExamPaper["exam"]): ExamPaper => ({
+    id: name,
+    name,
+    exam,
+    mimeType: "application/pdf",
+    createdAt: null,
+    sourceFolderId: "source",
+  });
+  const course: ExamCourse = {
+    id: "basis-data",
+    name: "Basis Data",
+    sourceFolderId: "basis-data",
+    years: [
+      { name: "Tanpa tahun", createdAt: null, papers: [paper("kuis", null)] },
+      { name: "2022", createdAt: null, papers: [] },
+      { name: "2023", createdAt: null, papers: [paper("b", "UAS")] },
+      {
+        name: "2024",
+        createdAt: null,
+        papers: [paper("a", "UAS"), paper("c10", "UTS"), paper("c9", "UTS")],
+      },
+    ],
+  };
+  const list = (exam: ExamPaper["exam"]) =>
+    browseArchive({ location: [course.id], course, exam, query: "no match" }).years.map(
+      ({ name, papers }) => [name, ...papers.map((entry) => entry.name)],
+    );
+  expect(list(null)).toEqual([
+    ["2024", "c9", "c10", "a"],
+    ["2023", "b"],
+    ["Tanpa tahun", "kuis"],
   ]);
-  expect(catalog[0].years.map((year) => year.name)).toEqual(["2023", "2024", "Tanpa tahun"]);
-  expect(browseArchive(open(["basis-data", "2023"])).entries).toEqual([]);
-  const folder = browseArchive({ ...open(["basis-data", "2024"]), query: "no match" });
-  expect(folder.breadcrumbs).toEqual([
-    { name: "Exam archive", location: [] },
-    { name: "Basis Data", location: ["basis-data"] },
-    { name: "2024", location: ["basis-data", "2024"] },
+  expect(list("UTS")).toEqual([["2024", "c9", "c10"]]);
+  expect(list("UAS")).toEqual([
+    ["2024", "a"],
+    ["2023", "b"],
   ]);
-  const paper = folder.entries[0];
-  expect(paper?.kind).toBe("paper");
-  if (paper?.kind !== "paper") throw new Error("Expected paper");
-  expect(paperLinks(paper.paper)).toEqual({
+  // The loaded course stays in its own order.
+  expect(course.years[0].name).toBe("Tanpa tahun");
+});
+
+test("a paper opens on Drive and a course leads back to the root", () => {
+  expect(paperLinks(catalog[0].years[1].papers[0])).toEqual({
     preview: "https://drive.google.com/file/d/pdf-id/preview",
     drive: "https://drive.google.com/file/d/pdf-id/view",
     download: "https://drive.google.com/uc?export=download&id=pdf-id",
   });
-});
-
-test("parent navigation goes up one folder, including empty folders, and stops at root", () => {
-  const cases: { location: ArchiveLocation; parent: ArchiveLocation | undefined }[] = [
-    { location: [], parent: undefined },
-    { location: ["basis-data"], parent: [] },
-    { location: ["basis-data", "2024"], parent: ["basis-data"] },
-    { location: ["basis-data", "2023"], parent: ["basis-data"] },
-    { location: ["agama"], parent: [] },
-  ];
-  for (const { location, parent } of cases) {
-    const folder = browseArchive(open(location));
-    expect(folder.breadcrumbs.at(-2)?.location).toEqual(parent);
-    if (parent) {
-      expect(resolve(folderSearch(parent)).location).toEqual(parent);
-    }
-  }
+  expect(browseArchive(open(["basis-data"])).breadcrumbs).toEqual([
+    { name: "Exam archive", location: [] },
+    { name: "Basis Data", location: ["basis-data"] },
+  ]);
+  expect(browseArchive(open(["agama"])).years).toEqual([]);
+  expect(browseArchive(open([])).breadcrumbs).toHaveLength(1);
 });
 
 test("URL validation drops malformed input and resolves papers only inside the requested folder", () => {
@@ -166,20 +181,29 @@ test("URL validation drops malformed input and resolves papers only inside the r
   ).toEqual({ course: "basis-data", year: "2024", file: undefined });
   const search = validateArchiveSearch({ course: "basis-data", year: 2024, file: "pdf-id" });
   const resolved = resolve(search);
-  expect(resolved.location).toEqual(["basis-data", "2024"]);
+  expect(resolved).toMatchObject({ location: ["basis-data"], year: "2024" });
   expect(resolved.paper?.id).toBe("pdf-id");
-  expect(folderSearch(resolved.location)).toEqual({ course: "basis-data", year: "2024" });
+  expect(folderSearch(resolved.location)).toEqual({ course: "basis-data" });
+  // Links to a year folder, from before a course showed every year, still know their year.
+  expect(resolve({ course: "basis-data", year: "2023" })).toEqual({
+    location: ["basis-data"],
+    year: "2023",
+    paper: null,
+  });
   expect(resolve({ ...search, course: "agama" })).toEqual({
     location: ["agama"],
+    year: null,
     paper: null,
   });
   expect(resolve({ ...search, year: "2023" }).paper).toBeNull();
   expect(resolve({ ...search, course: "missing" })).toEqual({
     location: [],
+    year: null,
     paper: null,
   });
   expect(resolve({ ...search, file: "missing" })).toEqual({
-    location: ["basis-data", "2024"],
+    location: ["basis-data"],
+    year: "2024",
     paper: null,
   });
 });

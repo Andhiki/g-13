@@ -24,7 +24,7 @@ test("Search for a paper, preview it, and recover focus and location on close", 
   await search.press("ArrowDown");
   await expect(folder).toBeFocused();
   await folder.press("Enter");
-  await screen.getByRole("link", { name: /2020/ }).click();
+  await expect(screen.getByRole("heading", { name: "2020" })).toBeVisible();
   const entry = screen.getByRole("link", { name: /agama hindu - uas - 2020/i });
   await entry.click();
   const dialog = screen.getByRole("dialog");
@@ -47,9 +47,25 @@ test("Search for a paper, preview it, and recover focus and location on close", 
     .getByRole("navigation", { name: /lokasi folder|folder location/i })
     .getByRole("link", { name: course })
     .click();
-  await expect(screen.getByRole("link", { name: /2020/ })).toBeVisible();
+  await expect(entry).toBeVisible();
   await app.open(deepLink);
   await expect(dialog.getByText(paper, { exact: true }).first()).toBeVisible();
+});
+
+test("A course lists every year at once, filters by exam, and keeps old year links working", async ({
+  app,
+  screen,
+}) => {
+  await app.open("/exam?course=1ytONm6E_hsyid1fcycPq3khpASeqKU33&year=2019");
+  await expect(screen.getByRole("heading", { name: "2019" })).toBeVisible();
+  await expect(screen.getByRole("heading", { name: "2018" })).toBeVisible();
+  const midterm = screen.getByRole("link", { name: "BASIS DATA - UTS - 2019 - IUP.pdf" });
+  await expect(midterm).toBeVisible();
+  const filter = screen.getByRole("radiogroup", { name: /jenis ujian|exam type/i });
+  await filter.getByRole("radio", { name: /uas|final/i }).click();
+  await expect(midterm).toBeHidden();
+  await filter.getByRole("radio", { name: /semua|all/i }).click();
+  await expect(midterm).toBeVisible();
 });
 
 for (const invalid of [
