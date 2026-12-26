@@ -111,6 +111,7 @@ export function ConfirmActionModal({
   description,
   children,
   confirmLabel,
+  cancelLabel = "Cancel",
   destructive = false,
   error,
   pending,
@@ -122,6 +123,7 @@ export function ConfirmActionModal({
   description: ReactNode;
   children?: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   destructive?: boolean;
   error?: string;
   pending: boolean;
@@ -165,7 +167,7 @@ export function ConfirmActionModal({
             disabled={pending}
             onClick={onClose}
           >
-            Cancel
+            {cancelLabel}
           </Button.Root>
           {destructive ? (
             <HoldConfirmButton
