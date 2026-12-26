@@ -109,6 +109,15 @@ export async function resetFixtures(origin: string) {
   });
 }
 
+/** Another account that signed in and waits for a role. */
+export async function seedPendingAccount(origin: string, id: string, name: string) {
+  await localD1(origin, {
+    sql: `INSERT INTO auth_user (id, name, email, role, email_verified, created_at, updated_at)
+          VALUES (?, ?, ?, 'user', 1, unixepoch() * 1000, unixepoch() * 1000)`,
+    params: [id, name, `${id}@example.test`],
+  });
+}
+
 export async function seedSession(origin: string, role: Role, expired = false) {
   const secret = required("E2E_AUTH_SECRET");
   const token = randomBytes(32).toString("hex");
