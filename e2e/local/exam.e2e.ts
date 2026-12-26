@@ -68,6 +68,25 @@ test("A course lists every year at once, filters by exam, and keeps old year lin
   await expect(midterm).toBeVisible();
 });
 
+test("The preview moves through the listed papers and closes back to the last one", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await browser.route("https://drive.google.com/**", (route) =>
+    route.fulfill({ status: 200, body: "Preview fixture" }),
+  );
+  await app.open("/exam?course=1ytONm6E_hsyid1fcycPq3khpASeqKU33");
+  await screen.getByRole("link", { name: "UTS - Basis Data - KOM A - 2024.pdf" }).click();
+  const dialog = screen.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: /sebelumnya|previous/i })).toBeDisabled();
+  await dialog.getByRole("button", { name: /berikutnya|next/i }).click();
+  const second = "UTS - Basis data - KOM B - 2024.pdf";
+  await expect(dialog.getByRole("heading", { name: second })).toBeVisible();
+  await dialog.getByRole("button", { name: /tutup dialog|close dialog/i }).click();
+  await expect(screen.getByRole("link", { name: second })).toBeFocused();
+});
+
 for (const invalid of [
   "course=E2E_MISSING&year=2020&file=missing",
   `course=${courseId}&year=missing&file=missing`,

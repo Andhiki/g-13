@@ -4,6 +4,8 @@ import { Tooltip } from "@/ui/tooltip";
 import { toast } from "@/ui/toast";
 import { useRef } from "react";
 import {
+  RiArrowLeftSLine,
+  RiArrowRightSLine,
   RiCheckLine,
   RiCloseLine,
   RiDownloadLine,
@@ -14,7 +16,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { Modal } from "@/ui/modal";
 import { Typography } from "@/ui/typography";
 import { paperLinks } from "../-shared/archive";
-import type { ExamPaper, ArchiveLocation } from "../-shared/contracts";
+import type { ArchiveLocation, ExamPaper, ExamYear } from "../-shared/contracts";
 import type { RefObject } from "react";
 import { FormInput } from "@/ui/form-control";
 
@@ -25,14 +27,60 @@ const iconButton = buttonVariants({
   iconOnly: true,
 });
 
+type ListedPaper = { paper: ExamPaper; year: string };
+
+function PaperPager({
+  index,
+  total,
+  onMove,
+}: {
+  index: number;
+  total: number;
+  onMove: (step: -1 | 1) => void;
+}) {
+  const { text } = useLocale("exam");
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-2 border-t border-stroke-soft-200 p-2">
+      <Button.Root
+        variant="neutral"
+        mode="ghost"
+        size="small"
+        disabled={index === 0}
+        onClick={() => onMove(-1)}
+      >
+        <RiArrowLeftSLine className="size-5" aria-hidden="true" />
+        {text("Previous")}
+      </Button.Root>
+      <Typography as="span" variant="caption" color="muted" role="status">
+        {text("{{index}} of {{total}}", { index: index + 1, total })}
+      </Typography>
+      <Button.Root
+        variant="neutral"
+        mode="ghost"
+        size="small"
+        disabled={index === total - 1}
+        onClick={() => onMove(1)}
+      >
+        {text("Next")}
+        <RiArrowRightSLine className="size-5" aria-hidden="true" />
+      </Button.Root>
+    </div>
+  );
+}
+
 export function PaperPreview({
   paper,
+  years,
   location,
+  onShow,
   onClose,
   list,
 }: {
   paper: ExamPaper | null;
+  /** The papers in the list behind the preview, in its order. */
+  years: readonly Pick<ExamYear, "name" | "papers">[];
   location: ArchiveLocation;
+  onShow: (next: ListedPaper) => void;
   onClose: () => void;
   list: RefObject<HTMLDivElement | null>;
 }) {
@@ -41,9 +89,22 @@ export function PaperPreview({
     selection: JSON.stringify([...location, paper?.id]),
   });
   const modalTitle = useRef<HTMLHeadingElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
+  const shownPaper = useRef<string | null>(null);
+  const papers: ListedPaper[] = years.flatMap((year) =>
+    year.papers.map((item) => ({ paper: item, year: year.name })),
+  );
+  const index = papers.findIndex((item) => item.paper === paper);
   const links = paper ? paperLinks(paper) : null;
   const copied = share?.status === "copied";
+
+  function move(step: -1 | 1) {
+    const next = index === -1 ? undefined : papers[index + step];
+    if (!next) return;
+    shownPaper.current = next.paper.id;
+    // The button that reaches either end turns off, and would drop the focus out of the dialog.
+    if (!papers[index + 2 * step]) modalTitle.current?.focus();
+    onShow(next);
+  }
 
   async function sharePaper() {
     if (await copyLink()) {
@@ -65,14 +126,21 @@ export function PaperPreview({
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          previousFocus.current =
-            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          shownPaper.current = paper?.id ?? null;
           modalTitle.current?.focus();
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (previousFocus.current?.isConnected) previousFocus.current.focus();
-          else list.current?.focus();
+          const row = list.current?.querySelector<HTMLAnchorElement>(
+            `[data-paper="${shownPaper.current}"]`,
+          );
+          (row ?? list.current)?.focus();
+        }}
+        onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.target instanceof HTMLInputElement) return;
+          if (event.key === "ArrowLeft") move(-1);
+          if (event.key === "ArrowRight") move(1);
         }}
       >
         <Modal.Header className="flex min-w-0 items-center justify-between gap-4 p-4">
@@ -84,7 +152,7 @@ export function PaperPreview({
               variant="label"
               className={
                 // oxlint-disable-next-line shadcn/no-restyle -- programmatic focus target; keyboard focus is shown by the modal's toolbar buttons
-                "min-w-0 flex-1 truncate outline-none"
+                "line-clamp-2 min-w-0 flex-1 break-words outline-none sm:line-clamp-1"
               }
               title={paper?.name}
             >
@@ -182,6 +250,8 @@ export function PaperPreview({
         )}
         {paper && links && (
           <iframe
+            // A new frame per paper: changing `src` would add a step to the browser history.
+            key={paper.id}
             title={paper.name}
             src={links.preview}
             className="min-h-0 w-full flex-1 border-0"
@@ -190,6 +260,9 @@ export function PaperPreview({
             // react-doctor-disable-next-line react-doctor/iframe-missing-sandbox
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
           />
+        )}
+        {index !== -1 && papers.length > 1 && (
+          <PaperPager index={index} total={papers.length} onMove={move} />
         )}
       </Modal.Content>
     </Modal.Root>

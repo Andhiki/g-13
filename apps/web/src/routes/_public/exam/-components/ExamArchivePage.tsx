@@ -144,6 +144,7 @@ function PaperRow({ paper, course, year }: { paper: ExamPaper; course: string; y
   const Icon = paper.mimeType === "application/pdf" ? RiFilePdf2Line : RiFileTextLine;
   return (
     <Link
+      data-paper={paper.id}
       to="/exam"
       search={{ course, year, file: paper.id }}
       resetScroll={false}
@@ -170,6 +171,23 @@ function PaperRow({ paper, course, year }: { paper: ExamPaper; course: string; y
   );
 }
 
+function PaperListHeader() {
+  const { text } = useLocale("exam");
+  return (
+    <div
+      className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600"
+      aria-hidden="true"
+    >
+      <Typography as="span" variant="caption">
+        {text("Name")}
+      </Typography>
+      <Typography as="span" variant="caption" className="text-center">
+        {text("Exam")}
+      </Typography>
+    </div>
+  );
+}
+
 const yearId = (year: string) => `exam-year-${year.replaceAll(/\s+/g, "-")}`;
 
 /** Every paper of the course at `course`, newest year first. */
@@ -180,7 +198,7 @@ function PapersByYear({ years, course }: { years: ArchiveFolder["years"]; course
       key={year.name}
       id={yearId(year.name)}
       aria-labelledby={`${yearId(year.name)}-heading`}
-      className="scroll-mt-32 lg:scroll-mt-0"
+      className="scroll-mt-40 lg:scroll-mt-0"
     >
       <div
         id={`${yearId(year.name)}-heading`}
@@ -491,19 +509,7 @@ export function ExamArchivePage() {
               />
             )}
           </div>
-          {folder.years.length > 0 && (
-            <div
-              className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600"
-              aria-hidden="true"
-            >
-              <Typography as="span" variant="caption" className="flex items-center">
-                {text("Name")}
-              </Typography>
-              <Typography as="span" variant="caption" className="text-center">
-                {text("Exam")}
-              </Typography>
-            </div>
-          )}
+          {folder.years.length > 0 && <PaperListHeader />}
           <ExamArchiveList
             folder={folder}
             location={location}
@@ -516,7 +522,16 @@ export function ExamArchivePage() {
       </section>
       <PaperPreview
         paper={paper}
+        years={folder.years}
         location={location}
+        onShow={(next) => {
+          // Replaces the entry, so Back leaves the preview however many papers were read.
+          void navigate({
+            search: { ...folderSearch(location), year: next.year, file: next.paper.id },
+            replace: true,
+            resetScroll: false,
+          });
+        }}
         list={list}
         onClose={() => openFolder(location)}
       />
