@@ -380,7 +380,7 @@
   --color-away-base: var(--color-yellow-600);
   --color-away-light: var(--color-yellow-alpha-24);
   --color-away-lighter: var(--color-yellow-alpha-16);
-  --color-feature-dark: var(--color-purple-400);
+  --color-feature-dark: var(--color-purple-300);
   --color-feature-base: var(--color-purple-500);
   --color-feature-light: var(--color-purple-alpha-24);
   --color-feature-lighter: var(--color-purple-alpha-16);

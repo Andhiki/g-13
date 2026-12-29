@@ -76,7 +76,7 @@ export function RoadmapQuiz({
   });
 
   return (
-    <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col px-5 pt-6 pb-28 sm:px-10 sm:py-10">
+    <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col px-4 pt-6 pb-28 sm:px-10 sm:py-10">
       <section key={question.key} className="my-auto py-2 sm:py-5" aria-labelledby="quiz-title">
         <div>
           <Typography
@@ -135,7 +135,7 @@ export function RoadmapQuiz({
           })}
         </div>
       </section>
-      <footer className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-4 border-t border-stroke-soft-200 bg-bg-white-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mt-10 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-3">
+      <footer className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-4 border-t border-stroke-soft-200 bg-bg-white-0 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mt-10 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-3">
         <Button.Root
           variant="neutral"
           mode="ghost"

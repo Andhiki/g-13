@@ -110,7 +110,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html
       lang={language}
       suppressHydrationWarning
-      className="m-0 h-full w-full min-w-80 bg-bg-white-0 font-sans text-text-strong-950 [&_.remixicon_path]:origin-center [&_.remixicon_path]:scale-[0.8996] [font-synthesis:none] [text-rendering:optimizeLegibility] [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-1 [&_a:focus-visible]:outline-primary-base"
+      className="m-0 h-full w-full min-w-[320px] bg-bg-white-0 font-sans text-text-strong-950 [&_.remixicon_path]:origin-center [&_.remixicon_path]:scale-[0.8996] [font-synthesis:none] [text-rendering:optimizeLegibility] [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-1 [&_a:focus-visible]:outline-primary-base"
     >
       <head>
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
@@ -125,10 +125,10 @@ function RootDocument({ children }: { children: ReactNode }) {
           />
         ))}
       </head>
-      <body className="m-0 h-full w-full min-w-80 bg-bg-white-0">
+      <body className="m-0 h-full w-full min-w-[320px] bg-bg-white-0">
         <AppI18n>
           <AppPreferences>
-            <div id="root" className="m-0 h-full w-full min-w-80">
+            <div id="root" className="m-0 h-full w-full min-w-[320px]">
               {children}
               <Toaster />
             </div>
