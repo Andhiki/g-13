@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { courses } from "@g13/db/schema/courses";
@@ -289,6 +289,19 @@ export const getCurriculumCatalogData = Database.query(async (db) => {
   ]);
   return { editions, entries, placements, prerequisites };
 });
+
+/** The syllabus of every course that has one, in each edition's listing order. */
+export const getSyllabusRows = Database.query((db) =>
+  db
+    .select({
+      curriculumId: curriculumCourses.curriculumId,
+      courseId: curriculumCourses.id,
+      syllabus: curriculumCourses.syllabus,
+    })
+    .from(curriculumCourses)
+    .where(isNotNull(curriculumCourses.syllabus))
+    .orderBy(asc(curriculumCourses.curriculumId), asc(curriculumCourses.position)),
+);
 
 /**
  * A curriculum course's syllabus and the active lecturers relevant to its linked catalog course

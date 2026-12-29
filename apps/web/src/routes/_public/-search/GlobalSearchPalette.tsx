@@ -14,7 +14,7 @@ import {
 import { loadMessages } from "@g13/i18n/messages";
 import type { Messages } from "@g13/i18n/messages";
 import { formatLecturerRatingSummary, semesterLabel } from "@/courses/course-utils";
-import { curriculumCatalogQuery, expandCatalog } from "@/curriculum/queries";
+import { curriculumCatalogQuery, expandCatalog, syllabusTopicsQuery } from "@/curriculum/queries";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
@@ -26,7 +26,13 @@ import { useLocale } from "@/useLocale";
 import { lecturerDirectoryQueryOptions } from "../lecturers/-client/queries";
 import { learningResourcesQueryOptions } from "../resources/-client/queries";
 import { buildSearchResult } from "./search-index";
-import type { ExamSearchMatcher, SearchGroupId, SearchHit, SourceState } from "./search-index";
+import type {
+  ExamSearchMatcher,
+  SearchGroupId,
+  SearchHit,
+  SearchSourceId,
+  SourceState,
+} from "./search-index";
 
 const GROUP_LABEL_KEY: Record<SearchGroupId, string> = {
   courses: "Courses",
@@ -34,6 +40,11 @@ const GROUP_LABEL_KEY: Record<SearchGroupId, string> = {
   exams: "Exam archive",
   resources: "Learning resources",
   faq: "FAQ",
+};
+
+const SOURCE_LABEL_KEY: Record<SearchSourceId, string> = {
+  ...GROUP_LABEL_KEY,
+  topics: "Course topics",
 };
 
 const QUICK_LINKS = [
@@ -163,7 +174,8 @@ function SearchResultItem({
   const { text, language, courseName } = useLocale();
 
   if (hit.kind === "course") {
-    const subtitle = [hit.course.code, semesterLabel(hit.course, text)].filter(Boolean).join(" · ");
+    const subtitle =
+      hit.topic ?? [hit.course.code, semesterLabel(hit.course, text)].filter(Boolean).join(" · ");
     return (
       <CommandMenu.Item value={hit.key} onSelect={() => onSelect(hit)}>
         <HitIcon kind="course" />
@@ -290,11 +302,11 @@ function FailedSourcesNotice({
   failedSources,
   onRetry,
 }: {
-  failedSources: SearchGroupId[];
+  failedSources: SearchSourceId[];
   onRetry: () => void;
 }) {
   const { text } = useLocale();
-  const names = failedSources.map((id) => text(GROUP_LABEL_KEY[id])).join(", ");
+  const names = failedSources.map((id) => text(SOURCE_LABEL_KEY[id])).join(", ");
   return (
     <div
       className="flex items-center justify-between gap-3 px-5 py-3 text-text-sub-600"
@@ -335,6 +347,7 @@ function useGlobalSearchData(open: boolean, query: string, language: "id" | "en"
     select: expandCatalog,
     retry: false,
   });
+  const topicsQuery = useQuery({ ...syllabusTopicsQuery(), enabled: open, retry: false });
   const lecturersQuery = useQuery({
     ...lecturerDirectoryQueryOptions(),
     enabled: open,
@@ -380,6 +393,12 @@ function useGlobalSearchData(open: boolean, query: string, language: "id" | "en"
     query,
     language,
     courses: querySourceState(coursesQuery),
+    topics: querySourceState({
+      // A refetch after a failure counts as failed, not loading, which would hide the groups below.
+      isError: topicsQuery.errorUpdateCount > 0 && !topicsQuery.isSuccess,
+      isSuccess: topicsQuery.isSuccess,
+      data: topicsQuery.data,
+    }),
     lecturers: querySourceState({
       isError: lecturersQuery.isError,
       isSuccess: lecturersQuery.isSuccess,
@@ -396,6 +415,7 @@ function useGlobalSearchData(open: boolean, query: string, language: "id" | "en"
 
   const retryFailed = () => {
     if (coursesQuery.isError) void coursesQuery.refetch();
+    if (topicsQuery.isError) void topicsQuery.refetch();
     if (lecturersQuery.isError) void lecturersQuery.refetch();
     if (examsQuery.isError) void examsQuery.refetch();
     if (resourcesQuery.isError) void resourcesQuery.refetch();
@@ -469,7 +489,9 @@ export function GlobalSearchPalette({
   // on the first row until the arrow keys or pointer move it.
   const highlighted =
     movedTo !== null && itemKeys.includes(movedTo) ? movedTo : (itemKeys[0] ?? null);
-  const allFailed = result.failedSources.length === Object.keys(GROUP_LABEL_KEY).length;
+  const allFailed =
+    result.failedSources.filter((id) => id !== "topics").length ===
+    Object.keys(GROUP_LABEL_KEY).length;
   const showEmpty =
     hasQuery && result.total === 0 && result.loadingSources.length === 0 && !allFailed;
 

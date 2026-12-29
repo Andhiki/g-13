@@ -113,6 +113,7 @@ test("non-GET, redirects, errors, authorization, and set-cookie force no-store a
     "/robots.txt",
     "/api/alumni",
     "/api/curriculum",
+    "/api/syllabus-topics",
     "/llms.txt",
     "/llms-full.txt",
     "/.well-known/ai-catalog.json",

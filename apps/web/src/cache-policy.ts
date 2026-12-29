@@ -42,6 +42,7 @@ export const resourcesCacheHeaders = {
 const passthroughPaths = new Set([
   "/api/alumni",
   "/api/curriculum",
+  "/api/syllabus-topics",
   "/llms.txt",
   "/llms-full.txt",
   "/.well-known/ai-catalog.json",
