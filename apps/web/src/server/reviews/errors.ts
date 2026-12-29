@@ -5,6 +5,14 @@ export class CaptchaRejected extends Schema.TaggedError<CaptchaRejected>()("Capt
   readonly code = "CAPTCHA_REJECTED";
 }
 
+/** Turnstile could not say whether the token is valid; `message` is the reason. */
+export class CaptchaUnavailable extends Schema.TaggedError<CaptchaUnavailable>()(
+  "CaptchaUnavailable",
+  { message: Schema.String },
+) {
+  readonly code = "UNAVAILABLE";
+}
+
 /** The requester's IP is unknown, so rate limits cannot apply. */
 export class RequesterUnknown extends Schema.TaggedError<RequesterUnknown>()(
   "RequesterUnknown",

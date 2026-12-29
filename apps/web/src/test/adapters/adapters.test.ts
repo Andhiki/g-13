@@ -1,5 +1,6 @@
 import { expect, mock, test } from "bun:test";
 import { Effect } from "effect";
+import { CaptchaUnavailable } from "@/server/reviews/errors";
 import { Captcha } from "@/server/reviews/turnstile";
 import { e2eCaptcha } from ".";
 
@@ -12,10 +13,10 @@ test("non-e2e builds use the live integrations", async () => {
   }));
   const { IntegrationsLayer } = await import("@/server/runtime");
   // The live verifier fails closed without a secret, even for the e2e token.
-  const verified = await Effect.runPromise(
+  const failure = await Effect.runPromise(
     Effect.gen(function* () {
       return yield* (yield* Captcha).verify(e2eCaptcha.verifiedToken, null);
-    }).pipe(Effect.provide(IntegrationsLayer)),
+    }).pipe(Effect.flip, Effect.provide(IntegrationsLayer)),
   );
-  expect(verified).toBe(false);
+  expect(failure).toBeInstanceOf(CaptchaUnavailable);
 });

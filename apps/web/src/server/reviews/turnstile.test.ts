@@ -1,10 +1,29 @@
-import { describe, expect, it, mock } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { runWithFetch } from "@/test/http";
 import type { FetchStub } from "@/test/http";
 import { verifyTurnstileToken } from "./turnstile";
 
 function verify(input: Parameters<typeof verifyTurnstileToken>[0], stub: FetchStub) {
   return runWithFetch(verifyTurnstileToken(input), stub);
+}
+
+let logged = spyOn(console, "error");
+beforeEach(() => {
+  logged = spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => logged.mockRestore());
+
+/** Expects `CaptchaUnavailable`, and one log line that holds nothing but the listed fields. */
+async function expectUnavailable(
+  verification: Promise<boolean>,
+  reason: string,
+  httpStatus?: number,
+) {
+  await expect(verification).rejects.toMatchObject({ code: "UNAVAILABLE", message: reason });
+  expect(logged.mock.calls).toEqual([
+    [{ event: "dependency_failure", dependency: "turnstile", reason, httpStatus }],
+  ]);
+  logged.mockClear();
 }
 
 describe("verifyTurnstileToken", () => {
@@ -34,41 +53,57 @@ describe("verifyTurnstileToken", () => {
     ).toBe(false);
   });
 
-  it("fails closed on empty secret or token without calling the network", async () => {
+  it("returns false for an empty token without calling the network", async () => {
     const stub = mock(async () => Response.json({ success: true }));
-    expect(await verify({ secret: "", token: "t" }, stub)).toBe(false);
     expect(await verify({ secret: "s", token: "   " }, stub)).toBe(false);
+    expect(stub).not.toHaveBeenCalled();
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("is unavailable without a secret, without calling the network", async () => {
+    const stub = mock(async () => Response.json({ success: true }));
+    await expectUnavailable(verify({ secret: "", token: "t" }, stub), "missing_secret");
     expect(stub).not.toHaveBeenCalled();
   });
 
-  it("fails closed on a non-ok response, a malformed body, or a network error", async () => {
-    expect(
-      await verify({ secret: "s", token: "t" }, async () => new Response("nope", { status: 500 })),
-    ).toBe(false);
-    expect(
-      await verify({ secret: "s", token: "t" }, async () =>
+  it("is unavailable on a non-ok response, a malformed body, a refused secret, or a network error", async () => {
+    await expectUnavailable(
+      verify({ secret: "s", token: "t" }, async () =>
         Response.json({ success: true }, { status: 500 }),
       ),
-    ).toBe(false);
-    expect(
-      await verify({ secret: "s", token: "t" }, async () => Response.json({ success: "yes" })),
-    ).toBe(false);
-    expect(
-      await verify({ secret: "s", token: "t" }, async () => {
+      "http_500",
+      500,
+    );
+    await expectUnavailable(
+      verify({ secret: "s", token: "t" }, async () => Response.json({ success: "yes" })),
+      "invalid_response",
+      200,
+    );
+    await expectUnavailable(
+      verify({ secret: "s", token: "t" }, async () =>
+        Response.json({ success: false, "error-codes": ["invalid-input-secret"] }, { status: 400 }),
+      ),
+      "invalid-input-secret",
+      400,
+    );
+    await expectUnavailable(
+      verify({ secret: "s", token: "t" }, async () => {
         throw new Error("network down");
       }),
-    ).toBe(false);
+      "fetch_failed",
+    );
   });
 
-  it("fails closed when the request times out", async () => {
-    expect(
-      await verify(
+  it("is unavailable when the request times out", async () => {
+    await expectUnavailable(
+      verify(
         { secret: "s", token: "t", timeoutMs: 10 },
         (request) =>
           new Promise<Response>((_resolve, reject) => {
             request.signal.addEventListener("abort", () => reject(new Error("aborted")));
           }),
       ),
-    ).toBe(false);
+      "timeout",
+    );
   });
 });

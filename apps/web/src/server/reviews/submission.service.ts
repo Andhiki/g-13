@@ -1,7 +1,7 @@
 import { Cause, Clock, Effect, Exit } from "effect";
 import { ReviewId } from "@g13/domain/reviews";
 import type { ReviewPendingReason } from "@g13/domain/reviews";
-import { dispatchNotification } from "../notifications/dispatch";
+import { dispatchOptionalNotification } from "../notifications/dispatch";
 import { ClientIp } from "../request-identity";
 import { CaptchaRejected, RequesterUnknown, ReviewReferenceNotFound } from "./errors";
 import { ModerationTracing } from "./langfuse";
@@ -114,23 +114,21 @@ export const submitReview = Effect.fn("submitReview")(function* (
   });
   if (status === "pending") {
     // Notification delivery never blocks a submission.
-    yield* Effect.exit(
-      dispatchNotification({
-        type: "review.created",
-        resourceType: "lecturer_review",
-        resourceId: reviewId,
-        payload: {
-          lecturerId,
-          lecturerName: references.lecturerName,
-          courseCode: references.courseCode,
-          termLabel,
-          authorName,
-          anonymous: review.anonymous,
-        },
-        dedupeKey: `review.created:${reviewId}`,
-        recipients: { roles: ["admin", "maintainer"] },
-      }),
-    );
+    yield* dispatchOptionalNotification({
+      type: "review.created",
+      resourceType: "lecturer_review",
+      resourceId: reviewId,
+      payload: {
+        lecturerId,
+        lecturerName: references.lecturerName,
+        courseCode: references.courseCode,
+        termLabel,
+        authorName,
+        anonymous: review.anonymous,
+      },
+      dedupeKey: `review.created:${reviewId}`,
+      recipients: { roles: ["admin", "maintainer"] },
+    });
   }
   return { reviewId, status };
 });

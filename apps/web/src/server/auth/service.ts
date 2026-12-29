@@ -5,8 +5,7 @@ import { createDatabase } from "@g13/db/client";
 import { parseAuthEnvironment } from "@g13/env";
 import { UserId } from "@g13/domain/users";
 import { env } from "cloudflare:workers";
-import { Effect } from "effect";
-import { dispatchNotification } from "../notifications/dispatch";
+import { dispatchOptionalNotification } from "../notifications/dispatch";
 import { Forbidden, Unauthenticated } from "../http-failure";
 import { rejectRequest, runBackground } from "../runtime";
 
@@ -44,17 +43,15 @@ function buildAuth() {
       const userId = UserId.make(user.id);
       // Notification delivery never blocks sign-up.
       await runBackground(
-        Effect.exit(
-          dispatchNotification({
-            type: "user.pending_approval",
-            resourceType: "user",
-            resourceId: userId,
-            actorId: userId,
-            payload: { userName: user.name, userEmail: user.email },
-            dedupeKey: `user.pending_approval:${user.id}`,
-            recipients: { roles: ["admin"], excludeUserIds: [userId] },
-          }),
-        ),
+        dispatchOptionalNotification({
+          type: "user.pending_approval",
+          resourceType: "user",
+          resourceId: userId,
+          actorId: userId,
+          payload: { userName: user.name, userEmail: user.email },
+          dedupeKey: `user.pending_approval:${user.id}`,
+          recipients: { roles: ["admin"], excludeUserIds: [userId] },
+        }),
       );
     },
   });

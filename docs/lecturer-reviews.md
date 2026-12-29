@@ -15,7 +15,8 @@ Browser (dialog on /lecturers/$lecturerId)
   │  invisible Turnstile challenge → token
   ▼
 publishLecturerReview (server function)
-  │  verifyTurnstileToken(secret, token, remoteip)    ── fail → 400 "captcha"
+  │  verifyTurnstileToken(secret, token, remoteip)    ── rejected → 400 CAPTCHA_REJECTED
+  │                                                    ── unavailable → 503 UNAVAILABLE
   │  validate lecturer/course references
   │  allowReviewAction(
   │    3 / browser / UTC hour,
@@ -122,8 +123,8 @@ submitted, and the token is generated on demand. See
 
 `packages/env` validates these values in `parseSubmissionEnvironment`. `REVIEW_RATE_LIMIT_SECRET`
 must be present. The Turnstile keys are optional **but fail closed**: when
-`TURNSTILE_SECRET_KEY` is empty, `verifyTurnstileToken` returns `false` and every
-submission is rejected with `400 "captcha"`. There is no "skip when unset" mode — to
+`TURNSTILE_SECRET_KEY` is empty, `verifyTurnstileToken` fails with
+`CaptchaUnavailable` and every submission answers `503 UNAVAILABLE`. There is no "skip when unset" mode — to
 accept reviews, both Turnstile keys must be configured together (a site key and secret
 from the **same** widget).
 
@@ -175,22 +176,43 @@ post-pre-check moderation runs via Langfuse's v4 OTLP endpoint
 
 `verifyTurnstileToken` in
 [`turnstile.ts`](../apps/web/src/server/reviews/turnstile.ts)
-returns `false` — and the submission is rejected — when:
+never lets a review through unverified. It separates two cases:
 
-- the secret or token is empty;
-- Siteverify answers non-2xx, `success: false`, or malformed JSON;
-- the request errors or exceeds the 10-second timeout.
+| Case                      | When                                                                                                                                                                  | Answer                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Cloudflare rejected token | The token is empty, or Siteverify answers `success: false` with only `missing-input-response`, `invalid-input-response` or `timeout-or-duplicate` (or no code)        | `400 CAPTCHA_REJECTED`, not logged                                    |
+| We could not verify       | The secret is empty, Siteverify answers non-2xx, malformed JSON or any other error code (such as `invalid-input-secret`), or the request errors or exceeds 10 seconds | `503 UNAVAILABLE`, logged and reported as a [5xx](error-reporting.md) |
 
 Turnstile tokens are single-use and expire after 300 seconds, so verification happens
 on every submission; a stale token must be re-challenged. The client shows
-"Complete the security check and try again." when no token is produced, and
-"Security verification failed. Please try again." when the server rejects the token.
+"Complete the security check and try again." when no token is produced,
+"Security verification failed. Please try again." when Cloudflare rejects the token,
+and, when we could not verify, that the review was not sent and can be submitted again
+in a few minutes. The draft stays in the form in every case.
 
 Contextual moderation fails closed too. Qwen returns `clear` only for an explicit
 clear decision on every present field. A `flag` or `uncertain` decision holds the
 review with the `contextual` reason; a request, timeout, non-2xx, malformed JSON,
 schema, or missing-key failure holds it with the `unscorable` reason. Submission
 itself never fails because Groq is unavailable.
+
+## Dependency failure logs
+
+Each failure below writes one `dependency_failure` line to Workers Logs with the
+`dependency`, a `reason`, and the `httpStatus` when it is known. A line never
+holds review text, tokens, or IP addresses.
+
+| `dependency`    | Logged when                                                                  | Effect                                                        |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `turnstile`     | A token could not be verified                                                | The submission answers 503                                    |
+| `openai`        | The key is missing, or the request or its response failed                    | The review waits in Pending as `unscorable`                   |
+| `groq`          | The key is missing, or the request or its response failed                    | The review waits in Pending as `unscorable`                   |
+| `notifications` | A notification could not be stored, for a review, a sign-up or a role change | The work it announces is saved; nobody is notified            |
+| `edge-cache`    | Purging a cache `tag` after a dashboard edit failed twice                    | The edit is saved; visitors see it when the edge copy expires |
+
+Only `turnstile` also reaches Discord, because only it answers a 5xx. That report
+includes the visitor's IP address and the start of the submitted input, so review
+text and sometimes the token; see [error reporting](error-reporting.md).
 
 ## Deployment and domains
 
@@ -289,8 +311,9 @@ the evaluation keeps the pilot's 10-second timeout while submissions use 5
 seconds.
 
 Open a lecturer detail page, submit a review, and confirm it is stored. Then set
-`TURNSTILE_SECRET_KEY` to the "always fails" secret (or blank) and confirm the
-submission is rejected with the security message. Automated tests cover token
+`TURNSTILE_SECRET_KEY` to the "always fails" secret and confirm the submission is
+rejected with the security message, then to blank and confirm it answers 503 and keeps
+the draft. Automated tests cover token
 verification in
 [`turnstile.test.ts`](../apps/web/src/server/reviews/turnstile.test.ts)
 and the rate limit in `service.test.ts`; the widget itself is verified manually.
