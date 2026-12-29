@@ -152,7 +152,7 @@
   "Zoom {{v0}}%": "Zoom {{v0}}%",
   "{{v0}} (search Google, new tab)": "{{v0}} (search Google, new tab)",
   "roadmapSummary": "Your roadmap follows curriculum {{curriculum}}, your choice of {{interest}}, and your goal of finishing in {{target}} semesters. Your activities: {{activities}}. {{review}}",
-  "reviewCount": "There are {{count}} items to review in the roadmap notes.",
+  "reviewCount": "There are {{count}} items to review under Progress and notes.",
   "roadmapSemester": "Semester {{semester}} · {{credits}} credits{{suffix}}",
   "Curriculum": "Curriculum",
   "Choose curriculum": "Choose curriculum",
