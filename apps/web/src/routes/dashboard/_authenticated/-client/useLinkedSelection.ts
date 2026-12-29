@@ -21,7 +21,7 @@ export function useLinkedSelection<
 }: {
   linkedId: string | undefined;
   rows: readonly Row[];
-  listState: { isPending: boolean; isError: boolean };
+  listState: { isPending: boolean; isError: boolean; listKey: string };
   recordQuery: (id: string) => UseQueryOptions<Found, Error, Found, Key>;
   /** The row to show when nothing is selected. */
   fallback?: (rows: readonly Row[]) => Row | undefined;
@@ -44,6 +44,8 @@ export function useLinkedSelection<
         ? (linkedRecord.data ?? undefined)
         : (candidates.find((row) => row.id === id) ?? fallback(candidates)),
     ...listState,
+    // A linked record that leaves the page is loaded on its own instead.
+    listKey: selectedId === linkedId ? undefined : listState.listKey,
   });
 
   if (syncedLinkId !== linkedId) {

@@ -236,7 +236,7 @@ export function CatalogManagementPage<
     listState,
     rows: baseRows,
     pagination,
-  } = useAdminList("active", props.listQuery, props.initialHasRows);
+  } = useAdminList(softDeleteStatuses, "active", props.listQuery, props.initialHasRows);
   const visibleRows = props.transformRows ? props.transformRows(baseRows, needle) : baseRows;
   const selection = useAdminSelection<Row>(visibleRows, listState);
   const crud = useCatalogCrud<Row, Fields, LifecycleInput>({
@@ -292,7 +292,6 @@ export function CatalogManagementPage<
         tabs={softDeleteStatuses.map((value) => ({
           value,
           label: value === "active" ? "Active" : "Deleted",
-          has: hasRows[value],
         }))}
         activeTab={status}
         onTabChange={switchStatus}
@@ -318,7 +317,7 @@ export function CatalogManagementPage<
           })
         }
         {...listState}
-        errorMessage={`Could not load ${record}s. Refresh or sign in again.`}
+        errorMessage={`Could not load ${record}s. Try again or sign in again.`}
         pagination={{
           ...pagination,
           label: `${record}s`,

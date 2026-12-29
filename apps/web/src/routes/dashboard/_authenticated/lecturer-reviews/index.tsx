@@ -96,7 +96,7 @@ function LecturerReviewsPage() {
     listState,
     rows: visibleRows,
     pagination,
-  } = useAdminList("all", moderationReviewsQuery, initialData.hasRows);
+  } = useAdminList(reviewStatuses, "all", moderationReviewsQuery, initialData.hasRows);
   const selection = useLinkedSelection({
     linkedId: linkedReviewId,
     rows: visibleRows,
@@ -127,7 +127,7 @@ function LecturerReviewsPage() {
         tabs={reviewStatuses.map((value) => ({
           value,
           label: value === "all" ? "All Reviews" : reviewStatusAppearance[value].label,
-          has: hasRows[value],
+          has: value === "pending" && hasRows.pending,
         }))}
         activeTab={status}
         onTabChange={(value) => {
@@ -155,7 +155,7 @@ function LecturerReviewsPage() {
           )
         }
         {...listState}
-        errorMessage="Could not load reviews. Refresh or sign in again."
+        errorMessage="Could not load reviews. Try again or sign in again."
         pagination={{ ...pagination, label: "reviews" }}
         columns={reviewTableColumns}
         header={

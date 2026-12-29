@@ -8,9 +8,13 @@ import {
   AdminInspectorMetaRow,
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
+import { LoadFailure } from "@/routes/dashboard/_authenticated/-components/LoadFailure";
 import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
 import type { RelationOption } from "@/routes/dashboard/_authenticated/-components/RelationField";
-import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
+import {
+  adminCourseOptionsQuery,
+  retryFailedLoads,
+} from "@/routes/dashboard/_authenticated/-client/relation-options";
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { prerequisiteRejection } from "@/server/curricula/errors";
 import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricula/handler";
@@ -41,6 +45,7 @@ export function CurriculumCourseInspector({
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const catalog = useQuery(adminCourseOptionsQuery());
+  const retryCatalog = retryFailedLoads(catalog);
   const target = { curriculumId, curriculumCourseId: course.id };
   const prerequisiteOptions = courses
     .filter((entry) => entry.id !== course.id)
@@ -126,24 +131,30 @@ export function CurriculumCourseInspector({
         onSaved={refresh}
         onSelect={onSelect}
       />
-      <RelationField<CourseId>
-        label="Same course as"
-        single
-        chipShowsDetail
-        options={catalog.data ?? []}
-        value={course.courseId ? [course.courseId] : []}
-        disabled={!catalog.data}
-        placeholder={course.courseId ? "Change…" : "Pick the matching course…"}
-        emptyText="No courses match this search."
-        errorMessage={relationSaveError}
-        onOpen={(courseId) => void navigate({ to: "/dashboard/courses", search: { q: courseId } })}
-        onChange={async ([courseId]) => {
-          await linkAdminCatalogCourse({
-            data: { ...target, courseId: courseId ?? null },
-          });
-          await refresh();
-        }}
-      />
+      {retryCatalog ? (
+        <LoadFailure message="Could not load the matching course." onRetry={retryCatalog} />
+      ) : (
+        <RelationField<CourseId>
+          label="Same course as"
+          single
+          chipShowsDetail
+          options={catalog.data ?? []}
+          value={course.courseId ? [course.courseId] : []}
+          disabled={!catalog.data}
+          placeholder={course.courseId ? "Change…" : "Pick the matching course…"}
+          emptyText="No courses match this search."
+          errorMessage={relationSaveError}
+          onOpen={(courseId) =>
+            void navigate({ to: "/dashboard/courses", search: { q: courseId } })
+          }
+          onChange={async ([courseId]) => {
+            await linkAdminCatalogCourse({
+              data: { ...target, courseId: courseId ?? null },
+            });
+            await refresh();
+          }}
+        />
+      )}
     </AdminInspectorPanel>
   );
 }
