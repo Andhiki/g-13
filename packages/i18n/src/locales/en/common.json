@@ -369,6 +369,8 @@
   "Quick links": "Quick links",
   "Open": "Open",
   "Searching…": "Searching…",
+  "{{count}} result": "{{count}} result",
+  "{{count}} results": "{{count}} results",
   "No matching results.": "No matching results.",
   "Try another keyword or check your spelling.": "Try another keyword or check your spelling.",
   "No results in available sources.": "No results in available sources.",

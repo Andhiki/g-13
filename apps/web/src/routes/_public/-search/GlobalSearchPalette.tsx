@@ -417,12 +417,18 @@ export function GlobalSearchPalette({
   const { text, language } = useLocale();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [movedTo, setMovedTo] = useState<string | null>(null);
   const didSelectRef = useRef(false);
   const { result, retryFailed } = useGlobalSearchData(open, query, language);
 
+  const changeQuery = (nextQuery: string) => {
+    setQuery(nextQuery);
+    setMovedTo(null);
+  };
+
   const changeOpen = (nextOpen: boolean) => {
     onOpenChange(nextOpen);
-    if (!nextOpen) setQuery("");
+    if (!nextOpen) changeQuery("");
   };
 
   const selectHit = (hit: SearchHit) => {
@@ -456,6 +462,13 @@ export function GlobalSearchPalette({
   };
 
   const hasQuery = query.trim().length > 0;
+  const itemKeys = hasQuery
+    ? result.groups.flatMap((group) => group.items.map((hit) => hit.key))
+    : QUICK_LINKS.map(({ id }) => `quick:${id}`);
+  // Sources arrive one by one and can add rows above the highlighted one, so the highlight stays
+  // on the first row until the arrow keys or pointer move it.
+  const highlighted =
+    movedTo !== null && itemKeys.includes(movedTo) ? movedTo : (itemKeys[0] ?? null);
   const allFailed = result.failedSources.length === Object.keys(GROUP_LABEL_KEY).length;
   const showEmpty =
     hasQuery && result.total === 0 && result.loadingSources.length === 0 && !allFailed;
@@ -468,7 +481,12 @@ export function GlobalSearchPalette({
       loop
       filter={false}
       query={query}
-      onQueryChange={setQuery}
+      onQueryChange={changeQuery}
+      value={highlighted}
+      onValueChange={(next, { reason }) => {
+        if (reason === "list-navigation" || reason === "item-hover") setMovedTo(next);
+      }}
+      status={hasQuery && result.loadingSources.length > 0 ? "loading" : "idle"}
       className="max-[650px]:my-0 max-[650px]:h-dvh max-[650px]:max-h-none max-[650px]:w-full max-[650px]:max-w-none max-[650px]:rounded-none"
       onCloseAutoFocus={(event) => {
         const selected = didSelectRef.current;
