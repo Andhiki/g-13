@@ -74,6 +74,10 @@ export function cachePolicy(request: Request, response: Response): Record<string
   if (passthroughPaths.has(path)) {
     return { "Cache-Control": response.headers.get("Cache-Control") ?? "no-store" };
   }
+  // A page that rendered without its banner opts out itself.
+  if (uncacheableCacheControl.test(response.headers.get("Cache-Control") ?? "")) {
+    return { "Cache-Control": "no-store" };
+  }
   if (path === "/robots.txt") return staticDocumentCacheHeaders;
   if (path === "/alumni/all") {
     return { ...staticDocumentCacheHeaders, "Cache-Tag": announcementsCacheTag };

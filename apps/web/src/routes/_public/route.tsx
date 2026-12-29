@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, useState } from "react";
+import { loadPageAnnouncements } from "@/server/announcements/handler";
 import { DeferredContent } from "@/ui/deferred-content";
 import { ShortcutScope } from "@/ui/shortcuts";
 import { activeAnnouncementsQuery } from "./-announcements/queries";
@@ -19,14 +20,30 @@ const firstLoad =
 // stylesheet that failed here and show the map unstyled.
 firstLoad?.catch(() => {});
 
-const CurriculumPage = lazy(() => firstLoad ?? loadCurriculumPage());
+/**
+ * After a deploy, a tab opened on another page asks for a map file that no longer exists, and a
+ * reload gets the current one. The reloaded tab opens on "/", so it uses `firstLoad` and never
+ * reloads again. A visitor who has already left for another page keeps it, with any open form.
+ */
+function reloadForNewVersion(error: unknown): Promise<never> {
+  if (typeof window === "undefined" || window.location.pathname !== "/" || !navigator.onLine) {
+    throw error;
+  }
+  window.location.reload();
+  return new Promise(() => {});
+}
+
+const CurriculumPage = lazy(() => firstLoad ?? loadCurriculumPage().catch(reloadForNewVersion));
 
 export const Route = createFileRoute("/_public")({
   // In the first HTML, so the banner takes its space before anything is painted. Later
   // navigations keep the mounted banner, whose own query stays fresh.
   loader: async ({ context }) => {
     if (typeof window === "undefined") {
-      await context.queryClient.prefetchQuery(activeAnnouncementsQuery());
+      const announcements = await loadPageAnnouncements();
+      if (announcements) {
+        context.queryClient.setQueryData(activeAnnouncementsQuery().queryKey, announcements);
+      }
     }
   },
   component: PublicLayout,
