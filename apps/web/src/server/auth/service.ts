@@ -6,6 +6,7 @@ import { parseAuthEnvironment } from "@g13/env";
 import { UserId } from "@g13/domain/users";
 import { env } from "cloudflare:workers";
 import { Effect } from "effect";
+import { describeError, recordIncidentError } from "../incidents/capture";
 import { dispatchNotification } from "../notifications/dispatch";
 import { Forbidden, Unauthenticated } from "../http-failure";
 import { rejectRequest, runBackground } from "../runtime";
@@ -25,6 +26,28 @@ export function requestAuthConfig() {
   return cachedConfig;
 }
 
+/**
+ * Better Auth catches most failures and only logs their cause, so the incident
+ * takes the cause from here. A log without an error is named after its text,
+ * which keeps two of them from sharing a fingerprint.
+ */
+function logAuth(
+  level: "debug" | "info" | "warn" | "error",
+  message: string,
+  ...details: unknown[]
+) {
+  if (level === "error") {
+    recordIncidentError(
+      details.find((detail) => detail instanceof Error) ??
+        Object.assign(new Error("", { cause: details[0] }), { name: message }),
+    );
+  }
+  console[level](
+    `[Better Auth] ${message}`,
+    ...details.map((detail) => (detail instanceof Error ? describeError(detail) : detail)),
+  );
+}
+
 function buildAuth() {
   const config = requestAuthConfig();
   const db = createDatabase(env.DB);
@@ -39,6 +62,8 @@ function buildAuth() {
     adminEmails: config.ADMIN_EMAILS,
     githubClientId: config.GITHUB_CLIENT_ID,
     githubClientSecret: config.GITHUB_CLIENT_SECRET,
+    logger: { log: logAuth },
+    onError: recordIncidentError,
     onUserCreated: async (user) => {
       if (user.role && user.role !== "user") return;
       const userId = UserId.make(user.id);
