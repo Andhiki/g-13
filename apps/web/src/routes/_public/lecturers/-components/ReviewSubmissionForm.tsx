@@ -14,6 +14,12 @@ import { StarRatingField } from "./StarRatingField";
 import { ReviewChecksNote } from "./ReviewChecksNote";
 import { ReviewCourseField } from "./ReviewCourseField";
 import type { ReviewCourseOption } from "@/server/reviews/course-search";
+import {
+  clearReviewDraft,
+  readReviewDraft,
+  writeReviewDraft,
+} from "../-client/review-draft-storage";
+import { emptyReviewDraft } from "../-shared/review-draft";
 import type { ReviewDraft } from "../-shared/review-draft";
 import { TurnstileField } from "./TurnstileField";
 import type { TurnstileFieldHandle } from "./TurnstileField";
@@ -269,8 +275,7 @@ function ReviewFormFooter({
 }
 
 export function ReviewSubmissionForm({
-  draft,
-  onDraftChange,
+  initialCourse,
   taughtCourses,
   lecturerId,
   lecturerName,
@@ -278,8 +283,7 @@ export function ReviewSubmissionForm({
   onClose,
   onSubmitted,
 }: {
-  draft: ReviewDraft;
-  onDraftChange: (draft: ReviewDraft) => void;
+  initialCourse?: ReviewCourseOption;
   taughtCourses: readonly ReviewCourseOption[];
   lecturerId: string;
   lecturerName: string;
@@ -292,6 +296,13 @@ export function ReviewSubmissionForm({
   const publishMutation = useMutation(publishLecturerReviewMutationOptions(queryClient));
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
   const form = useRef<HTMLFormElement>(null);
+  const [draft, setDraft] = useState(
+    () => readReviewDraft(lecturerId) ?? emptyReviewDraft(initialCourse ?? null),
+  );
+  const onDraftChange = (next: ReviewDraft) => {
+    setDraft(next);
+    writeReviewDraft(lecturerId, next);
+  };
   const [terms] = useState(() => reviewTerms(new Date()));
   const [errors, setErrors] = useState<SubmissionErrors>({});
   const [message, setMessage] = useState("");
@@ -336,6 +347,7 @@ export function ReviewSubmissionForm({
           turnstileToken: challenge.token,
           browserId,
         });
+        clearReviewDraft(lecturerId);
         onSubmitted(result);
       } else {
         setMessage(

@@ -1,9 +1,17 @@
-import { lazy, useEffect, useRef } from "react";
+import { lazy, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { DeferredContent } from "@/ui/deferred-content";
 import { Route } from "@/routes/_public/roadmap";
 import { useCurriculumCatalog } from "@/curriculum/queries";
 import { planningInput } from "../-shared/planning-input";
+import {
+  parseStoredRoadmap,
+  planKey,
+  readStoredRoadmap,
+  writeStoredRoadmap,
+} from "../-client/roadmap-storage";
 import { RoadmapQuiz } from "./RoadmapQuiz";
+import { RoadmapSave } from "./RoadmapSave";
 import { Loading } from "@/ui/loading";
 import { validateRoadmapSearch } from "../-shared/search";
 import type { RoadmapSearch, UpdateRoadmap } from "../-shared/search";
@@ -12,35 +20,16 @@ const RoadmapResult = lazy(() =>
   import("./RoadmapResult").then((module) => ({ default: module.RoadmapResult })),
 );
 
-function readStoredRoadmap(): RoadmapSearch | null {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem("cs-courses:roadmap") ?? "null");
-    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
-    const saved = validateRoadmapSearch(Object.fromEntries(Object.entries(stored)));
-    return saved.kurikulum ? saved : null;
-  } catch {
-    // Browsing still works when storage is unavailable or its contents are invalid.
-    return null;
-  }
-}
-
-function writeStoredRoadmap(answers: RoadmapSearch) {
-  try {
-    if (answers.kurikulum) localStorage.setItem("cs-courses:roadmap", JSON.stringify(answers));
-    else localStorage.removeItem("cs-courses:roadmap");
-  } catch {
-    // Browsing still works when storage is unavailable.
-  }
-}
-
 function RoadmapResultLoader({
   answers,
   update,
   restart,
+  notice,
 }: {
   answers: RoadmapSearch;
   update: UpdateRoadmap;
   restart: () => void;
+  notice: ReactNode;
 }) {
   const catalog = useCurriculumCatalog();
   const input = planningInput(answers, catalog);
@@ -51,22 +40,32 @@ function RoadmapResultLoader({
       </div>
     );
   }
-  return <RoadmapResult input={input} answers={answers} update={update} restart={restart} />;
+  return (
+    <>
+      <RoadmapResult input={input} answers={answers} update={update} restart={restart} />
+      {notice}
+    </>
+  );
 }
 
 export function RoadmapPage() {
   const answers = Route.useSearch();
   const navigate = Route.useNavigate();
-  const restored = useRef(false);
+  // Plans the visitor's edits have moved on from; Back can return to one, and it is still theirs.
+  const [earlierPlans, setEarlierPlans] = useState<readonly string[]>([]);
+  const current = planKey(answers);
   useEffect(() => {
-    if (restored.current) return;
-    restored.current = true;
-    const saved = !answers.kurikulum ? readStoredRoadmap() : null;
-    if (saved) void navigate({ search: saved, replace: true });
+    const plan = answers.kurikulum ? null : parseStoredRoadmap(readStoredRoadmap());
+    if (plan) void navigate({ search: plan, replace: true });
   }, [answers, navigate]);
-  // Saves only the visitor's own edits, so opening someone's shared link keeps their saved roadmap.
-  const update: UpdateRoadmap = (next, options) => {
+  const save = (next: RoadmapSearch) => {
+    setEarlierPlans((plans) => (plans.includes(current) ? plans : [...plans, current]));
     writeStoredRoadmap(next);
+  };
+  // Edits to someone's shared plan stay in the URL, so they can't overwrite the visitor's own.
+  const update: UpdateRoadmap = (next, options) => {
+    const saved = parseStoredRoadmap(readStoredRoadmap());
+    if (!saved || planKey(saved) === current || earlierPlans.includes(current)) save(next);
     // Runs from the quiz's answer handler, not during render.
     // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
     void navigate({
@@ -76,7 +75,12 @@ export function RoadmapPage() {
       state: { roadmapCourse: options?.course },
     });
   };
-  const restart = () => update(validateRoadmapSearch({}));
+  const restart = () => {
+    const empty = validateRoadmapSearch({});
+    writeStoredRoadmap(empty);
+    setEarlierPlans([]);
+    void navigate({ search: empty, resetScroll: false });
+  };
   if (answers.hasil) {
     return (
       <DeferredContent
@@ -86,7 +90,16 @@ export function RoadmapPage() {
           </main>
         }
       >
-        <RoadmapResultLoader answers={answers} update={update} restart={restart} />
+        <RoadmapResultLoader
+          answers={answers}
+          update={update}
+          restart={restart}
+          notice={
+            !earlierPlans.includes(current) && (
+              <RoadmapSave answers={answers} save={() => save(answers)} />
+            )
+          }
+        />
       </DeferredContent>
     );
   }

@@ -97,5 +97,10 @@
   "· Passed": "· Sudah lulus",
   " · passed": " · sudah lulus",
   " · now": " · sekarang",
-  "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}.": "{{v0}} biasanya diambil di semester {{v1}}. Cek apakah dibuka di semester {{v2}}."
+  "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}.": "{{v0}} biasanya diambil di semester {{v1}}. Cek apakah dibuka di semester {{v2}}.",
+  "Save roadmap": "Simpan roadmap",
+  "Save": "Simpan",
+  "Roadmap saved.": "Roadmap tersimpan.",
+  "Not saved": "Belum tersimpan",
+  "Replace my roadmap": "Timpa roadmapku"
 }

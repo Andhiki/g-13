@@ -97,5 +97,10 @@
   "· Passed": "· Passed",
   " · passed": " · passed",
   " · now": " · now",
-  "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}.": "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}."
+  "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}.": "{{v0}} is usually taken in semester {{v1}}. Check whether it is offered in semester {{v2}}.",
+  "Save roadmap": "Save roadmap",
+  "Save": "Save",
+  "Roadmap saved.": "Roadmap saved.",
+  "Not saved": "Not saved",
+  "Replace my roadmap": "Replace my roadmap"
 }
