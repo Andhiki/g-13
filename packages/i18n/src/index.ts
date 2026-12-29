@@ -112,6 +112,11 @@ const resourcesData = {
 
 export const resources: Resource = resourcesData;
 
+/** The missing page's title, for the server's `<head>`, which has no i18n instance. */
+export function notFoundTitle(language: Language): string {
+  return resourcesData[language].translation.notFound.title;
+}
+
 export const i18nOptions: {
   resources: Resource;
   fallbackLng: typeof defaultLanguage;

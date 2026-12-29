@@ -102,6 +102,7 @@ export function focusNeighborPositions(
 
 export type CoursePlacement = {
   course: CurriculumCourse;
+  semester: number | null;
   position: { x: number; y: number };
   className?: string;
 };
@@ -121,11 +122,12 @@ export function buildCourseGraph(options: {
     incoming.set(relation.target, [...(incoming.get(relation.target) ?? []), relation.source]);
   }
 
-  const nodes: CourseNode[] = placements.map(({ course, position, className }) => {
+  const nodes: CourseNode[] = placements.map(({ course, semester, position, className }) => {
     const courseIncoming = incoming.get(course.id) ?? [];
     const courseOutgoing = outgoing.get(course.id) ?? [];
     const data: CourseNodeData = {
       course,
+      semester,
       state: courseSelectionState(course.id, selectedId, courseIncoming, courseOutgoing),
       incoming: courseIncoming,
       outgoing: courseOutgoing,

@@ -193,7 +193,7 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
 
   await screen
     .getByRole("button", {
-      name: /^(?:buka detail|open details) (?:tugas akhir|skripsi|final project)$/i,
+      name: /^(?:buka detail|open details) (?:tugas akhir|skripsi|final project),/i,
     })
     .focus();
   await expect.poll(async () => (await focusedCourseButton(browser))?.inside).toBe(true);
@@ -253,7 +253,7 @@ test("A student partway through plans the rest from their current semester", asy
   });
 
   await screen
-    .getByRole("button", { name: /buka detail kalkulus i$|open details calculus i$/i })
+    .getByRole("button", { name: /buka detail kalkulus i,|open details calculus i,/i })
     .click();
   await expect(screen.getByText(/(rencana semester|planned semester) 5/i)).toBeVisible();
   await browser.reload();
@@ -282,7 +282,7 @@ test("A student who failed a course repeats it and sees what still waits for a p
 
   await screen
     .getByRole("button", {
-      name: /buka detail pemrograman$|open details programming$/i,
+      name: /buka detail pemrograman,|open details programming,/i,
     })
     .click();
   await expect(screen.getByText(/(mengulang di semester|repeat in semester) 3/i)).toBeVisible();

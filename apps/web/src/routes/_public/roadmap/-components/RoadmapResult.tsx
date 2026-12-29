@@ -189,6 +189,7 @@ export function RoadmapResult({
         />
       </Overlay>
       <main
+        aria-label={text("Personal Roadmap")}
         style={{
           "--course-sheet-height": `${detailsHeight}dvh`,
           "--course-details-width": `${courseLayout.detailsWidth}px`,

@@ -49,10 +49,11 @@ export const Route = createRootRouteWithContext<{
     },
   },
   shouldReload: true,
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const seo = rootSeoHead({
       language: loaderData?.language ?? "id",
       common: loaderData?.common,
+      notFound: match._notFound,
     });
     return {
       meta: seo.meta,

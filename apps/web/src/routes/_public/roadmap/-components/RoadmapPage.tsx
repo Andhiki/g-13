@@ -1,5 +1,6 @@
 import { lazy, useEffect, useRef } from "react";
 import { DeferredContent } from "@/ui/deferred-content";
+import { FocusLoadedPage } from "@/ui/page-focus";
 import { Route } from "@/routes/_public/roadmap";
 import { useCurriculumCatalog } from "@/curriculum/queries";
 import { planningInput } from "../-shared/planning-input";
@@ -87,6 +88,7 @@ export function RoadmapPage() {
         }
       >
         <RoadmapResultLoader answers={answers} update={update} restart={restart} />
+        <FocusLoadedPage />
       </DeferredContent>
     );
   }

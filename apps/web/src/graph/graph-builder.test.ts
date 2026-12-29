@@ -42,10 +42,11 @@ describe("buildCourseGraph and withCourseFocus", () => {
     ];
     const { nodes, edges } = buildCourseGraph({
       placements: [
-        { course: coreA, position: { x: 0, y: 100 } },
-        { course: coreB, position: { x: 360, y: 100 } },
+        { course: coreA, semester: null, position: { x: 0, y: 100 } },
+        { course: coreB, semester: null, position: { x: 360, y: 100 } },
         {
           course: elective,
+          semester: null,
           position: { x: 720, y: 200 },
           className: "pointer-events-auto! custom",
         },
