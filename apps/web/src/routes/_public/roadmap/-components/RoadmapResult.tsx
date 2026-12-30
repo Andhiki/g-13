@@ -177,7 +177,7 @@ export function RoadmapResult({
                 setNavigation(semester > 1 ? { semester } : null);
               }}
             />
-            <RoadmapShare selection={JSON.stringify(answers)} />
+            <RoadmapShare selection={JSON.stringify(answers)} plan={plan} input={input} />
           </div>
         }
         viewControl={<RoadmapNotes plan={plan} target={answers.lulus} />}
