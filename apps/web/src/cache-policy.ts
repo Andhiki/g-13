@@ -4,8 +4,8 @@ export const curriculumCacheTag = "curriculum";
 /** Workers Cache tag of the public learning resources page; a dashboard edit purges it. */
 export const resourcesCacheTag = "resources";
 
-/** Workers Cache tag of the sitemap; a dashboard edit to a lecturer purges it. */
-export const sitemapCacheTag = "sitemap";
+/** Workers Cache tag of the lecturer directory and the sitemap; a write that changes either purges it. */
+export const lecturersCacheTag = "lecturers";
 
 /** Workers Cache tag of every public page, since each shows the banner; an edit purges it. */
 export const announcementsCacheTag = "announcements";
@@ -27,7 +27,19 @@ export const curriculumCacheHeaders = {
 /** The sitemap lists curriculum courses and lecturers, so an edit to either purges it. */
 export const sitemapCacheHeaders = {
   ...taggedEdgeCacheHeaders,
-  "Cache-Tag": `${curriculumCacheTag},${sitemapCacheTag}`,
+  "Cache-Tag": `${curriculumCacheTag},${lecturersCacheTag}`,
+};
+
+/**
+ * The directory shows ratings and course names, so a review, lecturer, or course write purges it.
+ * A missed purge must not keep a hidden review's rating up, so each copy also expires after five
+ * minutes, the same time the browser keeps the list before it asks again. The page is built from
+ * the API's copy, so the two together can last ten.
+ */
+export const lecturerDirectoryCacheHeaders = {
+  "Cache-Control": "public, max-age=0, must-revalidate",
+  "CDN-Cache-Control": "max-age=300",
+  "Cache-Tag": `${lecturersCacheTag},${announcementsCacheTag}`,
 };
 
 /**
@@ -42,6 +54,7 @@ export const resourcesCacheHeaders = {
 const passthroughPaths = new Set([
   "/api/alumni",
   "/api/curriculum",
+  "/api/lecturers",
   "/llms.txt",
   "/llms-full.txt",
   "/.well-known/ai-catalog.json",
@@ -79,6 +92,7 @@ export function cachePolicy(request: Request, response: Response): Record<string
     return { ...staticDocumentCacheHeaders, "Cache-Tag": announcementsCacheTag };
   }
   if (path === "/sitemap.xml") return sitemapCacheHeaders;
+  if (path === "/lecturers") return lecturerDirectoryCacheHeaders;
   if (path === "/resources") return resourcesCacheHeaders;
   if (publicEdgePages.has(path)) return publicEdgeCacheHeaders;
   if (curriculumPages.has(path)) return curriculumCacheHeaders;
