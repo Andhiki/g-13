@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import { RiCloseLine, RiSearchLine } from "@remixicon/react";
 import { adminSearchMaxLength } from "@/server/admin/schemas";
 import { Button } from "@/ui/button";
@@ -18,6 +18,7 @@ type AdminFilterSearch = {
   onChange: (value: string) => void;
   placeholder: string;
   ariaLabel: string;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 export function AdminFilterBar<T extends string>({
@@ -86,7 +87,13 @@ export function AdminFilterBar<T extends string>({
   );
 }
 
-function AdminSearchInput({ value, onChange, placeholder, ariaLabel }: AdminFilterSearch) {
+function AdminSearchInput({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  inputRef,
+}: AdminFilterSearch) {
   return (
     <label className="relative flex flex-1 items-center sm:w-60">
       <RiSearchLine
@@ -94,11 +101,18 @@ function AdminSearchInput({ value, onChange, placeholder, ariaLabel }: AdminFilt
         aria-hidden="true"
       />
       <FormInput
+        ref={inputRef}
         variant="bare"
         type="search"
         maxLength={adminSearchMaxLength}
         value={value}
         onValueChange={onChange}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          if (value) onChange("");
+          else event.currentTarget.blur();
+        }}
         placeholder={placeholder}
         aria-label={ariaLabel}
         className="h-10 w-full appearance-none rounded-md border border-stroke-soft-200 bg-bg-white-0 pl-9 pr-8 text-text-strong-950 placeholder:text-text-sub-600 focus:border-stroke-strong-950 focus:outline-none sm:pointer-fine:h-7 sm:pointer-fine:pl-8 sm:pointer-fine:pr-7 [&::-webkit-search-cancel-button]:appearance-none"

@@ -20,3 +20,12 @@ export const reviewActionDisplay = {
   ReviewAction,
   { label: string; Icon: RemixiconComponentType; tone: "primary" | "neutral" | "error" }
 >;
+
+/** The list row of a review, for moving focus to it. */
+export const reviewRowId = (reviewId: string) => `review-${reviewId}`;
+
+/**
+ * False for the second half of a double click. A decision puts the next review under the pointer,
+ * so that press would decide a review nobody has read.
+ */
+export const isDeliberateClick = (event: { detail: number }) => event.detail < 2;

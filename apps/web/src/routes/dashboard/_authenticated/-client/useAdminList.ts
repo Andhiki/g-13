@@ -98,6 +98,8 @@ export function useAdminList<
       });
     },
     result,
+    /** When the rows on screen were loaded. */
+    loadedAt: result.dataUpdatedAt,
     hasRows: result.data?.hasRows ?? initialHasRows,
     /** Props for the selection hooks and `AdminListView`. */
     listState: {

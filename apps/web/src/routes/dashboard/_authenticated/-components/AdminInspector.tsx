@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { RiCloseLine } from "@remixicon/react";
 import type { RemixiconComponentType } from "@remixicon/react";
 import { formatAbsoluteTime, formatRelativeTime } from "@/date-format";
@@ -224,7 +224,7 @@ type AdminInspectorAction = {
   label: string;
   Icon: RemixiconComponentType;
   tone: "primary" | "neutral" | "error";
-  onClick: () => void;
+  onClick: ComponentProps<"button">["onClick"];
 };
 
 /** The inspector footer's action row: equal-width buttons, one style per tone. */

@@ -27,7 +27,7 @@ function review(id: string, status: "pending" | "published", createdAt: number) 
   });
 }
 
-it("lists the newest pending reviews and shows access requests only to admins", () =>
+it("lists the oldest pending reviews and shows access requests only to admins", () =>
   withTestDatabase(async (db, { run }) => {
     await db.insert(lecturers).values({ id: LecturerId.make("lecturer"), name: "Lecturer" });
     await db
@@ -66,11 +66,11 @@ it("lists the newest pending reviews and shows access requests only to admins", 
     const maintainerHome = await inspect("maintainer");
     expect(maintainerHome?.pendingReviews.total).toBe(6);
     expect(maintainerHome?.pendingReviews.rows.map((row) => row.id)).toEqual([
-      ReviewId.make("pending-0"),
-      ReviewId.make("pending-1"),
-      ReviewId.make("pending-2"),
-      ReviewId.make("pending-3"),
+      ReviewId.make("pending-5"),
       ReviewId.make("pending-4"),
+      ReviewId.make("pending-3"),
+      ReviewId.make("pending-2"),
+      ReviewId.make("pending-1"),
     ]);
     expect(maintainerHome?.accessRequests).toBeNull();
 

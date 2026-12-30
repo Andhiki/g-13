@@ -7,7 +7,7 @@ import { profile } from "../fixtures/review-form.ts";
 
 const queue = "/dashboard/lecturer-reviews";
 
-test("Maintainer can cancel, hide, and restore a review and its public rating", async ({
+test("Maintainer can hide, undo, and restore a review and its public rating", async ({
   app,
   screen,
   signIn,
@@ -21,14 +21,13 @@ test("Maintainer can cancel, hide, and restore a review and its public rating", 
   await screen.getByRole("button", { name: /inspect lecturer fixture.*seed author/i }).click();
   await expect(screen.getByText("Review details", { exact: true }).first()).toBeVisible();
   const hide = screen.getByRole("button", { name: "Hide", exact: true }).first();
+  const row = screen.getByRole("article").filter({ hasText: fixture.review });
   await hide.click();
-  const confirmHide = screen.getByRole("dialog", { name: /^confirm hide$/i });
-  await confirmHide.getByRole("button", { name: "Cancel" }).click();
-  await expect(confirmHide).toBeHidden();
+  await expect(row.getByText("Hidden", { exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "Undo", exact: true }).first().click();
+  await expect(row.getByText("Published", { exact: true })).toBeVisible();
   await expect(hide).toBeVisible();
   await hide.press("Enter");
-  await expect(confirmHide).toBeVisible();
-  await confirmHide.getByRole("button", { name: "Hide review" }).click();
   await expect(
     screen
       .getByRole("article")

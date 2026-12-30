@@ -1,14 +1,13 @@
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RiChatCheckLine } from "@remixicon/react";
-import { changeReviewVisibility } from "@/server/reviews/handler";
-import { reviewState, reviewTransitions } from "@/server/reviews/moderation";
-import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderation";
+import { reviewActions, reviewState } from "@/server/reviews/moderation";
+import type { ReviewAction } from "@/server/reviews/moderation";
 import { reviewStatuses } from "@/server/reviews/schemas";
 import type { ReviewStatus } from "@/server/reviews/schemas";
 import { Button } from "@/ui/button";
-import { actionError, alreadyChanged } from "../-client/action-error";
+import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { loadAdminRoute } from "../-client/admin-query";
 import { validateReviewListSearch } from "../-client/search-params";
 import { useAdminList } from "../-client/useAdminList";
@@ -16,14 +15,18 @@ import { useLinkedSelection } from "../-client/useLinkedSelection";
 import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { AdminListView } from "../-components/AdminListView";
 import { AdminPageHeader } from "../-components/AdminPageHeader";
-import { ConfirmActionModal } from "../-components/ConfirmActionModal";
-import { ConfirmationChange } from "../-components/ConfirmationChange";
 import { DashboardRoutePending } from "../-components/DashboardPending";
-import { EnumBadge } from "../-components/EnumBadge";
 import { moderationReviewQuery, moderationReviewsQuery } from "./-client/queries";
+import { useReviewDecisions } from "./-client/useReviewDecisions";
 import { AdminReviewRow, reviewTableColumns } from "./-components/AdminReviewRow";
+import type { AdminReview } from "./-components/AdminReviewRow";
+import { DecisionFailureModal } from "./-components/DecisionFailureModal";
+import { ReviewConfirmationModal } from "./-components/ReviewConfirmationModal";
+import type { ReviewConfirmation } from "./-components/ReviewConfirmationModal";
 import { ReviewInspector } from "./-components/ReviewInspector";
-import { reviewActionDisplay, reviewStatusAppearance } from "./-components/review-actions";
+import { ReviewShortcuts } from "./-components/ReviewShortcuts";
+import { ReviewUndo } from "./-components/ReviewUndo";
+import { reviewRowId, reviewStatusAppearance } from "./-components/review-actions";
 
 export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews/")({
   validateSearch: validateReviewListSearch,
@@ -33,19 +36,12 @@ export const Route = createFileRoute("/dashboard/_authenticated/lecturer-reviews
   component: LecturerReviewsPage,
 });
 
-type ReviewConfirmation = {
-  input: ModerateReviewInput;
-  label: string;
-  state: ReviewState;
-};
-
-const REVIEW_ACTION_SUMMARIES: Record<ModerateReviewInput["action"], string> = {
-  approve: "Publish this review and include it in public scores.",
-  delete:
-    "This removes the review from public listings and scores. The record stays stored and cannot be restored here.",
-  hide: "Remove this review from public listings and scores.",
-  restore: "Publish this review again and include it in public scores.",
-};
+const reviewTabs = (hasPending: boolean) =>
+  reviewStatuses.map((value) => ({
+    value,
+    label: value === "all" ? "All Reviews" : reviewStatusAppearance[value].label,
+    has: value === "pending" && hasPending,
+  }));
 
 function reviewEmptyTitle(needle: string, status: ReviewStatus): string {
   if (needle) return "No matching reviews";
@@ -67,24 +63,20 @@ function reviewEmptyDescription(needle: string, status: ReviewStatus): string {
   return `Reviews appear here after a moderator moves them to ${status}.`;
 }
 
-function useModerateReview(onModerated: () => void) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: ModerateReviewInput) => changeReviewVisibility({ data: input }),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin"] }),
-        queryClient.invalidateQueries({ queryKey: ["lecturer-reviews"] }),
-      ]);
-      onModerated();
-    },
-    // A rejected move usually means another moderator changed the review first.
-    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
-  });
+/** Moves keyboard focus to a row that is on screen, scrolling the list just enough to show it. */
+function focusReviewRow(review: AdminReview | undefined) {
+  if (!review) return;
+  const row = document.getElementById(reviewRowId(review.id));
+  row?.querySelector("button")?.focus({ preventScroll: true });
+  row?.scrollIntoView({ block: "nearest" });
 }
+
+/** Modals pause page shortcuts by themselves; popovers, such as the bell, do not. */
+const noDialog = () => !document.querySelector('[role="dialog"]');
 
 function LecturerReviewsPage() {
   const initialData = Route.useLoaderData();
+  const queryClient = useQueryClient();
   const { review: linkedReviewId } = Route.useSearch();
   const {
     query,
@@ -93,42 +85,99 @@ function LecturerReviewsPage() {
     status,
     setStatus,
     hasRows,
-    listState,
-    rows: visibleRows,
+    listState: loadState,
+    loadedAt,
+    rows,
     pagination,
   } = useAdminList(reviewStatuses, "all", moderationReviewsQuery, initialData.hasRows);
+  const decisions = useReviewDecisions();
+  const visibleRows = decisions.applyTo(rows, loadedAt, status);
+  // Decided every row faster than the list reloads: more may be waiting on the server.
+  const awaitingRows =
+    rows.length > 0 && visibleRows.length === 0 && (pagination.hasNext || pagination.offset > 0);
+  const listState = { ...loadState, isPending: loadState.isPending || awaitingRows };
   const selection = useLinkedSelection({
     linkedId: linkedReviewId,
     rows: visibleRows,
     listState,
     recordQuery: moderationReviewQuery,
   });
+  const { offPageLoadedAt } = selection;
+  const selected =
+    selection.selected && offPageLoadedAt !== undefined
+      ? decisions.applyTo([selection.selected], offPageLoadedAt, "all")[0]
+      : selection.selected;
+  const selectedIdRef = useRef(selected?.id);
+  useEffect(() => {
+    selectedIdRef.current = selected?.id;
+  }, [selected?.id]);
   const [confirmation, setConfirmation] = useState<ReviewConfirmation | null>(null);
-  const mutation = useModerateReview(() => setConfirmation(null));
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  function confirmReview(input: ModerateReviewInput, label: string) {
-    const review =
-      selection.selected?.id === input.reviewId
-        ? selection.selected
-        : visibleRows.find(({ id }) => id === input.reviewId);
-    if (!review) return;
-    mutation.reset();
-    setConfirmation({ input, label, state: reviewState(review) });
+  function act(review: AdminReview, action: ReviewAction) {
+    if (action === "restore" || action === "delete") {
+      setConfirmation({ review, action });
+      return;
+    }
+    const index = visibleRows.findIndex(({ id }) => id === review.id);
+    const leavesTab = status !== "all" && index !== -1;
+    const next = leavesTab ? (visibleRows[index + 1] ?? visibleRows[index - 1]) : review;
+    if (!decisions.decide(review, action)) return;
+    // Named rather than left to "the first row", which a reload can replace with an unread review.
+    const nextSelected = review.id === selected?.id ? next : selected;
+    if (nextSelected) selection.setSelectedId(nextSelected.id);
+    focusReviewRow(next);
   }
 
-  const action = confirmation?.input.action ?? "restore";
+  function undo() {
+    const selectedBefore = selected?.id;
+    decisions.undo((review) => {
+      // Someone who moved on or started typing while the undo saved keeps their place.
+      if (selectedIdRef.current !== selectedBefore && selectedIdRef.current !== review.id) return;
+      if (document.activeElement === searchRef.current) return;
+      const page = queryClient.getQueryData(
+        moderationReviewsQuery(pagination.offset, status, needle).queryKey,
+      );
+      if (!page?.rows.some(({ id }) => id === review.id)) return;
+      selection.setSelectedId(review.id);
+      // The returned row renders first.
+      requestAnimationFrame(() => focusReviewRow(review));
+    });
+  }
+
+  const listReady = () => !listState.isPending && !listState.isError && noDialog();
+
+  function move(step: 1 | -1) {
+    const index = visibleRows.findIndex(({ id }) => id === selected?.id);
+    const next = visibleRows[index + step];
+    if (!next) return;
+    selection.setSelectedId(next.id);
+    focusReviewRow(next);
+  }
+
+  function actOnSelected(action: ReviewAction) {
+    if (selected && reviewActions(reviewState(selected)).includes(action)) act(selected, action);
+  }
+
+  useKeyboardShortcuts({
+    j: { run: () => move(1), repeat: true, when: listReady, description: "Next review" },
+    k: { run: () => move(-1), repeat: true, when: listReady, description: "Previous review" },
+    a: { run: () => actOnSelected("approve"), when: listReady, description: "Approve" },
+    h: { run: () => actOnSelected("hide"), when: listReady, description: "Hide" },
+    "/": { run: () => searchRef.current?.focus(), when: noDialog, description: "Search" },
+  });
+
   const showReset = Boolean(needle) || (status !== "all" && hasRows.all);
 
   return (
     <>
-      <AdminPageHeader title="Lecturer reviews" />
+      <AdminPageHeader
+        title="Lecturer reviews"
+        action={<ReviewUndo decisions={decisions} onUndo={undo} />}
+      />
       <AdminFilterBar
         ariaLabel="Review status filters"
-        tabs={reviewStatuses.map((value) => ({
-          value,
-          label: value === "all" ? "All Reviews" : reviewStatusAppearance[value].label,
-          has: value === "pending" && hasRows.pending,
-        }))}
+        tabs={reviewTabs(hasRows.pending)}
         activeTab={status}
         onTabChange={(value) => {
           setStatus(value);
@@ -139,18 +188,28 @@ function LecturerReviewsPage() {
           onChange: setQuery,
           placeholder: "Filter lecturer, course, text…",
           ariaLabel: "Filter reviews",
+          inputRef: searchRef,
         }}
         detailsToggle={selection.detailsToggle}
-      />
+      >
+        <ReviewShortcuts />
+      </AdminFilterBar>
       <AdminListView
         inspectorTitle="Review details"
         {...selection.inspector}
         details={
-          selection.selected && (
+          selected && (
             <ReviewInspector
-              key={selection.selected.id}
-              review={selection.selected}
-              onAction={confirmReview}
+              key={selected.id}
+              review={selected}
+              undo={
+                decisions.latest && (
+                  <div className="mb-3 xl:hidden">
+                    <ReviewUndo decisions={decisions} onUndo={undo} />
+                  </div>
+                )
+              }
+              onAction={(next) => act(selected, next)}
             />
           )
         }
@@ -195,47 +254,21 @@ function LecturerReviewsPage() {
           <AdminReviewRow
             key={review.id}
             review={review}
-            selected={selection.selected?.id === review.id}
+            selected={selected?.id === review.id}
             onSelect={() => selection.select(review.id)}
-            onAction={confirmReview}
+            onAction={(next) => act(review, next)}
           />
         ))}
       </AdminListView>
-      <ConfirmActionModal
-        open={confirmation !== null}
-        destructive={action === "delete"}
-        title={`Confirm ${confirmation?.input.action ?? ""}`}
-        description={
-          <span>
-            <strong className="text-text-strong-950">{confirmation?.label}</strong>.{" "}
-            {REVIEW_ACTION_SUMMARIES[action]}
-          </span>
-        }
-        confirmLabel={`${reviewActionDisplay[action].label} review`}
-        error={
-          mutation.isError
-            ? actionError(mutation.error, "Could not update the review.", {
-                CONFLICT: alreadyChanged,
-              })
-            : undefined
-        }
-        pending={mutation.isPending}
+      <ReviewConfirmationModal
+        confirmation={confirmation}
         onClose={() => setConfirmation(null)}
-        onConfirm={() => {
-          if (confirmation) mutation.mutate(confirmation.input);
+        onConfirmed={(review) => {
+          decisions.forget(review.id);
+          setConfirmation(null);
         }}
-      >
-        {confirmation && (
-          <ConfirmationChange
-            from={<EnumBadge appearance={reviewStatusAppearance[confirmation.state]} />}
-            to={
-              <EnumBadge
-                appearance={reviewStatusAppearance[reviewTransitions[confirmation.input.action].to]}
-              />
-            }
-          />
-        )}
-      </ConfirmActionModal>
+      />
+      <DecisionFailureModal decisions={decisions} />
     </>
   );
 }
