@@ -33,6 +33,7 @@ const staticPublicPaths = [
   "/alumni",
   "/alumni/all",
   "/lecturers",
+  "/tebak",
 ] as const;
 
 export function escapeXml(value: string): string {

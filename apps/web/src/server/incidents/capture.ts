@@ -101,6 +101,7 @@ const routes = {
   "/roadmap": null,
   "/robots.txt": null,
   "/sitemap.xml": null,
+  "/tebak": null,
 } satisfies Record<FileRouteTypes["to"], null>;
 
 // `$name` matches one segment and a trailing `$` matches the rest. A server

@@ -148,6 +148,12 @@ export const localStorageEntries = [
     lifetime: "Until cleared or reset when no curriculum is selected",
   },
   {
+    key: "cs-courses:puzzle",
+    purpose:
+      "Saves the day's puzzle number and the courses you guessed on /tebak, so a reload continues the same game.",
+    lifetime: "Replaced when you play the next day's puzzle",
+  },
+  {
     key: "lecturer-review-browser-id",
     purpose:
       "Random UUID generated in your browser for remembering liked reviews and per-browser hourly rate limits on review submissions and likes. Never linked to an account, name, email, or IP.",

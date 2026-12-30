@@ -7,6 +7,7 @@ import {
   RiExternalLinkLine,
   RiFileTextLine,
   RiLinksLine,
+  RiPuzzle2Line,
   RiQuestionLine,
   RiSearchLine,
   RiUser3Line,
@@ -82,6 +83,13 @@ const QUICK_LINKS = [
     labelKey: "FAQ",
     descriptionKey: "Browse academic questions",
     Icon: RiQuestionLine,
+  },
+  {
+    id: "tebak",
+    to: "/tebak" as const,
+    labelKey: "Guess the Course",
+    descriptionKey: "One mystery course a day",
+    Icon: RiPuzzle2Line,
   },
 ] as const;
 
