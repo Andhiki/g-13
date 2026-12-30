@@ -2,9 +2,18 @@ import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { PaperPreview } from "./PaperPreview";
 import { formatLongDateTime } from "@/date-format";
 import { useLocale } from "@/useLocale";
-import { Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { RefObject } from "react";
-import { Link } from "@tanstack/react-router";
+import { CatchBoundary, Link } from "@tanstack/react-router";
 import { RiFilePdf2Line, RiFileTextLine, RiFolder3Line, RiArrowRightSLine } from "@remixicon/react";
 import { Breadcrumb } from "@/ui/breadcrumb";
 import { Badge } from "@/ui/badge";
@@ -19,6 +28,13 @@ import { folderSearch } from "../-shared/search";
 import { archiveUpdatedAt } from "../-shared/metadata";
 import { Route } from "@/routes/_public/exam";
 import type { ArchiveLocation, ExamCourse, ExamPaper } from "../-shared/contracts";
+
+const SemesterToggle = lazy(() =>
+  import("./SemesterExams").then((module) => ({ default: module.SemesterToggle })),
+);
+const SemesterExams = lazy(() =>
+  import("./SemesterExams").then((module) => ({ default: module.SemesterExams })),
+);
 
 type ArchiveFolder = ReturnType<typeof browseArchive>;
 
@@ -98,19 +114,29 @@ function hasBothExams(course: ExamCourse) {
 
 const isDesktopSearch = () => window.matchMedia("(min-width: 640px)").matches;
 
+/** The rows of the list, without the link in the roadmap heading. */
+const rowLink = "a:not(h2 a)";
+
 function listLinks(list: RefObject<HTMLDivElement | null>) {
-  return Array.from(list.current?.querySelectorAll<HTMLAnchorElement>("a") ?? []);
+  return Array.from(list.current?.querySelectorAll<HTMLAnchorElement>(rowLink) ?? []);
 }
 
 function focusLink(list: RefObject<HTMLDivElement | null>, position: "first" | "last" = "first") {
   const target =
     position === "first"
-      ? list.current?.querySelector<HTMLAnchorElement>("a")
+      ? list.current?.querySelector<HTMLAnchorElement>(rowLink)
       : listLinks(list).at(-1);
   target?.focus();
 }
 
-function FolderRow({ entry }: { entry: ArchiveFolder["entries"][number] }) {
+function FolderRow({
+  entry,
+  folderName,
+}: {
+  entry: ArchiveFolder["entries"][number];
+  /** The archive's name for the folder, when `entry` is named after a course instead. */
+  folderName?: string;
+}) {
   const { text } = useLocale("exam");
   return (
     <Link
@@ -133,9 +159,44 @@ function FolderRow({ entry }: { entry: ArchiveFolder["entries"][number] }) {
         </svg>
         <Typography as="span" className="min-w-0 break-words">
           {text(entry.name)}
+          {folderName && (
+            <>
+              {" "}
+              <Typography as="span" variant="caption" color="muted">
+                {text(folderName)}
+              </Typography>
+            </>
+          )}
         </Typography>
       </span>
     </Link>
+  );
+}
+
+const subscribeNever = () => () => {};
+
+/**
+ * Checks the raw text: importing the roadmap's storage or loading pieces here would add scripts
+ * for students who never set a semester.
+ */
+function hasSavedSemester() {
+  try {
+    return localStorage.getItem("cs-courses:roadmap")?.includes('"semester":') ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** The toggle comes with the list it shows, so a student without a semester loads neither. */
+function SavedSemesterToggle(props: { pressed: boolean; onToggle: () => void }) {
+  const saved = useSyncExternalStore(subscribeNever, hasSavedSemester, () => false);
+  if (!saved) return null;
+  return (
+    <CatchBoundary getResetKey={() => 0} errorComponent={() => null}>
+      <Suspense>
+        <SemesterToggle {...props} />
+      </Suspense>
+    </CatchBoundary>
   );
 }
 
@@ -246,6 +307,16 @@ function ExamTypeFilter({
   );
 }
 
+function rememberOpenedRow(
+  event: React.MouseEvent<HTMLDivElement>,
+  list: RefObject<HTMLDivElement | null>,
+  openedRow: RefObject<number>,
+) {
+  if (!(event.target instanceof Element)) return;
+  const row = event.target.closest<HTMLAnchorElement>("a[data-location]");
+  if (row) openedRow.current = listLinks(list).indexOf(row);
+}
+
 function handleArchiveListKeyDown(
   event: React.KeyboardEvent<HTMLDivElement>,
   parentLocation: ArchiveLocation | undefined,
@@ -274,7 +345,7 @@ function handleArchiveListKeyDown(
     focusNextFolder.current = event.target.dataset.folder === "true";
   }
   if (!["ArrowDown", "ArrowUp", "j", "k"].includes(event.key)) return;
-  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>("a"));
+  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>(rowLink));
   if (!links.length) return;
   event.preventDefault();
   const focused = document.activeElement;
@@ -288,25 +359,31 @@ function ExamArchiveList({
   folder,
   location,
   query,
+  semesterOnly,
   list,
   focusNextFolder,
+  openedRow,
   onOpenFolder,
 }: {
   folder: ArchiveFolder;
   location: ArchiveLocation;
   query: string;
+  semesterOnly: boolean;
   list: RefObject<HTMLDivElement | null>;
   focusNextFolder: RefObject<boolean>;
+  openedRow: RefObject<number>;
   onOpenFolder: (next: ArchiveLocation) => void;
 }) {
   const { text } = useLocale("exam");
   const parent = folder.breadcrumbs.at(-2);
+  const entries = folder.entries.map((entry) => <FolderRow key={entry.id} entry={entry} />);
   return (
     <div
       ref={list}
       role="group"
       tabIndex={-1}
       aria-label={text("Folder contents")}
+      onClick={(event) => rememberOpenedRow(event, list, openedRow)}
       onKeyDown={(event) =>
         handleArchiveListKeyDown(event, parent?.location, focusNextFolder, onOpenFolder)
       }
@@ -330,9 +407,13 @@ function ExamArchiveList({
           <Typography as="span">..</Typography>
         </Link>
       )}
-      {folder.entries.map((entry) => (
-        <FolderRow key={entry.id} entry={entry} />
-      ))}
+      {semesterOnly && location.length === 0 ? (
+        <Suspense fallback={entries}>
+          <SemesterExams Row={FolderRow} />
+        </Suspense>
+      ) : (
+        entries
+      )}
       {location[0] !== undefined && <PapersByYear years={folder.years} course={location[0]} />}
       {folder.entries.length === 0 && folder.years.length === 0 && (
         <EmptyState.Root align="center" role="status" className="py-16 sm:py-16">
@@ -347,6 +428,67 @@ function ExamArchiveList({
   );
 }
 
+/** One filter at a time: typing leaves the semester list, and the toggle clears the search. */
+function CourseFilters({
+  inputRef,
+  query,
+  setQuery,
+  semesterOnly,
+  setSemesterOnly,
+  focusFirstRow,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  query: string;
+  setQuery: (query: string) => void;
+  semesterOnly: boolean;
+  setSemesterOnly: (semesterOnly: boolean) => void;
+  focusFirstRow: () => void;
+}) {
+  const { text } = useLocale("exam");
+  const searchHint = useShortcutHint("/");
+  return (
+    <div className="flex min-w-0 flex-1 justify-end gap-2">
+      <SavedSemesterToggle
+        pressed={semesterOnly}
+        onToggle={() => {
+          setSemesterOnly(!semesterOnly);
+          setQuery("");
+        }}
+      />
+      <form
+        role="search"
+        className="min-w-0 sm:w-72"
+        {...webMcpFormProps(
+          "search_exam_courses",
+          "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
+        )}
+        action={() => {}}
+      >
+        <SearchField
+          inputRef={inputRef}
+          name="query"
+          toolParamDescription="Course name or alias (for example Basis Data or basdat)."
+          label={text("Search courses")}
+          placeholder={text("Courses")}
+          clearLabel={text("Clear search")}
+          hint={searchHint.text}
+          value={query}
+          onValueChange={(next) => {
+            setQuery(next);
+            if (next) setSemesterOnly(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              focusFirstRow();
+            }
+          }}
+        />
+      </form>
+    </div>
+  );
+}
+
 export function ExamArchivePage() {
   const { text, language } = useLocale("exam");
   const archiveUpdatedLabel = formatLongDateTime(archiveUpdatedAt, language);
@@ -355,6 +497,7 @@ export function ExamArchivePage() {
   const course = Route.useLoaderData();
   const { location, year, paper } = resolveArchive(search, course);
   const [query, setQuery] = useState("");
+  const [semesterOnly, setSemesterOnly] = useState(false);
   const [filter, setFilter] = useState<{ course: string; exam: ExamFilter } | null>(null);
   // A filter belongs to the course it was picked for.
   const exam = filter && filter.course === location[0] ? filter.exam : "all";
@@ -362,6 +505,8 @@ export function ExamArchivePage() {
   const focusSearch = useRef(false);
   const list = useRef<HTMLDivElement>(null);
   const focusNextFolder = useRef(false);
+  // Two courses of a semester can share a folder; going back up returns to the row that was opened.
+  const openedRow = useRef(-1);
   const previousLocation = useRef(location);
   const locationKey = JSON.stringify(location);
   const lastGAt = useRef<number | null>(null);
@@ -406,7 +551,6 @@ export function ExamArchivePage() {
     "/": { run: focusCourseSearch, description: "Search courses", when: isDesktopSearch },
     "shift+/": { run: focusCourseSearch, when: isDesktopSearch },
   });
-  const searchHint = useShortcutHint("/");
   // Runs after each folder change; it reads the current location without re-running for it.
   const restoreFocus = useEffectEvent(() => {
     const previous = previousLocation.current;
@@ -421,11 +565,14 @@ export function ExamArchivePage() {
       focusNextFolder.current = false;
       const childLocationKey = JSON.stringify(previous.slice(0, location.length + 1));
       const links = listLinks(list);
-      const child = links.find((link) => link.dataset.location === childLocationKey);
+      const isChild = (link: HTMLAnchorElement | undefined) =>
+        link?.dataset.location === childLocationKey;
+      const opened = links[openedRow.current];
+      const child = isChild(opened) ? opened : links.find(isChild);
       (child ?? links[0] ?? list.current)?.focus();
     } else if (focusNextFolder.current) {
       focusNextFolder.current = false;
-      (list.current?.querySelector<HTMLAnchorElement>("a") ?? list.current)?.focus();
+      (list.current?.querySelector<HTMLAnchorElement>(rowLink) ?? list.current)?.focus();
     }
   });
   useLayoutEffect(() => restoreFocus(), [locationKey]);
@@ -474,33 +621,14 @@ export function ExamArchivePage() {
           <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-3 py-2 lg:static">
             <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} />
             {location.length === 0 && (
-              <form
-                role="search"
-                className="ml-auto sm:w-72"
-                {...webMcpFormProps(
-                  "search_exam_courses",
-                  "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
-                )}
-                action={() => {}}
-              >
-                <SearchField
-                  inputRef={searchInput}
-                  name="query"
-                  toolParamDescription="Course name or alias (for example Basis Data or basdat)."
-                  label={text("Search courses")}
-                  placeholder={text("Courses")}
-                  clearLabel={text("Clear search")}
-                  hint={searchHint.text}
-                  value={query}
-                  onValueChange={setQuery}
-                  onKeyDown={(event) => {
-                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                      event.preventDefault();
-                      focusLink(list, "first");
-                    }
-                  }}
-                />
-              </form>
+              <CourseFilters
+                inputRef={searchInput}
+                query={query}
+                setQuery={setQuery}
+                semesterOnly={semesterOnly}
+                setSemesterOnly={setSemesterOnly}
+                focusFirstRow={() => focusLink(list, "first")}
+              />
             )}
             {course && hasBothExams(course) && (
               <ExamTypeFilter
@@ -514,8 +642,10 @@ export function ExamArchivePage() {
             folder={folder}
             location={location}
             query={query}
+            semesterOnly={semesterOnly}
             list={list}
             focusNextFolder={focusNextFolder}
+            openedRow={openedRow}
             onOpenFolder={openFolder}
           />
         </div>

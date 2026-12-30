@@ -3,6 +3,7 @@ import { DeferredContent } from "@/ui/deferred-content";
 import { Route } from "@/routes/_public/roadmap";
 import { useCurriculumCatalog } from "@/curriculum/queries";
 import { planningInput } from "../-shared/planning-input";
+import { parseStoredRoadmap, readStoredRoadmap } from "../-client/roadmap-storage";
 import { RoadmapQuiz } from "./RoadmapQuiz";
 import { Loading } from "@/ui/loading";
 import { validateRoadmapSearch } from "../-shared/search";
@@ -11,18 +12,6 @@ import type { RoadmapSearch, UpdateRoadmap } from "../-shared/search";
 const RoadmapResult = lazy(() =>
   import("./RoadmapResult").then((module) => ({ default: module.RoadmapResult })),
 );
-
-function readStoredRoadmap(): RoadmapSearch | null {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem("cs-courses:roadmap") ?? "null");
-    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
-    const saved = validateRoadmapSearch(Object.fromEntries(Object.entries(stored)));
-    return saved.kurikulum ? saved : null;
-  } catch {
-    // Browsing still works when storage is unavailable or its contents are invalid.
-    return null;
-  }
-}
 
 function writeStoredRoadmap(answers: RoadmapSearch) {
   try {
@@ -61,7 +50,7 @@ export function RoadmapPage() {
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
-    const saved = !answers.kurikulum ? readStoredRoadmap() : null;
+    const saved = !answers.kurikulum ? parseStoredRoadmap(readStoredRoadmap()) : null;
     if (saved) void navigate({ search: saved, replace: true });
   }, [answers, navigate]);
   // Saves only the visitor's own edits, so opening someone's shared link keeps their saved roadmap.
