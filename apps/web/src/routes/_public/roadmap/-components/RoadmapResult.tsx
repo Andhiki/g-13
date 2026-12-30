@@ -10,6 +10,7 @@ import { SemesterFilter } from "@/graph/SemesterFilter";
 import { semesterShortcuts } from "@/graph/graph-builder";
 import { RoadmapFilters } from "./RoadmapFilters";
 import { RoadmapNotes } from "./RoadmapNotes";
+import { RoadmapPlayback, usePlayback } from "./RoadmapPlayback";
 import { buttonVariants } from "@/ui/button";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { useCourseTrail } from "@/courses/course-trail";
@@ -121,8 +122,11 @@ export function RoadmapResult({
     ...plan.courses.map((x) => x.semester),
     ...plan.activities.map((x) => x.semester),
   );
+  const playable = view === "map" && selectedId === null;
+  const playback = usePlayback({ playable, lastSemester, navigate: setNavigation });
   const navigateToSemester = (semester: number) => {
     if (semester > lastSemester) return;
+    playback.stop();
     closeCourse();
     setNavigation({ semester });
   };
@@ -140,6 +144,8 @@ export function RoadmapResult({
   useKeyboardShortcuts({
     ...semesterShortcuts(lastSemester, navigateToSemester),
     v: { run: toggleView, description: "Switch view" },
+    ...(playable ? { p: { run: playback.toggle, description: "Play my degree" } } : null),
+    ...(playback.playing === null ? null : { escape: playback.stop }),
   });
 
   return (
@@ -200,7 +206,12 @@ export function RoadmapResult({
             <RoadmapShare selection={JSON.stringify(answers)} />
           </div>
         }
-        viewControl={<RoadmapNotes plan={plan} target={answers.lulus} />}
+        viewControl={
+          <div className="flex gap-2">
+            <RoadmapPlayback plan={plan} playable={playable} {...playback} />
+            <RoadmapNotes plan={plan} target={answers.lulus} />
+          </div>
+        }
       >
         <RoadmapFilters
           answers={answers}
@@ -217,6 +228,7 @@ export function RoadmapResult({
         <div
           aria-hidden={view !== "map"}
           inert={view !== "map"}
+          data-faded={playback.faded}
           className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden"
           style={{ opacity: view === "map" ? 1 : 0 }}
         >

@@ -23,7 +23,7 @@ export function RoutedEdge(
         id={props.id}
         path={path}
         interactionWidth={props.interactionWidth}
-        className="transition-[stroke,stroke-width] duration-150 motion-reduce:transition-none"
+        className="transition-[stroke,stroke-width,opacity] duration-150 motion-reduce:transition-none"
         style={style}
       />
       {props.data?.charging && (

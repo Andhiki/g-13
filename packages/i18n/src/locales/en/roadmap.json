@@ -118,5 +118,8 @@
   "Copy list": "Copy list",
   "Course list": "Course list",
   "Course list copied.": "Course list copied.",
-  "Copy the list from here.": "Copy the list from here."
+  "Copy the list from here.": "Copy the list from here.",
+  "Semester {{v0}} · {{v1}} of {{v2}} credits": "Semester {{v0}} · {{v1}} of {{v2}} credits",
+  "{{v0}} credits. Graduated!": "{{v0}} credits. Graduated!",
+  "{{v0}} credits planned": "{{v0}} credits planned"
 }

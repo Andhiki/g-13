@@ -37,7 +37,11 @@ function RoadmapTitle({ data }: NodeProps<TitleNode>) {
 function ActivityCards({ data }: NodeProps<ActivityNode>) {
   const { text } = useLocale("roadmap");
   return (
-    <div style={{ width: courseLayout.cardWidth }} className="flex flex-col gap-6">
+    <div
+      data-activities
+      style={{ width: courseLayout.cardWidth }}
+      className="flex flex-col gap-6 transition-opacity duration-150 motion-reduce:transition-none"
+    >
       {data.activities.map((activity) => (
         <div key={activity.id} className="flex flex-col">
           <div className="relative z-10 -mb-px h-[25px] self-start rounded-t-lg border border-b-0 border-primary-base bg-bg-white-0 px-3 pt-[3px]">
@@ -220,7 +224,7 @@ export function RoadmapGraph({
         />
         <ZoomControls
           active={active}
-          className="right-12!"
+          className={selectedId === null ? "right-24!" : "right-12!"}
           selected={selectedId !== null}
           onReset={() => {
             onReset();

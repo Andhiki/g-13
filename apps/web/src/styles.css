@@ -126,6 +126,22 @@ html {
   }
 }
 
+/* While the roadmap plays, `data-faded` lists the semesters still to come. Fading here instead of
+   through node data keeps React Flow from updating every card at each step, and a class per
+   semester restyles only the cards that change. */
+:is(
+    [data-faded~="2"] .semester-2,
+    [data-faded~="3"] .semester-3,
+    [data-faded~="4"] .semester-4,
+    [data-faded~="5"] .semester-5,
+    [data-faded~="6"] .semester-6,
+    [data-faded~="7"] .semester-7,
+    [data-faded~="8"] .semester-8
+  )
+  :is([data-course], [data-activities], .react-flow__edge-path) {
+  opacity: 0.42;
+}
+
 @keyframes course-connection-charge {
   to {
     stroke-dashoffset: -1;

@@ -118,5 +118,8 @@
   "Copy list": "Salin daftar",
   "Course list": "Daftar mata kuliah",
   "Course list copied.": "Daftar mata kuliah disalin.",
-  "Copy the list from here.": "Salin daftarnya dari sini."
+  "Copy the list from here.": "Salin daftarnya dari sini.",
+  "Semester {{v0}} · {{v1}} of {{v2}} credits": "Semester {{v0}} · {{v1}} dari {{v2}} SKS",
+  "{{v0}} credits. Graduated!": "{{v0}} SKS. Lulus!",
+  "{{v0}} credits planned": "{{v0}} SKS direncanakan"
 }
