@@ -104,8 +104,8 @@ describe("rootSeoHead", () => {
     expect(head.meta.find((m) => m.property === "og:image")?.content).toBe(
       `${siteOrigin}/social-preview.png`,
     );
-    expect(head.meta.find((m) => m.property === "og:image:width")?.content).toBe("1895");
-    expect(head.meta.find((m) => m.property === "og:image:height")?.content).toBe("1174");
+    expect(head.meta.find((m) => m.property === "og:image:width")?.content).toBe("1200");
+    expect(head.meta.find((m) => m.property === "og:image:height")?.content).toBe("630");
     expect(head.meta.find((m) => m.name === "twitter:card")?.content).toBe("summary_large_image");
     expect(head.links.some((l) => l.rel === "canonical")).toBe(false);
     expect(head.links.some((l) => l.rel === "manifest" && l.href === "/site.webmanifest")).toBe(

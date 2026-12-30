@@ -1,7 +1,11 @@
-import type { ArchiveLocation } from "./contracts";
+import { searchQuery } from "@/search";
+import type { ArchiveLocation, ExamPaper } from "./contracts";
+
+/** What narrows a list: `q` the root's courses, `exam` a course's papers. */
+type ArchiveFilters = { q?: string; exam?: NonNullable<ExamPaper["exam"]> };
 
 /** `year` finds a repeated `file`; alone, as in older links, it scrolls the course to that year. */
-export type ArchiveSearch = { course?: string; year?: string; file?: string };
+export type ArchiveSearch = ArchiveFilters & { course?: string; year?: string; file?: string };
 
 export function validateArchiveSearch(input: Record<string, unknown>): ArchiveSearch {
   const course =
@@ -17,9 +21,15 @@ export function validateArchiveSearch(input: Record<string, unknown>): ArchiveSe
     year && typeof input.file === "string" && /^[\w-]{1,200}$/.test(input.file)
       ? input.file
       : undefined;
-  return { course, year, file };
+  const exam = course && (input.exam === "UTS" || input.exam === "UAS") ? input.exam : undefined;
+  return { course, year, file, exam, q: course ? undefined : searchQuery(input.q) };
 }
 
-export function folderSearch(location: ArchiveLocation): ArchiveSearch {
-  return { course: location[0] };
+/** The folder's URL, with the filters that apply to it. */
+export function folderSearch(
+  location: ArchiveLocation,
+  { q, exam }: ArchiveFilters = {},
+): ArchiveSearch {
+  const [course] = location;
+  return course === undefined ? { q } : { course, exam };
 }

@@ -1,7 +1,6 @@
 import { useLocale } from "@/useLocale";
 import { Typography } from "@/ui/typography";
 import { useRef, useState } from "react";
-import type { CourseCategory } from "@g13/domain/curricula";
 import { assignedCoreSemester, courseLabels, isCore } from "@/courses/course-utils";
 import { courseLayout } from "@/courses/layout";
 import { CourseDetails } from "@/courses/CourseDetails";
@@ -24,10 +23,9 @@ export function CurriculumPage() {
 
   const [resetVersion, setResetVersion] = useState(0);
   const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
-  const [chosenCategory, setChosenCategory] = useState<CourseCategory | null>(null);
   const categories = [...new Set(data.all.flatMap(courseLabels))];
   // The editions have different categories; one the other edition lacks filters nothing.
-  const category = categories.find((item) => item === chosenCategory) ?? null;
+  const category = categories.find((item) => item === explorer.category) ?? null;
   const listedCourses = category
     ? data.all.filter((course) => courseLabels(course).some((label) => label === category))
     : data.all;
@@ -39,10 +37,11 @@ export function CurriculumPage() {
   };
   const navigateToSemester = (semester: number) => {
     if (semester > map.lastSemester) return;
-    explorer.closeDetails();
-    // The filter may hide every course of the semester that was asked for.
-    if (!listedCourses.some((x) => isCore(x) && assignedCoreSemester(x) === semester)) {
-      setChosenCategory(null);
+    if (!category || listedCourses.some((x) => isCore(x) && assignedCoreSemester(x) === semester)) {
+      explorer.closeDetails();
+    } else {
+      // The filter hides every course of the semester that was asked for.
+      explorer.closeDetailsAndClearCategory();
     }
     setSemesterNavigation({ semester });
   };
@@ -134,7 +133,7 @@ export function CurriculumPage() {
                 <CourseCategoryFilter
                   categories={categories}
                   category={category}
-                  onChange={setChosenCategory}
+                  onChange={explorer.changeCategory}
                 />
               </div>
             }
