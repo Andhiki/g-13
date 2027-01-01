@@ -4,9 +4,15 @@ import type { Incident, IncidentClient, IncidentUser } from "./capture";
 /** Why an occurrence posts a new message instead of editing the current one. */
 export type Notice = "new" | "regressed" | "growing";
 
+/** The notice for an episode's first message. */
+export function openingNotice({ openedAt, firstSeenAt }: ServerIncident): Notice {
+  return openedAt === firstSeenAt ? "new" : "regressed";
+}
+
 /** The first failure of an episode posts, and so do the 10th, 100th, 1,000th, … */
-export function noticeFor({ occurrences, openedAt, firstSeenAt }: ServerIncident): Notice | null {
-  if (occurrences === 1) return openedAt === firstSeenAt ? "new" : "regressed";
+export function noticeFor(row: ServerIncident): Notice | null {
+  const { occurrences } = row;
+  if (occurrences === 1) return openingNotice(row);
   let threshold = 10;
   while (threshold < occurrences) threshold *= 10;
   return threshold === occurrences ? "growing" : null;
@@ -104,6 +110,7 @@ function formatClient(client: IncidentClient): string {
 export function incidentMessage(
   row: ServerIncident,
   incident: Incident,
+  version: string,
   notice?: Notice,
 ): WebhookMessage {
   const { error } = incident;
@@ -132,6 +139,7 @@ export function incidentMessage(
     field("Last seen", when(row.lastSeenAt), true),
     field("First seen", when(row.firstSeenAt), true),
     field("Ray ID", incident.rayId ?? "none", true),
+    field("Worker version", version, true),
   ].filter((entry): entry is EmbedField => entry !== null);
 
   const usedChars =

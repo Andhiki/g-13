@@ -26,15 +26,27 @@ const cacheHeaders = createMiddleware().server(async ({ next, request }) => {
 
 const csrf = createCsrfMiddleware({ filter: (context) => context.handlerType === "serverFn" });
 
+/** An old tab or a bot can ask for a function this build does not have. Start answers that 500. */
+const unknownServerFn = createMiddleware().server(async ({ next }) => {
+  try {
+    return await next();
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Server function info not found")) {
+      return new Response("Not Found", { status: 404 });
+    }
+    throw error;
+  }
+});
+
 const incidentContext = createMiddleware({ type: "function" }).server(
   async ({ next, serverFnMeta, data }) => {
-    const { recordIncidentServerFn } = await import("./server/incidents/capture");
-    recordIncidentServerFn({ name: serverFnMeta.name, filename: serverFnMeta.filename }, data);
-    return next();
+    const { runIncidentServerFn } = await import("./server/incidents/capture");
+    const { name, filename } = serverFnMeta;
+    return runIncidentServerFn({ name, filename }, data, () => next());
   },
 );
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [cacheHeaders, csrf],
+  requestMiddleware: [cacheHeaders, csrf, unknownServerFn],
   functionMiddleware: [incidentContext],
 }));

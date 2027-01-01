@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { routeTree } from "./routeTree.gen";
+import { focusPagesOnNavigation } from "./ui/page-focus";
 import { parseRouterSearch, stringifyRouterSearch } from "./search";
 
 export function getRouter() {
@@ -23,6 +24,7 @@ export function getRouter() {
       state.courseTrail?.scrollKey ?? state.__TSR_key ?? href,
   });
   setupRouterSsrQueryIntegration({ router, queryClient });
+  if (typeof document !== "undefined") focusPagesOnNavigation(router);
   return router;
 }
 

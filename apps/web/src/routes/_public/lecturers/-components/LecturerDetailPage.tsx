@@ -272,7 +272,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   };
 
   return (
-    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-5 text-text-strong-950 sm:px-8 sm:py-12 lg:px-12 lg:py-8">
+    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-4 py-5 text-text-strong-950 sm:px-8 sm:py-12 lg:px-12 lg:py-8">
       <div className="mx-auto max-w-4xl">
         <LinkBack />
         <LecturerDetailHeader

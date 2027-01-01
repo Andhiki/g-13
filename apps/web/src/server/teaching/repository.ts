@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnySQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { Effect } from "effect";
 import { courses } from "@g13/db/schema/courses";
@@ -49,23 +49,27 @@ export function countActiveIds<Id extends string>(
 }
 
 /**
- * Replaces the active teaching links for one course or one lecturer in one D1 batch.
- * Links to soft-deleted rows on the other side are left alone so restoring brings them back.
+ * Adds and removes teaching links of one course or one lecturer in one D1 batch, leaving its
+ * other links alone so two moderators can edit them at once.
+ * Links to soft-deleted rows on the other side are kept so restoring brings them back.
  */
-export function replaceTeachingLinks(
+export function changeTeachingLinks(
   by: "course",
   courseId: CourseId,
-  lecturerIds: readonly LecturerId[],
+  add: readonly LecturerId[],
+  remove: readonly LecturerId[],
 ): Effect.Effect<void, never, Database>;
-export function replaceTeachingLinks(
+export function changeTeachingLinks(
   by: "lecturer",
   lecturerId: LecturerId,
-  courseIds: readonly CourseId[],
+  add: readonly CourseId[],
+  remove: readonly CourseId[],
 ): Effect.Effect<void, never, Database>;
-export function replaceTeachingLinks(
+export function changeTeachingLinks(
   by: "course" | "lecturer",
   anchorId: string,
-  targetIds: readonly string[],
+  add: readonly string[],
+  remove: readonly string[],
 ) {
   const [anchorCol, targetCol, targetTable, selectRow]: readonly [
     AnySQLiteColumn,
@@ -78,22 +82,22 @@ export function replaceTeachingLinks(
           lecturerCourses.courseId,
           lecturerCourses.lecturerId,
           lecturers,
-          sql`select value, ${anchorId} from ${listTable(targetIds)} where true`,
+          sql`select value, ${anchorId} from ${listTable(add)} where true`,
         ]
       : [
           lecturerCourses.lecturerId,
           lecturerCourses.courseId,
           courses,
-          sql`select ${anchorId}, value from ${listTable(targetIds)} where true`,
+          sql`select ${anchorId}, value from ${listTable(add)} where true`,
         ];
 
   return Database.query(async (db) => {
-    const removeDropped = db
+    const unlink = db
       .delete(lecturerCourses)
       .where(
         and(
           eq(anchorCol, anchorId),
-          notInArray(targetCol, listValues(targetIds)),
+          inArray(targetCol, listValues(remove)),
           inArray(
             targetCol,
             db
@@ -103,9 +107,6 @@ export function replaceTeachingLinks(
           ),
         ),
       );
-    await db.batch([
-      removeDropped,
-      db.insert(lecturerCourses).select(selectRow).onConflictDoNothing(),
-    ]);
+    await db.batch([unlink, db.insert(lecturerCourses).select(selectRow).onConflictDoNothing()]);
   });
 }

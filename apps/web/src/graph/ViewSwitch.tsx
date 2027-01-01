@@ -16,7 +16,6 @@ export function ViewSwitch({ view, onToggle }: { view: "map" | "list"; onToggle:
           mode="stroke"
           size="medium"
           iconOnly
-          aria-pressed={view === "list"}
           aria-keyshortcuts="V"
           aria-label={label}
           onClick={onToggle}

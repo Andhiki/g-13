@@ -1,8 +1,8 @@
 import { Clock, Effect } from "effect";
 import { fingerprint } from "./capture";
 import type { Incident } from "./capture";
-import { incidentMessage, noticeFor } from "./message";
-import { claimEdit, recordOccurrence, saveMessage } from "./repository";
+import { incidentMessage, noticeFor, openingNotice } from "./message";
+import { claimMessage, recordOccurrence, releaseMessage, saveMessage } from "./repository";
 import { ErrorWebhook } from "./webhook";
 
 /** Counts a 5xx, then posts a new Discord message or edits the current one. */
@@ -13,12 +13,16 @@ export const reportIncident = Effect.fn("reportIncident")(function* (incident: I
   const key = fingerprint(incident);
   const row = yield* recordOccurrence(key, incident, now);
 
-  const notice = noticeFor(row);
-  if (notice) {
-    const messageId = yield* webhook.post(incidentMessage(row, incident, notice));
-    if (messageId) yield* saveMessage(key, messageId, now);
-    return;
+  let notice = noticeFor(row);
+  if (!notice) {
+    const claimed = yield* claimMessage(key, now);
+    if (!claimed) return;
+    if (claimed.messageId) {
+      yield* webhook.edit(claimed.messageId, incidentMessage(row, incident, webhook.version));
+      return;
+    }
+    notice = openingNotice(row);
   }
-  const messageId = yield* claimEdit(key, now);
-  if (messageId) yield* webhook.edit(messageId, incidentMessage(row, incident));
+  const messageId = yield* webhook.post(incidentMessage(row, incident, webhook.version, notice));
+  yield* messageId ? saveMessage(key, messageId, now) : releaseMessage(key, now);
 });

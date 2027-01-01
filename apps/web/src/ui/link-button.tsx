@@ -7,9 +7,9 @@ import { tv } from "./tv";
 
 const linkButtonVariants = tv({
   base: [
-    "group inline-flex items-center justify-center whitespace-nowrap outline-none",
+    "group inline-flex items-center justify-center whitespace-nowrap",
     "transition duration-200 ease-out underline decoration-transparent underline-offset-[3px]",
-    "hover:decoration-current focus:outline-none focus-visible:underline",
+    "hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base",
     "disabled:pointer-events-none disabled:text-text-disabled-300 disabled:no-underline",
   ],
   variants: {
