@@ -1,6 +1,6 @@
 import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { RiArrowRightUpLine, RiCloseLine } from "@remixicon/react";
-import { cn } from "cn";
+import { cn } from "./tv";
 import { Button } from "@/ui/button";
 import { AnnouncementCountdown } from "@/ui/announcement-countdown";
 import { announcementSurfaces } from "@/ui/announcement-copy";
@@ -51,49 +51,51 @@ export function AnnouncementBannerRow({
         className,
       )}
     >
-      <p className="min-w-0 flex-1 text-label-sm">
-        <span className={hasTitle ? "font-semibold" : "font-semibold opacity-55"}>
-          {displayedTitle}
-        </span>{" "}
-        <span className={hasBody ? undefined : "opacity-55"}>{displayedBody}</span>
-        {countdownAt !== null && countdownText && (
-          <AnnouncementCountdown
-            countdownAt={countdownAt}
-            now={countdownNow}
-            text={countdownText}
-          />
-        )}
-      </p>
-      {ctaHref &&
-        ctaLabel &&
-        (interactiveCta ? (
-          <Button.Root
-            asChild
-            variant="neutral-inverse"
-            mode="filled"
-            size="xxsmall"
-            className="shrink-0"
-          >
-            <a
-              href={ctaHref}
-              {...(ctaOpenInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <p className="min-w-0 text-label-sm sm:flex-1">
+          <span className={hasTitle ? "font-semibold" : "font-semibold opacity-55"}>
+            {displayedTitle}
+          </span>{" "}
+          <span className={hasBody ? undefined : "opacity-55"}>{displayedBody}</span>
+          {countdownAt !== null && countdownText && (
+            <AnnouncementCountdown
+              countdownAt={countdownAt}
+              now={countdownNow}
+              text={countdownText}
+            />
+          )}
+        </p>
+        {ctaHref &&
+          ctaLabel &&
+          (interactiveCta ? (
+            <Button.Root
+              asChild
+              variant="neutral-inverse"
+              mode="filled"
+              size="xxsmall"
+              className="shrink-0"
+            >
+              <a
+                href={ctaHref}
+                {...(ctaOpenInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                {ctaLabel}
+                {ctaOpenInNewTab && <RiArrowRightUpLine aria-hidden="true" className="size-3.5" />}
+              </a>
+            </Button.Root>
+          ) : (
+            <Button.Root
+              variant="neutral-inverse"
+              mode="filled"
+              size="xxsmall"
+              className="shrink-0"
+              onClick={(event) => event.preventDefault()}
             >
               {ctaLabel}
               {ctaOpenInNewTab && <RiArrowRightUpLine aria-hidden="true" className="size-3.5" />}
-            </a>
-          </Button.Root>
-        ) : (
-          <Button.Root
-            variant="neutral-inverse"
-            mode="filled"
-            size="xxsmall"
-            className="shrink-0"
-            onClick={(event) => event.preventDefault()}
-          >
-            {ctaLabel}
-            {ctaOpenInNewTab && <RiArrowRightUpLine aria-hidden="true" className="size-3.5" />}
-          </Button.Root>
-        ))}
+            </Button.Root>
+          ))}
+      </div>
       <Button.Root
         variant="neutral"
         mode="ghost"

@@ -10,7 +10,7 @@ import { useLocale } from "@/useLocale";
 function LecturersShell() {
   const { text } = useLocale("lecturers");
   return (
-    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-10 text-text-strong-950 sm:px-8 sm:py-12 lg:px-12">
+    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-4 py-10 text-text-strong-950 sm:px-8 sm:py-12 lg:px-12">
       <div className="mx-auto grid max-w-4xl grid-cols-1 gap-6 sm:gap-8">
         <header>
           <Typography as="h1" variant="title" className="m-0">
@@ -24,8 +24,6 @@ function LecturersShell() {
 
 export const Route = createFileRoute("/_public/lecturers/")({
   validateSearch: validateLecturerSearch,
-  // The directory renders in the browser to keep Worker CPU low; the server sends its head and shell.
-  ssr: false,
   loader: async ({ context }) => {
     await context.queryClient.query(lecturerDirectoryQueryOptions());
   },

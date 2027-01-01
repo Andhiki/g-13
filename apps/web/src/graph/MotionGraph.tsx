@@ -25,7 +25,7 @@ function viewportSafeInsets(hasSelection: boolean) {
   const sheet = (innerHeight * courseLayout.sheetHeights[0]) / 100;
   return {
     phone,
-    top: phone ? 128 : 96,
+    top: window.matchMedia("(width < 1100px)").matches ? 128 : 96,
     detailsLeft: hasSelection && !phone ? courseLayout.detailsWidth + 24 : null,
     sheetHeight: hasSelection && phone ? sheet : 0,
   };

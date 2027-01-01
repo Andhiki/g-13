@@ -1,3 +1,5 @@
+import { forceIncident } from "../incidents/capture";
+
 const AUTH_ORIGIN_COOKIE = "g13-auth-origin";
 const AUTH_ORIGIN_COOKIE_PATH = "/api/auth";
 const AUTH_ORIGIN_COOKIE_MAX_AGE = 600;
@@ -83,9 +85,32 @@ function serializeOriginCookie(origin: string, maxAge: number, secure: boolean) 
   return `${AUTH_ORIGIN_COOKIE}=${encodeURIComponent(origin)}; Path=${AUTH_ORIGIN_COOKIE_PATH}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
 }
 
+// Better Auth redirects a failed callback with `?error=<code>`. These codes mean the
+// database, GitHub, or our GitHub app failed; the others are the visitor's, such as a
+// denied consent.
+const callbackFaults = new Set([
+  "internal_server_error",
+  "invalid_code",
+  "unable_to_get_user_info",
+  // Better Auth ignores a failed request for the email addresses.
+  "email_not_found",
+  "application_suspended",
+  "redirect_uri_mismatch",
+  "unable_to_create_user",
+  "unable_to_create_session",
+  "unable_to_link_account",
+  "unable_to_update_account",
+]);
+
+function isCallbackFault(request: Request, response: Response) {
+  const location = response.headers.get("location");
+  const error = location && new URL(location, request.url).searchParams.get("error");
+  return Boolean(error && callbackFaults.has(error));
+}
+
 /**
  * Keeps the browser-facing origin for the provider callback and clears it once
- * the callback has been handled.
+ * the callback has been handled. A callback our side failed becomes an incident.
  */
 export function finalizeAuthResponse(request: Request, response: Response, origin: string | null) {
   const url = new URL(request.url);
@@ -96,7 +121,10 @@ export function finalizeAuthResponse(request: Request, response: Response, origi
   if (isSignInStart && origin && origin !== url.origin) {
     setCookie.push(serializeOriginCookie(origin, AUTH_ORIGIN_COOKIE_MAX_AGE, secure));
   }
-  if (isCallback) setCookie.push(serializeOriginCookie("", 0, secure));
+  if (isCallback) {
+    setCookie.push(serializeOriginCookie("", 0, secure));
+    if (isCallbackFault(request, response)) forceIncident();
+  }
   if (setCookie.length === 0) return response;
 
   const headers = new Headers(response.headers);
