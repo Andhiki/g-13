@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { lecturersCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
+import { runAndPurge } from "../edge-cache";
 import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import {
   CourseLifecycleInput,
@@ -33,7 +35,7 @@ export const updateAdminCourse = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(UpdateCourseInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(updateCourse(session.user, data), session.user),
+    runAndPurge(lecturersCacheTag, updateCourse(session.user, data), session.user),
   );
 
 export const changeAdminCourseLifecycle = createServerFn({ method: "POST" })

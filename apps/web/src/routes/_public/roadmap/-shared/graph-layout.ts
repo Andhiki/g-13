@@ -63,6 +63,7 @@ function buildRoadmapGraph({
     courses.forEach((item, index) => {
       placements.push({
         course: item.course,
+        semester,
         position: { x: x + 12, y: 348 + index * 120 },
         className: `pointer-events-auto! roadmap-${item.kind} semester-${semester}`,
       });

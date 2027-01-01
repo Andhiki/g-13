@@ -5,7 +5,7 @@ import {
   PopoverTrigger as PopoverTriggerPrimitive,
 } from "@ui-sdk/react/popover";
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "./tv";
 import { asChildRender } from "./as-child";
 
 function PopoverTrigger({

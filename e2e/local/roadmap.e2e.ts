@@ -11,6 +11,7 @@ import {
 const answerChoices = /pilihan jawaban|answer choices/i;
 const nextButton = /^(lanjut|next)$/i;
 const shareButton = /^bagikan$|^share$/i;
+const copyLinkItem = /^(salin tautan|copy link)$/i;
 const roadmapLink = /tautan roadmap|roadmap link/i;
 const defaultPlanPath = `/roadmap?${new URLSearchParams({
   kurikulum: '"2026"',
@@ -63,6 +64,7 @@ for (const { edition, semesters } of [
     await target.click();
     const share = screen.getByRole("button", { name: shareButton });
     await share.click();
+    await screen.getByRole("menuitem", { name: copyLinkItem }).click();
     const link = await screen.getByLabel(roadmapLink).inputValue();
     const params = new URL(link).searchParams;
     expect(params.get("kurikulum")).toContain(edition);
@@ -156,6 +158,7 @@ test("A supported elective replacement survives sharing and a reload", async ({
   await screen.getByRole("button", { name: closeCourseDetails }).click();
   await browser.reload();
   await screen.getByRole("button", { name: shareButton }).press("Enter");
+  await screen.getByRole("menuitem", { name: copyLinkItem }).press("Enter");
   const link = await screen.getByLabel(roadmapLink).inputValue();
   expect(JSON.parse(new URL(link).searchParams.get("ganti") ?? "{}")).toEqual({
     PACS262422: "PACS262402",
@@ -177,7 +180,7 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
   screen,
 }) => {
   await app.open(defaultPlanPath);
-  const notes = screen.getByRole("button", { name: /^(catatan roadmap|roadmap notes)$/i });
+  const notes = screen.getByRole("button", { name: /^(progres dan catatan|progress and notes)/i });
   await expect(notes).toBeVisible();
   await expect(
     screen.getByRole("button", { name: /buka detail temu balik|open details information/i }),
@@ -193,7 +196,7 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
 
   await screen
     .getByRole("button", {
-      name: /^(?:buka detail|open details) (?:tugas akhir|skripsi|final project)$/i,
+      name: /^(?:buka detail|open details) (?:tugas akhir|skripsi|final project),/i,
     })
     .focus();
   await expect.poll(async () => (await focusedCourseButton(browser))?.inside).toBe(true);
@@ -253,7 +256,7 @@ test("A student partway through plans the rest from their current semester", asy
   });
 
   await screen
-    .getByRole("button", { name: /buka detail kalkulus i$|open details calculus i$/i })
+    .getByRole("button", { name: /buka detail kalkulus i,|open details calculus i,/i })
     .click();
   await expect(screen.getByText(/(rencana semester|planned semester) 5/i)).toBeVisible();
   await browser.reload();
@@ -282,7 +285,7 @@ test("A student who failed a course repeats it and sees what still waits for a p
 
   await screen
     .getByRole("button", {
-      name: /buka detail pemrograman$|open details programming$/i,
+      name: /buka detail pemrograman,|open details programming,/i,
     })
     .click();
   await expect(screen.getByText(/(mengulang di semester|repeat in semester) 3/i)).toBeVisible();

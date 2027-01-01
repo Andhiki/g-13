@@ -203,13 +203,13 @@ export function RoadmapResult({
                 update={(next) => update(next, { course: selectedId ?? undefined })}
               />
             )}
-            <RoadmapShare selection={JSON.stringify(answers)} />
+            <RoadmapShare selection={JSON.stringify(answers)} plan={plan} input={input} />
           </div>
         }
         viewControl={
           <div className="flex gap-2">
             <RoadmapPlayback plan={plan} playable={playable} {...playback} />
-            <RoadmapNotes plan={plan} target={answers.lulus} />
+            <RoadmapNotes plan={plan} input={input} target={answers.lulus} />
           </div>
         }
       >
@@ -220,6 +220,7 @@ export function RoadmapResult({
         />
       </Overlay>
       <main
+        aria-label={text("Personal Roadmap")}
         style={{
           "--course-sheet-height": `${detailsHeight}dvh`,
           "--course-details-width": `${courseLayout.detailsWidth}px`,
