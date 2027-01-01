@@ -1,5 +1,4 @@
 import { expect } from "e2e";
-import { randomUUID } from "node:crypto";
 import { fillReview, profile } from "../fixtures/review-form.ts";
 import { exhaustReviewLimit, fixture } from "../fixtures/database.ts";
 import { test } from "../fixtures/local-test.ts";
@@ -144,7 +143,7 @@ for (const author of [undefined, "E2E Reviewer"]) {
     browser,
     screen,
   }) => {
-    const body = `This e2e review explains helpful examples ${randomUUID()}.`;
+    const body = "This e2e review explains helpful examples.";
     await (await fillReview({ app, browser, screen }, body, { author })).click();
     const review = screen.getByRole("article").filter({ hasText: body });
     await expect(review).toBeVisible();
@@ -176,7 +175,7 @@ for (const failure of [
     if (failure.name === "submission limit reached") {
       await exhaustReviewLimit(localOrigin(app.baseUrl), "submission");
     }
-    const body = `This disposable review should never appear ${randomUUID()}.`;
+    const body = "This disposable review should never appear.";
     const submit = await fillReview({ app, browser, screen }, body, failure);
     const limitReached = failure.name === "submission limit reached";
     if (limitReached) {
@@ -236,7 +235,7 @@ test("A security check that needs a click can be reached and completed", async (
   browser,
   screen,
 }) => {
-  const body = `This review passes an interactive check ${randomUUID()}.`;
+  const body = "This review passes an interactive check.";
   const submit = await fillReview({ app, browser, screen }, body, { interactive: true });
   await submit.click();
   await expect(

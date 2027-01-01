@@ -36,8 +36,8 @@ function LecturerCourses({ lecturer }: { lecturer: AdminLecturer }) {
       placeholder="Add a course…"
       emptyText="No courses match this search."
       errorMessage={relationSaveError}
-      onChange={async (courseIds) => {
-        await setAdminLecturerCourses({ data: { lecturerId: lecturer.id, courseIds } });
+      onChange={async ({ add, remove }) => {
+        await setAdminLecturerCourses({ data: { lecturerId: lecturer.id, add, remove } });
         await queryClient.invalidateQueries({ queryKey: ["admin"] });
       }}
     />

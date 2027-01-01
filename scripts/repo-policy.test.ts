@@ -202,6 +202,16 @@ test("shared graph and course modules never import route implementations", () =>
   }
 });
 
+test("route queries never import error mappers", () => {
+  // Route loaders import these files, so what they load ships in the first script of every page.
+  // Error mappers bring in Effect Schema; keep them with the mutation hook that needs them.
+  for (const file of glob("apps/web/src/routes/**/-client/queries.ts")) {
+    for (const [, specifier] of read(file).matchAll(/from "([^"]+)"/g)) {
+      expect(specifier, `${file} imports ${specifier}`).not.toMatch(/^effect$|[/-]errors?$/);
+    }
+  }
+});
+
 test("route folders keep implementation files behind a - prefix", () => {
   for (const file of [
     ...glob("apps/web/src/routes/**/*.ts"),

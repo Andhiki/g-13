@@ -5,9 +5,10 @@ import { Handle, Position } from "@xyflow/react";
 import type { Node, NodeProps } from "@xyflow/react";
 import { tv } from "../ui/tv";
 import { courseLayout } from "../courses/layout";
-import { creditsFor, isCore } from "../courses/course-utils";
+import { creditsFor, isCore, semesterLabel } from "../courses/course-utils";
 import type { CourseNodeData, LaneNodeData } from "./model";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
+import { RiArrowRightLine, RiLockLine } from "@remixicon/react";
 
 // Cards out of view skip layout and paint but stay in the page, so Tab and screen readers reach
 // them. React Flow's onlyRenderVisibleElements would remove them.
@@ -85,6 +86,19 @@ function CourseNodeMetadata({
   );
 }
 
+const relationMarks = {
+  prerequisite: {
+    name: "prerequisite of this course",
+    Icon: RiArrowRightLine,
+    className: "bg-warning-dark",
+  },
+  dependent: {
+    name: "requires this course",
+    Icon: RiLockLine,
+    className: "bg-feature-dark",
+  },
+};
+
 export const CourseNode = memo(function CourseNode({
   data,
 }: NodeProps<Node<CourseNodeData, "course">>) {
@@ -93,6 +107,18 @@ export const CourseNode = memo(function CourseNode({
   const credit = creditsFor(course);
   const choice = !isCore(course) || course.id.startsWith("2021-slot-");
   const styles = courseStyles({ choice, state: data.state ?? undefined });
+  const relation =
+    data.state === "prerequisite" || data.state === "dependent" ? relationMarks[data.state] : null;
+  const name = [
+    text("Open details ") + courseName(course),
+    data.semester === null
+      ? semesterLabel(course, text)
+      : text("Semester {{v0}}", { v0: data.semester }),
+    credit !== null && text(credit === 1 ? "{{v0}} credit" : "{{v0}} credits", { v0: credit }),
+    relation && text(relation.name),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <div
       style={{ width: courseLayout.cardWidth }}
@@ -114,7 +140,7 @@ export const CourseNode = memo(function CourseNode({
         style={{ height: courseLayout.cardHeight }}
         className={styles.button()}
         onClick={() => data.choose(course.id)}
-        aria-label={text("Open details ") + courseName(course)}
+        aria-label={name}
         aria-pressed={data.state === "selected"}
       >
         <CourseNodeMetadata
@@ -135,6 +161,14 @@ export const CourseNode = memo(function CourseNode({
           {courseName(course)}
         </Typography>
       </ButtonPrimitive>
+      {relation && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -right-2.5 -top-2.5 flex size-5 items-center justify-center rounded-full text-text-white-0 ${relation.className}`}
+        >
+          <relation.Icon className="size-3.5" />
+        </span>
+      )}
       {data.outgoing.length > 0 && (
         <Handle id="out" type="source" position={Position.Right} className="invisible!" />
       )}
