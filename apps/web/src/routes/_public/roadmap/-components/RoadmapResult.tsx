@@ -177,10 +177,10 @@ export function RoadmapResult({
                 setNavigation(semester > 1 ? { semester } : null);
               }}
             />
-            <RoadmapShare selection={JSON.stringify(answers)} />
+            <RoadmapShare selection={JSON.stringify(answers)} plan={plan} input={input} />
           </div>
         }
-        viewControl={<RoadmapNotes plan={plan} target={answers.lulus} />}
+        viewControl={<RoadmapNotes plan={plan} input={input} target={answers.lulus} />}
       >
         <RoadmapFilters
           answers={answers}
@@ -189,6 +189,7 @@ export function RoadmapResult({
         />
       </Overlay>
       <main
+        aria-label={text("Personal Roadmap")}
         style={{
           "--course-sheet-height": `${detailsHeight}dvh`,
           "--course-details-width": `${courseLayout.detailsWidth}px`,

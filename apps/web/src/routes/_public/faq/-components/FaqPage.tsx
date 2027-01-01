@@ -90,6 +90,7 @@ export function FaqPage() {
     (section) =>
       section.items.length > 0 && (selectedSection === "all" || section.id === selectedSection),
   );
+  const shownCount = groups.reduce((count, section) => count + section.items.length, 0);
   const searchResultCount = matchingGroups.reduce(
     (count, section) => count + section.items.length,
     0,
@@ -118,6 +119,11 @@ export function FaqPage() {
             onValueChange={setQuery}
           />
         </form>
+        <Typography role="status" className="sr-only">
+          {query.trim() && shownCount > 0
+            ? text("Matching questions: {{count}}", { count: shownCount })
+            : null}
+        </Typography>
         <div className="mt-6">
           <div
             role="group"
@@ -184,7 +190,7 @@ export function FaqPage() {
             ))}
           </div>
         ) : (
-          <EmptyState.Root align="center" className="mt-7">
+          <EmptyState.Root align="center" role="status" className="mt-7">
             <EmptyState.Title>{text("No matching questions")}</EmptyState.Title>
             <EmptyState.Description>
               {text("Try a different word or clear your search.")}

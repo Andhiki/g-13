@@ -1,5 +1,6 @@
 import { lazy, useEffect, useRef } from "react";
 import { DeferredContent } from "@/ui/deferred-content";
+import { FocusLoadedPage } from "@/ui/page-focus";
 import { Route } from "@/routes/_public/roadmap";
 import { useCurriculumCatalog } from "@/curriculum/queries";
 import { planningInput } from "../-shared/planning-input";
@@ -81,12 +82,13 @@ export function RoadmapPage() {
     return (
       <DeferredContent
         fallback={
-          <main className="flex min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5">
+          <main className="flex min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-4">
             <Loading />
           </main>
         }
       >
         <RoadmapResultLoader answers={answers} update={update} restart={restart} />
+        <FocusLoadedPage />
       </DeferredContent>
     );
   }

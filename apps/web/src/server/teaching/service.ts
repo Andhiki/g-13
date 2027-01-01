@@ -12,7 +12,7 @@ import {
   countActiveIds,
   getCourseLecturers,
   getLecturerCourses,
-  replaceTeachingLinks,
+  changeTeachingLinks,
 } from "./repository";
 import type { ActiveEntityTable } from "./repository";
 import type { SetCourseLecturersInput, SetLecturerCoursesInput } from "./schemas";
@@ -33,7 +33,7 @@ export const inspectLecturerCourses = Effect.fn("inspectLecturerCourses")(functi
   return yield* getLecturerCourses(lecturerId);
 });
 
-const validateAndReplace = Effect.fn("validateAndReplace")(function* <
+const validateAndChange = Effect.fn("validateAndChange")(function* <
   AnchorId extends string,
   TargetId extends string,
 >(
@@ -42,33 +42,33 @@ const validateAndReplace = Effect.fn("validateAndReplace")(function* <
   anchorTable: ActiveEntityTable<AnchorId>,
   anchorId: AnchorId,
   targetTable: ActiveEntityTable<TargetId>,
-  rawTargetIds: readonly TargetId[],
-  write: (targetIds: readonly TargetId[]) => Effect.Effect<void, never, Database>,
+  rawAdd: readonly TargetId[],
+  write: (add: readonly TargetId[]) => Effect.Effect<void, never, Database>,
 ) {
   yield* Effect.annotateCurrentSpan(spanKey, anchorId);
   if (!canModerate(actor.role)) return yield* new Forbidden();
-  const targetIds = [...new Set(rawTargetIds)];
+  const add = [...new Set(rawAdd)];
   if (
     (yield* countActiveIds(anchorTable, [anchorId])) !== 1 ||
-    (yield* countActiveIds(targetTable, targetIds)) !== targetIds.length
+    (yield* countActiveIds(targetTable, add)) !== add.length
   ) {
     return yield* new TeachingRecordUnavailable();
   }
-  yield* write(targetIds);
+  yield* write(add);
 });
 
 export const setCourseLecturers = Effect.fn("setCourseLecturers")(function* (
   actor: Actor,
   input: SetCourseLecturersInput,
 ) {
-  yield* validateAndReplace(
+  yield* validateAndChange(
     actor,
     "course.id",
     courses,
     input.courseId,
     lecturers,
-    input.lecturerIds,
-    (ids) => replaceTeachingLinks("course", input.courseId, ids),
+    input.add,
+    (add) => changeTeachingLinks("course", input.courseId, add, input.remove),
   );
 });
 
@@ -76,13 +76,13 @@ export const setLecturerCourses = Effect.fn("setLecturerCourses")(function* (
   actor: Actor,
   input: SetLecturerCoursesInput,
 ) {
-  yield* validateAndReplace(
+  yield* validateAndChange(
     actor,
     "lecturer.id",
     lecturers,
     input.lecturerId,
     courses,
-    input.courseIds,
-    (ids) => replaceTeachingLinks("lecturer", input.lecturerId, ids),
+    input.add,
+    (add) => changeTeachingLinks("lecturer", input.lecturerId, add, input.remove),
   );
 });

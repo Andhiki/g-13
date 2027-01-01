@@ -1,5 +1,5 @@
 import type { CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
-import { courseTitle } from "@g13/i18n";
+import { courseTitle, notFoundTitle } from "@g13/i18n";
 import type { Language } from "@g13/i18n";
 import type { Messages } from "@g13/i18n/messages";
 import { creditsFor } from "@/courses/course-utils";
@@ -87,9 +87,19 @@ function socialMetaTags({
 }
 
 /** Root head metadata, icons, manifest, and site-wide JSON-LD. */
-export function rootSeoHead({ language, common }: { language: Language; common?: Messages }) {
+export function rootSeoHead({
+  language,
+  common,
+  notFound = false,
+}: {
+  language: Language;
+  common?: Messages;
+  notFound?: boolean;
+}) {
   const brand = brandName(common);
-  const title = formatMessage(common, seoDefaults.homeTitleKey);
+  const title = notFound
+    ? notFoundTitle(language)
+    : formatMessage(common, seoDefaults.homeTitleKey);
   const description = formatMessage(common, seoDefaults.homeDescriptionKey);
   const imageAlt = formatMessage(common, seoDefaults.imageAltKey);
   const { locale, alternate } = ogLocale(language);

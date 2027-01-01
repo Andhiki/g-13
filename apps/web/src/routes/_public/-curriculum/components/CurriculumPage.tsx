@@ -105,6 +105,10 @@ export function CurriculumPage() {
           className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden"
           style={{ opacity: view === "map" ? 1 : 0 }}
         >
+          {/* Ahead of the cards in reading order, and still here while an open course hides the title. */}
+          <Typography as="h1" className="sr-only">
+            {text("Everything CS UGM")}
+          </Typography>
           <CurriculumMap
             stage={stage}
             active={view === "map"}

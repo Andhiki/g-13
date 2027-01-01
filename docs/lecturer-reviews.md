@@ -88,10 +88,16 @@ them. Only Pending submissions notify admins and maintainers.
 The server renders a lecturer page's name, courses, and averages, which come from
 published reviews only. It leaves the reviews themselves, with their text and
 display names, to a request from the browser, so they are not in the HTML that
-crawlers and link previews read. Lecturer pages are sent with `no-store`: a review
+crawlers and link previews read. A lecturer's page is sent with `no-store`: a review
 that a moderator hides, or a lecturer that is removed, is gone on the next load.
-A missing or removed lecturer answers 404. The sitemap is cached at the edge, and
-every dashboard edit to a lecturer purges it.
+A missing or removed lecturer answers 404.
+
+The server also renders the directory at `/lecturers`, from `/api/lecturers`. Both are
+cached at the edge under the `lecturers` tag, as is the sitemap. Every review
+submission, moderation action, dashboard edit to a lecturer, and course rename purges
+that tag. If a purge fails, each copy still expires after five minutes, so an old rating
+can last ten at most. New code that changes a published review, a lecturer, or a course
+name must go through `runAndPurge` with that tag.
 
 The confirmation dialog tells the submitter when a review enters moderation.
 The browser saves the random review ID in lecturer-specific local storage so

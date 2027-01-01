@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import type { BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
 import {
@@ -36,6 +37,9 @@ export type AuthConfiguration = {
     email: string;
     role?: string | null;
   }) => Promise<void> | void;
+  logger?: BetterAuthOptions["logger"];
+  /** Receives every error an auth route throws. */
+  onError?: (error: unknown) => void;
 };
 
 const isHttpsUrl = (url: string) => new URL(url).protocol === "https:";
@@ -88,6 +92,8 @@ export function createAuth(db: ReturnType<typeof createDatabase>, config: AuthCo
         verification: authVerification,
       },
     }),
+    logger: config.logger,
+    onAPIError: { onError: config.onError },
     emailAndPassword: { enabled: false },
     socialProviders: {
       github: {

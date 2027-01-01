@@ -1,10 +1,14 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { cloneElement } from "react";
 import type { ComponentProps } from "react";
-import { cn } from "cn";
+import { cn } from "./tv";
 import { childElementOf } from "./as-child";
 
-function renderSlot(name: string, classes: string, { children, ...rest }: ComponentProps<"div">) {
+function renderSlot(
+  name: string,
+  classes: string | undefined,
+  { children, ...rest }: ComponentProps<"div">,
+) {
   const child = childElementOf(children, name);
   return cloneElement(child, {
     ...rest,
@@ -23,7 +27,7 @@ function Item({ active, className, ...props }: ComponentProps<"div"> & { active?
   return renderSlot(
     "Breadcrumb.Item",
     cn(
-      "flex items-center gap-1.5 transition-colors duration-200 ease-out text-label-sm text-text-sub-600",
+      "flex items-center gap-1.5 transition-colors duration-200 ease-out text-text-sub-600",
       active
         ? "text-text-strong-950"
         : "underline decoration-transparent hover:text-text-strong-950 hover:decoration-current",
