@@ -11,6 +11,7 @@ import {
 const answerChoices = /pilihan jawaban|answer choices/i;
 const nextButton = /^(lanjut|next)$/i;
 const shareButton = /^bagikan$|^share$/i;
+const copyLinkItem = /^(salin tautan|copy link)$/i;
 const roadmapLink = /tautan roadmap|roadmap link/i;
 const defaultPlanPath = `/roadmap?${new URLSearchParams({
   kurikulum: '"2026"',
@@ -63,6 +64,7 @@ for (const { edition, semesters } of [
     await target.click();
     const share = screen.getByRole("button", { name: shareButton });
     await share.click();
+    await screen.getByRole("menuitem", { name: copyLinkItem }).click();
     const link = await screen.getByLabel(roadmapLink).inputValue();
     const params = new URL(link).searchParams;
     expect(params.get("kurikulum")).toContain(edition);
@@ -156,6 +158,7 @@ test("A supported elective replacement survives sharing and a reload", async ({
   await screen.getByRole("button", { name: closeCourseDetails }).click();
   await browser.reload();
   await screen.getByRole("button", { name: shareButton }).press("Enter");
+  await screen.getByRole("menuitem", { name: copyLinkItem }).press("Enter");
   const link = await screen.getByLabel(roadmapLink).inputValue();
   expect(JSON.parse(new URL(link).searchParams.get("ganti") ?? "{}")).toEqual({
     PACS262422: "PACS262402",

@@ -1,22 +1,40 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useEarlyClick } from "@/ui/early-click";
 import { useSharedLink } from "@/ui/use-shared-link";
 import { useLocale } from "@/useLocale";
-import { Tooltip } from "@/ui/tooltip";
+import { Dropdown } from "@/ui/dropdown";
 import { toast } from "@/ui/toast";
 import { motion as m, useReducedMotion } from "motion/react";
 import { Typography } from "@/ui/typography";
-import { RiShareLine, RiCheckLine } from "@remixicon/react";
+import {
+  RiCheckLine,
+  RiImageDownloadLine,
+  RiLinksLine,
+  RiLoader4Line,
+  RiShareLine,
+} from "@remixicon/react";
 import { Modal } from "@/ui/modal";
 import { Button } from "@/ui/button";
 import { FormInput } from "@/ui/form-control";
+import type { Roadmap } from "../-shared/planner";
+import type { PlanningInput } from "../-shared/planning-input";
 
-export function RoadmapShare({ selection }: { selection: string }) {
-  const { text } = useLocale("roadmap");
+export function RoadmapShare({
+  selection,
+  plan,
+  input,
+}: {
+  selection: string;
+  plan: Roadmap;
+  input: PlanningInput;
+}) {
+  const { text, language, courseName } = useLocale("roadmap");
   const { share, copyLink, dismiss } = useSharedLink({ selection, copiedDuration: 2000 });
   const reducedMotion = useReducedMotion();
   const trigger = useRef<HTMLButtonElement>(null);
-  useEarlyClick(trigger);
+  const [open, setOpen] = useState(false);
+  useEarlyClick(trigger, setOpen);
+  const [image, setImage] = useState<"idle" | "saving" | "failed">("idle");
   const copied = share?.status === "copied";
   const manualUrl = share?.status === "manual" ? share.url : null;
 
@@ -26,18 +44,29 @@ export function RoadmapShare({ selection }: { selection: string }) {
     }
   }
 
+  async function saveImage() {
+    setImage("saving");
+    try {
+      const { saveRoadmapImage } = await import("../-shared/roadmap-image");
+      await saveRoadmapImage({ plan, input, language, text, courseName });
+    } catch (error) {
+      setImage("failed");
+      // The menu stays open on a rejection, so the item can say what happened.
+      throw error;
+    }
+    setImage("idle");
+  }
+
   return (
     <>
       <div className="flex items-center justify-end gap-2">
-        <Tooltip.Root>
-          <Tooltip.Trigger asChild>
-            <Button.Root
-              ref={trigger}
-              variant="neutral"
-              mode="stroke"
-              onClick={() => void sharePlan()}
-              className="max-[650px]:size-10"
-            >
+        <Dropdown.Root
+          open={open}
+          onOpenChange={setOpen}
+          pendingAnnouncement={text("Saving image")}
+        >
+          <Dropdown.Trigger ref={trigger} asChild>
+            <Button.Root variant="neutral" mode="stroke" className="max-[650px]:size-10">
               <span className="relative size-5 shrink-0" aria-hidden="true">
                 {[
                   { Icon: RiShareLine, active: !copied },
@@ -63,11 +92,24 @@ export function RoadmapShare({ selection }: { selection: string }) {
                 {copied ? text("Link copied") : text("Share")}
               </span>
             </Button.Root>
-          </Tooltip.Trigger>
-          <Tooltip.Content side="bottom">
-            {copied ? text("Link copied") : text("Copy roadmap link")}
-          </Tooltip.Content>
-        </Tooltip.Root>
+          </Dropdown.Trigger>
+          <Dropdown.Content align="end">
+            <Dropdown.Item onSelect={() => void sharePlan()}>
+              <RiLinksLine className="size-5" aria-hidden="true" />
+              {text("Copy link")}
+            </Dropdown.Item>
+            <Dropdown.Item onSelect={saveImage}>
+              {image === "saving" ? (
+                <RiLoader4Line className="size-5 motion-safe:animate-spin" aria-hidden="true" />
+              ) : (
+                <RiImageDownloadLine className="size-5" aria-hidden="true" />
+              )}
+              {image === "failed"
+                ? text("Could not save the image. Try again")
+                : text("Save as image")}
+            </Dropdown.Item>
+          </Dropdown.Content>
+        </Dropdown.Root>
       </div>
       <span className="sr-only" role="status">
         {copied ? text("Roadmap link copied.") : ""}
