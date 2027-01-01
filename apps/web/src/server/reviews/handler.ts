@@ -3,7 +3,9 @@ import { getRequest } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { Effect } from "effect";
 import { parseSubmissionEnvironment } from "@g13/env";
+import { lecturersCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
+import { runAndPurge } from "../edge-cache";
 import { ClientIp, RequestIdentity } from "../request-identity";
 import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import { setReviewLike } from "./likes.service";
@@ -45,7 +47,10 @@ export const loadTurnstileSiteKey = createServerFn({ method: "GET" }).handler(()
 export const publishLecturerReview = createServerFn({ method: "POST" })
   .validator(validateRequest(PublishReviewInput))
   .handler(({ data: { turnstileToken, browserId, ...review } }) =>
-    runHandler(submitReview(review, { turnstileToken, browserId }).pipe(withClientIp)),
+    runAndPurge(
+      lecturersCacheTag,
+      submitReview(review, { turnstileToken, browserId }).pipe(withClientIp),
+    ),
   );
 
 export const loadOwnPendingReviews = createServerFn({ method: "POST" })
@@ -78,5 +83,5 @@ export const changeReviewVisibility = createServerFn({ method: "POST" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(ModerateReviewInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(moderateLecturerReview(session.user, data), session.user),
+    runAndPurge(lecturersCacheTag, moderateLecturerReview(session.user, data), session.user),
   );

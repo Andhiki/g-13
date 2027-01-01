@@ -9,7 +9,7 @@ import type { AppServices } from "./runtime";
 export async function runAndPurge<A, E extends HttpFailure>(
   tag: string,
   program: Effect.Effect<A, E, AppServices>,
-  actor: Actor,
+  actor?: Actor,
 ): Promise<A> {
   const result = await runHandler(program, actor);
   await purge(tag);

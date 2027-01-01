@@ -24,8 +24,6 @@ function LecturersShell() {
 
 export const Route = createFileRoute("/_public/lecturers/")({
   validateSearch: validateLecturerSearch,
-  // The directory renders in the browser to keep Worker CPU low; the server sends its head and shell.
-  ssr: false,
   loader: async ({ context }) => {
     await context.queryClient.query(lecturerDirectoryQueryOptions());
   },
