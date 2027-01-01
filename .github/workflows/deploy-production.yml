@@ -62,6 +62,9 @@ jobs:
           node-version: "26"
       - name: Check
         run: bun run check
+      - name: Mark the build with its commit
+        # The smoke job reads it back to know that this deploy is live.
+        run: echo "$GITHUB_SHA" > apps/web/public/deployed-commit.txt
       - name: Build
         run: bun run build
       - name: Apply D1 migrations
@@ -74,9 +77,23 @@ jobs:
         # bindings that were edited from the Cloudflare dashboard.
         run: bun run deploy
 
+  # A failure turns the commit red and holds back the release notes. It does not roll back; re-run
+  # the failed jobs to check the same deploy again and publish.
+  smoke:
+    name: Smoke
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that production serves this commit
+        run: .github/production-smoke.sh https://csugm.omahti.com "$GITHUB_SHA"
+
   release:
     name: Tag and release
-    needs: [version, deploy]
+    needs: [version, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
