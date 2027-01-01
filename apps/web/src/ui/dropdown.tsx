@@ -6,7 +6,7 @@ import {
   MenuSeparator as MenuSeparatorPrimitive,
   MenuTrigger as MenuTriggerPrimitive,
 } from "@ui-sdk/react/menu";
-import { cn } from "cn";
+import { cn } from "./tv";
 import type { ComponentProps, ReactNode } from "react";
 import { asChildRender } from "./as-child";
 

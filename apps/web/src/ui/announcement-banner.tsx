@@ -1,6 +1,6 @@
 import type { AnnouncementVariant } from "@g13/domain/announcements";
 import { RiArrowRightUpLine, RiCloseLine } from "@remixicon/react";
-import { cn } from "cn";
+import { cn } from "./tv";
 import { Button } from "@/ui/button";
 import { AnnouncementCountdown } from "@/ui/announcement-countdown";
 import { announcementSurfaces } from "@/ui/announcement-copy";
