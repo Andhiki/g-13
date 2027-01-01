@@ -233,7 +233,7 @@ export function buildMap(layout: ReturnType<typeof createMapLayout>, selectedId:
   const connections = selectedId ? focusedRelations : availableRelations;
   const placements = courses.flatMap((course) => {
     const position = positions.get(course.id);
-    return position ? [{ course, position }] : [];
+    return position ? [{ course, semester: assignedCoreSemester(course), position }] : [];
   });
   const { nodes: courseNodes, edges } = buildCourseGraph({
     placements,

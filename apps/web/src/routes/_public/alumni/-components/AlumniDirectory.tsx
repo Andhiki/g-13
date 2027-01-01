@@ -17,7 +17,7 @@ import type { AlumniDirectoryData } from "@/server/alumni/directory";
 import { useAlumniDirectory } from "../-client/useAlumniDirectory";
 import { Route } from "../../alumni_.all";
 import { StatusPage } from "../../../-StatusPage";
-import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
+import { Slider, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 
 const allBatches = "semua";
 const tabClassName =
@@ -97,7 +97,7 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
   const letters = [...new Set(filtered.map((item) => letterOf(item.name)))];
 
   return (
-    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-8 text-text-strong-950 sm:px-8 lg:px-12">
+    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-4 py-8 text-text-strong-950 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
         <header className="max-w-2xl">
           <Link
@@ -191,12 +191,7 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
         </Tabs>
       </div>
       {letters.length > 1 && (
-        <AlphabetScrubber
-          letters={letters}
-          listRef={listRef}
-          label={text("Alphabet navigation")}
-          letterLabel={(letter) => text("Go to letter {{v0}}", { v0: letter })}
-        />
+        <AlphabetScrubber letters={letters} listRef={listRef} label={text("Alphabet navigation")} />
       )}
     </main>
   );
@@ -205,7 +200,7 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
 function collectAlphabetTargets(
   listEl: HTMLUListElement | null,
   letters: string[],
-  buttons: (HTMLButtonElement | null)[],
+  rows: (HTMLSpanElement | null)[],
 ) {
   const cards = listEl?.querySelectorAll<HTMLElement>("[data-letter]");
   const targets = new Map<string, HTMLElement>();
@@ -218,8 +213,8 @@ function collectAlphabetTargets(
     }
   }
   const offsets = letters.map((_, i) => {
-    const btn = buttons[i];
-    return btn ? btn.offsetTop + btn.offsetHeight / 2 : 0;
+    const row = rows[i];
+    return row ? row.offsetTop + row.offsetHeight / 2 : 0;
   });
   return { targets, ordered, offsets };
 }
@@ -266,10 +261,10 @@ function useAlphabetScrubber({
   listRef: RefObject<HTMLUListElement | null>;
   reducedMotion: boolean | null;
 }) {
-  const navRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const dom = useRef({
-    buttons: [] as (HTMLButtonElement | null)[],
+    rows: [] as (HTMLSpanElement | null)[],
     ticks: [] as (HTMLSpanElement | null)[],
   });
   const cache = useRef({
@@ -288,6 +283,7 @@ function useAlphabetScrubber({
     lastTouch: 0,
   });
   const [expanded, setExpanded] = useState(false);
+  const [current, setCurrent] = useState(0);
   const rubberY = useMotionValue(0);
 
   const recentTouch = () => Date.now() - gesture.current.lastTouch < 700;
@@ -312,7 +308,7 @@ function useAlphabetScrubber({
   );
 
   const cacheTargetsAndOffsets = useCallback(() => {
-    cache.current = collectAlphabetTargets(listRef.current, letters, dom.current.buttons);
+    cache.current = collectAlphabetTargets(listRef.current, letters, dom.current.rows);
   }, [letters, listRef]);
 
   useEffect(() => {
@@ -328,20 +324,22 @@ function useAlphabetScrubber({
       const nextIdx = letters.indexOf(letter);
       if (nextIdx < 0) return;
       gesture.current.scrollIndex = nextIdx;
-      if (!gesture.current.dragging && gesture.current.hoverIndex < 0) paintActive(nextIdx, false);
+      if (!gesture.current.dragging && gesture.current.hoverIndex < 0) {
+        paintActive(nextIdx, false);
+        setCurrent(nextIdx);
+      }
     };
     updateFromScroll();
     window.addEventListener("scroll", updateFromScroll, { passive: true });
     return () => window.removeEventListener("scroll", updateFromScroll);
   }, [cacheTargetsAndOffsets, letters, paintActive]);
 
-  const jumpIndex = (index: number, moveFocus = false) => {
+  const jumpIndex = (index: number) => {
     const letter = letters[index];
     if (!letter) return;
-    const target = cache.current.targets.get(letter);
-    target?.scrollIntoView({ block: "start", behavior: "auto" });
-    if (moveFocus) target?.focus({ preventScroll: true });
+    cache.current.targets.get(letter)?.scrollIntoView({ block: "start", behavior: "auto" });
     gesture.current.scrollIndex = index;
+    setCurrent(index);
   };
 
   const dragTo = (clientY: number) => {
@@ -356,6 +354,12 @@ function useAlphabetScrubber({
     gesture.current.lastDragIndex = index;
     paintActive(index, true);
     jumpIndex(index);
+  };
+
+  // Holds the rail on a letter: the end of a page cannot scroll its last letters to the top.
+  const point = (index: number) => {
+    gesture.current.hoverIndex = index;
+    paintActive(index, true);
   };
 
   const collapse = () => {
@@ -376,7 +380,7 @@ function useAlphabetScrubber({
     else paintActive(g.hoverIndex >= 0 ? g.hoverIndex : g.scrollIndex, g.hoverIndex >= 0);
   };
 
-  const navHandlers = {
+  const railHandlers = {
     onPointerEnter: (event: React.PointerEvent<HTMLElement>) => {
       if (event.pointerType === "mouse" && !recentTouch()) setExpanded(true);
     },
@@ -385,8 +389,8 @@ function useAlphabetScrubber({
     },
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
-      const first = dom.current.buttons[0]?.getBoundingClientRect();
-      const last = dom.current.buttons[letters.length - 1]?.getBoundingClientRect();
+      const first = dom.current.rows[0]?.getBoundingClientRect();
+      const last = dom.current.rows[letters.length - 1]?.getBoundingClientRect();
       if (!first || !last) return;
       cacheTargetsAndOffsets();
       gesture.current.rail = {
@@ -398,7 +402,7 @@ function useAlphabetScrubber({
       gesture.current.lastDragIndex = -1;
       setTickTransition(false);
       setExpanded(true);
-      navRef.current?.setPointerCapture(event.pointerId);
+      railRef.current?.setPointerCapture(event.pointerId);
       dragTo(event.clientY);
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
@@ -407,73 +411,79 @@ function useAlphabetScrubber({
     onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
       if (!gesture.current.dragging) return;
       if (event.pointerType !== "mouse") gesture.current.lastTouch = Date.now();
-      finishDrag(event.pointerType !== "mouse" || !navRef.current?.matches(":hover"));
+      finishDrag(event.pointerType !== "mouse" || !railRef.current?.matches(":hover"));
     },
     onPointerCancel: () => {
       if (gesture.current.dragging) finishDrag(true);
     },
-    onBlur: (event: React.FocusEvent<HTMLElement>) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) collapse();
+    onFocus: () => {
+      setExpanded(true);
+      point(gesture.current.scrollIndex);
+    },
+    onBlur: () => {
+      if (!gesture.current.dragging) collapse();
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== "Enter") return;
+      // Tab then continues from the chosen letter instead of from the rail at the end of the page.
+      // Not where the page has scrolled to: a short letter leaves the next one under the reading line.
+      const letter = letters[gesture.current.hoverIndex];
+      if (letter) cache.current.targets.get(letter)?.focus({ preventScroll: true });
     },
   };
 
-  const tick = {
+  const row = {
+    setRef: (index: number, el: HTMLSpanElement | null) => {
+      dom.current.rows[index] = el;
+    },
+    setTickRef: (index: number, el: HTMLSpanElement | null) => {
+      dom.current.ticks[index] = el;
+    },
     hover: (index: number, event: React.PointerEvent<HTMLElement>) => {
       if (event.pointerType !== "mouse" || recentTouch() || gesture.current.dragging) return;
-      gesture.current.hoverIndex = index;
-      paintActive(index, true);
+      point(index);
     },
-    focus: (index: number) => {
-      setExpanded(true);
-      gesture.current.hoverIndex = index;
-      paintActive(index, true);
+    choose: (index: number) => {
+      point(index);
+      jumpIndex(index);
     },
-    blur: () => {
-      gesture.current.hoverIndex = -1;
-      paintActive(gesture.current.scrollIndex, false);
-    },
-    jump: jumpIndex,
   };
 
-  const setButtonRef = (index: number, el: HTMLButtonElement | null) => {
-    dom.current.buttons[index] = el;
-  };
-  const setTickRef = (index: number, el: HTMLSpanElement | null) => {
-    dom.current.ticks[index] = el;
-  };
-
-  return { navRef, pillRef, setButtonRef, setTickRef, expanded, rubberY, navHandlers, tick };
+  return { railRef, pillRef, expanded, current, rubberY, railHandlers, row };
 }
 
 function AlphabetScrubber({
   letters,
   listRef,
   label,
-  letterLabel,
 }: {
   letters: string[];
   listRef: RefObject<HTMLUListElement | null>;
   label: string;
-  letterLabel: (letter: string) => string;
 }) {
   const reducedMotion = useReducedMotion();
-  const { navRef, pillRef, setButtonRef, setTickRef, expanded, rubberY, navHandlers, tick } =
-    useAlphabetScrubber({
-      letters,
-      listRef,
-      reducedMotion,
-    });
+  const { railRef, pillRef, expanded, current, rubberY, railHandlers, row } = useAlphabetScrubber({
+    letters,
+    listRef,
+    reducedMotion,
+  });
+  // A vertical slider has its lowest value at the bottom, where the last letter is.
+  const last = letters.length - 1;
 
   return (
     <div className="fixed left-0 top-1/2 z-20 -translate-y-1/2">
       <m.div style={reducedMotion ? undefined : { y: rubberY }}>
-        <nav
-          ref={navRef}
-          aria-label={label}
+        <Slider
+          ref={railRef}
+          orientation="vertical"
+          max={last}
+          value={last - Math.min(current, last)}
+          onValueChange={(value) => row.choose(last - value)}
+          format={(value) => letters[last - value] ?? ""}
           className={`relative flex touch-none flex-col items-start py-2 transition-transform duration-200 before:absolute before:-inset-y-2 before:left-0 before:w-12 before:content-[''] ${
             expanded ? "translate-x-0" : "-translate-x-1"
           }`}
-          {...navHandlers}
+          {...railHandlers}
         >
           <span
             ref={pillRef}
@@ -482,25 +492,27 @@ function AlphabetScrubber({
             className="pointer-events-none absolute left-12 top-0 rounded-md bg-bg-strong-950 px-2 py-1 text-label-sm text-text-white-0 transition-opacity duration-100"
           />
           {letters.map((letter, index) => (
-            <ButtonPrimitive
+            <span
               key={letter}
-              ref={(el) => setButtonRef(index, el)}
-              aria-label={letterLabel(letter)}
-              onPointerEnter={(event) => tick.hover(index, event)}
-              onFocus={() => tick.focus(index)}
-              onBlur={tick.blur}
-              // A keyboard click (detail 0) also moves focus, so Tab continues from the chosen letter
-              // instead of from the rail at the end of the page.
-              onClick={(event) => tick.jump(index, event.detail === 0)}
-              className="group relative flex h-3 w-11 items-center justify-start pl-1 focus-visible:outline-2 focus-visible:outline-primary-base"
+              ref={(el) => row.setRef(index, el)}
+              aria-hidden="true"
+              onPointerEnter={(event) => row.hover(index, event)}
+              className="relative flex h-3 w-11 cursor-[var(--interactive-cursor)] items-center justify-start pl-1"
             >
               <span
-                ref={(el) => setTickRef(index, el)}
+                ref={(el) => row.setTickRef(index, el)}
                 className="h-0.5 w-6 origin-left rounded-full bg-text-sub-600 transition-[transform,opacity] duration-150"
               />
-            </ButtonPrimitive>
+            </span>
           ))}
-        </nav>
+          {/* From the middle of the first letter's row to the middle of the last one's. */}
+          <SliderTrack className="pointer-events-none absolute! inset-y-3.5 left-1.5 w-10">
+            <SliderThumb
+              aria-label={label}
+              className="h-6 w-10 rounded-md has-focus-visible:outline-2 has-focus-visible:outline-primary-base"
+            />
+          </SliderTrack>
+        </Slider>
       </m.div>
     </div>
   );

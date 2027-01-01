@@ -8,6 +8,7 @@ import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { LinkButton } from "@/ui/link-button";
 import { EmptyState } from "@/ui/empty-state";
 import { SearchField } from "@/ui/search-field";
+import { useUrlQuery } from "@/ui/use-url-query";
 import { Typography } from "@/ui/typography";
 import { PublicSplitPage } from "../../-PublicFrame";
 import { Route } from "../../faq";
@@ -16,10 +17,16 @@ import type { SectionId } from "../-shared/questions";
 
 export function FaqPage() {
   const { text, language } = useLocale("faq");
-  const [query, setQuery] = useState("");
   const [selectedSection, setSelectedSection] = useState<SectionId | "all">("all");
-  const { tanya } = Route.useSearch();
+  const { tanya, q: urlQuery } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [query, setQuery] = useUrlQuery("/faq", urlQuery ?? "", (q) => {
+    void navigate({
+      search: (previous) => ({ ...previous, q }),
+      replace: true,
+      resetScroll: false,
+    });
+  });
   const linked = questions.find((item) => questionSlug(item.question) === tanya);
   const linkedSlug = linked && questionSlug(linked.question);
   const [open, setOpen] = useState<Partial<Record<SectionId, string>>>(
@@ -33,7 +40,6 @@ export function FaqPage() {
     // A link followed while this page is open, such as from the global search.
     if (linked && linkedSlug !== clicked) {
       setOpen({ ...open, [linked.section]: linkedSlug });
-      setQuery("");
       setSelectedSection("all");
     }
   }
@@ -49,7 +55,11 @@ export function FaqPage() {
     setOpen({ ...open, [section]: slug });
     setClicked(slug ?? null);
     // The address bar always links to the answer being read.
-    void navigate({ search: { tanya: slug }, replace: true, resetScroll: false });
+    void navigate({
+      search: (previous) => ({ ...previous, tanya: slug }),
+      replace: true,
+      resetScroll: false,
+    });
   };
   const searchInput = useRef<HTMLInputElement>(null);
   const locale = language === "id" ? "id-ID" : "en";
@@ -80,6 +90,7 @@ export function FaqPage() {
     (section) =>
       section.items.length > 0 && (selectedSection === "all" || section.id === selectedSection),
   );
+  const shownCount = groups.reduce((count, section) => count + section.items.length, 0);
   const searchResultCount = matchingGroups.reduce(
     (count, section) => count + section.items.length,
     0,
@@ -108,6 +119,11 @@ export function FaqPage() {
             onValueChange={setQuery}
           />
         </form>
+        <Typography role="status" className="sr-only">
+          {query.trim() && shownCount > 0
+            ? text("Matching questions: {{count}}", { count: shownCount })
+            : null}
+        </Typography>
         <div className="mt-6">
           <div
             role="group"
@@ -174,7 +190,7 @@ export function FaqPage() {
             ))}
           </div>
         ) : (
-          <EmptyState.Root align="center" className="mt-7">
+          <EmptyState.Root align="center" role="status" className="mt-7">
             <EmptyState.Title>{text("No matching questions")}</EmptyState.Title>
             <EmptyState.Description>
               {text("Try a different word or clear your search.")}

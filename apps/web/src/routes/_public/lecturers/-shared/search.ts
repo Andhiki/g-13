@@ -1,3 +1,4 @@
+import type { ReviewOrder } from "@/server/reviews/schemas";
 import { lecturerOrders } from "./lecturer-order";
 import type { LecturerOrder } from "./lecturer-order";
 
@@ -10,13 +11,23 @@ declare module "@tanstack/react-router" {
   }
 }
 
-/** The lecturer page's course filter, which links from a course set. */
-export type LecturerDetailSearch = { course?: string };
+const sortedReviewOrders = ["oldest", "highest", "lowest"] as const satisfies ReviewOrder[];
+
+/** The lecturer page's course filter, which links from a course set, and a review order other than newest first. */
+export type LecturerDetailSearch = {
+  course?: string;
+  sort?: (typeof sortedReviewOrders)[number];
+};
 
 export function validateLecturerDetailSearch({
   course,
+  sort,
 }: Record<string, unknown>): LecturerDetailSearch {
-  return typeof course === "string" && course ? { course } : {};
+  const order = sortedReviewOrders.find((option) => option === sort);
+  return {
+    ...(typeof course === "string" && course && { course }),
+    ...(order && { sort: order }),
+  };
 }
 
 export function validateLecturerSearch({ sort, q }: Record<string, unknown>): LecturerSearch {

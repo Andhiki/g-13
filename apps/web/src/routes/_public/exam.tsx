@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_public/exam")({
 
     let search: { course: string } | undefined;
     let name = archiveLabel;
+    let title = formatMessage(common, "examArchiveTitle");
     let url = archiveUrl;
     let description: string;
     let numberOfItems: number;
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/_public/exam")({
       search = { course: loaderData.id };
       url = canonicalUrl("/exam", search);
       name = formatMessage(common, "{{course}} Exam Papers", { course: courseName });
+      title = name;
       description = formatMessage(
         common,
         "Download UGM Computer Science {{course}} midterm (UTS) and final (UAS) exam papers from Himakom, grouped by year for exam prep.",
@@ -55,7 +57,7 @@ export const Route = createFileRoute("/_public/exam")({
     return publicPageHead({
       pathname: "/exam",
       search,
-      title: pageTitle(name, brandName(common)),
+      title: pageTitle(title, brandName(common)),
       description,
       common,
       breadcrumbs,

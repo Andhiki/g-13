@@ -15,7 +15,7 @@ import type {
   ReviewOrder,
 } from "@/server/reviews/schemas";
 
-export const defaultReviewOrder: ReviewOrder = "newest";
+export const defaultReviewOrder = "newest" satisfies ReviewOrder;
 const pendingReviewBatchSize = 90;
 const firstPage: CoursePickerCursor | null = null;
 const publicQueryDefaults = { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false } as const;

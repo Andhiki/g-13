@@ -35,6 +35,8 @@ function StarNudgeToast({
   );
 }
 
+const toastId = "g13-star-nudge";
+
 export function showStarNudgeToast(text: (key: string) => string): void {
   toast.custom(
     (id) => (
@@ -50,9 +52,14 @@ export function showStarNudgeToast(text: (key: string) => string): void {
       />
     ),
     {
-      id: "g13-star-nudge",
+      id: toastId,
       duration: 12_000,
       className: "sm:left-1/2 sm:-ml-[300px] sm:!w-[600px]",
     },
   );
+}
+
+/** Clears the prompt before a dialog opens, since toasts sit above dialogs. */
+export function dismissStarNudgeToast(): void {
+  toast.dismiss(toastId);
 }

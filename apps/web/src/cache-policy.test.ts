@@ -3,6 +3,7 @@ import {
   applyCachePolicy,
   cachePolicy,
   curriculumCacheHeaders,
+  lecturerDirectoryCacheHeaders,
   resourcesCacheHeaders,
   sitemapCacheHeaders,
 } from "./cache-policy";
@@ -71,16 +72,27 @@ test("curriculum pages stay at the edge under the tag a dashboard edit purges", 
 
 test("the sitemap stays at the edge until a curriculum or lecturer edit purges it", () => {
   expect(cachePolicy(request("/sitemap.xml"), new Response())).toEqual(sitemapCacheHeaders);
-  expect(sitemapCacheHeaders["Cache-Tag"].split(",")).toEqual(["curriculum", "sitemap"]);
+  expect(sitemapCacheHeaders["Cache-Tag"].split(",")).toEqual(["curriculum", "lecturers"]);
   expect(cachePolicy(request("/sitemap.xml"), new Response(null, { status: 500 }))).toEqual({
     "Cache-Control": "no-store",
   });
 });
 
-test("lecturer pages are never cached, so a hidden review or removed lecturer is gone at once", () => {
-  for (const path of ["/lecturers", "/lecturers/some-lecturer"]) {
-    expect(cachePolicy(request(path), new Response())).toEqual({ "Cache-Control": "no-store" });
+test("the lecturer directory is cached under every tag it depends on and expires within minutes", () => {
+  for (const path of ["/lecturers", "/lecturers?sort=rating"]) {
+    expect(cachePolicy(request(path), new Response())).toEqual(lecturerDirectoryCacheHeaders);
   }
+  expect(lecturerDirectoryCacheHeaders["Cache-Tag"].split(",")).toEqual([
+    "lecturers",
+    "announcements",
+  ]);
+  expect(lecturerDirectoryCacheHeaders["CDN-Cache-Control"]).toBe("max-age=300");
+});
+
+test("a lecturer's own page is never cached, so a hidden review or removed lecturer is gone at once", () => {
+  expect(cachePolicy(request("/lecturers/some-lecturer"), new Response())).toEqual({
+    "Cache-Control": "no-store",
+  });
 });
 
 test("robots.txt and agent discovery endpoints keep their cache policies", () => {
@@ -108,11 +120,13 @@ test("non-GET, redirects, errors, authorization, and set-cookie force no-store a
     "/faq",
     "/alumni",
     "/alumni/all",
+    "/lecturers",
     "/resources",
     "/sitemap.xml",
     "/robots.txt",
     "/api/alumni",
     "/api/curriculum",
+    "/api/lecturers",
     "/llms.txt",
     "/llms-full.txt",
     "/.well-known/ai-catalog.json",

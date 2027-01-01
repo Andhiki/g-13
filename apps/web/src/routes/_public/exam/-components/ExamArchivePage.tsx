@@ -1,6 +1,7 @@
 import { webMcpFormProps } from "@/agents/webmcp-attrs";
 import { PaperPreview } from "./PaperPreview";
 import { formatLongDateTime } from "@/date-format";
+import { useMissingCourseNotice } from "@/courses/use-missing-course-notice";
 import { useLocale } from "@/useLocale";
 import {
   Fragment,
@@ -22,6 +23,7 @@ import { useKeyboardShortcuts, useShortcutHint } from "@/ui/shortcuts";
 import { EmptyState } from "@/ui/empty-state";
 import { SegmentedControl } from "@/ui/segmented-control";
 import { SearchField } from "@/ui/search-field";
+import { useUrlQuery } from "@/ui/use-url-query";
 import { Typography } from "@/ui/typography";
 import { browseArchive, resolveArchive } from "../-shared/archive";
 import { folderSearch } from "../-shared/search";
@@ -74,7 +76,13 @@ function ExamKeyboardTips() {
   );
 }
 
-function ExamBreadcrumbs({ breadcrumbs }: { breadcrumbs: ArchiveFolder["breadcrumbs"] }) {
+function ExamBreadcrumbs({
+  breadcrumbs,
+  filters,
+}: {
+  breadcrumbs: ArchiveFolder["breadcrumbs"];
+  filters: Parameters<typeof folderSearch>[1];
+}) {
   const { text } = useLocale("exam");
   return (
     <Breadcrumb.Root>
@@ -93,7 +101,7 @@ function ExamBreadcrumbs({ breadcrumbs }: { breadcrumbs: ArchiveFolder["breadcru
               <Link
                 aria-label={index === 0 ? text("Exam archive — home directory") : undefined}
                 to="/exam"
-                search={folderSearch(crumb.location)}
+                search={folderSearch(crumb.location, filters)}
                 resetScroll={false}
                 aria-current={index === breadcrumbs.length - 1 ? "page" : undefined}
               >
@@ -206,8 +214,9 @@ function PaperRow({ paper, course, year }: { paper: ExamPaper; course: string; y
   return (
     <Link
       data-paper={paper.id}
+      from="/exam"
       to="/exam"
-      search={{ course, year, file: paper.id }}
+      search={({ exam }) => ({ course, exam, year, file: paper.id })}
       resetScroll={false}
       className="exam-entry-row"
     >
@@ -236,7 +245,7 @@ function PaperListHeader() {
   const { text } = useLocale("exam");
   return (
     <div
-      className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600"
+      className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px] items-center gap-2 border-b border-stroke-soft-200 px-4 py-2 text-text-sub-600 sm:px-3"
       aria-hidden="true"
     >
       <Typography as="span" variant="caption">
@@ -263,7 +272,7 @@ function PapersByYear({ years, course }: { years: ArchiveFolder["years"]; course
     >
       <div
         id={`${yearId(year.name)}-heading`}
-        className="border-b border-stroke-soft-200 bg-bg-weak-50 px-3 py-2 lg:sticky lg:top-0 lg:z-10"
+        className="border-b border-stroke-soft-200 bg-bg-weak-50 px-4 py-2 sm:px-3 lg:sticky lg:top-0 lg:z-10"
       >
         <Typography as="h2" variant="label" className="m-0">
           {text(year.name)}
@@ -398,10 +407,10 @@ function ExamArchiveList({
         <Link
           data-folder="true"
           to="/exam"
-          search={folderSearch(parent.location)}
+          search={folderSearch(parent.location, { q: query.trim() || undefined })}
           resetScroll={false}
           aria-label={text("Up one folder")}
-          className="flex w-full items-center gap-3 border-b border-stroke-soft-200 px-3 py-3 text-paragraph-sm text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)]"
+          className="flex w-full items-center gap-3 border-b border-stroke-soft-200 px-4 py-3 text-paragraph-sm sm:px-3 text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)]"
         >
           <RiFolder3Line className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />
           <Typography as="span">..</Typography>
@@ -489,18 +498,42 @@ function CourseFilters({
   );
 }
 
+function useArchiveFilters(course: ExamCourse | null) {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  // An opened course keeps the search of the list it came from, for the way back up.
+  const [listQuery, setListQuery] = useState(search.q ?? "");
+  if (!search.course && listQuery !== (search.q ?? "")) setListQuery(search.q ?? "");
+  const [query, setQuery] = useUrlQuery("/exam", listQuery, (q) => {
+    // A course clicked right after typing is in the address bar before its papers have loaded.
+    if (new URLSearchParams(window.location.search).has("course")) return;
+    void navigate({ search: { q }, replace: true, resetScroll: false });
+  });
+  const exam: ExamFilter = (course && hasBothExams(course) && search.exam) || "all";
+  const setExam = (next: ExamFilter) => {
+    void navigate({
+      search: (previous) => ({ ...previous, exam: next === "all" ? undefined : next }),
+      replace: true,
+      resetScroll: false,
+    });
+  };
+  useMissingCourseNotice(search.course !== undefined && course === null, () => {
+    void navigate({ search: folderSearch([]), replace: true, resetScroll: false });
+  });
+  const filters = { q: query.trim() || undefined, exam: search.exam };
+  return { query, setQuery, exam, setExam, filters };
+}
+
 export function ExamArchivePage() {
   const { text, language } = useLocale("exam");
+  const { text: commonText } = useLocale();
   const archiveUpdatedLabel = formatLongDateTime(archiveUpdatedAt, language);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const course = Route.useLoaderData();
   const { location, year, paper } = resolveArchive(search, course);
-  const [query, setQuery] = useState("");
+  const { query, setQuery, exam, setExam, filters } = useArchiveFilters(course);
   const [semesterOnly, setSemesterOnly] = useState(false);
-  const [filter, setFilter] = useState<{ course: string; exam: ExamFilter } | null>(null);
-  // A filter belongs to the course it was picked for.
-  const exam = filter && filter.course === location[0] ? filter.exam : "all";
   const searchInput = useRef<HTMLInputElement>(null);
   const focusSearch = useRef(false);
   const list = useRef<HTMLDivElement>(null);
@@ -534,7 +567,7 @@ export function ExamArchivePage() {
       focusSearch.current = true;
       // Runs from a keyboard shortcut, not during render.
       // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
-      void navigate({ search: folderSearch([]), resetScroll: false });
+      void navigate({ search: folderSearch([], filters), resetScroll: false });
     }
   };
   // The registry replaces the old window listener: the preview modal pauses
@@ -591,12 +624,12 @@ export function ExamArchivePage() {
     locale: language,
   });
   const openFolder = (next: ArchiveLocation) => {
-    void navigate({ search: folderSearch(next), resetScroll: false });
+    void navigate({ search: folderSearch(next, filters), resetScroll: false });
   };
 
   return (
     <main className="flex min-h-[calc(100dvh-var(--app-header-height))] flex-col bg-bg-white-0 text-text-strong-950 lg:grid lg:h-[calc(100dvh-var(--app-header-height))] lg:grid-cols-[minmax(250px,0.85fr)_minmax(0,1.15fr)]">
-      <header className="shrink-0 px-5 py-10 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
+      <header className="shrink-0 px-4 py-10 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
         <Typography as="h1" variant="pageTitle" className="m-0">
           {text("Exam archive")}
         </Typography>
@@ -618,8 +651,8 @@ export function ExamArchivePage() {
       </header>
       <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Exam archive browser")}>
         <div className="flex min-h-0 flex-1 flex-col border-t border-stroke-soft-200 lg:overflow-hidden lg:border-l lg:border-t-0">
-          <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-3 py-2 lg:static">
-            <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} />
+          <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-4 py-2 sm:px-3 lg:static">
+            <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} filters={filters} />
             {location.length === 0 && (
               <CourseFilters
                 inputRef={searchInput}
@@ -630,13 +663,13 @@ export function ExamArchivePage() {
                 focusFirstRow={() => focusLink(list, "first")}
               />
             )}
-            {course && hasBothExams(course) && (
-              <ExamTypeFilter
-                value={exam}
-                onChange={(next) => setFilter({ course: course.id, exam: next })}
-              />
-            )}
+            {course && hasBothExams(course) && <ExamTypeFilter value={exam} onChange={setExam} />}
           </div>
+          <Typography role="status" className="sr-only">
+            {location.length === 0 && query.trim() && folder.entries.length > 0
+              ? commonText("courseCount", { count: folder.entries.length })
+              : null}
+          </Typography>
           {folder.years.length > 0 && <PaperListHeader />}
           <ExamArchiveList
             folder={folder}
@@ -657,7 +690,7 @@ export function ExamArchivePage() {
         onShow={(next) => {
           // Replaces the entry, so Back leaves the preview however many papers were read.
           void navigate({
-            search: { ...folderSearch(location), year: next.year, file: next.paper.id },
+            search: { ...folderSearch(location, filters), year: next.year, file: next.paper.id },
             replace: true,
             resetScroll: false,
           });

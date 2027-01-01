@@ -56,22 +56,12 @@ export function LanguageSwitch() {
       aria-busy={pending}
     >
       <SegmentedControl.Indicator />
-      <SegmentedControl.Item
-        value="en"
-        lang="en"
-        aria-label="English"
-        className="focus-visible:ring-2 focus-visible:ring-primary-base"
-      >
+      <SegmentedControl.Item value="en" lang="en" aria-label="English">
         <Typography as="span" variant="label">
           EN
         </Typography>
       </SegmentedControl.Item>
-      <SegmentedControl.Item
-        value="id"
-        lang="id"
-        aria-label="Bahasa Indonesia"
-        className="focus-visible:ring-2 focus-visible:ring-primary-base"
-      >
+      <SegmentedControl.Item value="id" lang="id" aria-label="Bahasa Indonesia">
         <Typography as="span" variant="label">
           ID
         </Typography>

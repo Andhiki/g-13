@@ -23,12 +23,17 @@ export const LinkCatalogCourseInput = Schema.toStandardSchemaV1(
 );
 export type LinkCatalogCourseInput = typeof LinkCatalogCourseInput.Type;
 
-/** Replaces the course's prerequisites of one timing with exactly these courses. */
+/**
+ * Adds and removes prerequisites of one timing; the course's others stay as they are. Added ones
+ * are listed after `after`, first when it is null, or last when the course no longer has it.
+ */
 export const SetPrerequisitesInput = Schema.toStandardSchemaV1(
   Schema.Struct({
     ...curriculumCourseFields,
     timing: Schema.Literals(prerequisiteTimings),
-    prerequisiteIds: Schema.Array(CurriculumCourseId).check(Schema.isMaxLength(200)),
+    add: Schema.Array(CurriculumCourseId).check(Schema.isMaxLength(200)),
+    after: Schema.NullOr(CurriculumCourseId),
+    remove: Schema.Array(CurriculumCourseId).check(Schema.isMaxLength(200)),
   }),
 );
 export type SetPrerequisitesInput = typeof SetPrerequisitesInput.Type;

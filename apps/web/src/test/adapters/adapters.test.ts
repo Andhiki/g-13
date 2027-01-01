@@ -5,7 +5,7 @@ import { e2eCaptcha } from ".";
 
 test("non-e2e builds use the live integrations", async () => {
   await mock.module("cloudflare:workers", () => ({
-    env: { REVIEW_RATE_LIMIT_SECRET: "s".repeat(32) },
+    env: { REVIEW_RATE_LIMIT_SECRET: "s".repeat(32), CF_VERSION_METADATA: { id: "test" } },
     // runtime.ts passes `tracing` to the tracer and layer.ts passes `waitUntil`; this test starts neither.
     tracing: {},
     waitUntil: () => {},

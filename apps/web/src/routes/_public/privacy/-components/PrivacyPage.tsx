@@ -15,6 +15,7 @@ import {
   SECURITY_ADVISORIES_URL,
   SECURITY_POLICY_URL,
   serviceDisclosures,
+  sessionStorageEntries,
 } from "../-shared/content";
 
 function ExternalLink({
@@ -206,7 +207,7 @@ function StorageSection() {
     >
       <Typography as="p" variant="paragraph" color="muted" className="m-0">
         {text(
-          "The list below lists every cookie and localStorage key set by this app. Application code does not use sessionStorage or IndexedDB.",
+          "The list below lists every cookie, localStorage key, and sessionStorage key set by this app. Application code does not use IndexedDB.",
         )}
       </Typography>
       <StorageList
@@ -222,6 +223,15 @@ function StorageSection() {
         title={text("Browser localStorage")}
         lifetimeLabel={lifetimeLabel}
         entries={localStorageEntries.map((entry) => ({
+          key: entry.key,
+          purpose: text(entry.purpose),
+          lifetime: text(entry.lifetime),
+        }))}
+      />
+      <StorageList
+        title={text("Browser sessionStorage")}
+        lifetimeLabel={lifetimeLabel}
+        entries={sessionStorageEntries.map((entry) => ({
           key: entry.key,
           purpose: text(entry.purpose),
           lifetime: text(entry.lifetime),

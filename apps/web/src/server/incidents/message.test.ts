@@ -27,6 +27,7 @@ test("a stack containing a code fence cannot close the report's code block", () 
       ...baseIncident,
       error: { name: "Error", message: "x", stack: "Error: x\n```\nat run (a.ts:1:1)" },
     },
+    "test-version",
     "new",
   );
   const description = message.embeds[0]?.description ?? "";
@@ -73,6 +74,7 @@ test("includes full debugging context (URL, serverFn, user, client, referer, inp
         cause: "TypeError: fetch failed",
       },
     },
+    "test-version",
     "new",
   );
 
@@ -100,6 +102,7 @@ test("uses statusText and responseBody when no exception was recorded", () => {
       statusText: "Service Unavailable",
       responseBody: '{"error":"unconfigured"}',
     },
+    "test-version",
     "new",
   );
   const embed = message.embeds[0];
@@ -131,6 +134,7 @@ test("keeps total embed size under Discord's 6,000-character limit", () => {
         stack: "s".repeat(8000),
       },
     },
+    "test-version",
     "new",
   );
 
