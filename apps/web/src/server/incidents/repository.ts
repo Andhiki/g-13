@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lte, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { serverIncidents } from "@g13/db/schema/server-incidents";
 import type { IncidentFingerprint, ServerIncident } from "@g13/domain/incidents";
 import { Database } from "../database";
@@ -28,6 +28,7 @@ export const recordOccurrence = (key: IncidentFingerprint, incident: Incident, n
         openedAt: now,
         lastSeenAt: now,
         occurrences: 1,
+        messageUpdatedAt: now,
       })
       .onConflictDoUpdate({
         target: serverIncidents.fingerprint,
@@ -38,6 +39,7 @@ export const recordOccurrence = (key: IncidentFingerprint, incident: Incident, n
           occurrences: sql`CASE WHEN ${reopens} THEN 1 ELSE ${serverIncidents.occurrences} + 1 END`,
           // A reopened incident posts a new message; edits must not reach the old one.
           discordMessageId: sql`CASE WHEN ${reopens} THEN NULL ELSE ${serverIncidents.discordMessageId} END`,
+          messageUpdatedAt: sql`CASE WHEN ${reopens} THEN ${now} ELSE ${serverIncidents.messageUpdatedAt} END`,
         },
       })
       .returning();
@@ -53,19 +55,34 @@ export const saveMessage = (key: IncidentFingerprint, messageId: string, now: nu
       .where(eq(serverIncidents.fingerprint, key));
   });
 
-/** Returns the message to edit, or null when it was edited within the interval. */
-export const claimEdit = (key: IncidentFingerprint, now: number) =>
-  Database.query(async (db): Promise<string | null> => {
+/** Lets the next occurrence post, after the post claimed at `now` failed. */
+export const releaseMessage = (key: IncidentFingerprint, now: number) =>
+  Database.query(async (db) => {
+    await db
+      .update(serverIncidents)
+      .set({ messageUpdatedAt: null })
+      .where(and(eq(serverIncidents.fingerprint, key), eq(serverIncidents.messageUpdatedAt, now)));
+  });
+
+/**
+ * Claims the right to update the incident's message, or returns null when
+ * another occurrence claimed it within the interval. A claimed `messageId` of
+ * null means that no message of this episode was posted yet.
+ */
+export const claimMessage = (key: IncidentFingerprint, now: number) =>
+  Database.query(async (db): Promise<{ messageId: string | null } | null> => {
     const [row] = await db
       .update(serverIncidents)
       .set({ messageUpdatedAt: now })
       .where(
         and(
           eq(serverIncidents.fingerprint, key),
-          isNotNull(serverIncidents.discordMessageId),
-          lte(serverIncidents.messageUpdatedAt, now - editIntervalMs),
+          or(
+            isNull(serverIncidents.messageUpdatedAt),
+            lte(serverIncidents.messageUpdatedAt, now - editIntervalMs),
+          ),
         ),
       )
       .returning({ messageId: serverIncidents.discordMessageId });
-    return row?.messageId ?? null;
+    return row ?? null;
   });

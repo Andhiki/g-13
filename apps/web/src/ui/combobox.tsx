@@ -12,6 +12,7 @@ import type { ComboboxProps } from "@ui-sdk/react/combobox";
 import { RiSearchLine } from "@remixicon/react";
 import { createContext, useContext, useState } from "react";
 import type { ComponentProps } from "react";
+import { useLocale } from "../useLocale";
 import { cn } from "./tv";
 
 const ComboboxAnchorContext = createContext<{
@@ -20,10 +21,18 @@ const ComboboxAnchorContext = createContext<{
 }>({ anchor: null, setAnchor: () => {} });
 
 function Root<T = string>(props: ComboboxProps<T, false>) {
+  const { text } = useLocale();
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
   return (
     <ComboboxAnchorContext.Provider value={{ anchor, setAnchor }}>
-      <ComboboxPrimitive<T, false> {...props} />
+      <ComboboxPrimitive<T, false>
+        announcement={(change) =>
+          change.type === "results" && !change.loading
+            ? text("resultCount", { count: change.count })
+            : null
+        }
+        {...props}
+      />
     </ComboboxAnchorContext.Provider>
   );
 }

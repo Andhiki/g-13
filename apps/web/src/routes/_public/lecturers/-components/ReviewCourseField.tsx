@@ -131,6 +131,7 @@ export function ReviewCourseField({
             }
           }}
           filter={false}
+          status={picker.isFetching ? "loading" : "idle"}
           autoHighlight
           loop={false}
         >

@@ -31,13 +31,31 @@ export type RelationOption<Id extends string> = {
   detail?: string;
 };
 
+/** What one edit adds and removes; added links go right after `after`, or first when it is null. */
+export type RelationChange<Id extends string> = { add: Id[]; after: Id | null; remove: Id[] };
+
+function changeBetween<Id extends string>(from: readonly Id[], to: readonly Id[]) {
+  const add = to.filter((id) => !from.includes(id));
+  const after = add[0] === undefined ? null : (to[to.indexOf(add[0]) - 1] ?? null);
+  return { add, after, remove: from.filter((id) => !to.includes(id)) };
+}
+
+function applyChange<Id extends string>(
+  links: readonly Id[],
+  { add, after, remove }: RelationChange<Id>,
+) {
+  const kept = links.filter((id) => !add.includes(id) && !remove.includes(id));
+  const at = after === null ? 0 : kept.indexOf(after) + 1 || kept.length;
+  return [...kept.slice(0, at), ...add, ...kept.slice(at)];
+}
+
 /**
  * A relationship edited where the record is inspected: chips for the linked records and a
  * searchable list to add more. Each change saves at once, so a finished save offers Undo.
  * `single` keeps at most one link, and choosing another replaces it. `chipShowsDetail` names a
  * chip by its option's detail, such as a course code, with the label on hover. With `onOpen`, a chip's
  * label opens the linked record. A failed save shows its reason under the field. Set `canUndo`
- * to false when saving the earlier links again would not restore them exactly.
+ * to false when saving the reverse change would not restore the links exactly.
  */
 export function RelationField<Id extends string>({
   label,
@@ -63,8 +81,8 @@ export function RelationField<Id extends string>({
   disabled?: boolean;
   /** Why a save failed; the field returns to the saved links. */
   errorMessage: (error: unknown) => string;
-  /** Saves the links and resolves once the inspector has the saved value. */
-  onChange: (next: Id[]) => Promise<void>;
+  /** Saves the change and resolves once the inspector has the saved value. */
+  onChange: (change: RelationChange<Id>) => Promise<void>;
   onOpen?: (id: Id) => void;
   chipShowsDetail?: boolean;
   /** Tint for a linked record's chip, from the enum value its link carries. */
@@ -79,9 +97,11 @@ export function RelationField<Id extends string>({
   const [open, setOpen] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [status, setStatus] = useState<"saving" | "saved" | null>(null);
-  // The links before the last saved change.
-  const [undoTo, setUndoTo] = useState<Id[] | null>(null);
+  // Reverses the last saved change, leaving links someone else added since alone.
+  const [undoChange, setUndoChange] = useState<RelationChange<Id> | null>(null);
   const latest = useRef(0);
+  // Each save sends only its own change, so quick edits reach the server in the order made.
+  const queue = useRef(Promise.resolve());
   const shown = optimistic ?? [...value];
   const linkedIds = new Set(shown);
   const byId = new Map(options.map((option) => [option.id, option]));
@@ -89,26 +109,29 @@ export function RelationField<Id extends string>({
   const chipText = (optionId: Id) =>
     (chipShowsDetail && byId.get(optionId)?.detail) || labelOf(optionId);
 
-  async function save(next: Id[], undoing = false) {
-    const change = ++latest.current;
-    const previous = shown;
+  async function save(change: RelationChange<Id>, undoing = false) {
+    const turn = ++latest.current;
+    const next = applyChange(shown, change);
+    const inverse = changeBetween(next, shown);
     setOptimistic(next);
-    setUndoTo(null);
-    setFailure(null);
+    setUndoChange(null);
+    // While edits are still saving, an earlier one's failure stays on screen.
+    if (!optimistic) setFailure(null);
     setStatus("saving");
     try {
-      await onChange(next);
-      if (change === latest.current) {
+      const saved = queue.current.then(() => onChange(change));
+      queue.current = saved.catch(() => {});
+      await saved;
+      if (turn === latest.current) {
         setStatus("saved");
-        if (canUndo && !undoing) setUndoTo(previous);
+        if (canUndo && !undoing) setUndoChange(inverse);
       }
     } catch (error) {
-      if (change === latest.current) {
-        setFailure(errorMessage(error));
-        setStatus(null);
-      }
+      // Also for an earlier edit: later ones do not send its change again.
+      setFailure(errorMessage(error));
+      if (turn === latest.current) setStatus(null);
     }
-    if (change === latest.current) setOptimistic(null);
+    if (turn === latest.current) setOptimistic(null);
   }
 
   return (
@@ -120,7 +143,7 @@ export function RelationField<Id extends string>({
         <SaveStatus
           status={status}
           label={label}
-          onUndo={undoTo ? () => void save(undoTo, true) : undefined}
+          onUndo={undoChange ? () => void save(undoChange, true) : undefined}
         />
       </div>
       <Combobox
@@ -132,7 +155,7 @@ export function RelationField<Id extends string>({
         onOpenChange={setOpen}
         onValueChange={(next) => {
           setOpen(false);
-          void save(single ? next.slice(-1) : next);
+          void save(changeBetween(shown, single ? next.slice(-1) : next));
         }}
         disabled={disabled}
       >

@@ -52,11 +52,11 @@ it(
       await expectForbiddenForRoles(
         nonModeratorRoles,
         (actor) => result(inspectCourseLecturers(actor, database)),
-        (actor) => result(setCourseLecturers(actor, { courseId: database, lecturerIds: [] })),
+        (actor) => result(setCourseLecturers(actor, { courseId: database, add: [], remove: [] })),
       );
 
       await run(
-        setCourseLecturers(moderator, { courseId: database, lecturerIds: [budi, ana, ana] }),
+        setCourseLecturers(moderator, { courseId: database, add: [budi, ana, ana], remove: [] }),
       );
       expect(await run(inspectCourseLecturers(moderator, database))).toEqual([
         { id: ana, name: "Ana" },
@@ -64,7 +64,9 @@ it(
       ]);
 
       // The other side sees and edits the same relation.
-      await run(setLecturerCourses(moderator, { lecturerId: ana, courseIds: [networks] }));
+      await run(
+        setLecturerCourses(moderator, { lecturerId: ana, add: [networks], remove: [database] }),
+      );
       expect(await run(inspectLecturerCourses(moderator, ana))).toEqual([
         { id: networks, code: "NET", nameId: "Jaringan" },
       ]);
@@ -78,7 +80,9 @@ it(
         { id: networks, code: "NET", nameId: "Jaringan", nameEn: "Networks" },
       ]);
 
-      await run(setCourseLecturers(moderator, { courseId: database, lecturerIds: [] }));
+      await run(
+        setCourseLecturers(moderator, { courseId: database, add: [], remove: [budi, gone] }),
+      );
       expect(await run(inspectCourseLecturers(moderator, database))).toEqual([]);
 
       // Hidden links to deleted records survive edits, so a restore brings them back.
@@ -91,18 +95,24 @@ it(
       // Deleted or unknown records cannot be linked or edited.
       const conflict = errorResult("CONFLICT");
       expect(
-        await result(setCourseLecturers(moderator, { courseId: database, lecturerIds: [gone] })),
-      ).toEqual(conflict);
-      expect(
-        await result(setCourseLecturers(moderator, { courseId: retired, lecturerIds: [ana] })),
-      ).toEqual(conflict);
-      expect(
         await result(
-          setLecturerCourses(moderator, { lecturerId: ana, courseIds: [CourseId.make("MISSING")] }),
+          setCourseLecturers(moderator, { courseId: database, add: [gone], remove: [] }),
         ),
       ).toEqual(conflict);
       expect(
-        await result(setLecturerCourses(moderator, { lecturerId: gone, courseIds: [] })),
+        await result(setCourseLecturers(moderator, { courseId: retired, add: [ana], remove: [] })),
+      ).toEqual(conflict);
+      expect(
+        await result(
+          setLecturerCourses(moderator, {
+            lecturerId: ana,
+            add: [CourseId.make("MISSING")],
+            remove: [],
+          }),
+        ),
+      ).toEqual(conflict);
+      expect(
+        await result(setLecturerCourses(moderator, { lecturerId: gone, add: [], remove: [] })),
       ).toEqual(conflict);
     }),
   30_000,
@@ -124,13 +134,14 @@ it(
       const [lecturerId] = lecturerIds;
       const [courseId] = courseIds;
 
-      await run(setCourseLecturers(moderator, { courseId, lecturerIds }));
+      await run(setCourseLecturers(moderator, { courseId, add: lecturerIds, remove: [] }));
       expect(await run(inspectCourseLecturers(moderator, courseId))).toHaveLength(200);
-      await run(setLecturerCourses(moderator, { lecturerId, courseIds }));
+      await run(setLecturerCourses(moderator, { lecturerId, add: courseIds, remove: [] }));
       expect(await run(inspectLecturerCourses(moderator, lecturerId))).toHaveLength(500);
 
-      // Replacing the set still drops what is no longer listed.
-      await run(setLecturerCourses(moderator, { lecturerId, courseIds: courseIds.slice(0, 120) }));
+      await run(
+        setLecturerCourses(moderator, { lecturerId, add: [], remove: courseIds.slice(120) }),
+      );
       expect(await run(inspectLecturerCourses(moderator, lecturerId))).toHaveLength(120);
     }),
   30_000,

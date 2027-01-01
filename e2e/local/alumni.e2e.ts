@@ -71,7 +71,11 @@ test("Choosing a letter with the keyboard moves focus to that part of the list",
 }) => {
   await app.open("/alumni/all");
   await expect(screen.getByText("Citra Fixture")).toBeVisible();
-  await screen.getByRole("button", { name: /(?:huruf|letter) C$/i }).focus();
+  const rail = screen.getByRole("slider", { name: /navigasi alfabet|alphabet navigation/i });
+  await rail.focus();
+  // The lowest value of a vertical slider is at the bottom, on the last letter.
+  await browser.keyboard.press("Home");
+  await expect(rail).toHaveAttribute("aria-valuetext", "C");
   await browser.keyboard.press("Enter");
   await expect
     .poll(() => browser.evaluate(() => document.activeElement?.textContent ?? ""))

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { Effect } from "effect";
-import { recordIncidentError } from "../incidents/capture";
+import { recordIncidentError, selfRequestError } from "../incidents/capture";
 import { runHandler } from "../runtime";
 import { parseAlumniDirectory } from "./directory";
 import { AlumniUpstream } from "./upstream";
@@ -18,14 +18,7 @@ const fetchDirectory = Effect.gen(function* () {
     env.SELF.fetch("https://self.internal/api/alumni"),
   );
   if (!response.ok) {
-    const body = yield* Effect.tryPromise(() => response.text()).pipe(
-      Effect.orElseSucceed(() => ""),
-    );
-    recordIncidentError(
-      new Error(
-        `Internal /api/alumni request failed with ${response.status}${body ? `: ${body.slice(0, 300)}` : ""}`,
-      ),
-    );
+    recordIncidentError(selfRequestError("/api/alumni", response.status));
     return null;
   }
   return parseAlumniDirectory(yield* Effect.tryPromise(() => response.json()));
