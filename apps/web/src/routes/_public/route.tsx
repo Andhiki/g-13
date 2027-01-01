@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, useState } from "react";
 import { loadPageAnnouncements } from "@/server/announcements/handler";
 import { DeferredContent } from "@/ui/deferred-content";
+import { FocusLoadedPage } from "@/ui/page-focus";
 import { ShortcutScope } from "@/ui/shortcuts";
 import { activeAnnouncementsQuery } from "./-announcements/queries";
 import { PublicFrame } from "./-PublicFrame";
@@ -86,6 +87,7 @@ function KeptHome({ visible }: { visible: boolean }) {
       <ShortcutScope value={visible}>
         <DeferredContent fallback={<HomeHeroFallback />}>
           <CurriculumPage />
+          <FocusLoadedPage />
         </DeferredContent>
       </ShortcutScope>
     </div>

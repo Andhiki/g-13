@@ -349,6 +349,7 @@ function ExamArchiveList({
 
 export function ExamArchivePage() {
   const { text, language } = useLocale("exam");
+  const { text: commonText } = useLocale();
   const archiveUpdatedLabel = formatLongDateTime(archiveUpdatedAt, language);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -509,6 +510,11 @@ export function ExamArchivePage() {
               />
             )}
           </div>
+          <Typography role="status" className="sr-only">
+            {location.length === 0 && query.trim() && folder.entries.length > 0
+              ? commonText("courseCount", { count: folder.entries.length })
+              : null}
+          </Typography>
           {folder.years.length > 0 && <PaperListHeader />}
           <ExamArchiveList
             folder={folder}
