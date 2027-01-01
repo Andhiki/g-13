@@ -193,7 +193,7 @@ export const retentionEntries = [
   },
   {
     item: "Lecturer reviews and likes",
-    rule: "Kept until moderated (hidden or soft-deleted) or removed by a maintainer. Lecturer pages are served with Cache-Control: no-store, so hidden or removed reviews disappear on the next page load.",
+    rule: "Kept until moderated (hidden or soft-deleted) or removed by a maintainer. A lecturer's own page is served with Cache-Control: no-store, so hidden or removed reviews disappear on the next page load. The lecturer list is cached without review text; the cache is cleared when a review changes and expires within 10 minutes otherwise.",
   },
   {
     item: "Auth sessions and cookies",

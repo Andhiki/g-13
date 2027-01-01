@@ -1,5 +1,6 @@
 import { useLocale } from "@/useLocale";
 import { CopyCourseButton } from "@/courses/CopyCourseButton";
+import { useMediaQuery } from "@/ui/media-query";
 import { Typography } from "@/ui/typography";
 import { useId } from "react";
 import type { CurriculumCourse } from "@g13/domain/curricula";
@@ -74,11 +75,13 @@ function CourseCategoryBadges({ course }: { course: CourseSection["courses"][num
 function CourseTableRow({
   course,
   sectionKind,
+  narrow,
   selected,
   onSelect,
 }: {
   course: CourseSection["courses"][number];
   sectionKind: CourseSection["kind"];
+  narrow: boolean | null;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -93,12 +96,14 @@ function CourseTableRow({
       }}
     >
       <Table.Cell className="h-10 max-[640px]:hidden">
-        <div className="flex items-center gap-1 whitespace-nowrap">
-          {course.code && <CopyCourseButton value={course.code} label={text("course code")} />}
-          <Typography as="span" variant="caption" color="muted">
-            {course.code || "—"}
-          </Typography>
-        </div>
+        {narrow !== true && (
+          <div className="flex items-center gap-1 whitespace-nowrap">
+            {course.code && <CopyCourseButton value={course.code} label={text("course code")} />}
+            <Typography as="span" variant="caption" color="muted">
+              {course.code || "—"}
+            </Typography>
+          </div>
+        )}
       </Table.Cell>
       <Table.Cell className="h-10">
         <Button.Root
@@ -113,22 +118,24 @@ function CourseTableRow({
             {courseName(course)}
           </Typography>
         </Button.Root>
-        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 min-[640px]:hidden">
-          {course.code && (
-            <div className="inline-flex items-center gap-1">
-              <CopyCourseButton value={course.code} label={text("course code")} />
-              <Typography as="span" variant="code" color="muted">
-                {course.code}
+        {narrow !== false && (
+          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 min-[640px]:hidden">
+            {course.code && (
+              <div className="inline-flex items-center gap-1">
+                <CopyCourseButton value={course.code} label={text("course code")} />
+                <Typography as="span" variant="code" color="muted">
+                  {course.code}
+                </Typography>
+              </div>
+            )}
+            <CourseCategoryBadges course={course} />
+            {groups && (
+              <Typography as="span" variant="caption" color="muted">
+                {groups}
               </Typography>
-            </div>
-          )}
-          <CourseCategoryBadges course={course} />
-          {groups && (
-            <Typography as="span" variant="caption" color="muted">
-              {groups}
-            </Typography>
-          )}
-        </div>
+            )}
+          </div>
+        )}
         {showSemesters && (
           <Typography as="span" variant="caption" color="muted" className="mb-1 block">
             {semesterLabel(course, text)}
@@ -136,13 +143,17 @@ function CourseTableRow({
         )}
       </Table.Cell>
       <Table.Cell className="h-10 max-[640px]:hidden">
-        <div className="flex flex-wrap gap-1">
-          <CourseCategoryBadges course={course} />
-        </div>
-        {groups && (
-          <Typography as="span" variant="caption" color="muted" className="mb-1 mt-1 block">
-            {groups}
-          </Typography>
+        {narrow !== true && (
+          <>
+            <div className="flex flex-wrap gap-1">
+              <CourseCategoryBadges course={course} />
+            </div>
+            {groups && (
+              <Typography as="span" variant="caption" color="muted" className="mb-1 mt-1 block">
+                {groups}
+              </Typography>
+            )}
+          </>
         )}
       </Table.Cell>
       <Table.Cell className="h-10 whitespace-nowrap text-right max-[640px]:align-top max-[640px]:pt-3">
@@ -205,6 +216,8 @@ export function CourseTable({
 }) {
   const { text } = useLocale();
   const headingId = useId();
+  // The server can't know the width, so it renders both layouts and CSS hides one.
+  const narrow = useMediaQuery("(width < 640px)", null);
 
   return (
     <section
@@ -245,6 +258,7 @@ export function CourseTable({
               key={course.id}
               course={course}
               sectionKind={section.kind}
+              narrow={narrow}
               selected={selectedId === course.id}
               onSelect={() => select(course.id)}
             />

@@ -66,7 +66,7 @@ test("The keyboard reaches courses outside the map's view", async ({ app, browse
       }),
   ).toHaveAttribute("aria-pressed", "true");
   const course = screen.getByRole("button", {
-    name: /^(?:buka detail|open details) (?:temu balik informasi|information retrieval)$/i,
+    name: /^(?:buka detail|open details) (?:temu balik informasi|information retrieval),/i,
   });
   await course.focus();
   await expect.poll(async () => (await focusedCourseButton(browser))?.inside ?? null).toBe(true);

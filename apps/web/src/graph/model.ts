@@ -4,6 +4,8 @@ import type { Node } from "@xyflow/react";
 export type MapCourseState = "selected" | "prerequisite" | "dependent" | "unrelated" | null;
 export type CourseNodeData = {
   course: CurriculumCourse;
+  /** The numbered semester lane the card sits in. */
+  semester: number | null;
   state: MapCourseState;
   incoming: string[];
   outgoing: string[];

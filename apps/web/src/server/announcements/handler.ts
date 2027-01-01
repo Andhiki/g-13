@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeader } from "@tanstack/react-start/server";
+import { Cause, Effect } from "effect";
 import { announcementsCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
 import { runAndPurge } from "../edge-cache";
@@ -54,4 +56,23 @@ export const changeAdminAnnouncementLifecycle = createServerFn({ method: "POST" 
 
 export const loadActiveAnnouncements = createServerFn({ method: "GET" }).handler(() =>
   runHandler(getActiveAnnouncements),
+);
+
+/**
+ * The active announcements for a page being rendered, or null when they cannot be read.
+ * The banner is optional, so its failure leaves the page's status alone and only keeps the page
+ * out of the cache. The browser then calls `loadActiveAnnouncements`, which reports the failure.
+ */
+export const loadPageAnnouncements = createServerFn({ method: "GET" }).handler(() =>
+  runHandler(
+    getActiveAnnouncements.pipe(
+      Effect.catchCause((cause) =>
+        Effect.sync(() => {
+          console.error({ event: "page_announcements_failed", error: Cause.pretty(cause) });
+          setResponseHeader("Cache-Control", "no-store");
+          return null;
+        }),
+      ),
+    ),
+  ),
 );

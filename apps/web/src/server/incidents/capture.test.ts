@@ -7,10 +7,10 @@ import {
   describeError,
   fingerprint,
   recordIncidentError,
-  recordIncidentServerFn,
   recordIncidentUser,
   recordUnexpectedFailure,
   routeTemplate,
+  runIncidentServerFn,
 } from "./capture";
 import type { Incident } from "./capture";
 import { emptyIncidentClient, makeIncident } from "./incident.test-support";
@@ -132,14 +132,16 @@ test("a handled failure becomes one incident carrying error, user, client, URL, 
 
 test("records server function name, filename, input, and handled 503 error", async () => {
   const req = request("/_serverFn/abcdef123456?payload=1", { method: "GET" });
-  const { incidents } = await capture(req, () => {
-    recordIncidentServerFn(
+  const { incidents } = await capture(req, () =>
+    runIncidentServerFn(
       { name: "loadAlumniDirectoryPage", filename: "src/server/alumni/handler.ts" },
       { page: 1 },
-    );
-    recordIncidentError(new Error("Internal /api/alumni request failed with 502"));
-    return new Response("null", { status: 503, statusText: "Service Unavailable" });
-  });
+      () => {
+        recordIncidentError(new Error("Alumni directory simulated outage is active"));
+        return new Response("null", { status: 503, statusText: "Service Unavailable" });
+      },
+    ),
+  );
 
   expect(incidents).toHaveLength(1);
   expect(incidents[0]).toMatchObject({
@@ -154,7 +156,7 @@ test("records server function name, filename, input, and handled 503 error", asy
     },
     input: JSON.stringify({ page: 1 }),
     responseBody: "null",
-    error: { name: "Error", message: "Internal /api/alumni request failed with 502" },
+    error: { name: "Error", message: "Alumni directory simulated outage is active" },
   });
 });
 

@@ -27,7 +27,7 @@ import type {
   DrawerSide,
 } from "@ui-sdk/react/drawer";
 import type { PartProps } from "@ui-sdk/react/primitive";
-import { cn } from "cn";
+import { cn } from "./tv";
 import { asChildRender, focusTargetAfterCallback } from "./as-child";
 
 const DrawerContext = createContext<{

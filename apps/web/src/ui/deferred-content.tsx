@@ -12,7 +12,7 @@ function DownloadError() {
       role="alert"
       className="fixed inset-x-4 bottom-4 z-50 rounded-lg bg-bg-white-0 p-4 text-text-strong-950 shadow-regular-xs sm:right-auto"
     >
-      <Typography>{text("Could not load the content. Check your internet connection.")}</Typography>
+      <Typography>{text("Could not load this part of the page. Reload to try again.")}</Typography>
       <Button.Root className="mt-3" onClick={() => window.location.reload()}>
         {text("Reload")}
       </Button.Root>

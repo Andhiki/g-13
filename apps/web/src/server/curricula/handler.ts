@@ -5,6 +5,7 @@ import { CurriculumEdition } from "@g13/domain/curricula";
 import { curriculumCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
 import { runAndPurge } from "../edge-cache";
+import { selfRequestError } from "../incidents/capture";
 import { runHandler, validateRequest } from "../runtime";
 import {
   CourseCurriculaInput,
@@ -42,7 +43,9 @@ export const loadCurriculumCatalog = createServerFn({ method: "GET" }).handler((
       const response = yield* Effect.tryPromise(() =>
         env.SELF.fetch("https://self.internal/api/curriculum"),
       );
-      if (!response.ok) return yield* Effect.die(`/api/curriculum answered ${response.status}`);
+      if (!response.ok) {
+        return yield* Effect.die(selfRequestError("/api/curriculum", response.status));
+      }
       return yield* decodeCatalog(yield* Effect.tryPromise(() => response.json()));
     }).pipe(Effect.orDie),
   ),

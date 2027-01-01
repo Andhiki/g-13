@@ -143,7 +143,7 @@ const DESKTOP_NAV_ITEMS = NAV_ITEMS.filter((item) => !("mobileOnly" in item));
 function DesktopNav() {
   const { t } = useTranslation();
   return (
-    <nav aria-label={t("navigation.label")} className="hidden items-center gap-5 md:flex">
+    <nav aria-label={t("navigation.label")} className="hidden items-center gap-5 lg:flex">
       {DESKTOP_NAV_ITEMS.map((item) => (
         <LinkButton.Root key={item.to} asChild>
           <Link to={item.to} activeProps={ACTIVE_NAV_PROPS}>
@@ -180,15 +180,9 @@ function LazySettingsTrigger() {
 function DesktopActions() {
   const { t } = useTranslation();
   return (
-    <div className="hidden shrink-0 items-center gap-2 md:flex">
+    <div className="hidden shrink-0 items-center gap-2 lg:flex">
       <LazySettingsTrigger />
-      <Button.Root
-        asChild
-        variant="neutral-inverse"
-        mode="filled"
-        size="small"
-        className="px-2 md:px-3"
-      >
+      <Button.Root asChild variant="neutral-inverse" mode="filled" compact>
         <Link to="/roadmap" search={{ lulus: 8, semesterPaparan: 6 }}>
           <RiRouteLine aria-hidden="true" className="size-4" />
           {t("navigation.roadmap")}
@@ -217,7 +211,7 @@ export function AppHeader({
   const { t } = useTranslation();
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 768px)");
+    const desktop = window.matchMedia("(min-width: 64rem)");
     const closeOnDesktop = () => {
       if (desktop.matches) setMenuOpen(false);
     };
@@ -238,7 +232,8 @@ export function AppHeader({
             <Button.Root
               variant="neutral"
               mode="ghost"
-              className="size-11 p-2.5 md:hidden"
+              iconOnly
+              className="lg:hidden"
               aria-label={menuOpen ? t("navigation.close") : t("navigation.open")}
               aria-expanded={menuOpen}
               onPointerEnter={() => void loadMobileNavDrawer()}

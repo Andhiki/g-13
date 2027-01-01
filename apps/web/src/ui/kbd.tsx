@@ -1,6 +1,6 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import type { ComponentProps } from "react";
-import { cn } from "cn";
+import { cn } from "./tv";
 
 function Root({ className, children, ...props }: ComponentProps<"div">) {
   return (
