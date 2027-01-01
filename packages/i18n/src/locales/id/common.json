@@ -154,7 +154,7 @@
   "Zoom {{v0}}%": "Zoom {{v0}}%",
   "{{v0}} (search Google, new tab)": "{{v0}} (cari di Google, tab baru)",
   "roadmapSummary": "Roadmapmu mengikuti kurikulum {{curriculum}}, pilihan {{interest}}, dan targetmu selesai dalam {{target}} semester. Kegiatanmu: {{activities}}. {{review}}",
-  "reviewCount": "Ada {{count}} hal yang perlu kamu periksa di catatan roadmap.",
+  "reviewCount": "Ada {{count}} hal yang perlu kamu periksa di Progres dan catatan.",
   "roadmapSemester": "Semester {{semester}} · {{credits}} SKS{{suffix}}",
   "Curriculum": "Kurikulum",
   "Choose curriculum": "Pilih kurikulum",

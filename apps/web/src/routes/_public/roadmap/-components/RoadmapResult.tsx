@@ -180,7 +180,7 @@ export function RoadmapResult({
             <RoadmapShare selection={JSON.stringify(answers)} plan={plan} input={input} />
           </div>
         }
-        viewControl={<RoadmapNotes plan={plan} target={answers.lulus} />}
+        viewControl={<RoadmapNotes plan={plan} input={input} target={answers.lulus} />}
       >
         <RoadmapFilters
           answers={answers}
