@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { RefObject } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 
 declare global {
   interface Window {
@@ -15,12 +15,17 @@ export const earlyClickScript = `addEventListener("click",function(e){window.ear
  * clicks, so the button looks ready but does nothing.
  *
  * The click may also reach React normally, so use this only where a second click changes nothing,
- * such as a button that opens a dialog.
+ * such as a button that opens a dialog. A menu button closes on a second click, so pass its
+ * `setOpen` to open the menu instead of clicking again.
  */
-export function useEarlyClick(button: RefObject<HTMLButtonElement | null>) {
+export function useEarlyClick(
+  button: RefObject<HTMLButtonElement | null>,
+  setOpen?: Dispatch<SetStateAction<boolean>>,
+) {
   useEffect(() => {
     if (!button.current || window.earlyClick !== button.current) return;
     window.earlyClick = null;
-    button.current.click();
-  }, [button]);
+    if (setOpen) setOpen(true);
+    else button.current.click();
+  }, [button, setOpen]);
 }

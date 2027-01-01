@@ -45,7 +45,8 @@ export function AlumniDirectoryCard({ alumnus }: { alumnus: AlumniCard }) {
               {alumnus.position && alumnus.employer && <span className="mx-1.5">{text("at")}</span>}
               {logo && (
                 <img
-                  src={logo}
+                  loading="lazy"
+                  {...logo}
                   alt=""
                   className="mr-1.5 inline-block h-4 w-auto max-w-12 align-[-3px] object-contain dark:brightness-125"
                 />

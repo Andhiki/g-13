@@ -7,6 +7,7 @@ import { Forbidden } from "../http-failure";
 import { LecturerActionUnavailable } from "./errors";
 import type {
   CreateLecturerInput,
+  LecturerDirectory,
   LecturerLifecycleInput,
   LecturerStatus,
   UpdateLecturerInput,
@@ -32,7 +33,7 @@ import { overallAverage } from "../reviews/read.service";
 type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
 
-function composeLecturerDirectory(data: DirectoryData) {
+function composeLecturerDirectory(data: DirectoryData): LecturerDirectory {
   const coursesByLecturer = new Map<LecturerId, DirectoryData["courseAggregates"]>();
   for (const course of data.courseAggregates) {
     const lecturerCourses = coursesByLecturer.get(course.lecturerId) ?? [];

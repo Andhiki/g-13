@@ -21,6 +21,7 @@ import {
   PrerequisiteRejected,
 } from "./errors";
 import {
+  changePrerequisites,
   curriculumCourseExists,
   deleteCurriculumCourse,
   deletePlacement,
@@ -36,7 +37,6 @@ import {
   getCurriculumEditionData,
   getPrerequisiteGraph,
   getSyllabusRows,
-  replacePrerequisites,
 } from "./repository";
 import { courses } from "@g13/db/schema/courses";
 import { countActiveIds } from "../teaching/repository";
@@ -259,19 +259,19 @@ export const linkCatalogCourse = Effect.fn("linkCatalogCourse")(function* (
   return input;
 });
 
-/** The cycle an edition's edges would have once these are the course's prerequisites of `timing`. */
+/** The cycle an edition's edges would have once this change to a course's prerequisites is saved. */
 function cycleAfterSaving(
   edges: readonly Edge[],
-  { curriculumCourseId, timing, prerequisiteIds }: Omit<SetPrerequisitesInput, "curriculumId">,
+  { curriculumCourseId, timing, add, remove }: SetPrerequisitesInput,
 ) {
-  const chosen = new Set(prerequisiteIds);
   // The new edges come first, so a cycle is reported from the course being edited.
   return unsatisfiableCycle([
-    ...prerequisiteIds.map((prerequisiteId) => ({ curriculumCourseId, prerequisiteId, timing })),
+    ...add.map((prerequisiteId) => ({ curriculumCourseId, prerequisiteId, timing })),
     ...edges.filter(
       (edge) =>
         edge.curriculumCourseId !== curriculumCourseId ||
-        (edge.timing !== timing && !chosen.has(edge.prerequisiteId)),
+        (!add.includes(edge.prerequisiteId) &&
+          (edge.timing !== timing || !remove.includes(edge.prerequisiteId))),
     ),
   ]);
 }
@@ -281,20 +281,19 @@ export const setPrerequisites = Effect.fn("setPrerequisites")(function* (
   input: SetPrerequisitesInput,
 ) {
   yield* requireCourseAccess(actor, input.curriculumCourseId);
-  const { curriculumId, curriculumCourseId, timing } = input;
+  const { curriculumId, curriculumCourseId } = input;
   const { ids, edges } = yield* getPrerequisiteGraph(curriculumId);
   if (!ids.has(curriculumCourseId)) return yield* new CurriculumCourseNotFound();
-  const prerequisiteIds = [...new Set(input.prerequisiteIds)];
-  if (prerequisiteIds.some((id) => !ids.has(id))) {
+  const change = { ...input, add: [...new Set(input.add)] };
+  if (change.add.some((id) => !ids.has(id))) {
     return yield* new PrerequisiteRejected({ reason: "unknown" });
   }
-  if (prerequisiteIds.includes(curriculumCourseId)) {
+  if (change.add.includes(curriculumCourseId)) {
     return yield* new PrerequisiteRejected({ reason: "self" });
   }
-  const change = { curriculumCourseId, timing, prerequisiteIds };
   const cycle = cycleAfterSaving(edges, change);
   if (cycle) return yield* new PrerequisiteRejected({ reason: "cycle", cycle });
-  if (!(yield* replacePrerequisites(curriculumId, curriculumCourseId, timing, prerequisiteIds))) {
+  if (!(yield* changePrerequisites(change))) {
     // Another moderator's save closed the cycle after the check above; read it back to name it.
     const latest = yield* getPrerequisiteGraph(curriculumId);
     const closed = cycleAfterSaving(latest.edges, change);

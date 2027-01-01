@@ -18,7 +18,7 @@ import { Typography } from "@/ui/typography";
 import { textOnly } from "../-client/curriculum-course";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { notLinkedAppearance } from "../-client/curriculum-enums";
-import { useCurriculumMutation } from "../-client/queries";
+import { useCurriculumMutation } from "../-client/useCurriculumMutation";
 import { CurriculumCourseFormModal } from "./CurriculumCourseFormModal";
 import { PlacementForm } from "./PlacementFormModal";
 

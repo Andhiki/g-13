@@ -1,14 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "./button";
-
-function focusMainContent() {
-  // The home page stays mounted but inert behind other pages, with a <main> of its own.
-  const main = document.querySelector<HTMLElement>("main:not([inert] *)");
-  if (!main) return;
-  main.tabIndex = -1;
-  main.style.outline = "none";
-  main.focus();
-}
+import { focusMainContent } from "./page-focus";
 
 /** The first tab stop on a page: shows on focus and jumps past the header. */
 export function SkipLink() {

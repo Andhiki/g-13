@@ -6,8 +6,18 @@ import { Button } from "@/ui/button";
 import { Modal } from "@/ui/modal";
 import { formatConflict } from "../-shared/conflict-format";
 import type { Roadmap } from "../-shared/planner";
+import type { PlanningInput } from "../-shared/planning-input";
+import { GraduationProgress } from "./GraduationProgress";
 
-export function RoadmapNotes({ plan, target }: { plan: Roadmap; target: number }) {
+export function RoadmapNotes({
+  plan,
+  input,
+  target,
+}: {
+  plan: Roadmap;
+  input: PlanningInput;
+  target: number;
+}) {
   const { text, courseName } = useLocale("roadmap");
   const { conflicts } = plan;
   return (
@@ -19,14 +29,14 @@ export function RoadmapNotes({ plan, target }: { plan: Roadmap; target: number }
               variant="neutral"
               mode="stroke"
               iconOnly
-              aria-label={text("Roadmap notes")}
+              aria-label={text("Progress and notes")}
             >
               <RiInformationLine className="size-5" aria-hidden="true" />
             </Button.Root>
           </Modal.Trigger>
         </Tooltip.Trigger>
         <Tooltip.Content side="left">
-          {text("Roadmap notes")}
+          {text("Progress and notes")}
           {conflicts.length ? text(" · {{v0}} items to review", { v0: conflicts.length }) : ""}
         </Tooltip.Content>
       </Tooltip.Root>
@@ -34,13 +44,14 @@ export function RoadmapNotes({ plan, target }: { plan: Roadmap; target: number }
         <Modal.Header>
           <Modal.Title asChild>
             <Typography as="h2" variant="title" className="m-0">
-              {text("Roadmap notes")}
+              {text("Progress and notes")}
             </Typography>
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="space-y-6">
+          <GraduationProgress plan={plan} input={input} />
           <section className="space-y-2">
-            <Typography as="h3" variant="subtitle2" className="m-0">
+            <Typography as="h3" variant="subtitle2">
               {conflicts.length
                 ? text("{{v0}} items to review", { v0: conflicts.length })
                 : text("Plan checks")}

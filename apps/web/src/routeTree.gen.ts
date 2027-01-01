@@ -27,6 +27,7 @@ import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as PublicTebakRouteImport } from './routes/_public/tebak'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
 import { Route as ApiCurriculumRouteImport } from './routes/api/curriculum'
+import { Route as ApiLecturersRouteImport } from './routes/api/lecturers'
 import { Route as ApiSyllabusTopicsRouteImport } from './routes/api/syllabus-topics'
 import { Route as DashboardAuthenticatedRouteRouteImport } from './routes/dashboard/_authenticated/route'
 import { Route as PublicAlumniAllRouteImport } from './routes/_public/alumni_.all'
@@ -132,6 +133,11 @@ const ApiAlumniRoute = ApiAlumniRouteImport.update({
 const ApiCurriculumRoute = ApiCurriculumRouteImport.update({
   id: '/api/curriculum',
   path: '/api/curriculum',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLecturersRoute = ApiLecturersRouteImport.update({
+  id: '/api/lecturers',
+  path: '/api/lecturers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSyllabusTopicsRoute = ApiSyllabusTopicsRouteImport.update({
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/tebak': typeof PublicTebakRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
+  '/api/lecturers': typeof ApiLecturersRoute
   '/api/syllabus-topics': typeof ApiSyllabusTopicsRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -276,6 +283,7 @@ export interface FileRoutesByTo {
   '/tebak': typeof PublicTebakRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
+  '/api/lecturers': typeof ApiLecturersRoute
   '/api/syllabus-topics': typeof ApiSyllabusTopicsRoute
   '/': typeof PublicIndexRoute
   '/alumni/all': typeof PublicAlumniAllRoute
@@ -312,6 +320,7 @@ export interface FileRoutesById {
   '/_public/tebak': typeof PublicTebakRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
+  '/api/lecturers': typeof ApiLecturersRoute
   '/api/syllabus-topics': typeof ApiSyllabusTopicsRoute
   '/_public/': typeof PublicIndexRoute
   '/_public/alumni_/all': typeof PublicAlumniAllRoute
@@ -349,6 +358,7 @@ export interface FileRouteTypes {
     | '/tebak'
     | '/api/alumni'
     | '/api/curriculum'
+    | '/api/lecturers'
     | '/api/syllabus-topics'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
@@ -382,6 +392,7 @@ export interface FileRouteTypes {
     | '/tebak'
     | '/api/alumni'
     | '/api/curriculum'
+    | '/api/lecturers'
     | '/api/syllabus-topics'
     | '/'
     | '/alumni/all'
@@ -417,6 +428,7 @@ export interface FileRouteTypes {
     | '/_public/tebak'
     | '/api/alumni'
     | '/api/curriculum'
+    | '/api/lecturers'
     | '/api/syllabus-topics'
     | '/_public/'
     | '/_public/alumni_/all'
@@ -446,6 +458,7 @@ export interface RootRouteChildren {
   DotwellKnownArdDotjsonRoute: typeof DotwellKnownArdDotjsonRoute
   ApiAlumniRoute: typeof ApiAlumniRoute
   ApiCurriculumRoute: typeof ApiCurriculumRoute
+  ApiLecturersRoute: typeof ApiLecturersRoute
   ApiSyllabusTopicsRoute: typeof ApiSyllabusTopicsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -576,6 +589,13 @@ declare module '@tanstack/react-router' {
       path: '/api/curriculum'
       fullPath: '/api/curriculum'
       preLoaderRoute: typeof ApiCurriculumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/lecturers': {
+      id: '/api/lecturers'
+      path: '/api/lecturers'
+      fullPath: '/api/lecturers'
+      preLoaderRoute: typeof ApiLecturersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/syllabus-topics': {
@@ -789,6 +809,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownArdDotjsonRoute: DotwellKnownArdDotjsonRoute,
   ApiAlumniRoute: ApiAlumniRoute,
   ApiCurriculumRoute: ApiCurriculumRoute,
+  ApiLecturersRoute: ApiLecturersRoute,
   ApiSyllabusTopicsRoute: ApiSyllabusTopicsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

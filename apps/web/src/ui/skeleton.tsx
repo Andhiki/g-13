@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "cn";
+import { cn } from "./tv";
 
 /** A pulsing placeholder bar; size and shape it with layout classes to match the content it stands in for. */
 export function Skeleton({ className, ...props }: ComponentProps<"div">) {

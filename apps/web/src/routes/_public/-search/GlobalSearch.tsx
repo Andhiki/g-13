@@ -27,7 +27,7 @@ export function GlobalSearch() {
   const searchHint = useShortcutHint("mod+k");
 
   const visibleTrigger = () =>
-    window.matchMedia("(min-width: 1024px)").matches
+    window.matchMedia("(min-width: 64rem)").matches
       ? wideTriggerRef.current
       : compactTriggerRef.current;
 
