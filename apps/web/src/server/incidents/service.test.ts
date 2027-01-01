@@ -33,6 +33,7 @@ function fakeWebhook(state = { failPosts: false }) {
   )[] = [];
   const service = ErrorWebhook.of({
     enabled: () => true,
+    version: "test-version",
     post: (message) =>
       Effect.sync(() => {
         calls.push({ kind: "post", message });
@@ -124,13 +125,15 @@ test(
       await report(start);
       // Exactly 7 days is not "more than": counted and edited, not reopened.
       await report(start + quietPeriodMs);
-      // The reopening post fails, so the row has no message to edit.
+      // The reopening post fails, so the next occurrence posts instead of editing the old message.
       state.failPosts = true;
       const reopened = start + 2 * quietPeriodMs + 1;
       await report(reopened);
-      await report(reopened + 61_000);
+      state.failPosts = false;
+      await report(reopened + 1000);
 
-      expect(calls.map((call) => call.kind)).toEqual(["post", "edit", "post"]);
+      expect(calls.map((call) => call.kind)).toEqual(["post", "edit", "post", "post"]);
+      expect(calls.at(-1)?.message.content).toBe("5xx is back after a quiet week");
     }),
   30_000,
 );

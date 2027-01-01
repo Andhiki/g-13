@@ -86,7 +86,7 @@ function MapTitleFallback({ selectedId }: { selectedId: string | null }) {
   if (selectedId !== null) return null;
   return (
     <div className="pointer-events-none absolute top-1/3 left-[max(24px,7.5vw)] z-1 flex origin-top-left scale-[1.2] flex-col items-start gap-4 group-data-[overview-ready=true]/map:hidden max-[650px]:scale-[0.8]">
-      <Typography as="h1" variant="graphTitle" color="strong" className="m-0 whitespace-nowrap">
+      <Typography as="span" variant="graphTitle" color="strong" className="m-0 whitespace-nowrap">
         {text("Everything CS UGM")}
       </Typography>
       <span className="pointer-events-auto">
@@ -111,7 +111,12 @@ function MapTitle({ selectedId }: { selectedId: string | null }) {
           className="absolute -top-[144px] flex flex-col items-start gap-4 max-[650px]:-top-[104px]"
           style={{ left: LANE_X + 12 + origin.x, transform: `translateY(${origin.y}px)` }}
         >
-          <Typography as="h1" variant="graphTitle" color="strong" className="m-0 whitespace-nowrap">
+          <Typography
+            as="span"
+            variant="graphTitle"
+            color="strong"
+            className="m-0 whitespace-nowrap"
+          >
             {text("Everything CS UGM")}
           </Typography>
           <span className="pointer-events-auto nodrag nopan">

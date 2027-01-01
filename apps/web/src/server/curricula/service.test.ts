@@ -134,7 +134,15 @@ it(
         nonModeratorRoles,
         (actor) => result(inspectCurriculum(actor, { curriculumId: null })),
         (actor) =>
-          result(setPrerequisites(actor, { ...target, timing: "before", prerequisiteIds: [] })),
+          result(
+            setPrerequisites(actor, {
+              ...target,
+              timing: "before",
+              add: [],
+              after: null,
+              remove: [],
+            }),
+          ),
       );
 
       // Without a choice the newest edition opens.
@@ -178,19 +186,23 @@ it(
         ),
       ).toEqual(errorResult("NOT_FOUND"));
 
-      // Prerequisites replace the set of one timing; a course moves between timings.
+      // Prerequisites are added to and removed from one timing; a course moves between timings.
       await run(
         setPrerequisites(maintainer, {
           ...target,
           timing: "before",
-          prerequisiteIds: [entry("A")],
+          add: [entry("A")],
+          after: null,
+          remove: [],
         }),
       );
       await run(
         setPrerequisites(maintainer, {
           ...target,
           timing: "concurrent",
-          prerequisiteIds: [entry("A"), entry("C")],
+          add: [entry("A"), entry("C")],
+          after: null,
+          remove: [],
         }),
       );
       const prerequisitesOfB = async () =>
@@ -201,18 +213,26 @@ it(
         { id: entry("C"), timing: "concurrent" },
       ]);
       await run(
-        setPrerequisites(maintainer, { ...target, timing: "concurrent", prerequisiteIds: [] }),
+        setPrerequisites(maintainer, {
+          ...target,
+          timing: "concurrent",
+          add: [],
+          after: null,
+          remove: [entry("A"), entry("C")],
+        }),
       );
       expect(await prerequisitesOfB()).toEqual([]);
 
       // Rejected: another edition's course, the course itself, and a course needed before itself.
-      const rejected = async (curriculumCourseId: string, prerequisiteIds: string[]) =>
+      const rejected = async (curriculumCourseId: string, add: string[]) =>
         result(
           setPrerequisites(maintainer, {
             curriculumId: newer,
             curriculumCourseId: entry(curriculumCourseId),
             timing: "before",
-            prerequisiteIds: prerequisiteIds.map((id) => entry(id)),
+            add: add.map((id) => entry(id)),
+            after: null,
+            remove: [],
           }),
         );
       expect(await rejected("B", ["X"])).toEqual(
@@ -223,7 +243,9 @@ it(
         setPrerequisites(maintainer, {
           ...target,
           timing: "before",
-          prerequisiteIds: [entry("A")],
+          add: [entry("A")],
+          after: null,
+          remove: [],
         }),
       );
       await run(
@@ -231,7 +253,9 @@ it(
           curriculumId: newer,
           curriculumCourseId: entry("C"),
           timing: "before",
-          prerequisiteIds: [entry("B")],
+          add: [entry("B")],
+          after: null,
+          remove: [],
         }),
       );
       expect(await rejected("A", ["C"])).toEqual(
@@ -260,17 +284,37 @@ it(
         (await run(inspectCurriculum(maintainer, { curriculumId: newer }))).courses[1]
           ?.prerequisites;
 
-      await run(setPrerequisites(maintainer, { ...target, timing: "before", prerequisiteIds }));
+      await run(
+        setPrerequisites(maintainer, {
+          ...target,
+          timing: "before",
+          add: prerequisiteIds,
+          after: null,
+          remove: [],
+        }),
+      );
       expect(await saved()).toEqual(prerequisiteIds.map((id) => ({ id, timing: "before" })));
 
-      // Reordering, dropping and moving to the other timing still replace the set.
-      const kept = prerequisiteIds.slice(0, 30).reverse();
+      // Dropping and moving to the other timing keep the order of the rest.
+      const kept = prerequisiteIds.slice(0, 30);
       await run(
-        setPrerequisites(maintainer, { ...target, timing: "before", prerequisiteIds: kept }),
+        setPrerequisites(maintainer, {
+          ...target,
+          timing: "before",
+          add: [],
+          after: null,
+          remove: prerequisiteIds.slice(30),
+        }),
       );
       expect(await saved()).toEqual(kept.map((id) => ({ id, timing: "before" })));
       await run(
-        setPrerequisites(maintainer, { ...target, timing: "concurrent", prerequisiteIds: kept }),
+        setPrerequisites(maintainer, {
+          ...target,
+          timing: "concurrent",
+          add: kept,
+          after: null,
+          remove: [],
+        }),
       );
       expect(await saved()).toEqual(kept.map((id) => ({ id, timing: "concurrent" })));
     }),
@@ -281,12 +325,19 @@ it(
   "refuses one of two simultaneous saves that together need a course before itself",
   () =>
     withCurriculum(async (_db, { run, result }) => {
-      const save = (id: string, timing: "before" | "concurrent", prerequisiteIds: string[]) =>
+      const save = (
+        id: string,
+        timing: "before" | "concurrent",
+        add: string[],
+        remove: string[] = [],
+      ) =>
         setPrerequisites(maintainer, {
           curriculumId: newer,
           curriculumCourseId: entry(id),
           timing,
-          prerequisiteIds: prerequisiteIds.map((prerequisiteId) => entry(prerequisiteId)),
+          add: add.map((prerequisiteId) => entry(prerequisiteId)),
+          after: null,
+          remove: remove.map((prerequisiteId) => entry(prerequisiteId)),
         });
       const prerequisites = async () =>
         Object.fromEntries(
@@ -314,11 +365,11 @@ it(
       });
 
       // A refused save leaves the course's own prerequisites as they were.
-      await run(save("C", "concurrent", []));
-      await run(save("A", "before", []));
-      await run(save("B", "before", ["C"]));
+      await run(save("C", "concurrent", [], ["B"]));
+      await run(save("A", "before", [], ["C"]));
+      await run(save("B", "before", ["C"], ["A"]));
       const swaps = await Promise.all([
-        result(save("B", "before", ["A"])),
+        result(save("B", "before", ["A"], ["C"])),
         result(save("A", "before", ["B"])),
       ]);
       expect(swaps.filter((saved) => saved.error !== null)).toHaveLength(1);
@@ -330,8 +381,8 @@ it(
       });
 
       // Corequisites may need each other, also when both are saved at once.
-      await run(save("A", "before", []));
-      await run(save("B", "before", []));
+      await run(save("A", "before", [], ["B"]));
+      await run(save("B", "before", [], ["A", "C"]));
       await Promise.all([run(save("A", "concurrent", ["B"])), run(save("B", "concurrent", ["A"]))]);
       expect(await prerequisites()).toEqual({ A: [entry("B")], B: [entry("A")], C: [] });
     }),
@@ -493,7 +544,9 @@ it(
         setPrerequisites(maintainer, {
           ...course("B"),
           timing: "before",
-          prerequisiteIds: [entry("D")],
+          add: [entry("D")],
+          after: null,
+          remove: [],
         }),
       );
       await run(removeCurriculumCourse(maintainer, course("D")));

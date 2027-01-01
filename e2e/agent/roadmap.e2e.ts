@@ -25,6 +25,7 @@ test("A first-time student can create and share a 2026 seven-semester roadmap", 
 
   await expect(screen.getByRole("heading", { name: /target selesai 7 semester/i })).toBeVisible();
   await screen.getByRole("button", { name: /^bagikan$|^share$/i }).click();
+  await screen.getByRole("menuitem", { name: /^(salin tautan|copy link)$/i }).click();
   const sharedLink = screen.getByLabel(/tautan roadmap|roadmap link/i);
   await expect(sharedLink).toBeVisible();
   const link = new URL(await sharedLink.inputValue());

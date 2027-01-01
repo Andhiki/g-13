@@ -64,6 +64,37 @@ async function handleE2EDatabase(request: Request, env: E2ERequestEnv) {
   return Response.json({ success: true });
 }
 
+/** Requests TanStack Start would answer with a page or a 500 instead of a client error. */
+function rejectMalformedRequest(method: string, pathname: string): Response | null {
+  const [, root, serverFnId] = pathname.split("/");
+  // Start looks the ID up in a plain object, so "constructor" would find an inherited member.
+  if (
+    root === "_serverFn" &&
+    serverFnId !== undefined &&
+    (serverFnId === "" || serverFnId in Object.prototype)
+  ) {
+    return new Response("Not Found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
+  const acceptsWrites = root === "_serverFn" || pathname.startsWith("/api/auth/");
+  if (method === "GET" || method === "HEAD" || acceptsWrites) return null;
+  return new Response("Method Not Allowed", {
+    status: 405,
+    headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" },
+  });
+}
+
+function withSecurityHeaders(response: Response): Response {
+  // A copy, because the headers of a redirect or a fetched response cannot be changed.
+  const secured = new Response(response.body, response);
+  secured.headers.set("X-Content-Type-Options", "nosniff");
+  secured.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  secured.headers.set(
+    "Content-Security-Policy",
+    "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+  );
+  return secured;
+}
+
 export async function handleScheduled(
   controller: Pick<ScheduledController, "cron">,
   _env: unknown,
@@ -83,16 +114,19 @@ export default {
     if (import.meta.env.MODE === "local-e2e" && isLocalHost && url.pathname === E2E_DATABASE_PATH) {
       return handleE2EDatabase(request, env);
     }
-    return captureIncidents(
-      request,
-      () => startHandler.fetch(request),
-      (incident) =>
-        waitUntil(
-          runBackground(reportIncident(incident)).catch((error: unknown) =>
-            console.error("Reporting an incident failed", error),
+    const response =
+      rejectMalformedRequest(request.method, url.pathname) ??
+      (await captureIncidents(
+        request,
+        () => startHandler.fetch(request),
+        (incident) =>
+          waitUntil(
+            runBackground(reportIncident(incident)).catch((error: unknown) =>
+              console.error("Reporting an incident failed", error),
+            ),
           ),
-        ),
-    );
+      ));
+    return withSecurityHeaders(response);
   },
   scheduled: handleScheduled,
 };

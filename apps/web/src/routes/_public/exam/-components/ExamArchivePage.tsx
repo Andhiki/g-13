@@ -175,7 +175,7 @@ function PaperListHeader() {
   const { text } = useLocale("exam");
   return (
     <div
-      className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px] items-center gap-2 border-b border-stroke-soft-200 px-3 py-2 text-text-sub-600"
+      className="grid shrink-0 grid-cols-[minmax(0,1fr)_64px] items-center gap-2 border-b border-stroke-soft-200 px-4 py-2 text-text-sub-600 sm:px-3"
       aria-hidden="true"
     >
       <Typography as="span" variant="caption">
@@ -202,7 +202,7 @@ function PapersByYear({ years, course }: { years: ArchiveFolder["years"]; course
     >
       <div
         id={`${yearId(year.name)}-heading`}
-        className="border-b border-stroke-soft-200 bg-bg-weak-50 px-3 py-2 lg:sticky lg:top-0 lg:z-10"
+        className="border-b border-stroke-soft-200 bg-bg-weak-50 px-4 py-2 sm:px-3 lg:sticky lg:top-0 lg:z-10"
       >
         <Typography as="h2" variant="label" className="m-0">
           {text(year.name)}
@@ -324,7 +324,7 @@ function ExamArchiveList({
           search={folderSearch(parent.location)}
           resetScroll={false}
           aria-label={text("Up one folder")}
-          className="flex w-full items-center gap-3 border-b border-stroke-soft-200 px-3 py-3 text-paragraph-sm text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)]"
+          className="flex w-full items-center gap-3 border-b border-stroke-soft-200 px-4 py-3 text-paragraph-sm sm:px-3 text-text-strong-950 transition-colors duration-200 hover:bg-bg-weak-50 focus-visible:bg-bg-weak-50 focus-visible:outline-none focus-visible:shadow-[inset_2px_0_0_var(--color-primary-base)]"
         >
           <RiFolder3Line className="size-5 shrink-0 text-text-sub-600" aria-hidden="true" />
           <Typography as="span">..</Typography>
@@ -349,6 +349,7 @@ function ExamArchiveList({
 
 export function ExamArchivePage() {
   const { text, language } = useLocale("exam");
+  const { text: commonText } = useLocale();
   const archiveUpdatedLabel = formatLongDateTime(archiveUpdatedAt, language);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -449,7 +450,7 @@ export function ExamArchivePage() {
 
   return (
     <main className="flex min-h-[calc(100dvh-var(--app-header-height))] flex-col bg-bg-white-0 text-text-strong-950 lg:grid lg:h-[calc(100dvh-var(--app-header-height))] lg:grid-cols-[minmax(250px,0.85fr)_minmax(0,1.15fr)]">
-      <header className="shrink-0 px-5 py-10 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
+      <header className="shrink-0 px-4 py-10 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
         <Typography as="h1" variant="pageTitle" className="m-0">
           {text("Exam archive")}
         </Typography>
@@ -471,12 +472,12 @@ export function ExamArchivePage() {
       </header>
       <section className="flex min-h-0 flex-1 flex-col" aria-label={text("Exam archive browser")}>
         <div className="flex min-h-0 flex-1 flex-col border-t border-stroke-soft-200 lg:overflow-hidden lg:border-l lg:border-t-0">
-          <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-3 py-2 lg:static">
+          <div className="sticky top-[var(--app-header-height)] z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stroke-soft-200 bg-bg-white-0 px-4 py-2 sm:px-3 lg:static">
             <ExamBreadcrumbs breadcrumbs={folder.breadcrumbs} />
             {location.length === 0 && (
               <form
                 role="search"
-                className="ml-auto sm:w-72"
+                className="ml-auto min-w-0 sm:w-72"
                 {...webMcpFormProps(
                   "search_exam_courses",
                   "Filter courses in the Himakom UGM past exam archive (UTS and UAS papers) by course name or alias.",
@@ -509,6 +510,11 @@ export function ExamArchivePage() {
               />
             )}
           </div>
+          <Typography role="status" className="sr-only">
+            {location.length === 0 && query.trim() && folder.entries.length > 0
+              ? commonText("courseCount", { count: folder.entries.length })
+              : null}
+          </Typography>
           {folder.years.length > 0 && <PaperListHeader />}
           <ExamArchiveList
             folder={folder}
