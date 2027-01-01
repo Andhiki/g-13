@@ -12,6 +12,7 @@ import {
   SECURITY_ADVISORIES_URL,
   SECURITY_POLICY_URL,
   serviceDisclosures,
+  sessionStorageEntries,
   TURNSTILE_PRIVACY_ADDENDUM_URL,
 } from "./content";
 
@@ -29,6 +30,7 @@ describe("privacy disclosure content", () => {
       ]),
       ...cookieEntries.flatMap((entry) => [entry.purpose, entry.lifetime]),
       ...localStorageEntries.flatMap((entry) => [entry.purpose, entry.lifetime]),
+      ...sessionStorageEntries.flatMap((entry) => [entry.purpose, entry.lifetime]),
       ...retentionEntries.flatMap((entry) => [entry.item, entry.rule]),
     ];
 
@@ -38,7 +40,7 @@ describe("privacy disclosure content", () => {
     }
   });
 
-  test("lists all verified cookie and localStorage keys and required external references", () => {
+  test("lists all verified cookie, localStorage, and sessionStorage keys and required external references", () => {
     expect(cookieEntries.map((entry) => entry.key)).toEqual([
       "g13-language",
       "better-auth.session_token",
@@ -56,6 +58,11 @@ describe("privacy disclosure content", () => {
       "cs-courses:roadmap",
       "lecturer-review-browser-id",
       "lecturer-pending-reviews:<lecturerId>",
+    ]);
+    expect(sessionStorageEntries.map((entry) => entry.key)).toEqual([
+      "tsr-scroll-restoration-v1_3",
+      "tanstack_router_reload:<error>",
+      "lecturer-review-draft:<lecturerId>",
     ]);
 
     expect(TURNSTILE_PRIVACY_ADDENDUM_URL).toBe(

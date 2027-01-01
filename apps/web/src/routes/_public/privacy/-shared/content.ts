@@ -161,6 +161,27 @@ export const localStorageEntries = [
   },
 ] as const;
 
+export const sessionStorageEntries = [
+  {
+    key: "tsr-scroll-restoration-v1_3",
+    purpose:
+      "Remembers scroll positions so going back or reloading returns you to the same place on the page.",
+    lifetime: "Until you close the tab",
+  },
+  {
+    key: "tanstack_router_reload:<error>",
+    purpose:
+      "Records that a page was reloaded once after part of it failed to load, so it does not keep reloading.",
+    lifetime: "Until you close the tab",
+  },
+  {
+    key: "lecturer-review-draft:<lecturerId>",
+    purpose:
+      "Your unfinished review for a specific lecturer (course, term, ratings, text, and any display name you typed), so it survives a reload or going back. It is not sent anywhere until you submit.",
+    lifetime: "Removed when you submit the review or close the tab",
+  },
+] as const;
+
 export const retentionEntries = [
   {
     item: "Moderator notifications",
@@ -172,7 +193,7 @@ export const retentionEntries = [
   },
   {
     item: "Lecturer reviews and likes",
-    rule: "Kept until moderated (hidden or soft-deleted) or removed by a maintainer. Lecturer pages are served with Cache-Control: no-store, so hidden or removed reviews disappear on the next page load.",
+    rule: "Kept until moderated (hidden or soft-deleted) or removed by a maintainer. A lecturer's own page is served with Cache-Control: no-store, so hidden or removed reviews disappear on the next page load. The lecturer list is cached without review text; the cache is cleared when a review changes and expires within 10 minutes otherwise.",
   },
   {
     item: "Auth sessions and cookies",
@@ -188,6 +209,6 @@ export const retentionEntries = [
   },
   {
     item: "Browser storage",
-    rule: "You can remove cookies and localStorage entries at any time through your browser settings.",
+    rule: "You can remove cookies, localStorage, and sessionStorage entries at any time through your browser settings.",
   },
 ] as const;

@@ -106,10 +106,13 @@ Jika perbaikan perlu terbit sebelum perubahan lain di `staging`, buat branch
 ke `main` dengan label `release:patch`. Setelah rilis, gabungkan `main` kembali
 ke `staging` agar riwayat perbaikan terbawa.
 
-Workflow memverifikasi PR dan label sebelum deploy produksi. Setelah deploy
-berhasil, workflow menandai commit yang dideploy dengan tag SemVer dan
-menerbitkan catatan awal. Maintainer memperbarui catatan itu dalam bahasa
-Indonesia dan mempertahankan tautan perbandingan serta atribusi kontributor.
+Workflow memverifikasi PR dan label sebelum deploy produksi. Setelah deploy,
+workflow memastikan situs produksi menyajikan commit itu dan halaman pentingnya
+terbuka, lalu menandai commit dengan tag SemVer dan menerbitkan catatan awal.
+Jika pemeriksaan gagal, tag dan catatan tidak diterbitkan dan tidak ada rollback
+otomatis. Jika penyebabnya hanya sementara, jalankan ulang job yang gagal.
+Maintainer memperbarui catatan itu dalam bahasa Indonesia dan mempertahankan
+tautan perbandingan serta atribusi kontributor.
 
 ## Koreksi kurikulum
 

@@ -2,7 +2,9 @@ import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
 import type { PlannedCourse, Roadmap } from "../-shared/planner";
 import type { PlanningInput } from "../-shared/planning-input";
+import { lastPlanningSemester } from "../-shared/schedule";
 import { ElectiveReplacement } from "./ElectiveReplacement";
+import { FailedCourse } from "./FailedCourse";
 
 const kinds = {
   required: "Wajib",
@@ -34,7 +36,7 @@ export function RoadmapCourseNotes({
       )
     : [];
   return (
-    <div className="space-y-3">
+    <div className="grid justify-items-start gap-3">
       <Typography as="p" variant="paragraph" className="m-0">
         {text(kinds[item.kind])}{" "}
         {item.passed
@@ -51,6 +53,12 @@ export function RoadmapCourseNotes({
           {text("Confirm with your program.")}
         </Typography>
       )}
+      {(item.kind === "required" || item.kind === "interest") &&
+        !item.passed &&
+        !repeated &&
+        item.semester < lastPlanningSemester && (
+          <FailedCourse key={item.course.id} item={item} plan={plan} input={input} />
+        )}
       {item.kind === "elective" && !item.passed && (
         <ElectiveReplacement
           key={item.course.id}

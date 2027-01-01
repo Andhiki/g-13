@@ -1,7 +1,7 @@
 // Derived styling. See THIRD_PARTY_NOTICES.md.
 import { Switch as SwitchPrimitive, SwitchThumb } from "@ui-sdk/react/switch";
 import type { ComponentProps } from "react";
-import { cn } from "cn";
+import { cn } from "./tv";
 
 function SwitchRoot({
   className,

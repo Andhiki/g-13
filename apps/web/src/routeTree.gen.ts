@@ -26,6 +26,7 @@ import { Route as PublicResourcesRouteImport } from './routes/_public/resources'
 import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
 import { Route as ApiCurriculumRouteImport } from './routes/api/curriculum'
+import { Route as ApiLecturersRouteImport } from './routes/api/lecturers'
 import { Route as DashboardAuthenticatedRouteRouteImport } from './routes/dashboard/_authenticated/route'
 import { Route as PublicAlumniAllRouteImport } from './routes/_public/alumni_.all'
 import { Route as PublicLecturersIndexRouteImport } from './routes/_public/lecturers.index'
@@ -125,6 +126,11 @@ const ApiAlumniRoute = ApiAlumniRouteImport.update({
 const ApiCurriculumRoute = ApiCurriculumRouteImport.update({
   id: '/api/curriculum',
   path: '/api/curriculum',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLecturersRoute = ApiLecturersRouteImport.update({
+  id: '/api/lecturers',
+  path: '/api/lecturers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardAuthenticatedRouteRoute =
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
+  '/api/lecturers': typeof ApiLecturersRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
+  '/api/lecturers': typeof ApiLecturersRoute
   '/': typeof PublicIndexRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/_public/roadmap': typeof PublicRoadmapRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
+  '/api/lecturers': typeof ApiLecturersRoute
   '/_public/': typeof PublicIndexRoute
   '/_public/alumni_/all': typeof PublicAlumniAllRoute
   '/_public/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/roadmap'
     | '/api/alumni'
     | '/api/curriculum'
+    | '/api/lecturers'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
     | '/api/auth/$'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/roadmap'
     | '/api/alumni'
     | '/api/curriculum'
+    | '/api/lecturers'
     | '/'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
@@ -394,6 +405,7 @@ export interface FileRouteTypes {
     | '/_public/roadmap'
     | '/api/alumni'
     | '/api/curriculum'
+    | '/api/lecturers'
     | '/_public/'
     | '/_public/alumni_/all'
     | '/_public/lecturers/$lecturerId'
@@ -422,6 +434,7 @@ export interface RootRouteChildren {
   DotwellKnownArdDotjsonRoute: typeof DotwellKnownArdDotjsonRoute
   ApiAlumniRoute: typeof ApiAlumniRoute
   ApiCurriculumRoute: typeof ApiCurriculumRoute
+  ApiLecturersRoute: typeof ApiLecturersRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -544,6 +557,13 @@ declare module '@tanstack/react-router' {
       path: '/api/curriculum'
       fullPath: '/api/curriculum'
       preLoaderRoute: typeof ApiCurriculumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/lecturers': {
+      id: '/api/lecturers'
+      path: '/api/lecturers'
+      fullPath: '/api/lecturers'
+      preLoaderRoute: typeof ApiLecturersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/_authenticated': {
@@ -748,6 +768,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownArdDotjsonRoute: DotwellKnownArdDotjsonRoute,
   ApiAlumniRoute: ApiAlumniRoute,
   ApiCurriculumRoute: ApiCurriculumRoute,
+  ApiLecturersRoute: ApiLecturersRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

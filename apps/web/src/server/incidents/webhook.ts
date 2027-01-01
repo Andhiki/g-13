@@ -67,37 +67,46 @@ export class ErrorWebhook extends Context.Service<
   {
     /** False when no webhook is configured, as in local development and E2E. */
     enabled(): boolean;
+    /** The deployed Worker version, shown in every message. */
+    readonly version: string;
     post(message: WebhookMessage): Effect.Effect<string | null>;
     edit(messageId: string, message: WebhookMessage): Effect.Effect<void>;
   }
 >()("g13/incidents/ErrorWebhook") {
   /** Discord over HTTP. Needs `HttpClient`. */
-  static readonly layer = Layer.effect(
-    ErrorWebhook,
-    Effect.map(HttpClient.HttpClient, (client) => {
-      const whenConfigured = <A>(
-        run: (webhook: string) => Effect.Effect<A, never, HttpClient.HttpClient>,
-        fallback: A,
-      ) => {
-        const webhook = errorWebhookUrl();
-        return webhook
-          ? run(webhook).pipe(Effect.provideService(HttpClient.HttpClient, client))
-          : Effect.succeed(fallback);
-      };
-      return ErrorWebhook.of({
-        enabled: () => errorWebhookUrl() !== undefined,
-        post: (message) => whenConfigured((webhook) => postIncidentMessage(webhook, message), null),
-        edit: (messageId, message) =>
-          whenConfigured((webhook) => editIncidentMessage(webhook, messageId, message), undefined),
-      });
-    }),
-  );
+  static readonly layer = (version: string) =>
+    Layer.effect(
+      ErrorWebhook,
+      Effect.map(HttpClient.HttpClient, (client) => {
+        const whenConfigured = <A>(
+          run: (webhook: string) => Effect.Effect<A, never, HttpClient.HttpClient>,
+          fallback: A,
+        ) => {
+          const webhook = errorWebhookUrl();
+          return webhook
+            ? run(webhook).pipe(Effect.provideService(HttpClient.HttpClient, client))
+            : Effect.succeed(fallback);
+        };
+        return ErrorWebhook.of({
+          enabled: () => errorWebhookUrl() !== undefined,
+          version,
+          post: (message) =>
+            whenConfigured((webhook) => postIncidentMessage(webhook, message), null),
+          edit: (messageId, message) =>
+            whenConfigured(
+              (webhook) => editIncidentMessage(webhook, messageId, message),
+              undefined,
+            ),
+        });
+      }),
+    );
 
   /** Reporting off, for the local-e2e Worker. */
   static readonly disabledLayer = Layer.succeed(
     ErrorWebhook,
     ErrorWebhook.of({
       enabled: () => false,
+      version: "",
       post: () => Effect.succeed(null),
       edit: () => Effect.void,
     }),

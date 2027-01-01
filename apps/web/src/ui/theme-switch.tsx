@@ -107,7 +107,6 @@ export function ThemeSwitch() {
                 value={choice}
                 aria-label={t(`settings.${choice}`)}
                 title={t(`settings.${choice}`)}
-                className="focus-visible:ring-2 focus-visible:ring-primary-base"
               >
                 <Icon className="size-4" aria-hidden="true" />
               </SegmentedControl.Item>
