@@ -9,7 +9,10 @@ import {
   AdminInspectorPanel,
 } from "@/routes/dashboard/_authenticated/-components/AdminInspector";
 import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
-import type { RelationOption } from "@/routes/dashboard/_authenticated/-components/RelationField";
+import type {
+  RelationChange,
+  RelationOption,
+} from "@/routes/dashboard/_authenticated/-components/RelationField";
 import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { prerequisiteRejection } from "@/server/curricula/errors";
@@ -61,12 +64,11 @@ export function CurriculumCourseInspector({
     return prerequisiteErrors[rejection.reason];
   };
   const refresh = () => queryClient.invalidateQueries(curriculumEditInvalidation);
-  const savePrerequisites = (timing: PrerequisiteTiming) => async (ids: CurriculumCourseId[]) => {
-    await setAdminPrerequisites({
-      data: { ...target, timing, prerequisiteIds: ids },
-    });
-    await refresh();
-  };
+  const savePrerequisites =
+    (timing: PrerequisiteTiming) => async (change: RelationChange<CurriculumCourseId>) => {
+      await setAdminPrerequisites({ data: { ...target, timing, ...change } });
+      await refresh();
+    };
 
   return (
     <AdminInspectorPanel
@@ -137,7 +139,7 @@ export function CurriculumCourseInspector({
         emptyText="No courses match this search."
         errorMessage={relationSaveError}
         onOpen={(courseId) => void navigate({ to: "/dashboard/courses", search: { q: courseId } })}
-        onChange={async ([courseId]) => {
+        onChange={async ({ add: [courseId] }) => {
           await linkAdminCatalogCourse({
             data: { ...target, courseId: courseId ?? null },
           });
@@ -176,35 +178,32 @@ function RequiredByField({
       .map((edge) => ({ dependent, timing: edge.timing })),
   );
   const timingOf = new Map(links.map(({ dependent, timing }) => [dependent.id, timing]));
-  async function save(next: CurriculumCourseId[]) {
-    const chosen = new Set(next);
-    const added = courses.filter((entry) => chosen.has(entry.id) && !timingOf.has(entry.id));
-    const removed = links.filter(({ dependent }) => !chosen.has(dependent.id));
+  async function save({ add, remove }: RelationChange<CurriculumCourseId>) {
     await Promise.all([
-      ...added.map((dependent) =>
+      ...courses
+        .filter((entry) => add.includes(entry.id))
+        .map((dependent) =>
+          setAdminPrerequisites({
+            data: {
+              curriculumId,
+              curriculumCourseId: dependent.id,
+              timing: "before",
+              add: [course.id],
+              after: dependent.prerequisites.at(-1)?.id ?? null,
+              remove: [],
+            },
+          }),
+        ),
+      ...remove.map((dependentId) =>
         setAdminPrerequisites({
           data: {
             curriculumId,
-            curriculumCourseId: dependent.id,
-            timing: "before",
-            prerequisiteIds: [
-              ...dependent.prerequisites
-                .filter((edge) => edge.timing === "before")
-                .map((edge) => edge.id),
-              course.id,
-            ],
-          },
-        }),
-      ),
-      ...removed.map(({ dependent, timing }) =>
-        setAdminPrerequisites({
-          data: {
-            curriculumId,
-            curriculumCourseId: dependent.id,
-            timing,
-            prerequisiteIds: dependent.prerequisites
-              .filter((entry) => entry.timing === timing && entry.id !== course.id)
-              .map((entry) => entry.id),
+            curriculumCourseId: dependentId,
+            // A course added a moment ago is not in `links` yet; it was added as `before`.
+            timing: timingOf.get(dependentId) ?? "before",
+            add: [],
+            after: null,
+            remove: [course.id],
           },
         }),
       ),

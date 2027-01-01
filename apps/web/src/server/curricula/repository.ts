@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { courses } from "@g13/db/schema/courses";
@@ -22,6 +22,7 @@ import { Database, listTable, listValues } from "../database";
 import type { DrizzleDatabase } from "../database";
 import { lecturerRatingColumns } from "../lecturers/repository";
 import { visibleReview } from "../reviews/repository";
+import type { SetPrerequisitesInput } from "./schemas";
 
 const placementColumns = {
   section: coursePlacements.section,
@@ -137,9 +138,9 @@ export function curriculumCourseExists(
 }
 
 /**
- * Whether making `prerequisiteIds` the course's prerequisites of `timing` would need the course
+ * Whether adding `prerequisiteIds` as the course's prerequisites of `timing` would need the course
  * before itself: some chain of courses leads from it to one of them, with a `before` edge on the
- * way round. The chain leaves out edges into the course itself, so replacing those does not
+ * way round. The chain leaves out edges into the course itself, so changing those does not
  * change the answer and every statement of one batch can ask it.
  */
 function closesCycle(
@@ -164,37 +165,53 @@ function closesCycle(
 }
 
 /**
- * Makes `prerequisiteIds` the course's prerequisites of `timing`, in that order, in one D1 batch.
- * A course that was a prerequisite of the other timing moves to this one, since a pair has one
- * timing. Returns false, changing nothing, when the course would then be needed before itself:
- * the write itself decides, so two moderators saving at once cannot close a cycle together.
+ * Adds and removes prerequisites of `timing` in one D1 batch, leaving the course's others alone so
+ * two moderators can edit them at once. Added ones are listed after `after`, first when it is null,
+ * or last when the course no longer has it. A course that was a prerequisite of the other timing
+ * moves to this one, since a pair has one timing. Returns false, changing nothing, when the course
+ * would then be needed before itself: the write itself decides, so two moderators saving at once
+ * cannot close a cycle together.
  */
-export function replacePrerequisites(
-  curriculumId: CurriculumId,
-  curriculumCourseId: CurriculumCourseId,
-  timing: PrerequisiteTiming,
-  prerequisiteIds: readonly CurriculumCourseId[],
-) {
+export function changePrerequisites({
+  curriculumId,
+  curriculumCourseId,
+  timing,
+  add,
+  after,
+  remove,
+}: SetPrerequisitesInput) {
   return Database.query(async (db) => {
-    const dropped = and(
+    const ofCourse = and(
       eq(curriculumPrerequisites.curriculumId, curriculumId),
       eq(curriculumPrerequisites.curriculumCourseId, curriculumCourseId),
-      eq(curriculumPrerequisites.timing, timing),
-      notInArray(curriculumPrerequisites.prerequisiteId, listValues(prerequisiteIds)),
     );
-    if (prerequisiteIds.length === 0) {
+    const removed = and(
+      ofCourse,
+      eq(curriculumPrerequisites.timing, timing),
+      inArray(curriculumPrerequisites.prerequisiteId, listValues(remove)),
+    );
+    if (add.length === 0) {
       // Dropping prerequisites never closes a cycle.
-      await db.delete(curriculumPrerequisites).where(dropped);
+      await db.delete(curriculumPrerequisites).where(removed);
       return true;
     }
-    const allowed = sql`not ${closesCycle(curriculumId, curriculumCourseId, timing, prerequisiteIds)}`;
+    const allowed = sql`not ${closesCycle(curriculumId, curriculumCourseId, timing, add)}`;
+    const { position, prerequisiteId } = curriculumPrerequisites;
+    const start =
+      after === null
+        ? sql`0`
+        : sql`coalesce(
+            (select ${position} + 1 from ${curriculumPrerequisites} where ${ofCourse} and ${prerequisiteId} = ${after}),
+            (select max(${position}) + 1 from ${curriculumPrerequisites} where ${ofCourse}),
+            0
+          )`;
     const [, saved] = await db.batch([
-      db.delete(curriculumPrerequisites).where(and(dropped, allowed)),
+      db.delete(curriculumPrerequisites).where(and(removed, allowed)),
       db
         .insert(curriculumPrerequisites)
         // The `where` also keeps SQLite from reading the upsert's ON as a join condition.
         .select(
-          sql`select ${curriculumId}, ${curriculumCourseId}, value, ${timing}, key from ${listTable(prerequisiteIds)} where ${allowed}`,
+          sql`select ${curriculumId}, ${curriculumCourseId}, value, ${timing}, ${start} + key from ${listTable(add)} where ${allowed}`,
         )
         .onConflictDoUpdate({
           target: [
