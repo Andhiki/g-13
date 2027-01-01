@@ -24,7 +24,7 @@ const liveIntegrationsLayer = Layer.mergeAll(
   reviewIntegrationsLayer,
   AlumniUpstream.layer,
   RequestIdentity.layer,
-  ErrorWebhook.layer,
+  ErrorWebhook.layer(env.CF_VERSION_METADATA.id),
 ).pipe(Layer.provide(FetchHttpClient.layer));
 
 // The only place a build mode picks a stand-in. Production builds fold the

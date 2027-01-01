@@ -28,9 +28,9 @@ const csrf = createCsrfMiddleware({ filter: (context) => context.handlerType ===
 
 const incidentContext = createMiddleware({ type: "function" }).server(
   async ({ next, serverFnMeta, data }) => {
-    const { recordIncidentServerFn } = await import("./server/incidents/capture");
-    recordIncidentServerFn({ name: serverFnMeta.name, filename: serverFnMeta.filename }, data);
-    return next();
+    const { runIncidentServerFn } = await import("./server/incidents/capture");
+    const { name, filename } = serverFnMeta;
+    return runIncidentServerFn({ name, filename }, data, () => next());
   },
 );
 
