@@ -97,7 +97,7 @@ function AlumniDirectoryResults({ data }: { data: AlumniDirectoryData }) {
   const letters = [...new Set(filtered.map((item) => letterOf(item.name)))];
 
   return (
-    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-5 py-8 text-text-strong-950 sm:px-8 lg:px-12">
+    <main className="min-h-[calc(100dvh-var(--app-header-height))] bg-bg-white-0 px-4 py-8 text-text-strong-950 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
         <header className="max-w-2xl">
           <Link

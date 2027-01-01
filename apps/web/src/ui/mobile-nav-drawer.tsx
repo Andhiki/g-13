@@ -23,17 +23,17 @@ export function MobileNavDrawer({
     <Drawer.Root open={menuOpen} onOpenChange={onOpenChange} side="right">
       <Drawer.Content
         aria-describedby={undefined}
-        className="w-[min(85vw,340px)] max-w-none pt-0 text-text-strong-950 md:hidden"
+        className="w-[min(85vw,340px)] max-w-none pt-0 text-text-strong-950 lg:hidden"
       >
         <Drawer.Title className="sr-only">{t("navigation.label")}</Drawer.Title>
-        <div className="flex h-[var(--app-header-height)] shrink-0 items-center justify-between border-b border-stroke-soft-200 px-4 pt-[env(safe-area-inset-top)]">
+        <div className="flex h-[var(--app-header-height)] shrink-0 items-center justify-between border-b border-stroke-soft-200 px-4 pt-[env(safe-area-inset-top)] md:px-6">
           {brandLogo}
           <Drawer.Close asChild>
             <Button.Root
               data-drawer-no-drag=""
               variant="neutral"
               mode="ghost"
-              className="size-11 p-2.5"
+              iconOnly
               aria-label={t("navigation.close")}
             >
               {menuIcon}
