@@ -13,11 +13,13 @@ export function AdminTableHeader({ columns, children }: { columns: string; child
 }
 
 export function AdminTableRow({
+  id,
   className,
   selected,
   onSelect,
   children,
 }: {
+  id?: string;
   className: string;
   selected: boolean;
   onSelect: () => void;
@@ -27,6 +29,7 @@ export function AdminTableRow({
     // A pointer shortcut; each row's inspect button is the keyboard path.
     // react-doctor-disable-next-line react-doctor/click-events-have-key-events,react-doctor/no-noninteractive-element-interactions
     <article
+      id={id}
       data-selected={selected}
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest("button, a")) return;

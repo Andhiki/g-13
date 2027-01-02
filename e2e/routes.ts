@@ -17,6 +17,7 @@ export const publicRoutes = [
     primary: /dosen dan ulasan|ulasan dosen|lecturers and reviews/i,
     navigation: /^dosen$|^lecturers$/i,
   },
+  { path: "/tebak", primary: /^tebak matkul$|^guess the course$/i },
 ] as const;
 
 export const protectedRoutes = [

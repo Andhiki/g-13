@@ -63,6 +63,7 @@ function AdminUsersPage() {
     rows: visibleRows,
     pagination,
   } = useAdminList(
+    userStatuses,
     "all",
     (nextOffset, nextStatus: UserStatus) => adminUsersQuery(nextOffset, nextStatus),
     initialData.hasRows,
@@ -117,7 +118,7 @@ function AdminUsersPage() {
               : value === "pending"
                 ? "Pending approval"
                 : "Approved",
-          has: hasRows[value],
+          has: value === "pending" && hasRows.pending,
         }))}
         activeTab={userStatus}
         onTabChange={switchStatus}
@@ -137,7 +138,7 @@ function AdminUsersPage() {
           )
         }
         {...listState}
-        errorMessage="Could not load accounts. Refresh or sign in again."
+        errorMessage="Could not load accounts. Try again or sign in again."
         pagination={{ ...pagination, label: "accounts" }}
         columns={userTableColumns}
         header={

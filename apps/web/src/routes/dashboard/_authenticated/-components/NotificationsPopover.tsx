@@ -68,7 +68,10 @@ function NotificationPopoverItem({
             iconOnly
             aria-label={text("action.open")}
             title={text("action.open")}
-            onClick={onClose}
+            onClick={() => {
+              onRead(item.id);
+              onClose();
+            }}
           >
             <Link to={linkTarget.to} search={linkTarget.search}>
               <RiExternalLinkLine className="size-3.5" />

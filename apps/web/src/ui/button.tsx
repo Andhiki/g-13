@@ -133,7 +133,7 @@ export const buttonVariants = tv({
       variant: "neutral",
       mode: "ghost",
       steady: true,
-      class: "disabled:text-text-sub-600",
+      class: "disabled:bg-transparent",
     },
   ],
   defaultVariants: { variant: "primary", mode: "filled", size: "medium" },

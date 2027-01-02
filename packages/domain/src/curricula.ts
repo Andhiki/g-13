@@ -169,3 +169,11 @@ export const CurriculumEdition = Schema.Struct({
   relations: Schema.Array(PrerequisiteRelation),
 });
 export type CurriculumEdition = typeof CurriculumEdition.Type;
+
+/** The separate topics one edition's syllabus lists for a course, in printed order. */
+export const CourseTopics = Schema.Struct({
+  curriculumId: CurriculumId,
+  courseId: CurriculumCourseId,
+  topics: Schema.Array(Schema.String),
+});
+export type CourseTopics = typeof CourseTopics.Type;

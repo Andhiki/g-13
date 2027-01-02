@@ -144,8 +144,14 @@ export const localStorageEntries = [
   {
     key: "cs-courses:roadmap",
     purpose:
-      "Saves your personal roadmap quiz answers locally. Active roadmap choices are also encoded in the /roadmap URL query string (for example kurikulum, minat, iup, paparan, magang, durasi, lulus, semesterPaparan, ganti, semester, selesai, langkah, hasil) so links can be shared.",
+      "Saves your personal roadmap quiz answers locally. Active roadmap choices are also encoded in the /roadmap URL query string (for example kurikulum, minat, iup, paparan, magang, durasi, lulus, semesterPaparan, ganti, semester, selesai, pindah, batas, langkah, hasil) so links can be shared.",
     lifetime: "Until cleared or reset when no curriculum is selected",
+  },
+  {
+    key: "cs-courses:puzzle",
+    purpose:
+      "Saves the day's puzzle number and the courses you guessed on /tebak, so a reload continues the same game.",
+    lifetime: "Replaced when you play the next day's puzzle",
   },
   {
     key: "lecturer-review-browser-id",

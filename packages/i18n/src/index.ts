@@ -149,6 +149,7 @@ declare module "i18next" {
       notifications: Record<string, string>;
       faq: Record<string, string>;
       privacy: Record<string, string>;
+      tebak: Record<string, string>;
     };
   }
 }

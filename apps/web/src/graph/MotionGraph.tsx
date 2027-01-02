@@ -180,6 +180,26 @@ function buildTransitionNodes<N extends Node>(targets: N[], leaving: N[], animat
   return next;
 }
 
+type GraphInput<N extends Node> = {
+  nodes: N[];
+  selectedId: string | null;
+  resetKey: string;
+  navigation: { semester: number } | null;
+  active: boolean;
+};
+
+/** Whether only the semester to show changed: GraphFocus pans there, and no card or line moves. */
+function onlyCameraMoves<N extends Node>(before: GraphInput<N>, next: GraphInput<N>) {
+  return (
+    before.navigation !== next.navigation &&
+    before.nodes === next.nodes &&
+    before.selectedId === null &&
+    next.selectedId === null &&
+    before.resetKey === next.resetKey &&
+    before.active === next.active
+  );
+}
+
 /** Marks the graph element while zoomed out, holding the mark still while anything moves. */
 function useCompactNodes(element: HTMLDivElement | null, moving: boolean) {
   const compact = useStore((state) => state.transform[2] < 0.7);
@@ -202,14 +222,7 @@ function useMotionGraphRouting<N extends Node>({
   resetKey,
   navigation,
   active,
-}: {
-  nodes: N[];
-  edges: Edge[];
-  selectedId: string | null;
-  resetKey: string;
-  navigation: { semester: number } | null;
-  active: boolean;
-}) {
+}: GraphInput<N> & { edges: Edge[] }) {
   const { getViewport, setViewport, getInternalNode, viewportInitialized } = useReactFlow();
   const [routes, setRoutes] = useState<Awaited<ReturnType<typeof getConnectionRoutes>>>(new Map());
   const [initialized, setInitialized] = useState(false);
@@ -226,9 +239,10 @@ function useMotionGraphRouting<N extends Node>({
   const measurements = useRef(new Map<string, NodeMeasurement>());
   const [routingError, setRoutingError] = useState<Error>();
   const motion = useRef({
-    previous: { selectedId, resetKey, navigation, active },
+    previous: { nodes, selectedId, resetKey, navigation, active },
     cameraMoving: false,
     inFlight: false,
+    settled: false,
     offset: { x: 0, y: 0 },
   });
   // Edges restyle on hover; routes are recomputed when nodes move, reading the edges then.
@@ -240,7 +254,11 @@ function useMotionGraphRouting<N extends Node>({
     const reset = before.resetKey !== resetKey || before.navigation !== navigation;
     const selectionChanged = before.selectedId !== selectedId;
     const returning = !reset && selectionChanged && selectedId === null;
-    motion.current.previous = { selectedId, resetKey, navigation, active };
+    const next = { nodes, selectedId, resetKey, navigation, active };
+    motion.current.previous = next;
+    const { settled, offset } = motion.current;
+    if (settled && offset.x === 0 && offset.y === 0 && onlyCameraMoves(before, next)) return;
+    motion.current.settled = false;
     if (reset) motion.current.offset = { x: 0, y: 0 };
     const elements = new Map(
       Array.from(element.querySelectorAll<HTMLElement>(".react-flow__node")).map((node) => [
@@ -331,14 +349,15 @@ function useMotionGraphRouting<N extends Node>({
       if (progress < 1) frame = requestAnimationFrame(render);
       else if (routesReady) {
         motion.current.inFlight = false;
+        motion.current.settled = true;
         setMoving(false);
         current.current = targets;
         setDisplayed(targets);
       }
     };
-    const next = buildTransitionNodes(targets, leaving, animate);
-    current.current = next;
-    setDisplayed(next);
+    const transition = buildTransitionNodes(targets, leaving, animate);
+    current.current = transition;
+    setDisplayed(transition);
     started = performance.now();
     // react-doctor-disable-next-line react-doctor/effect-raf-loop-needs-cancel
     if (returning && animate) frame = requestAnimationFrame(render);

@@ -93,6 +93,7 @@ it(
           moderateLecturerReview(db, actor, {
             reviewId: ReviewId.make("review"),
             action: "hide",
+            from: "published",
           }),
       );
 
@@ -115,6 +116,7 @@ it(
         await moderateLecturerReview(db, maintainer, {
           reviewId: ReviewId.make("review"),
           action: "hide",
+          from: "published",
         }),
       ).toEqual({ data: { reviewId: ReviewId.make("review"), action: "hide" }, error: null });
       expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
@@ -130,6 +132,7 @@ it(
         await moderateLecturerReview(db, admin, {
           reviewId: ReviewId.make("review"),
           action: "restore",
+          from: "hidden",
         }),
       ).toEqual({ data: { reviewId: ReviewId.make("review"), action: "restore" }, error: null });
       expect((await run(getLecturerDetail(LecturerId.make("lecturer"))))?.lecturer).toMatchObject({
@@ -148,19 +151,25 @@ it(
         await moderateLecturerReview(db, admin, {
           reviewId: ReviewId.make("review"),
           action: "delete",
+          from: "published",
         }),
       ).toEqual({ data: { reviewId: ReviewId.make("review"), action: "delete" }, error: null });
       expect((await getLecturerReviewsPage(db, firstReviewPage)).reviews).toEqual([]);
       await expectTabs(db, admin, ["all", "deleted"]);
       for (const action of ["restore", "hide", "delete"] as const) {
         expect(
-          await moderateLecturerReview(db, admin, { reviewId: ReviewId.make("review"), action }),
+          await moderateLecturerReview(db, admin, {
+            reviewId: ReviewId.make("review"),
+            action,
+            from: "published",
+          }),
         ).toEqual(errorResult("CONFLICT"));
       }
       expect(
         await moderateLecturerReview(db, admin, {
           reviewId: ReviewId.make("missing-review"),
           action: "hide",
+          from: "published",
         }),
       ).toEqual(errorResult("CONFLICT"));
     }),
@@ -216,6 +225,7 @@ it(
         await moderateLecturerReview(db, admin, {
           reviewId: ReviewId.make("to-approve"),
           action: "approve",
+          from: "pending",
         }),
       ).toEqual({
         data: { reviewId: ReviewId.make("to-approve"), action: "approve" },
@@ -230,6 +240,7 @@ it(
         await moderateLecturerReview(db, admin, {
           reviewId: ReviewId.make("to-hide"),
           action: "hide",
+          from: "pending",
         }),
       ).toEqual({ data: { reviewId: ReviewId.make("to-hide"), action: "hide" }, error: null });
       await expectTabs(db, admin, ["all", "published", "hidden"]);
@@ -277,7 +288,7 @@ it(
             status: from,
           }),
         );
-        const result = await moderateLecturerReview(db, admin, { reviewId, action });
+        const result = await moderateLecturerReview(db, admin, { reviewId, action, from });
         const review = resultData(await inspectReview(db, admin, reviewId));
         if (expected === null) {
           expect(result, move).toEqual(errorResult("CONFLICT"));

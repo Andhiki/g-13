@@ -19,7 +19,7 @@
   "Pending moderator review": "Pending moderator review",
   "Got it": "Got it",
   "Submission limit reached. Resets at {{time}}.": "Submission limit reached. Resets at {{time}}.",
-  "Reviews are temporarily unavailable. Please try again later.": "Reviews are temporarily unavailable. Please try again later.",
+  "Your review was not sent because of a problem on our side. Nothing you wrote is lost. Submit it again in a few minutes.": "Your review was not sent because of a problem on our side. Nothing you wrote is lost. Submit it again in a few minutes.",
   "Could not confirm submission. Refresh the page before trying again.": "Could not confirm submission. Refresh the page before trying again.",
   "Complete the security check and try again.": "Complete the security check and try again.",
   "The security check could not load. Check your connection, turn off any ad blocker for this page, then submit again.": "The security check could not load. Check your connection, turn off any ad blocker for this page, then submit again.",

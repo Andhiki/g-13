@@ -1,5 +1,5 @@
 import { and, eq, inArray, lt, notExists } from "drizzle-orm";
-import { Clock, Effect } from "effect";
+import { Cause, Clock, Effect } from "effect";
 import { NotificationEventId, NotificationId } from "@g13/domain/notifications";
 import type { NotificationPayload } from "@g13/domain/notifications";
 import type { UserId, UserRole } from "@g13/domain/users";
@@ -7,6 +7,7 @@ import { authUser } from "@g13/db/schema/auth";
 import { notificationEvents, notifications } from "@g13/db/schema/notifications";
 import { Database } from "../database";
 import type { DrizzleDatabase } from "../database";
+import { logDependencyFailure } from "../dependency-failure";
 
 type NotificationRecipients = {
   userIds?: readonly UserId[];
@@ -105,6 +106,26 @@ export const dispatchNotification = Effect.fn("dispatchNotification")(function* 
   const now = yield* Clock.currentTimeMillis;
   return yield* Database.query((db) => insertNotification(db, input, now));
 });
+
+/**
+ * Dispatches a notification beside work that must succeed without it. A failure
+ * is logged and dropped.
+ */
+export const dispatchOptionalNotification = (input: DispatchNotificationInput) =>
+  dispatchNotification(input).pipe(
+    Effect.catchCause((cause) =>
+      Effect.sync(() =>
+        logDependencyFailure({ dependency: "notifications", reason: failureReason(cause) }),
+      ),
+    ),
+  );
+
+// A failed query's own message can list its parameters, which hold names and emails; its cause does not.
+function failureReason(cause: Cause.Cause<never>): string {
+  const error = Cause.squash(cause);
+  if (!(error instanceof Error)) return "unknown_error";
+  return error.cause instanceof Error ? error.cause.message : error.name;
+}
 
 export const pruneOldNotifications = Effect.fn("pruneOldNotifications")(function* () {
   const cutoff = new Date((yield* Clock.currentTimeMillis) - RETENTION_MS);

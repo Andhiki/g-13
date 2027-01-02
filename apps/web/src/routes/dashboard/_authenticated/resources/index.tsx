@@ -32,6 +32,7 @@ import type {
   ResourceLifecycleInput,
 } from "@/server/resources/schemas";
 import { Typography } from "@/ui/typography";
+import { actionError } from "../-client/action-error";
 import { loadAdminRoute } from "../-client/admin-query";
 import { validateAdminListSearch } from "../-client/search-params";
 import { CatalogManagementPage } from "../-components/CatalogManagementPage";
@@ -100,7 +101,11 @@ function AdminResourcesPage() {
       ]);
       setOrderedIds(null);
     },
-    onError: () => setOrderedIds(null),
+    // Usually someone else reordered first, so the next try needs their order.
+    onError: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+      setOrderedIds(null);
+    },
   });
 
   function reorderResources(movedId: ResourceId, ids: ResourceId[]) {
@@ -158,7 +163,9 @@ function AdminResourcesPage() {
         reorderMutation.isError && (
           <div className="border-b border-stroke-soft-200 px-4 py-2">
             <Typography role="alert" variant="caption" color="danger">
-              Could not save the new order. Refresh and try again.
+              {actionError(reorderMutation.error, "Could not save the new order.", {
+                CONFLICT: "Someone changed the order. Try again.",
+              })}
             </Typography>
           </div>
         )

@@ -80,6 +80,7 @@ const routes = {
   "/api/alumni": null,
   "/api/curriculum": null,
   "/api/lecturers": null,
+  "/api/syllabus-topics": null,
   "/api/auth/$": null,
   "/dashboard": null,
   "/dashboard/announcements": null,
@@ -102,6 +103,7 @@ const routes = {
   "/roadmap": null,
   "/robots.txt": null,
   "/sitemap.xml": null,
+  "/tebak": null,
 } satisfies Record<FileRouteTypes["to"], null>;
 
 const serverFnTemplate = "/_serverFn/$serverFn";

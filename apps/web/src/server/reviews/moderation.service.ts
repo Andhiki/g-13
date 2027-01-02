@@ -1,5 +1,6 @@
 import type { ReviewId } from "@g13/domain/reviews";
 import type { Actor } from "@g13/domain/users";
+import { asc, desc } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { canModerate } from "@g13/auth";
 import { loadAdminList } from "../admin/list";
@@ -29,7 +30,9 @@ export const inspectReviews = Effect.fn("inspectReviews")(function* (
       statuses: reviewStatuses,
       statusCondition: moderationStatusCondition,
       searchColumns: moderationSearchColumns,
-      rows: selectModerationReviews,
+      // The queue starts with the review that has waited longest.
+      rows: (db, where, page) =>
+        selectModerationReviews(db, where, page, status === "pending" ? asc : desc),
       hasRows: hasModerationReviewRows,
     },
     actor,

@@ -56,6 +56,7 @@ describe("privacy disclosure content", () => {
       "g13-dismissed-announcements",
       "g13-star-nudge",
       "cs-courses:roadmap",
+      "cs-courses:puzzle",
       "lecturer-review-browser-id",
       "lecturer-pending-reviews:<lecturerId>",
     ]);

@@ -55,13 +55,14 @@ const passthroughPaths = new Set([
   "/api/alumni",
   "/api/curriculum",
   "/api/lecturers",
+  "/api/syllabus-topics",
   "/llms.txt",
   "/llms-full.txt",
   "/.well-known/ai-catalog.json",
   "/.well-known/ard.json",
 ]);
 const curriculumPages = new Set(["/", "/roadmap"]);
-const publicEdgePages = new Set(["/exam", "/faq", "/privacy", "/alumni"]);
+const publicEdgePages = new Set(["/exam", "/faq", "/privacy", "/alumni", "/tebak"]);
 const publicEdgeCacheHeaders = {
   "Cache-Control": "public, max-age=0, must-revalidate",
   "CDN-Cache-Control": "max-age=86400, stale-while-revalidate=604800, stale-if-error=86400",

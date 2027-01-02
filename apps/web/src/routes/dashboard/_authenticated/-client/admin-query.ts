@@ -19,15 +19,34 @@ export function adminQueryOptions<TData, TKey extends QueryKey, TSelect = TData>
   });
 }
 
-export function createAdminListQuery<Status extends string, TData>(
+/**
+ * For a list keyed by `[…, offset, status, query]`: paging keeps the current rows on screen until
+ * the next page arrives, while another tab or search starts empty.
+ */
+export function holdRowsWhilePaging<Data extends { rows: unknown[] }>(status: string, query = "") {
+  return (
+    previous: Data | undefined,
+    previousQuery: { queryKey: readonly unknown[] } | undefined,
+  ) => {
+    const [, , , previousStatus, previousSearch = ""] = previousQuery?.queryKey ?? [];
+    return previousStatus === status && previousSearch === query && previous?.rows.length
+      ? previous
+      : undefined;
+  };
+}
+
+export function createAdminListQuery<Status extends string, TData extends { rows: unknown[] }>(
   resource: string,
   defaultStatus: NoInfer<Status>,
   loader: (args: { data: { offset: number; status: Status; query: string } }) => Promise<TData>,
 ) {
   return (offset = 0, status: Status = defaultStatus, query = "") =>
-    adminQueryOptions(["admin", resource, offset, status, query] as const, () =>
-      loader({ data: { offset, status, query } }),
-    );
+    queryOptions({
+      ...adminQueryOptions(["admin", resource, offset, status, query] as const, () =>
+        loader({ data: { offset, status, query } }),
+      ),
+      placeholderData: holdRowsWhilePaging(status, query),
+    });
 }
 
 /** Runs a dashboard route loader and redirects auth failures to login or the review queue. */

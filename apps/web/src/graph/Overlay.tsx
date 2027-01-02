@@ -303,7 +303,7 @@ export function Overlay({
           {navigation}
         </div>
         <div className="relative flex min-w-0 flex-1 basis-0 flex-col items-end gap-3 max-[1100px]:contents">
-          <div className="flex min-h-10 w-[348px] items-center gap-2 max-[1100px]:order-1 max-[1100px]:w-full">
+          <div className="flex min-h-10 items-center gap-2 max-[440px]:gap-1.5 min-[1100px]:min-w-[348px] max-[1100px]:order-1 max-[1100px]:w-full">
             {home && <div className="pointer-events-auto shrink-0 min-[1100px]:hidden">{home}</div>}
             {leading && <div className="pointer-events-auto shrink-0">{leading}</div>}
             <div className="pointer-events-auto min-w-0 flex-1 min-[1100px]:order-2">{primary}</div>

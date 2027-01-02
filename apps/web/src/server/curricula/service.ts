@@ -1,6 +1,7 @@
 import type { CourseId } from "@g13/domain/courses";
 import type {
   AcademicRules,
+  CourseTopics,
   Curriculum,
   CurriculumCourse,
   CurriculumCourseId,
@@ -11,6 +12,7 @@ import type {
 import type { Actor } from "@g13/domain/users";
 import { Effect } from "effect";
 import { canModerate } from "@g13/auth";
+import { syllabusPoints } from "@/courses/course-utils";
 import { Forbidden } from "../http-failure";
 import {
   CatalogCourseUnavailable,
@@ -34,6 +36,7 @@ import {
   getCurriculumCourseDetails,
   getCurriculumEditionData,
   getPrerequisiteGraph,
+  getSyllabusRows,
 } from "./repository";
 import { courses } from "@g13/db/schema/courses";
 import { countActiveIds } from "../teaching/repository";
@@ -394,6 +397,26 @@ function composeCurriculumCatalog({
 
 /** Every edition, oldest first, for the public map and roadmap. */
 export const getCurriculumCatalog = Effect.map(getCurriculumCatalogData, composeCurriculumCatalog);
+
+/** What every course with a syllabus teaches, topic by topic, oldest edition first. */
+export const getSyllabusTopics = Effect.map(getSyllabusRows, (rows): CourseTopics[] =>
+  rows.flatMap(({ syllabus, ...course }) =>
+    syllabus
+      ? [
+          {
+            ...course,
+            topics: [
+              ...new Set(
+                [syllabus, ...(syllabus.alternatives ?? [])].flatMap((version) =>
+                  syllabusPoints(version.syllabus),
+                ),
+              ),
+            ],
+          },
+        ]
+      : [],
+  ),
+);
 
 export const getCourseDetails = Effect.fn("getCourseDetails")(function* (
   curriculumId: CurriculumId,

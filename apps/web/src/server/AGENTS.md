@@ -30,7 +30,7 @@ Most Effect examples in training data are Effect 3 and will not compile. The ins
 
 - Work outside a request (the notification cron, Better Auth hooks) runs through `runBackground`, on the same runtime as `runHandler`.
 - A feature that needs services beyond `Database` wires them in its own `layer.ts`, merged into `AppLayer` in `runtime.ts` (today only `reviews/`). Its tests provide doubles for them.
-- An external service is a `Context.Service` whose live `layer` needs `HttpClient` (`effect/http`) and decodes responses with `Schema`, failing closed to its own result instead of failing the program. Add its stand-in to `e2eIntegrationsLayer` in `src/test/adapters/`; `runtime.ts` is the only place that chooses between the two.
+- An external service is a `Context.Service` whose live `layer` needs `HttpClient` (`effect/http`) and decodes responses with `Schema`, failing closed: to its own result when the program can go on, as moderation does, or to a declared failure when it cannot, as `Captcha` does. Add its stand-in to `e2eIntegrationsLayer` in `src/test/adapters/`; `runtime.ts` is the only place that chooses between the two.
 
 ## Tests
 

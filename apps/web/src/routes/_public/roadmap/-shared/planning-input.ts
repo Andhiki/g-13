@@ -18,6 +18,8 @@ export type PlanningInput = {
   ganti: Record<string, string>;
   /** Null for a plan from semester 1. */
   progress: Progress | null;
+  /** Courses the student moved later, with the first semester each may take. */
+  moves: Record<string, number>;
   exposure: { kind: "none" } | { kind: Exposure; option: AcademicOption };
   internship:
     | { kind: "none" }
@@ -85,6 +87,9 @@ export function planningInput(
           ),
         }
       : null,
+    moves: Object.fromEntries(
+      Object.entries(answers.pindah ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+    ),
     exposure,
     internship,
   };

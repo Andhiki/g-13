@@ -8,7 +8,11 @@ import type {
 } from "@g13/domain/curricula";
 import type { LecturerId } from "@g13/domain/lecturers";
 import { isCore } from "@/courses/course-utils";
-import { loadCourseDetails, loadCurriculumCatalog } from "@/server/curricula/handler";
+import {
+  loadCourseDetails,
+  loadCurriculumCatalog,
+  loadSyllabusTopics,
+} from "@/server/curricula/handler";
 import { loadLecturerReviewsPage } from "@/server/reviews/handler";
 import type { LecturerReviewCursor, ReviewOrder } from "@/server/reviews/schemas";
 
@@ -96,6 +100,13 @@ export const curriculumQuizCatalogQuery = () =>
 export function useCurriculumQuizCatalog(): readonly CurriculumEdition[] {
   return useSuspenseQuery(curriculumQuizCatalogQuery()).data;
 }
+
+export const syllabusTopicsQuery = () =>
+  queryOptions({
+    queryKey: ["curricula", "topics"],
+    queryFn: () => loadSyllabusTopics(),
+    staleTime: STALE_TIME_MS,
+  });
 
 type CourseDetailsData = Awaited<ReturnType<typeof loadCourseDetails>>;
 export type CourseLecturer = CourseDetailsData["lecturers"][number];

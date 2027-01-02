@@ -10,8 +10,12 @@ import { RecordStatusBadge } from "@/routes/dashboard/_authenticated/-components
 import type { LecturerLifecycleInput } from "@/server/lecturers/schemas";
 import { setAdminLecturerCourses } from "@/server/teaching/handler";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LoadFailure } from "@/routes/dashboard/_authenticated/-components/LoadFailure";
 import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
-import { adminCourseOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
+import {
+  adminCourseOptionsQuery,
+  retryFailedLoads,
+} from "@/routes/dashboard/_authenticated/-client/relation-options";
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { adminLecturerCoursesQuery } from "../-client/queries";
 import type { AdminLecturer } from "./AdminLecturerRow";
@@ -20,7 +24,10 @@ function LecturerCourses({ lecturer }: { lecturer: AdminLecturer }) {
   const queryClient = useQueryClient();
   const courses = useQuery(adminLecturerCoursesQuery(lecturer.id));
   const options = useQuery(adminCourseOptionsQuery());
-  return (
+  const retry = retryFailedLoads(courses, options);
+  return retry ? (
+    <LoadFailure message="Could not load courses." onRetry={retry} />
+  ) : (
     <RelationField
       label="Courses"
       options={options.data ?? []}

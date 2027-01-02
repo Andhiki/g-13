@@ -1,3 +1,4 @@
+import { NextSemester } from "./NextSemester";
 import { RoadmapProgress } from "./RoadmapProgress";
 import { RoadmapShare } from "./RoadmapShare";
 import { useLocale } from "@/useLocale";
@@ -9,12 +10,14 @@ import { SemesterFilter } from "@/graph/SemesterFilter";
 import { semesterShortcuts } from "@/graph/graph-builder";
 import { RoadmapFilters } from "./RoadmapFilters";
 import { RoadmapNotes } from "./RoadmapNotes";
+import { RoadmapPlayback, usePlayback } from "./RoadmapPlayback";
 import { buttonVariants } from "@/ui/button";
 import { CourseDetails } from "@/courses/CourseDetails";
 import { useCourseTrail } from "@/courses/course-trail";
 import { Route } from "@/routes/_public/roadmap";
 import { passedCredits } from "../-shared/progress";
 import { getRoadmap } from "../-shared/roadmap-cache";
+import { lastPlanningSemester } from "../-shared/schedule";
 import { RoadmapGraph } from "./RoadmapGraph";
 import { useKeyboardShortcuts } from "@/ui/shortcuts";
 import { RoadmapCourseNotes } from "./RoadmapCourseNotes";
@@ -61,32 +64,13 @@ function useRoadmapSummary({
   );
 }
 
-export function RoadmapResult({
-  answers,
-  input,
-  update,
-  restart,
-}: {
-  restart: () => void;
-  answers: RoadmapSearch;
-  input: PlanningInput;
-  update: UpdateRoadmap;
-}) {
-  const { text } = useLocale("roadmap");
-  const plan = getRoadmap(input);
-  const summary = useRoadmapSummary({ plan, answers, input });
-  const [navigation, setNavigation] = useState<{ semester: number } | null>(null);
-  const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
-  const reportSemesters = (next: number[]) => {
-    setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
-  };
+/** The course open on the roadmap, kept in history so Back closes it. */
+function useOpenCourse(answers: RoadmapSearch) {
   const historyCourse = useLocation({ select: (location) => location.state.roadmapCourse });
   // The server renders without history state, so a reload opens the course after hydration.
   const selectedId = (useHydrated() && historyCourse) || null;
   const navigate = Route.useNavigate();
   const trail = useCourseTrail();
-  const view = answers.tampilan === "daftar" ? "list" : "map";
-  const [detailsHeight, setDetailsHeight] = useState(courseLayout.sheetHeights[0]);
   const choose = (id: string) => {
     if (id === selectedId) return;
     const { replace, state } = trail.open(selectedId !== null);
@@ -103,13 +87,46 @@ export function RoadmapResult({
     if (selectedId === null || trail.close()) return;
     void navigate({ search: answers, replace: true, resetScroll: false });
   };
+  return { selectedId, choose, closeCourse };
+}
+
+export function RoadmapResult({
+  answers,
+  input,
+  update,
+  restart,
+}: {
+  restart: () => void;
+  answers: RoadmapSearch;
+  input: PlanningInput;
+  update: UpdateRoadmap;
+}) {
+  const { text } = useLocale("roadmap");
+  const plan = getRoadmap(input);
+  const summary = useRoadmapSummary({ plan, answers, input });
+  const view = answers.tampilan === "daftar" ? "list" : "map";
+  // A saved or shared map opens where the student is, not at semesters they already passed. The
+  // list keeps the page's own scroll position, which Back restores.
+  const [navigation, setNavigation] = useState<{ semester: number } | null>(
+    view === "map" && input.progress ? { semester: input.progress.semester } : null,
+  );
+  const [visibleSemesters, setVisibleSemesters] = useState<number[]>([]);
+  const reportSemesters = (next: number[]) => {
+    setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
+  };
+  const navigate = Route.useNavigate();
+  const { selectedId, choose, closeCourse } = useOpenCourse(answers);
+  const [detailsHeight, setDetailsHeight] = useState(courseLayout.sheetHeights[0]);
   const lastSemester = Math.max(
     1,
     ...plan.courses.map((x) => x.semester),
     ...plan.activities.map((x) => x.semester),
   );
+  const playable = view === "map" && selectedId === null;
+  const playback = usePlayback({ playable, lastSemester, navigate: setNavigation });
   const navigateToSemester = (semester: number) => {
     if (semester > lastSemester) return;
+    playback.stop();
     closeCourse();
     setNavigation({ semester });
   };
@@ -127,6 +144,8 @@ export function RoadmapResult({
   useKeyboardShortcuts({
     ...semesterShortcuts(lastSemester, navigateToSemester),
     v: { run: toggleView, description: "Switch view" },
+    ...(playable ? { p: { run: playback.toggle, description: "Play my degree" } } : null),
+    ...(playback.playing === null ? null : { escape: playback.stop }),
   });
 
   return (
@@ -168,7 +187,7 @@ export function RoadmapResult({
         }
         leading={<ViewSwitch view={view} onToggle={toggleView} />}
         primary={
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 max-[440px]:gap-1.5">
             <RoadmapProgress
               input={input}
               answers={answers}
@@ -177,10 +196,22 @@ export function RoadmapResult({
                 setNavigation(semester > 1 ? { semester } : null);
               }}
             />
+            {input.progress && input.progress.semester < lastPlanningSemester && (
+              <NextSemester
+                input={input}
+                answers={answers}
+                update={(next) => update(next, { course: selectedId ?? undefined })}
+              />
+            )}
             <RoadmapShare selection={JSON.stringify(answers)} plan={plan} input={input} />
           </div>
         }
-        viewControl={<RoadmapNotes plan={plan} input={input} target={answers.lulus} />}
+        viewControl={
+          <div className="flex gap-2">
+            <RoadmapPlayback plan={plan} playable={playable} {...playback} />
+            <RoadmapNotes plan={plan} input={input} target={answers.lulus} />
+          </div>
+        }
       >
         <RoadmapFilters
           answers={answers}
@@ -198,6 +229,7 @@ export function RoadmapResult({
         <div
           aria-hidden={view !== "map"}
           inert={view !== "map"}
+          data-faded={playback.faded}
           className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden"
           style={{ opacity: view === "map" ? 1 : 0 }}
         >
