@@ -19,6 +19,7 @@ import { titlesByShortName } from "@/courses/short-names";
 import { adminSearchColumns } from "../admin/search";
 import { Database, sliceKeysetPage } from "../database";
 import type { DrizzleDatabase } from "../database";
+import { readHandledReviewNotifications } from "../notifications/repository";
 import { reviewSearchFields } from "./schemas";
 import { reviewTransitions } from "./moderation";
 import type { ModerateReviewInput } from "./moderation";
@@ -264,10 +265,11 @@ export function selectModerationReviews(
   db: DrizzleDatabase,
   where: SQL | undefined,
   page: { limit: number; offset: number },
+  order: typeof asc | typeof desc,
 ) {
   return withModerationJoins(db.select(moderationReviewColumns).from(reviews).$dynamic())
     .where(where)
-    .orderBy(desc(reviews.createdAt), desc(reviews.id))
+    .orderBy(order(reviews.createdAt), order(reviews.id))
     .limit(page.limit)
     .offset(page.offset);
 }
@@ -298,24 +300,30 @@ export function countModerationReviews(
 }
 
 /**
- * Applies a moderation action if the review's current state allows it. The
- * check and the write are one statement, so concurrent moderators cannot both
- * act on a stale state. Returns false for a missing review or an illegal move.
+ * Applies a moderation action if the review is still in the state the moderator
+ * saw and that state allows it. The check and the write are one statement, so
+ * concurrent moderators cannot both act on a stale state. Returns false for a
+ * missing review or an illegal move. A review that no longer waits also clears
+ * its notification for every moderator.
  */
 export function moderateReview(input: ModerateReviewInput, now: number) {
   return Database.query(async (db) => {
     const { from, to } = reviewTransitions[input.action];
-    const [updated] = await db
-      .update(reviews)
-      .set(to === "deleted" ? { deletedAt: new Date(now) } : { status: to })
-      .where(
-        and(
-          eq(reviews.id, input.reviewId),
-          isNull(reviews.deletedAt),
-          inArray(reviews.status, from),
-        ),
-      )
-      .returning({ id: reviews.id });
+    const [[updated]] = await db.batch([
+      db
+        .update(reviews)
+        .set(to === "deleted" ? { deletedAt: new Date(now) } : { status: to })
+        .where(
+          and(
+            eq(reviews.id, input.reviewId),
+            isNull(reviews.deletedAt),
+            eq(reviews.status, input.from),
+            inArray(reviews.status, from),
+          ),
+        )
+        .returning({ id: reviews.id }),
+      readHandledReviewNotifications(db, input.reviewId, now),
+    ]);
     return updated !== undefined;
   });
 }

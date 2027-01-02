@@ -54,5 +54,10 @@ export function useLinkedSelection<
     setSelectedId(linkedId ?? null);
   }
 
-  return { ...selection, clearSelection: () => setSelectedId(null) };
+  return {
+    ...selection,
+    clearSelection: () => setSelectedId(null),
+    /** When the selected record was loaded, if it is a linked one from outside the page. */
+    offPageLoadedAt: linkedOffPage ? linkedRecord.dataUpdatedAt : undefined,
+  };
 }

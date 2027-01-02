@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { canManageUsers, canModerate } from "@g13/auth";
 import { Forbidden } from "../http-failure";
@@ -27,7 +27,7 @@ const inspectAccessRequests = Database.query(async (db) => {
 const inspectPendingQueue = Database.query(async (db) => {
   const pending = moderationStatusCondition("pending");
   const [rows, countRows] = await db.batch([
-    selectModerationReviews(db, pending, { limit: queuePreviewSize, offset: 0 }),
+    selectModerationReviews(db, pending, { limit: queuePreviewSize, offset: 0 }, asc),
     countModerationReviews(db, { total: sql<number>`count(*)` }, pending),
   ]);
   return { rows, total: countRows[0]?.total ?? 0 };

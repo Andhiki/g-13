@@ -570,6 +570,7 @@ https://t.me/example`;
       const approval = await moderateLecturerReview(db, testActor("admin", "admin"), {
         action: "approve",
         reviewId: courseReviewId,
+        from: "pending",
       });
       expect(approval.error).toBeNull();
       expect(await run(getLecturerDetail(LecturerId.make("p")))).toMatchObject({

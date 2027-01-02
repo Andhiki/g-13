@@ -11,11 +11,16 @@ import { useLocale } from "@/useLocale";
 import { formatAbsoluteTime, formatDate } from "@/date-format";
 import type { loadModerationReviews } from "@/server/reviews/handler";
 import { createSearchHighlight } from "../../-client/search-highlight";
-import { reviewActions, reviewState } from "@/server/reviews/moderation";
-import type { ModerateReviewInput } from "@/server/reviews/moderation";
+import { pendingReasonLabels, reviewActions, reviewState } from "@/server/reviews/moderation";
+import type { ReviewAction } from "@/server/reviews/moderation";
 import { reviewSearchFields } from "@/server/reviews/schemas";
 import { EnumBadge } from "@/routes/dashboard/_authenticated/-components/EnumBadge";
-import { reviewActionDisplay, reviewStatusAppearance } from "./review-actions";
+import {
+  isDeliberateClick,
+  reviewActionDisplay,
+  reviewRowId,
+  reviewStatusAppearance,
+} from "./review-actions";
 
 const Highlight = createSearchHighlight(reviewSearchFields);
 
@@ -32,7 +37,7 @@ export function AdminReviewRow({
   review: AdminReview;
   selected: boolean;
   onSelect: () => void;
-  onAction: (input: ModerateReviewInput, label: string) => void;
+  onAction: (action: ReviewAction) => void;
 }) {
   const { language } = useLocale("notifications");
   const state = reviewState(review);
@@ -44,9 +49,16 @@ export function AdminReviewRow({
   const createdMs = review.createdAt.getTime();
   const submittedAt = formatDate(createdMs, language);
   const submittedTitle = formatAbsoluteTime(createdMs, language);
+  const heldFor = state === "pending" ? pendingReasonLabels(review.pendingReasons).join(" · ") : "";
 
   return (
-    <AdminTableRow selected={selected} onSelect={onSelect} className={reviewTableColumns}>
+    <AdminTableRow
+      id={reviewRowId(review.id)}
+      selected={selected}
+      onSelect={onSelect}
+      // J and K move the selection between lg and xl too, where a click opens the drawer instead.
+      className={`scroll-mt-10 lg:data-[selected=true]:bg-primary-alpha-16 ${reviewTableColumns}`}
+    >
       <div className="min-w-0 lg:space-y-1">
         <div className="flex items-center gap-2">
           <AdminTableInspectButton
@@ -66,6 +78,11 @@ export function AdminReviewRow({
           submittedAt={submittedAt}
           submittedTitle={submittedTitle}
         />
+        {heldFor && (
+          <AdminTableMeta>
+            <span className="truncate">Held for: {heldFor}</span>
+          </AdminTableMeta>
+        )}
         <div className="hidden lg:contents lg:[&>span]:mb-1">
           <CourseChip
             muted
@@ -95,7 +112,7 @@ export function AdminReviewRow({
         </div>
       </div>
 
-      <ReviewDesktopExcerpt review={review} />
+      <ReviewDesktopExcerpt review={review} heldFor={heldFor} />
 
       <div
         className="hidden items-center gap-1 text-label-sm text-text-strong-950 tabular-nums lg:flex"
@@ -113,7 +130,9 @@ export function AdminReviewRow({
               key={action}
               label={actionLabel}
               variant={tone}
-              onClick={() => onAction({ reviewId: review.id, action }, label)}
+              onClick={(event) => {
+                if (isDeliberateClick(event)) onAction(action);
+              }}
             >
               <Icon aria-hidden="true" className="size-3.5" />
             </AdminTableAction>
@@ -124,7 +143,7 @@ export function AdminReviewRow({
   );
 }
 
-function ReviewDesktopExcerpt({ review }: { review: AdminReview }) {
+function ReviewDesktopExcerpt({ review, heldFor }: { review: AdminReview; heldFor: string }) {
   return (
     <div className="hidden min-w-0 lg:block">
       <Typography
@@ -138,6 +157,7 @@ function ReviewDesktopExcerpt({ review }: { review: AdminReview }) {
       </Typography>
       <Typography variant="caption" color="muted" className="mt-1 block">
         <Highlight field="authorName">{review.authorName}</Highlight>
+        {heldFor && ` · Held for: ${heldFor}`}
       </Typography>
     </div>
   );

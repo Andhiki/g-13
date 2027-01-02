@@ -1,5 +1,5 @@
-import type { ReviewId } from "@g13/domain/reviews";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { RiLockLine } from "@remixicon/react";
 import {
   AdminInspectorActions,
@@ -13,22 +13,18 @@ import { Button } from "@/ui/button";
 import { RatingStars } from "@/ui/rating-stars";
 import { Typography } from "@/ui/typography";
 import { pendingReasonLabels, reviewActions, reviewState } from "@/server/reviews/moderation";
-import type { ModerateReviewInput, ReviewState } from "@/server/reviews/moderation";
+import type { ReviewAction, ReviewState } from "@/server/reviews/moderation";
 import { formatAbsoluteTime, formatAge, formatDate } from "@/date-format";
 import { useLocale } from "@/useLocale";
 import type { AdminReview } from "./AdminReviewRow";
-import { reviewActionDisplay, reviewStatusAppearance } from "./review-actions";
+import { isDeliberateClick, reviewActionDisplay, reviewStatusAppearance } from "./review-actions";
 
 function ReviewInspectorFooter({
   state,
-  reviewId,
-  label,
   onAction,
 }: {
   state: ReviewState;
-  reviewId: ReviewId;
-  label: string;
-  onAction: (input: ModerateReviewInput, label: string) => void;
+  onAction: (action: ReviewAction) => void;
 }) {
   const actions = reviewActions(state);
   if (!actions.length) {
@@ -45,7 +41,9 @@ function ReviewInspectorFooter({
     <AdminInspectorActions
       actions={actions.map((action) => ({
         ...reviewActionDisplay[action],
-        onClick: () => onAction({ reviewId, action }, label),
+        onClick: (event) => {
+          if (isDeliberateClick(event)) onAction(action);
+        },
       }))}
     />
   );
@@ -102,10 +100,13 @@ function ReviewRatingsSection({
 
 export function ReviewInspector({
   review,
+  undo,
   onAction,
 }: {
   review: AdminReview;
-  onAction: (input: ModerateReviewInput, label: string) => void;
+  /** Shown over the actions in the drawer, which covers the page header. */
+  undo?: ReactNode;
+  onAction: (action: ReviewAction) => void;
 }) {
   const { language } = useLocale("notifications");
   const [expanded, setExpanded] = useState(false);
@@ -113,7 +114,6 @@ export function ReviewInspector({
   const bodyRef = useRef<HTMLParagraphElement>(null);
   const state = reviewState(review);
   const pending = state === "pending";
-  const label = `${review.lecturerName} · ${review.authorName}`;
   const overall = (review.clarity + review.support + review.organization) / 3;
   const createdMs = review.createdAt.getTime();
   const heldFor = pendingReasonLabels(review.pendingReasons);
@@ -140,12 +140,10 @@ export function ReviewInspector({
       title="Review details"
       ariaLabel="Selected review details"
       footer={
-        <ReviewInspectorFooter
-          state={state}
-          reviewId={review.id}
-          label={label}
-          onAction={onAction}
-        />
+        <>
+          {undo}
+          <ReviewInspectorFooter state={state} onAction={onAction} />
+        </>
       }
     >
       <AdminInspectorHeader
