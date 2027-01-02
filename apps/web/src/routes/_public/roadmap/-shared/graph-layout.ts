@@ -36,9 +36,12 @@ function buildRoadmapGraph({
     },
   ];
   const ids = new Set(plan.courses.map((x) => x.course.id));
+  const semesterOf = new Map<string, number>(
+    plan.courses.map((item) => [item.course.id, item.semester]),
+  );
   const relations = crossSemesterRelations(
     plan.relations.filter((x) => ids.has(x.source) && ids.has(x.target)),
-    new Map(plan.courses.map((item) => [item.course.id, item.semester])),
+    semesterOf,
   );
   const placements: CoursePlacement[] = [];
   const activityNodes: ActivityNode[] = [];
@@ -62,7 +65,7 @@ function buildRoadmapGraph({
         course: item.course,
         semester,
         position: { x: x + 12, y: 348 + index * 120 },
-        className: `pointer-events-auto! roadmap-${item.kind}`,
+        className: `pointer-events-auto! roadmap-${item.kind} semester-${semester}`,
       });
     });
     // One node per semester so the cards stack by their real heights.
@@ -72,6 +75,7 @@ function buildRoadmapGraph({
         type: "activity",
         position: { x: x + 12, y: 348 + courses.length * 120 },
         data: { activities },
+        className: `semester-${semester}`,
         zIndex: 2,
       });
     }
@@ -83,6 +87,9 @@ function buildRoadmapGraph({
     choose: () => {},
   });
   nodes.push(...courseNodes, ...activityNodes);
+  for (const edge of edges) {
+    edge.className = `semester-${semesterOf.get(edge.source)} semester-${semesterOf.get(edge.target)}`;
+  }
   return { nodes, edges, semesters: semesters.map(({ semester }) => semester) };
 }
 
