@@ -13,14 +13,16 @@ const loadGlobalSearchPalette = () =>
 
 const GlobalSearchPalette = lazy(loadGlobalSearchPalette);
 
+type PaletteState = "unmounted" | "open" | "closed";
+
 /**
  * Header trigger and `Cmd/Ctrl+K` shortcut for the unified global search palette.
  * The palette UI and search indexes load only on demand so initial `/` stays lean.
  */
 export function GlobalSearch() {
   const { text } = useLocale();
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [paletteState, setPaletteState] = useState<PaletteState>("unmounted");
+  const open = paletteState === "open";
   const compactTriggerRef = useRef<HTMLButtonElement>(null);
   const wideTriggerRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -33,8 +35,7 @@ export function GlobalSearch() {
 
   const openPalette = (source?: HTMLElement | null) => {
     returnFocusRef.current = source ?? visibleTrigger();
-    setMounted(true);
-    setOpen(true);
+    setPaletteState("open");
   };
 
   useKeyboardShortcuts({
@@ -84,9 +85,13 @@ export function GlobalSearch() {
         <span>{text("Search")}</span>
         <Kbd.Root aria-hidden="true">{searchHint.text}</Kbd.Root>
       </Button.Root>
-      {mounted && (
+      {paletteState !== "unmounted" && (
         <DeferredContent fallback={null}>
-          <GlobalSearchPalette open={open} onOpenChange={setOpen} returnFocusRef={returnFocusRef} />
+          <GlobalSearchPalette
+            open={open}
+            onOpenChange={(nextOpen) => setPaletteState(nextOpen ? "open" : "closed")}
+            returnFocusRef={returnFocusRef}
+          />
         </DeferredContent>
       )}
     </>

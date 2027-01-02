@@ -48,9 +48,12 @@ export function createReviewLikeQueue<TResult>({
     try {
       await onResult(await sync(target), target);
     } catch (error) {
-      settle(reviewId);
       onError(target, error);
-      return;
+      if (desired.get(reviewId)?.liked === target.liked) {
+        settle(reviewId);
+        return;
+      }
+      return drain(reviewId);
     }
     if (desired.get(reviewId)?.liked === target.liked) {
       settle(reviewId);

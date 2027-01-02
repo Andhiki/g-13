@@ -47,14 +47,14 @@ const REVIEW_ACTION_SUMMARIES: Record<ModerateReviewInput["action"], string> = {
   restore: "Publish this review again and include it in public scores.",
 };
 
-function reviewEmptyTitle(needle: string, status: ReviewStatus): string {
-  if (needle) return "No matching reviews";
+function reviewEmptyTitle(urlQuery: string, status: ReviewStatus): string {
+  if (urlQuery) return "No matching reviews";
   if (status === "all") return "No reviews yet";
   return `No ${status} reviews`;
 }
 
-function reviewEmptyDescription(needle: string, status: ReviewStatus): string {
-  if (needle) return "Try another search term or clear the search to see submitted reviews.";
+function reviewEmptyDescription(urlQuery: string, status: ReviewStatus): string {
+  if (urlQuery) return "Try another search term or clear the search to see submitted reviews.";
   if (status === "all") {
     return "Reviews flagged by screening wait in Pending; all others publish immediately.";
   }
@@ -89,7 +89,7 @@ function LecturerReviewsPage() {
   const {
     query,
     setQuery,
-    needle,
+    urlQuery,
     status,
     setStatus,
     hasRows,
@@ -117,7 +117,7 @@ function LecturerReviewsPage() {
   }
 
   const action = confirmation?.input.action ?? "restore";
-  const showReset = Boolean(needle) || (status !== "all" && hasRows.all);
+  const showReset = Boolean(urlQuery) || (status !== "all" && hasRows.all);
 
   return (
     <>
@@ -169,15 +169,15 @@ function LecturerReviewsPage() {
         isEmpty={visibleRows.length === 0}
         emptyState={{
           icon: <RiChatCheckLine />,
-          title: reviewEmptyTitle(needle, status),
-          description: reviewEmptyDescription(needle, status),
+          title: reviewEmptyTitle(urlQuery, status),
+          description: reviewEmptyDescription(urlQuery, status),
           action: showReset ? (
             <Button.Root
               size="small"
               variant="neutral"
               mode="stroke"
               onClick={
-                needle
+                urlQuery
                   ? () => setQuery("")
                   : () => {
                       setStatus("all");
@@ -185,11 +185,11 @@ function LecturerReviewsPage() {
                     }
               }
             >
-              {needle ? "Clear search" : "View all reviews"}
+              {urlQuery ? "Clear search" : "View all reviews"}
             </Button.Root>
           ) : undefined,
         }}
-        needle={needle}
+        searchTerm={urlQuery}
       >
         {visibleRows.map((review) => (
           <AdminReviewRow

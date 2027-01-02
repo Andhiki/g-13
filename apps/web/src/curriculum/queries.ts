@@ -55,7 +55,7 @@ export function expandCatalog(
 }
 
 /** Every edition, oldest first, stored without duplicate `core`/`electives` arrays to halve SSR HTML. */
-export const curriculumCatalogQuery = () =>
+export const curriculumCatalogQueryOptions = () =>
   queryOptions({
     queryKey: ["curricula"],
     queryFn: async () => compactCatalog(await loadCurriculumCatalog()),
@@ -65,7 +65,7 @@ export const curriculumCatalogQuery = () =>
 /** The catalog a route loader has already fetched. */
 export function useCurriculumCatalog(): readonly CurriculumEdition[] {
   return useSuspenseQuery({
-    ...curriculumCatalogQuery(),
+    ...curriculumCatalogQueryOptions(),
     select: expandCatalog,
   }).data;
 }
@@ -74,7 +74,7 @@ export function useCurriculumCatalog(): readonly CurriculumEdition[] {
  * Metadata-only edition list (no courses or relations) for the roadmap quiz's
  * first paint, cutting ~235 KB out of `/roadmap`'s SSR HTML.
  */
-export const curriculumQuizCatalogQuery = () =>
+export const curriculumQuizCatalogQueryOptions = () =>
   queryOptions({
     queryKey: ["curricula", "quiz"],
     queryFn: async (): Promise<readonly CurriculumEdition[]> => {
@@ -94,13 +94,13 @@ export const curriculumQuizCatalogQuery = () =>
   });
 
 export function useCurriculumQuizCatalog(): readonly CurriculumEdition[] {
-  return useSuspenseQuery(curriculumQuizCatalogQuery()).data;
+  return useSuspenseQuery(curriculumQuizCatalogQueryOptions()).data;
 }
 
 type CourseDetailsData = Awaited<ReturnType<typeof loadCourseDetails>>;
 export type CourseLecturer = CourseDetailsData["lecturers"][number];
 
-export const courseDetailsQuery = (
+export const courseDetailsQueryOptions = (
   curriculumId: CurriculumId,
   curriculumCourseId: CurriculumCourseId,
 ) =>
@@ -112,7 +112,10 @@ export const courseDetailsQuery = (
 
 const initialReviewCursor: LecturerReviewCursor | null = null;
 
-export const courseLecturerReviewsQuery = (lecturerId: LecturerId, courseId: CourseId | null) =>
+export const courseLecturerReviewsQueryOptions = (
+  lecturerId: LecturerId,
+  courseId: CourseId | null,
+) =>
   infiniteQueryOptions({
     queryKey: ["lecturer-reviews", "published", lecturerId, courseId, defaultReviewOrder],
     queryFn: ({ pageParam }: { pageParam: LecturerReviewCursor | null }) =>

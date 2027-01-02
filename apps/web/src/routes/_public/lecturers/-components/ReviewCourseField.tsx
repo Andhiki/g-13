@@ -13,10 +13,10 @@ const searchDebounceMs = 250;
 
 /** The course search's rule on the client: part of the code or a name, or a short name. */
 function matchesCourseQuery(course: ReviewCourseOption, query: string) {
-  const needle = query.trim().toLowerCase();
+  const searchTerm = query.trim().toLowerCase();
   return (
     [course.code, course.nameId, course.nameEn].some((field) =>
-      field.toLowerCase().includes(needle),
+      field.toLowerCase().includes(searchTerm),
     ) || titlesByShortName(query).includes(course.nameId.toLocaleLowerCase("id"))
   );
 }
@@ -64,15 +64,15 @@ export function ReviewCourseField({
   const id = useId();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const picker = useInfiniteQuery(coursePickerQueryOptions(debouncedQuery, language));
+  const coursePickerQuery = useInfiniteQuery(coursePickerQueryOptions(debouncedQuery, language));
   const taught = taughtCourses.filter((course) => matchesCourseQuery(course, debouncedQuery));
   const taughtIds = new Set(taughtCourses.map((course) => course.id));
-  const rows = (picker.data?.pages.flatMap((page) => page.rows) ?? []).filter(
+  const rows = (coursePickerQuery.data?.pages.flatMap((page) => page.rows) ?? []).filter(
     (row) => !taughtIds.has(row.id),
   );
-  const displayQuery = open
+  const displayQuery = isOpen
     ? query
     : selected
       ? `${selected.code} · ${courseDisplayName(selected, language)}`
@@ -84,10 +84,10 @@ export function ReviewCourseField({
     return () => clearTimeout(timer);
   }, [query, debouncedQuery]);
 
-  const { data: pickerPages, hasNextPage, isFetchingNextPage, fetchNextPage } = picker;
+  const { data: pickerPages, hasNextPage, isFetchingNextPage, fetchNextPage } = coursePickerQuery;
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || !open || !hasNextPage) return;
+    if (!sentinel || !isOpen || !hasNextPage) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) {
         void fetchNextPage();
@@ -95,7 +95,7 @@ export function ReviewCourseField({
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [open, pickerPages, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [isOpen, pickerPages, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const rowItems = rows.map((course) => (
     <CourseOptionItem key={course.id} course={course} language={language} />
@@ -119,12 +119,12 @@ export function ReviewCourseField({
             if (details.reason === "input-change") {
               setQuery(next);
               onChange(null);
-              setOpen(true);
+              setIsOpen(true);
             }
           }}
-          open={open}
+          open={isOpen}
           onOpenChange={(nextOpen) => {
-            setOpen(nextOpen);
+            setIsOpen(nextOpen);
             if (!nextOpen) {
               setQuery("");
               setDebouncedQuery("");
@@ -141,10 +141,10 @@ export function ReviewCourseField({
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
             placeholder={text("Course code or name")}
-            onFocus={() => setOpen(true)}
+            onFocus={() => setIsOpen(true)}
           />
           <Combobox.Content>
-            {!taught.length && !rows.length && !picker.isPending && (
+            {!taught.length && !rows.length && !coursePickerQuery.isPending && (
               <Combobox.Empty>{text("No courses match this search.")}</Combobox.Empty>
             )}
             <Combobox.List aria-label={text("Courses")}>
@@ -165,7 +165,7 @@ export function ReviewCourseField({
                 rowItems
               )}
             </Combobox.List>
-            {picker.hasNextPage && <div ref={sentinelRef} aria-hidden="true" />}
+            {coursePickerQuery.hasNextPage && <div ref={sentinelRef} aria-hidden="true" />}
           </Combobox.Content>
         </Combobox.Root>
         {error && (

@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { lazy, useState } from "react";
 import { DeferredContent } from "@/ui/deferred-content";
 import { ShortcutScope } from "@/ui/shortcuts";
-import { activeAnnouncementsQuery } from "./-announcements/queries";
+import { activeAnnouncementsQueryOptions } from "./-announcements/queries";
 import { PublicFrame } from "./-PublicFrame";
 
 const loadCurriculumPage = () =>
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_public")({
   // navigations keep the mounted banner, whose own query stays fresh.
   loader: async ({ context }) => {
     if (typeof window === "undefined") {
-      await context.queryClient.prefetchQuery(activeAnnouncementsQuery());
+      await context.queryClient.prefetchQuery(activeAnnouncementsQueryOptions());
     }
   },
   component: PublicLayout,

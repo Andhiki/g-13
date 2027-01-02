@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CurriculumCourseId } from "@g13/domain/curricula";
 import type { Placement } from "@g13/domain/curricula";
 import {
   AdminForm,
@@ -15,7 +16,10 @@ import { emptyPlacement, placementFromDraft } from "../-client/placement-draft";
 import type { PlacementErrors } from "../-client/placement-draft";
 import { PlacementFields } from "./PlacementFields";
 
-export type CurriculumCourseFormValues = CurriculumCourseDetails & { placement: Placement | null };
+export type CurriculumCourseFormValues = Omit<CurriculumCourseDetails, "id"> & {
+  id: CurriculumCourseId;
+  placement: Placement | null;
+};
 
 type CurriculumCourseFormProps = {
   course: AdminCurriculumCourse | null;
@@ -75,7 +79,11 @@ function CurriculumCourseFormBody({
         }
         if (listed && "errors" in listed) setPlacementErrors(listed.errors);
         if (!parsed.success || (listed && "errors" in listed)) return false;
-        onSubmit({ ...parsed.value, placement: listed ? listed.placement : null });
+        onSubmit({
+          ...parsed.value,
+          id: CurriculumCourseId.make(parsed.value.id),
+          placement: listed ? listed.placement : null,
+        });
       }}
     >
       <AdminFormRow label="ID" htmlFor="curriculum-course-id">

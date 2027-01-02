@@ -17,7 +17,7 @@ import { RecordLifecycleModal } from "./RecordLifecycleModal";
 type CatalogStatus = (typeof softDeleteStatuses)[number];
 
 function catalogEmptyAction({
-  needle,
+  urlQuery,
   status,
   activeHasRows,
   record,
@@ -25,7 +25,7 @@ function catalogEmptyAction({
   onViewActive,
   onCreate,
 }: {
-  needle: string;
+  urlQuery: string;
   status: CatalogStatus;
   activeHasRows: boolean;
   record: string;
@@ -33,7 +33,7 @@ function catalogEmptyAction({
   onViewActive: () => void;
   onCreate: () => void;
 }) {
-  if (needle) {
+  if (urlQuery) {
     return (
       <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
         Clear search
@@ -77,9 +77,9 @@ function useCatalogCrud<
   onMutated?: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [formModal, setFormModal] = useState<{ open: boolean; item: Row | null }>({
-    open: false,
-    item: null,
+  const [formModal, setFormModal] = useState<{ isOpen: boolean; record: Row | null }>({
+    isOpen: false,
+    record: null,
   });
   const [confirmation, setConfirmation] = useState<{
     input: LifecycleInput;
@@ -105,7 +105,7 @@ function useCatalogCrud<
     onSuccess: async (result) => {
       await invalidate();
       onMutated?.();
-      setFormModal({ open: false, item: null });
+      setFormModal({ isOpen: false, record: null });
       if (result.created) onCreated(result.id);
     },
   });
@@ -128,14 +128,14 @@ function useCatalogCrud<
     lifecycleMutation,
     openCreate: () => {
       saveMutation.reset();
-      setFormModal({ open: true, item: null });
+      setFormModal({ isOpen: true, record: null });
     },
-    openEdit: (item: Row) => {
+    openEdit: (record: Row) => {
       saveMutation.reset();
-      setFormModal({ open: true, item });
+      setFormModal({ isOpen: true, record });
     },
-    closeForm: () => setFormModal({ open: false, item: null }),
-    submitForm: (values: Fields) => saveMutation.mutate({ id: formModal.item?.id, values }),
+    closeForm: () => setFormModal({ isOpen: false, record: null }),
+    submitForm: (values: Fields) => saveMutation.mutate({ id: formModal.record?.id, values }),
     confirmLifecycle: (input: LifecycleInput, label: string) => {
       lifecycleMutation.reset();
       setConfirmation({ input, label });
@@ -181,13 +181,13 @@ type CatalogManagementPageProps<
   listQuery: (
     offset: number,
     status: CatalogStatus,
-    needle: string,
+    urlQuery: string,
   ) => UseQueryOptions<Data, Error, Data, Key>;
   publicQueryKey: QueryKey;
   create: (values: Fields) => Promise<{ id: string }>;
   update: (id: Data["rows"][number]["id"], values: Fields) => Promise<object>;
   changeLifecycle: (input: LifecycleInput) => Promise<object>;
-  transformRows?: (rows: Data["rows"], needle: string) => Data["rows"];
+  transformRows?: (rows: Data["rows"], urlQuery: string) => Data["rows"];
   onResetView?: () => void;
   banner?: ReactNode;
   wrapRows?: (ctx: { rows: Data["rows"]; children: ReactNode }) => ReactNode;
@@ -199,7 +199,7 @@ type CatalogManagementPageProps<
       onEdit: (row: Data["rows"][number]) => void;
       onLifecycle: (input: LifecycleInput, label: string) => void;
     },
-    list: { query: string; needle: string; rowsCount: number },
+    list: { query: string; urlQuery: string; rowsCount: number },
   ) => ReactNode;
   renderInspector: (
     row: Data["rows"][number],
@@ -229,7 +229,7 @@ export function CatalogManagementPage<
   const {
     query,
     setQuery,
-    needle,
+    urlQuery,
     status,
     setStatus,
     hasRows,
@@ -237,7 +237,7 @@ export function CatalogManagementPage<
     rows: baseRows,
     pagination,
   } = useAdminList("active", props.listQuery, props.initialHasRows);
-  const visibleRows = props.transformRows ? props.transformRows(baseRows, needle) : baseRows;
+  const visibleRows = props.transformRows ? props.transformRows(baseRows, urlQuery) : baseRows;
   const selection = useAdminSelection<Row>(visibleRows, listState);
   const crud = useCatalogCrud<Row, Fields, LifecycleInput>({
     publicQueryKey: props.publicQueryKey,
@@ -258,7 +258,7 @@ export function CatalogManagementPage<
   };
 
   const formError = crud.saveMutation.isError
-    ? (props.formatSaveError?.(crud.saveMutation.error, crud.formModal.item !== null) ??
+    ? (props.formatSaveError?.(crud.saveMutation.error, crud.formModal.record !== null) ??
       actionError(crud.saveMutation.error, `Could not save the ${record}.`, {
         CONFLICT: `This ${record} was deleted. Restore it from the Deleted tab to edit it.`,
       }))
@@ -273,7 +273,7 @@ export function CatalogManagementPage<
         onEdit: crud.openEdit,
         onLifecycle: crud.confirmLifecycle,
       },
-      { query, needle, rowsCount: visibleRows.length },
+      { query, urlQuery, rowsCount: visibleRows.length },
     ),
   );
 
@@ -337,18 +337,18 @@ export function CatalogManagementPage<
         isEmpty={visibleRows.length === 0}
         emptyState={{
           icon: props.emptyIcon,
-          title: needle
+          title: urlQuery
             ? `No matching ${record}s`
             : status === "active"
               ? props.emptyCopy.activeTitle
               : `No deleted ${record}s`,
-          description: needle
+          description: urlQuery
             ? props.emptyCopy.searchDescription
             : status === "active"
               ? props.emptyCopy.activeDescription
               : props.emptyCopy.deletedDescription,
           action: catalogEmptyAction({
-            needle,
+            urlQuery,
             status,
             activeHasRows: hasRows.active,
             record,
@@ -357,21 +357,21 @@ export function CatalogManagementPage<
             onCreate: crud.openCreate,
           }),
         }}
-        needle={needle}
+        searchTerm={urlQuery}
       >
         {props.wrapRows
           ? props.wrapRows({ rows: visibleRows, children: renderedRows })
           : renderedRows}
       </AdminListView>
       <AdminFormModal
-        open={crud.formModal.open}
+        open={crud.formModal.isOpen}
         pending={crud.saveMutation.isPending}
-        formKey={crud.formModal.item?.id ?? "new"}
+        formKey={crud.formModal.record?.id ?? "new"}
         contentClassName={props.formModalClassName}
         onClose={crud.closeForm}
       >
         {props.renderForm({
-          item: crud.formModal.item,
+          item: crud.formModal.record,
           pending: crud.saveMutation.isPending,
           error: formError,
           onClose: crud.closeForm,

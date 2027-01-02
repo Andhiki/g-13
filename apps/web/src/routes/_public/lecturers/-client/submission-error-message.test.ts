@@ -13,18 +13,18 @@ test("a rate-limited submission or like formats the server reset time in local t
 
 test("review failure codes map to their messages", () => {
   expect(submissionErrorMessage({ code: "CAPTCHA_REJECTED" }, text)).toBe(
-    "Security verification failed. Please try again.",
+    "Security verification failed. Try again.",
   );
   expect(submissionErrorMessage({ code: "UNAVAILABLE" }, text)).toBe(
-    "Reviews are temporarily unavailable. Please try again later.",
+    "Reviews are temporarily unavailable. Try again later.",
   );
 });
 
 test("anything that is not a review failure gets the generic message", () => {
   for (const error of [new Error("INTERNAL_ERROR"), null, { code: 1 }, "x"]) {
     expect(submissionErrorMessage(error, text)).toBe(
-      "Could not confirm submission. Refresh the page before trying again.",
+      "Couldn’t confirm submission. Refresh the page before trying again.",
     );
-    expect(likeErrorMessage(error, text)).toBe("Could not update like. Please try again.");
+    expect(likeErrorMessage(error, text)).toBe("Couldn’t update like. Try again.");
   }
 });

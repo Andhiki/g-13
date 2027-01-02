@@ -29,8 +29,8 @@ export async function allocateTableId<T extends TableWithStringId>(
 ): Promise<string> {
   const base = slugifyCatalogText(sourceText, fallbackPrefix);
   const rows = await db.select({ id: table.id }).from(table).where(hasIdPrefix(table.id, base));
-  const used = new Set(rows.map((row) => String(row.id)));
+  const usedSlugs = new Set(rows.map((row) => String(row.id)));
   let candidate = base;
-  for (let suffix = 2; used.has(candidate); suffix++) candidate = `${base}-${suffix}`;
+  for (let suffix = 2; usedSlugs.has(candidate); suffix++) candidate = `${base}-${suffix}`;
   return candidate;
 }

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RiNodeTree } from "@remixicon/react";
-import { CurriculumCourseId } from "@g13/domain/curricula";
-import type { CurriculumId } from "@g13/domain/curricula";
+import type { CurriculumCourseId, CurriculumId } from "@g13/domain/curricula";
 import { createAdminCurriculumCourse } from "@/server/curricula/handler";
 import { failureCode } from "@/server/failure-code";
 import { Button } from "@/ui/button";
@@ -17,7 +16,8 @@ import { AdminPageHeader } from "../-components/AdminPageHeader";
 import { DashboardRoutePending } from "../-components/DashboardPending";
 import { curriculumTableColumns, textOnly } from "./-client/curriculum-course";
 import type { AdminCurriculumCourse } from "./-client/curriculum-course";
-import { adminCurriculumQuery, useCurriculumMutation } from "./-client/queries";
+import { adminCurriculumQueryOptions } from "./-client/queries";
+import { useCurriculumMutation } from "./-client/use-curriculum-mutation";
 import { CurriculumCourseFormModal } from "./-components/CurriculumCourseFormModal";
 import type { CurriculumCourseFormValues } from "./-components/CurriculumCourseFormModal";
 import { CurriculumCourseInspector } from "./-components/CurriculumCourseInspector";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/dashboard/_authenticated/curriculum/")({
   loaderDeps: ({ search }) => ({ edition: search.edition }),
   loader: ({ context, deps }) =>
     loadAdminRoute(
-      () => context.queryClient.fetchQuery(adminCurriculumQuery(deps.edition ?? null)),
+      () => context.queryClient.fetchQuery(adminCurriculumQueryOptions(deps.edition ?? null)),
       {
         onError: (error) => {
           if (failureCode(error) === "NOT_FOUND" && deps.edition) {
@@ -41,8 +41,8 @@ export const Route = createFileRoute("/dashboard/_authenticated/curriculum/")({
   component: AdminCurriculumPage,
 });
 
-function matches(course: AdminCurriculumCourse, needle: string) {
-  const folded = needle.toLowerCase();
+function matches(course: AdminCurriculumCourse, searchTerm: string) {
+  const folded = searchTerm.toLowerCase();
   return [course.code, course.title, course.englishTitle].some((value) =>
     value.toLowerCase().includes(folded),
   );
@@ -55,21 +55,21 @@ function AdminCurriculumPage() {
   const [query, setQuery] = useState("");
   const [onlyText, setOnlyText] = useState(false);
   const curriculum = useQuery({
-    ...adminCurriculumQuery(loaded.curriculumId),
+    ...adminCurriculumQueryOptions(loaded.curriculumId),
     initialData: loaded,
   });
   const { curriculumId, editions, courses } = curriculum.data;
-  const needle = query.trim();
+  const searchTerm = query.trim();
   const visible = courses.filter(
-    (course) => (!needle || matches(course, needle)) && (!onlyText || textOnly(course)),
+    (course) => (!searchTerm || matches(course, searchTerm)) && (!onlyText || textOnly(course)),
   );
-  const filtered = !!needle || onlyText;
+  const filtered = !!searchTerm || onlyText;
   const textOnlyCount = courses.filter(textOnly).length;
   const selection = useAdminSelection(visible, {
     selectedId: search.course ?? null,
     onSelectId: (id) =>
       void navigate({
-        search: (previous) => ({ ...previous, course: CurriculumCourseId.make(id) }),
+        search: (previous) => ({ ...previous, course: id }),
         replace: true,
       }),
   });
@@ -158,7 +158,7 @@ function AdminCurriculumPage() {
             </Button.Root>
           ) : undefined,
         }}
-        needle={needle}
+        searchTerm={searchTerm}
       >
         {visible.map((course) => (
           <CurriculumCourseRow
@@ -186,7 +186,7 @@ function AddCurriculumCourse({
     ({ placement, ...course }: CurriculumCourseFormValues) => {
       if (!placement) throw new Error("A new course needs a placement.");
       return createAdminCurriculumCourse({
-        data: { curriculumId, ...course, id: CurriculumCourseId.make(course.id), placement },
+        data: { curriculumId, ...course, placement },
       });
     },
     "Could not add the course.",

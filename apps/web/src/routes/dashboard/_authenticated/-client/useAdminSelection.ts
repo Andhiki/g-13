@@ -15,10 +15,12 @@ export function useAdminSelection<Row extends { id: string }>(
     isError?: boolean;
   },
 ) {
-  const { detailsOpen, setDetailsOpen } = useAdminLayout();
+  const { isDetailsOpen, setIsDetailsOpen } = useAdminLayout();
   const isDesktop = useMediaQuery(desktopInspectorQuery, null) ?? true;
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
-  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(options?.initialMobileOpen ?? false);
+  const [isMobileDetailsOpen, setIsMobileDetailsOpen] = useState(
+    options?.initialMobileOpen ?? false,
+  );
 
   const selectedId = options?.selectedId !== undefined ? options.selectedId : internalSelectedId;
   const setSelectedId = (id: string | null) => {
@@ -32,30 +34,30 @@ export function useAdminSelection<Row extends { id: string }>(
     ? options.resolve(selectedId, rows)
     : (rows.find((row) => row.id === selectedId) ??
       (options?.fallback ? options.fallback(rows) : rows[0]));
-  const detailsVisible = detailsOpen && !isError && (isPending || !!selected);
+  const isDetailsVisible = isDetailsOpen && !isError && (isPending || !!selected);
 
   const select = (id: Row["id"]) => {
     setSelectedId(id);
-    setDetailsOpen(true);
-    setMobileDetailsOpen(!isDesktop);
+    setIsDetailsOpen(true);
+    setIsMobileDetailsOpen(!isDesktop);
   };
 
   return {
     selected,
     select,
     setSelectedId,
-    setMobileDetailsOpen,
+    setIsMobileDetailsOpen,
     /** Props for `AdminFilterBar`. */
     detailsToggle: {
       available: isPending || !!selected,
-      visible: detailsVisible,
-      onToggle: () => setDetailsOpen((open) => !open),
+      visible: isDetailsVisible,
+      onToggle: () => setIsDetailsOpen((open) => !open),
     },
     /** Props for `AdminListView`. */
     inspector: {
-      detailsVisible,
-      mobileDetailsOpen,
-      onMobileDetailsOpenChange: setMobileDetailsOpen,
+      isDetailsVisible,
+      isMobileDetailsOpen,
+      onMobileDetailsOpenChange: setIsMobileDetailsOpen,
     },
   };
 }

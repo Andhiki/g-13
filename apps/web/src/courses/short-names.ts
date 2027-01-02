@@ -152,28 +152,28 @@ type OtherNames = {
   mentions: readonly string[];
 };
 
-const known = new Map<string, OtherNames>();
+const otherNamesByTitle = new Map<string, OtherNames>();
 
 /** The other names of the course that goes by `titles`, in any language. */
 export function otherCourseNames(titles: readonly string[]): OtherNames {
   const key = titles.join("\n");
-  const cached = known.get(key);
+  const cached = otherNamesByTitle.get(key);
   if (cached) return cached;
 
-  const own = new Set(titles.map(normalizeCourseName));
+  const ownTitleSet = new Set(titles.map(normalizeCourseName));
   const names = rows.flatMap((row) =>
-    row.names.some((name) => own.has(name)) ? [...row.names, ...row.shorts] : [],
+    row.names.some((name) => ownTitleSet.has(name)) ? [...row.names, ...row.shorts] : [],
   );
-  const texts = [...own, ...names].map((name) => ` ${name} `);
+  const texts = [...ownTitleSet, ...names].map((name) => ` ${name} `);
   const mentioned = (name: string) => texts.some((text) => text.includes(` ${name} `));
   const mentions = rows.flatMap((row) =>
     row.names.some(mentioned) ? [...row.names, ...row.shorts] : [],
   );
   const result = {
-    names: [...new Set(names)].filter((name) => !own.has(name)),
+    names: [...new Set(names)].filter((name) => !ownTitleSet.has(name)),
     mentions: [...new Set(mentions)].filter((name) => !mentioned(name)),
   };
-  known.set(key, result);
+  otherNamesByTitle.set(key, result);
   return result;
 }
 

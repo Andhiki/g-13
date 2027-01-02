@@ -78,7 +78,8 @@ function ProgressForm({
   const { text, courseName, language } = useLocale("roadmap");
   const [draft, setDraft] = useState<Progress>(input.progress ?? { semester: 1, changed: {} });
   // A student in semester 8 can only target 8, as the saved link will say.
-  const target: PlanningInput = draft.semester === 8 ? { ...input, lulus: 8 } : input;
+  const target: PlanningInput =
+    draft.semester === 8 ? { ...input, targetGraduationSemester: 8 } : input;
   const fromStart = getRoadmap({ ...target, progress: null });
   const finished = finishedIds(fromStart, draft);
   const setStanding = (id: string, standing: CourseStanding) =>
@@ -206,7 +207,13 @@ function ProgressForm({
       </Modal.Body>
       <Modal.Footer>
         {draft.semester > 1 && (
-          <Typography as="p" variant="paragraph" color="muted" className="mr-auto" role="status">
+          <Typography
+            as="p"
+            variant="paragraph"
+            color="muted"
+            className="mr-auto tabular-nums"
+            role="status"
+          >
             {text("{{v0}} credits passed", {
               v0: passedCredits(getRoadmap({ ...target, progress: draft }), draft.semester),
             })}
@@ -233,12 +240,12 @@ export function RoadmapProgress({
   onSaved: (semester: number) => void;
 }) {
   const { text } = useLocale("roadmap");
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEarlyClick(trigger);
+  const [isOpen, setIsOpen] = useState(false);
+  const triggerButtonRef = useRef<HTMLButtonElement>(null);
+  useEarlyClick(triggerButtonRef);
   return (
-    <Modal.Root open={open} onOpenChange={setOpen}>
-      <Modal.Trigger ref={trigger} asChild>
+    <Modal.Root open={isOpen} onOpenChange={setIsOpen}>
+      <Modal.Trigger ref={triggerButtonRef} asChild>
         <Button.Root variant="neutral" mode="stroke">
           {answers.semester ? (
             <>
@@ -259,7 +266,7 @@ export function RoadmapProgress({
           input={input}
           onSave={({ semester, changed }) => {
             update(validateRoadmapSearch({ ...answers, semester, selesai: changed }));
-            setOpen(false);
+            setIsOpen(false);
             onSaved(semester);
           }}
         />

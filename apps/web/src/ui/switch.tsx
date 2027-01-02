@@ -17,7 +17,7 @@ function SwitchRoot({
     >
       <div
         className={cn(
-          "h-4 w-7 rounded-full bg-bg-soft-200 p-0.5 outline-none transition duration-200 ease-out",
+          "h-4 w-7 rounded-full bg-bg-soft-200 p-0.5 outline-none transition-[background-color,box-shadow] duration-200 ease-out",
           "group-hover/switch:bg-bg-sub-300 group-focus-visible/switch:bg-bg-sub-300 group-active/switch:bg-bg-soft-200 group-data-checked/switch:bg-primary-base group-data-checked/switch:group-hover/switch:bg-primary-darker group-data-checked/switch:group-active/switch:bg-primary-base",
           "group-data-disabled/switch:bg-bg-white-0 group-data-disabled/switch:p-[3px] group-data-disabled/switch:ring-1 group-data-disabled/switch:ring-inset group-data-disabled/switch:ring-stroke-soft-200",
         )}

@@ -2,9 +2,9 @@ import { failureCode } from "@/server/failure-code";
 import type { FailureCode } from "@/server/failure-code";
 
 const SUBMISSION_ERROR_MESSAGES: Partial<Record<FailureCode, string>> = {
-  CAPTCHA_REJECTED: "Security verification failed. Please try again.",
+  CAPTCHA_REJECTED: "Security verification failed. Try again.",
   NOT_FOUND: "The lecturer or course may no longer be available. Refresh the page and try again.",
-  UNAVAILABLE: "Reviews are temporarily unavailable. Please try again later.",
+  UNAVAILABLE: "Reviews are temporarily unavailable. Try again later.",
 };
 
 type Text = (key: string, values?: Record<string, unknown>) => string;
@@ -34,12 +34,12 @@ export function submissionErrorMessage(error: unknown, text: Text) {
   const key = code ? SUBMISSION_ERROR_MESSAGES[code] : undefined;
   return key
     ? text(key)
-    : text("Could not confirm submission. Refresh the page before trying again.");
+    : text("Couldn’t confirm submission. Refresh the page before trying again.");
 }
 
 export function likeErrorMessage(error: unknown, text: Text) {
   return (
     rateLimitMessage(error, text, "Like limit reached. Resets at {{time}}.") ??
-    text("Could not update like. Please try again.")
+    text("Couldn’t update like. Try again.")
   );
 }

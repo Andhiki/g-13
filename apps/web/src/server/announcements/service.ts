@@ -94,10 +94,10 @@ export const changeAnnouncementLifecycle = Effect.fn("changeAnnouncementLifecycl
 ) {
   yield* Effect.annotateCurrentSpan("announcement.id", input.announcementId);
   if (!canManageUsers(actor.role)) return yield* new Forbidden();
-  const data = () => ({ announcementId: input.announcementId, action: input.action });
+  const eventPayload = () => ({ announcementId: input.announcementId, action: input.action });
   if (input.action === "delete") {
     const deleted = yield* deleteAnnouncement(input.announcementId);
-    return yield* writeResult(deleted ? { id: input.announcementId } : undefined, data);
+    return yield* writeResult(deleted ? { id: input.announcementId } : undefined, eventPayload);
   }
   const write = yield* setAnnouncementEnabled(
     input.announcementId,
@@ -105,7 +105,7 @@ export const changeAnnouncementLifecycle = Effect.fn("changeAnnouncementLifecycl
     yield* Clock.currentTimeMillis,
     input.confirmedConflictIds,
   );
-  return yield* writeResult(write, data);
+  return yield* writeResult(write, eventPayload);
 });
 
 /** Announcements that are enabled and inside their schedule right now. */

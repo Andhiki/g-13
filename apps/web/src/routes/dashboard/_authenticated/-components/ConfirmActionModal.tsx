@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { bindHold } from "@ui-sdk/core";
 import { Button } from "@/ui/button";
 import { FancyButton } from "@/ui/fancy-button";
 import { Modal, useModalOpen } from "@/ui/modal";
@@ -7,7 +8,6 @@ import { Typography } from "@/ui/typography";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
 
 const HOLD_DURATION_MS = 850;
-const CANCEL_DURATION_MS = 150;
 
 function HoldConfirmButton({
   confirmLabel,
@@ -19,86 +19,38 @@ function HoldConfirmButton({
   onConfirm: () => void;
 }) {
   const open = useModalOpen();
-  const [holding, setHolding] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const stateRef = useRef({ open, pending, onConfirm });
 
-  const clearTimer = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const cancelHold = () => {
-    clearTimer();
-    setHolding(false);
-  };
-
-  const startHold = () => {
-    if (pending || !open) return;
-    clearTimer();
-    setHolding(true);
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      setHolding(false);
-      onConfirm();
-    }, HOLD_DURATION_MS);
-  };
-
-  // A hold ends when the modal closes or the action starts.
-  if (holding && (!open || pending)) setHolding(false);
   useEffect(() => {
-    if (!open || pending) clearTimer();
-  }, [clearTimer, open, pending]);
+    stateRef.current = { open, pending, onConfirm };
+  }, [open, pending, onConfirm]);
 
-  useEffect(() => () => clearTimer(), [clearTimer]);
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.repeat) return;
-    if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();
-      startHold();
-    }
-  };
-  const handleKeyUp = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();
-      cancelHold();
-    }
-  };
+  useEffect(() => {
+    const el = buttonRef.current;
+    if (!el || !open || pending) return;
+    return bindHold(el, {
+      delay: HOLD_DURATION_MS,
+      disabled: () => stateRef.current.pending || !stateRef.current.open,
+      onHold: () => {
+        stateRef.current.onConfirm();
+      },
+    });
+  }, [open, pending]);
 
   return (
     <ButtonPrimitive
+      ref={buttonRef}
       disabled={pending}
       aria-busy={pending || undefined}
       aria-label={`Hold to ${confirmLabel}`}
-      onPointerDown={(event) => {
-        if (event.pointerType === "mouse" && event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        startHold();
-      }}
-      onPointerUp={cancelHold}
-      onPointerCancel={cancelHold}
-      onLostPointerCapture={cancelHold}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleKeyUp}
-      onBlur={cancelHold}
-      className="relative inline-flex h-8 shrink-0 touch-none select-none items-center justify-center rounded-lg bg-error-base px-3 text-label-sm text-static-white outline-none transition-opacity focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error-base disabled:pointer-events-none disabled:opacity-60 pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']"
+      className="group relative inline-flex h-8 shrink-0 touch-none select-none items-center justify-center rounded-lg bg-error-base px-3 text-label-sm text-static-white outline-none transition-opacity focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error-base disabled:pointer-events-none disabled:opacity-60 pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']"
     >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
       >
-        <span
-          style={{
-            transform: holding ? "scaleX(1)" : "scaleX(0)",
-            transformOrigin: "left center",
-            transitionProperty: "transform",
-            transitionTimingFunction: holding ? "linear" : "cubic-bezier(0.22, 1, 0.36, 1)",
-            transitionDuration: holding ? `${HOLD_DURATION_MS}ms` : `${CANCEL_DURATION_MS}ms`,
-          }}
-          className="block size-full bg-static-white/25"
-        />
+        <span className="block size-full origin-left scale-x-0 bg-static-white/25 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-holding:scale-x-100 group-data-holding:duration-(--hold-delay) group-data-holding:ease-linear" />
       </span>
       <span className="relative z-10">{confirmLabel}</span>
     </ButtonPrimitive>

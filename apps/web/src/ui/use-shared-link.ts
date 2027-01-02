@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-type SharedLink = {
-  selection: string;
-  url: string;
-  status: "copied" | "manual";
-};
+type ShareState =
+  | { kind: "idle" }
+  | { kind: "copied"; selection: string; url: string }
+  | { kind: "manual"; selection: string; url: string };
 
 export function useSharedLink({
   selection,
@@ -13,7 +12,7 @@ export function useSharedLink({
   selection: string;
   copiedDuration?: number;
 }) {
-  const [result, setResult] = useState<SharedLink | null>(null);
+  const [state, setState] = useState<ShareState>({ kind: "idle" });
   const attempt = useRef<{ selection: string; url: string } | null>(null);
 
   // Drops an earlier selection's result so it cannot reappear if that selection returns. Only on
@@ -21,35 +20,40 @@ export function useSharedLink({
   useEffect(
     () => () => {
       attempt.current = null;
-      setResult(null);
+      setState({ kind: "idle" });
     },
     [selection],
   );
 
   useEffect(() => {
-    if (result?.status !== "copied" || copiedDuration === undefined) return;
-    const timer = window.setTimeout(() => setResult(null), copiedDuration);
+    if (state.kind !== "copied" || copiedDuration === undefined) return;
+    const timer = window.setTimeout(() => setState({ kind: "idle" }), copiedDuration);
     return () => window.clearTimeout(timer);
-  }, [result, copiedDuration]);
+  }, [state, copiedDuration]);
 
   async function copyLink() {
     const snapshot = { selection, url: window.location.href };
     attempt.current = snapshot;
-    let status: SharedLink["status"] = "copied";
+    let kind: "copied" | "manual" = "copied";
     try {
       await navigator.clipboard.writeText(snapshot.url);
     } catch {
-      status = "manual";
+      kind = "manual";
     }
     if (attempt.current !== snapshot || window.location.href !== snapshot.url) return false;
-    setResult({ ...snapshot, status });
-    return status === "copied";
+    setState({ kind, ...snapshot });
+    return kind === "copied";
   }
 
   function dismiss() {
     attempt.current = null;
-    setResult(null);
+    setState({ kind: "idle" });
   }
 
-  return { share: result?.selection === selection ? result : null, copyLink, dismiss };
+  const share =
+    state.kind !== "idle" && state.selection === selection
+      ? { selection: state.selection, url: state.url, status: state.kind }
+      : null;
+
+  return { share, copyLink, dismiss };
 }

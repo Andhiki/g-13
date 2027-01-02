@@ -44,8 +44,8 @@ export function offeredReplacements(input: PlanningInput, plan: Roadmap, replace
   const dependent = new Set<string>(plan.relations.map((relation) => relation.target));
   return options.filter((course) => {
     if (!dependent.has(course.id)) return true;
-    const ganti = replaceElective(input.ganti, replaced, course.id);
-    const trial = brokenPrerequisites(buildRoadmap({ ...input, ganti }));
+    const electiveReplacements = replaceElective(input.electiveReplacements, replaced, course.id);
+    const trial = brokenPrerequisites(buildRoadmap({ ...input, electiveReplacements }));
     return [...trial].every((pair) => known.has(pair));
   });
 }

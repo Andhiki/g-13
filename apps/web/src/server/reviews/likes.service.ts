@@ -15,5 +15,6 @@ export const setReviewLike = Effect.fn("setReviewLike")(function* (input: Review
   const rateLimit = yield* ReviewRateLimit;
   yield* rateLimit.consume({ ip, browserId: input.browserId }, "like");
   const likeCount = yield* writeReviewLike(input);
+  if (likeCount === null) return yield* new ReviewNotFound();
   return { reviewId: input.reviewId, liked: input.liked, likeCount };
 });

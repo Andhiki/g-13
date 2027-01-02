@@ -4,7 +4,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useDashboardIdentity, useSyncDashboardIdentity } from "./-client/identity";
 import { ModerationSidebar } from "./-components/ModerationNavigation";
 import { AdminLayoutProvider, useAdminLayout } from "./-components/AdminLayoutContext";
-import { notificationPopoverQuery } from "./notifications/-client/queries";
+import { notificationPopoverQueryOptions } from "./notifications/-client/queries";
 import { Typography } from "@/ui/typography";
 
 export const Route = createFileRoute("/dashboard/_authenticated")({
@@ -34,14 +34,14 @@ function subscribeToWindowFocus(onChange: () => void) {
 function AdminLayout() {
   useSyncDashboardIdentity();
   const identity = useDashboardIdentity();
-  const { sidebarOpen } = useAdminLayout();
+  const { isSidebarOpen } = useAdminLayout();
   const focused = useSyncExternalStore(
     subscribeToWindowFocus,
     () => document.hasFocus(),
     () => false,
   );
   useQuery({
-    ...notificationPopoverQuery(),
+    ...notificationPopoverQueryOptions(),
     enabled: !!identity,
     refetchInterval: focused ? 60_000 : false,
   });
@@ -51,7 +51,7 @@ function AdminLayout() {
         <ModerationSidebar identity={identity} />
         {/* Reveal the stationary sidebar while keeping the panel’s far edge anchored. */}
         <section
-          data-sidebar-open={sidebarOpen}
+          data-sidebar-open={isSidebarOpen}
           className="relative flex h-full min-h-0 min-w-0 w-full flex-col overflow-hidden border-primary-base/20 bg-bg-white-0 md:rounded-xl md:border md:absolute md:inset-y-0 md:start-0 md:end-0 md:z-10 md:w-auto md:motion-safe:transition-[inset-inline-start] md:motion-safe:duration-200 md:motion-safe:ease-out md:data-[sidebar-open=true]:start-(--sidebar-width) motion-reduce:transition-none"
         >
           <Outlet />

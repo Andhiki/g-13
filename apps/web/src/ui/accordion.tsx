@@ -48,7 +48,7 @@ function AccordionArrow({ className, ...rest }: ComponentProps<typeof RiAddLine>
     <>
       <RiAddLine
         className={cn(
-          "size-5 text-text-sub-600 transition duration-200 ease-out group-hover/accordion:text-text-strong-950 group-data-open/accordion:hidden",
+          "size-5 text-text-sub-600 transition-colors duration-200 ease-out group-hover/accordion:text-text-strong-950 group-data-open/accordion:hidden",
           className,
         )}
         {...rest}

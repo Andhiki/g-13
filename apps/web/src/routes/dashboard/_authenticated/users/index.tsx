@@ -81,7 +81,7 @@ function AdminUsersPage() {
   } | null>(null);
   const queryClient = useQueryClient();
 
-  const mutation = useMutation({
+  const roleMutation = useMutation({
     mutationFn: (input: AssignRoleInput) => changeUserRole({ data: input }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
@@ -91,7 +91,7 @@ function AdminUsersPage() {
 
   function confirmRole(input: AssignRoleInput, label: string) {
     if (!selection.selected) return;
-    mutation.reset();
+    roleMutation.reset();
     setConfirmation({
       input,
       label,
@@ -187,16 +187,16 @@ function AdminUsersPage() {
         }
         confirmLabel={confirmation?.input.role === "user" ? "Revoke access" : "Save role"}
         error={
-          mutation.isError
-            ? actionError(mutation.error, "Could not update the role.", {
+          roleMutation.isError
+            ? actionError(roleMutation.error, "Could not update the role.", {
                 NOT_FOUND: "This account no longer exists.",
               })
             : undefined
         }
-        pending={mutation.isPending}
+        pending={roleMutation.isPending}
         onClose={() => setConfirmation(null)}
         onConfirm={() => {
-          if (confirmation) mutation.mutate(confirmation.input);
+          if (confirmation) roleMutation.mutate(confirmation.input);
         }}
       >
         {confirmation && (

@@ -57,7 +57,7 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
       originalId: course.id,
     }));
   for (const course of data.electives.filter((course) =>
-    course.placements.some((p) => p.section === "interest" && p.group === answers.minat),
+    course.placements.some((p) => p.section === "interest" && p.group === answers.interest),
   )) {
     courses.push({
       course,
@@ -88,12 +88,12 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     item.passed = true;
     item.semester = original.get(item.course.id) ?? item.semester;
   }
-  const preferred = new Set(rules.preferredElectives[answers.minat] ?? []);
+  const preferred = new Set(rules.preferredElectives[answers.interest] ?? []);
   const eligibleElectives = electiveOptions(answers.edition);
   const rank = (course: CurriculumCourse) =>
     rules.interestMode === "specialization"
       ? Number(!preferred.has(course.id))
-      : Number(!course.placements.some((p) => p.group === answers.minat));
+      : Number(!course.placements.some((p) => p.group === answers.interest));
   const candidates = [...eligibleElectives].sort((a, b) => {
     return (
       rank(a) - rank(b) || electiveSemester(a) - electiveSemester(b) || a.id.localeCompare(b.id)
@@ -111,8 +111,8 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
     loads.set(term, semesterCredits(term, fixedScheduled, activities));
   }
   const passes: { maxSemester: number; requireFit: boolean }[] = [
-    { maxSemester: answers.lulus, requireFit: true },
-    ...(answers.lulus < lastPlanningSemester
+    { maxSemester: answers.targetGraduationSemester, requireFit: true },
+    ...(answers.targetGraduationSemester < lastPlanningSemester
       ? [{ maxSemester: lastPlanningSemester, requireFit: true }]
       : []),
     { maxSemester: lastPlanningSemester, requireFit: false },
@@ -151,7 +151,7 @@ export function buildRoadmap(answers: PlanningInput): Roadmap {
   );
   const swaps = new Map<PlannedCourse, CurriculumCourse>();
   for (const item of courses) {
-    const course = options.get(answers.ganti[item.originalId] ?? "");
+    const course = options.get(answers.electiveReplacements[item.originalId] ?? "");
     if (item.kind === "elective" && !item.passed && course) swaps.set(item, course);
   }
   // One swap can take the course another gives up, so drop only those whose course stays taken.

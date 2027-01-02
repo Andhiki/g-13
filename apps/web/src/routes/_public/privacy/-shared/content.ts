@@ -41,7 +41,7 @@ export const serviceDisclosures = [
   {
     name: "GitHub OAuth (sign-in only)",
     description:
-      "Used only to sign in to the moderation and admin dashboard (/dashboard). Password login is disabled. We store your GitHub profile name, email, email verification status, avatar URL, and assigned role. OAuth tokens are encrypted at rest, account linking is disabled, and session records do not store IP addresses or user agents.",
+      "Used only to sign in to the moderation and admin dashboard (/dashboard). Password sign-in is disabled. We store your GitHub profile name, email, email verification status, avatar URL, and assigned role. OAuth tokens are encrypted at rest, account linking is disabled, and session records don’t store IP addresses or user agents.",
   },
   {
     name: "OpenAI Moderations",
@@ -51,7 +51,7 @@ export const serviceDisclosures = [
   {
     name: "Groq contextual moderation",
     description:
-      "Runs only when contact-detail, OpenAI, and local profanity checks pass and all three ratings are at least 3. Sends the review body and any chosen display name as separate fields in one request to qwen/qwen3.8-27b for contextual abuse screening. Ratings, review/lecturer/course IDs, IP addresses, browser IDs, and Turnstile tokens are never sent.",
+      "Runs only when contact-detail, OpenAI, and local profanity checks pass and all 3 ratings are at least 3. Sends the review body and any chosen display name as separate fields in one request to qwen/qwen3.8-27b for contextual abuse screening. Ratings, review/lecturer/course IDs, IP addresses, browser IDs, and Turnstile tokens are never sent.",
   },
   {
     name: "Langfuse (optional moderation tracing)",
@@ -61,12 +61,12 @@ export const serviceDisclosures = [
   {
     name: "Discord error alerts (optional)",
     description:
-      "Disabled unless a webhook URL is configured. When enabled, HTTP 5xx server errors send diagnostic alerts to a maintainer Discord channel with route, status, error details, request URL, referer, User-Agent, client IP and approximate Cloudflare location, Ray ID, truncated input/response snippets, and signed-in user info if the error occurred on an authenticated request.",
+      "Disabled unless a webhook URL is configured. When enabled, HTTP 5xx server errors send diagnostic alerts to a maintainer Discord channel. Alerts include route, status, error details, request URL, referer, User-Agent, client IP, approximate Cloudflare location, Ray ID, truncated input/response snippets, and signed-in user info for authenticated requests.",
   },
   {
     name: "Strapi alumni directory",
     description:
-      "Public alumni profiles (marked public upstream) are fetched server-side from strapi.kagamailkomp.id when configured. Visitor IP addresses, cookies, and browser data are not sent to Strapi.",
+      "Public alumni profiles (marked public upstream) are fetched server-side from strapi.kagamailkomp.id when configured. Visitor IP addresses, cookies, and browser data aren’t sent to Strapi.",
   },
 ] as const satisfies readonly {
   name: string;
@@ -188,6 +188,6 @@ export const retentionEntries = [
   },
   {
     item: "Browser storage",
-    rule: "You can remove cookies and localStorage entries at any time through your browser settings.",
+    rule: "Remove cookies and localStorage entries anytime in your browser settings.",
   },
 ] as const;

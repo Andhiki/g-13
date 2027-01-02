@@ -12,10 +12,10 @@ export type Progress = {
 };
 export type PlanningInput = {
   edition: CurriculumEdition;
-  minat: string;
-  lulus: 7 | 8;
-  semesterPaparan: 6 | 7;
-  ganti: Record<string, string>;
+  interest: string;
+  targetGraduationSemester: 7 | 8;
+  exposureSemester: 6 | 7;
+  electiveReplacements: Record<string, string>;
   /** Null for a plan from semester 1. */
   progress: Progress | null;
   exposure: { kind: "none" } | { kind: Exposure; option: AcademicOption };
@@ -69,10 +69,10 @@ export function planningInput(
   const electives = new Set<string>(electiveOptions(edition).map((course) => course.id));
   return {
     edition,
-    minat: answers.minat,
-    lulus: answers.lulus,
-    semesterPaparan: answers.semesterPaparan,
-    ganti: Object.fromEntries(
+    interest: answers.minat,
+    targetGraduationSemester: answers.lulus,
+    exposureSemester: answers.semesterPaparan,
+    electiveReplacements: Object.fromEntries(
       Object.entries(answers.ganti ?? {})
         .filter(([from, to]) => electives.has(from) && electives.has(to))
         .sort(([a], [b]) => a.localeCompare(b)),

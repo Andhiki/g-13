@@ -155,22 +155,23 @@ function DesktopNav() {
   );
 }
 
+type OverlayState = "unmounted" | "open" | "closed";
+
 function LazySettingsTrigger() {
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [settingsState, setSettingsState] = useState<OverlayState>("unmounted");
   return (
     <>
       <SettingsIconButton
         onPointerEnter={() => void loadSettingsModal()}
         onFocus={() => void loadSettingsModal()}
-        onClick={() => {
-          setMounted(true);
-          setOpen(true);
-        }}
+        onClick={() => setSettingsState("open")}
       />
-      {mounted && (
+      {settingsState !== "unmounted" && (
         <DeferredContent fallback={null}>
-          <SettingsModal open={open} onOpenChange={setOpen} />
+          <SettingsModal
+            open={settingsState === "open"}
+            onOpenChange={(open) => setSettingsState(open ? "open" : "closed")}
+          />
         </DeferredContent>
       )}
     </>
@@ -212,14 +213,16 @@ export function AppHeader({
       description: "Switch theme",
     },
   });
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [drawerState, setDrawerState] = useState<OverlayState>("unmounted");
+  const menuOpen = drawerState === "open";
   const { t } = useTranslation();
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
     const closeOnDesktop = () => {
-      if (desktop.matches) setMenuOpen(false);
+      if (desktop.matches) {
+        setDrawerState((current) => (current === "open" ? "closed" : current));
+      }
     };
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);
@@ -243,22 +246,19 @@ export function AppHeader({
               aria-expanded={menuOpen}
               onPointerEnter={() => void loadMobileNavDrawer()}
               onFocus={() => void loadMobileNavDrawer()}
-              onClick={() => {
-                setDrawerMounted(true);
-                setMenuOpen(true);
-              }}
+              onClick={() => setDrawerState("open")}
             >
               <MenuIcon open={menuOpen} />
             </Button.Root>
           </div>
         </header>
       </div>
-      {drawerMounted && (
+      {drawerState !== "unmounted" && (
         <DeferredContent fallback={null}>
           <MobileNavDrawer
             menuOpen={menuOpen}
-            onOpenChange={setMenuOpen}
-            brandLogo={<BrandLogo onClick={() => setMenuOpen(false)} />}
+            onOpenChange={(open) => setDrawerState(open ? "open" : "closed")}
+            brandLogo={<BrandLogo onClick={() => setDrawerState("closed")} />}
             menuIcon={<MenuIcon open={menuOpen} />}
           />
         </DeferredContent>

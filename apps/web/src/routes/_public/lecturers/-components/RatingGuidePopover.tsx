@@ -31,9 +31,10 @@ export function RatingGuidePopover() {
         </Button.Root>
       </Popover.Trigger>
       <Popover.Content
-        inline
+        align="start"
+        sideOffset={8}
         aria-labelledby="rating-guide-title"
-        className="absolute start-0 top-full mt-2 w-full max-w-sm rounded-10 p-4 text-left focus:outline-none"
+        className="w-[min(24rem,calc(100vw-1.5rem))] rounded-10 p-4 text-left focus:outline-none"
       >
         <section aria-labelledby="rating-guide-title">
           <div className="flex items-center gap-2">

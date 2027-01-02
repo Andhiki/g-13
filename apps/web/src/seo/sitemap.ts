@@ -47,12 +47,12 @@ export function escapeXml(value: string): string {
 /** Collects every canonical, indexable public URL for the sitemap, without duplicates. */
 export function buildSitemapEntries(data: SitemapData): SitemapEntry[] {
   const entries: SitemapEntry[] = [];
-  const seen = new Set<string>();
+  const seenUrls = new Set<string>();
   const examLastMod = data.examUpdatedAt.slice(0, 10);
 
   const add = (loc: string, lastmod?: string) => {
-    if (seen.has(loc)) return;
-    seen.add(loc);
+    if (seenUrls.has(loc)) return;
+    seenUrls.add(loc);
     entries.push(lastmod ? { loc, lastmod } : { loc });
   };
 

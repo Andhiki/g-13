@@ -108,7 +108,7 @@ export function ReviewInspector({
   onAction: (input: ModerateReviewInput, label: string) => void;
 }) {
   const { language } = useLocale("notifications");
-  const [expanded, setExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [canExpand, setCanExpand] = useState(false);
   const bodyRef = useRef<HTMLParagraphElement>(null);
   const state = reviewState(review);
@@ -120,7 +120,7 @@ export function ReviewInspector({
 
   useEffect(() => {
     const element = bodyRef.current;
-    if (!element || expanded) return;
+    if (!element || isExpanded) return;
     const measure = () => {
       setCanExpand(element.scrollHeight > element.clientHeight + 1);
     };
@@ -129,11 +129,11 @@ export function ReviewInspector({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [review.body, expanded]);
+  }, [review.body, isExpanded]);
 
   const bodyClassName =
     // oxlint-disable-next-line shadcn/no-restyle -- inspector review body runs tighter than caption's default leading for the clamp layout
-    `mt-2 whitespace-pre-wrap break-words leading-5 ${expanded ? "" : "line-clamp-3"}`;
+    `mt-2 whitespace-pre-wrap break-words leading-5 ${isExpanded ? "" : "line-clamp-3"}`;
 
   return (
     <AdminInspectorPanel
@@ -180,7 +180,7 @@ export function ReviewInspector({
         <Typography ref={bodyRef} variant="caption" color="muted" className={bodyClassName}>
           {review.body}
         </Typography>
-        {(canExpand || expanded) && (
+        {(canExpand || isExpanded) && (
           <Button.Root
             size="xxsmall"
             variant="neutral"
@@ -189,10 +189,10 @@ export function ReviewInspector({
               // oxlint-disable-next-line shadcn/no-restyle -- inline show-more/less toggle: h-6 px-1.5 keeps it a text-height continuation of the clamped body
               "-ml-1.5 mt-1.5 h-6 px-1.5"
             }
-            aria-expanded={expanded}
-            onClick={() => setExpanded((current) => !current)}
+            aria-expanded={isExpanded}
+            onClick={() => setIsExpanded((current) => !current)}
           >
-            {expanded ? "Show less" : "Show more"}
+            {isExpanded ? "Show less" : "Show more"}
           </Button.Root>
         )}
       </section>

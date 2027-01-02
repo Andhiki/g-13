@@ -186,7 +186,7 @@ function HashingSection() {
           </Typography>
           <Typography as="dd" variant="paragraph" color="muted" className="m-0">
             {text(
-              "When you like a review, the random UUID from lecturer-review-browser-id is stored as-is in review_likes.browser_id alongside the review ID and timestamp so your browser can display and toggle its own likes after a reload. This UUID is generated locally in your browser and is not linked to any account, display name, email address, or IP address.",
+              "When you like a review, the random UUID from lecturer-review-browser-id is stored as-is in review_likes.browser_id with the review ID and timestamp. This lets your browser display and toggle its own likes after a reload. The UUID is generated locally in your browser and isn’t linked to any account, display name, email address, or IP address.",
             )}
           </Typography>
         </div>
@@ -206,7 +206,7 @@ function StorageSection() {
     >
       <Typography as="p" variant="paragraph" color="muted" className="m-0">
         {text(
-          "The list below lists every cookie and localStorage key set by this app. Application code does not use sessionStorage or IndexedDB.",
+          "Every cookie and localStorage key set by this app appears below. Application code doesn’t use sessionStorage or IndexedDB.",
         )}
       </Typography>
       <StorageList
@@ -267,12 +267,12 @@ function ContactSection() {
       <div className="flex flex-col gap-3">
         <Typography as="p" variant="paragraph" color="muted" className="m-0">
           {text(
-            "There is no dedicated privacy email address yet. Please use the appropriate GitHub channel below:",
+            "No dedicated privacy email address exists yet. Use the appropriate GitHub channel below:",
           )}
         </Typography>
         <Typography as="p" variant="paragraph" color="muted" className="m-0">
           {text(
-            "Do not post personal data, tokens, or secrets in public issues or pull requests. For sensitive privacy or security reports, follow",
+            "Don’t post personal data, tokens, or secrets in public issues or pull requests. For sensitive privacy or security reports, follow",
           )}{" "}
           <ExternalLink
             href={SECURITY_POLICY_URL}
@@ -289,7 +289,7 @@ function ContactSection() {
         </Typography>
         <Typography as="p" variant="paragraph" color="muted" className="m-0">
           {text(
-            "For general questions, corrections, or removal requests that do not include sensitive personal data, open an issue on",
+            "For general questions, corrections, or removal requests that don’t include sensitive personal data, open an issue on",
           )}{" "}
           <ExternalLink
             href={GITHUB_ISSUES_URL}
@@ -341,7 +341,7 @@ export function PrivacyPage() {
       <article className="flex max-w-3xl flex-col gap-10">
         <Typography as="p" variant="paragraph" className="m-0">
           {text(
-            "This site is an unofficial, student-maintained guide to UGM Computer Science. You can browse curricula, exam archives, learning resources, alumni, and lecturer reviews without an account, and we do not run ads or third-party advertising trackers.",
+            "This site is an unofficial, student-maintained guide to UGM Computer Science. You can browse curricula, exam archives, learning resources, alumni, and lecturer reviews without an account, and we don’t run ads or third-party advertising trackers.",
           )}
         </Typography>
 

@@ -16,7 +16,7 @@ import { Popover } from "@/ui/popover";
 import { SmallLoading } from "@/ui/small-loading";
 import { Typography } from "@/ui/typography";
 import { useLocale } from "@/useLocale";
-import { notificationPopoverQuery } from "../notifications/-client/queries";
+import { notificationPopoverQueryOptions } from "../notifications/-client/queries";
 import { useNotificationActions } from "../notifications/-client/useNotificationActions";
 
 function NotificationPopoverItem({
@@ -105,10 +105,10 @@ function NotificationPopoverItem({
 }
 
 export function NotificationsPopover({ side = "right" }: { side?: "right" | "bottom" }) {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const { text } = useLocale("notifications");
 
-  const listQuery = useQuery({ ...notificationPopoverQuery(), enabled: false });
+  const listQuery = useQuery({ ...notificationPopoverQueryOptions(), enabled: false });
   const { readMutation, readAllMutation, archiveMutation, pendingReadIds, isBusy } =
     useNotificationActions();
   const serverRows = listQuery.data?.rows ?? [];
@@ -116,17 +116,17 @@ export function NotificationsPopover({ side = "right" }: { side?: "right" | "bot
   const hasUnread = unreadItems.length > 0;
   const items = unreadItems.slice(0, 8);
 
-  const close = () => setOpen(false);
+  const close = () => setIsOpen(false);
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
       <Popover.Trigger asChild>
         <Button.Root
           variant="neutral"
           mode="ghost"
           size="xsmall"
           iconOnly
-          active={open}
+          active={isOpen}
           className="relative shrink-0"
           aria-label={text("title")}
           title={text("title")}

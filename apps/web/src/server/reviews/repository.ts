@@ -176,7 +176,22 @@ export function getReviewReferences(references: Pick<Review, "lecturerId" | "cou
 
 export function createReview(review: Omit<Review, "createdAt" | "deletedAt">) {
   return Database.query(async (db) => {
-    await db.insert(reviews).values(review);
+    const pendingReasons =
+      review.pendingReasons === null ? null : JSON.stringify(review.pendingReasons);
+    const [inserted] = await db
+      .insert(reviews)
+      .select(
+        sql`select ${review.id}, ${review.lecturerId}, ${review.courseId}, ${review.termLabel}, ${review.authorName}, ${review.clarity}, ${review.support}, ${review.organization}, ${review.body}, ${review.status}, ${pendingReasons}, (unixepoch() * 1000), null
+        where exists (
+          select 1 from ${lecturers}
+          where ${lecturers.id} = ${review.lecturerId} and ${activeLecturer}
+        ) and exists (
+          select 1 from ${courses}
+          where ${courses.id} = ${review.courseId} and ${activeCourse}
+        )`,
+      )
+      .returning({ id: reviews.id });
+    return inserted !== undefined;
   });
 }
 
@@ -205,17 +220,36 @@ export function getBrowserReviewLikes(browserId: string) {
 
 export function writeReviewLike({ reviewId, browserId, liked }: ReviewLikeInput) {
   return Database.query(async (db) => {
+    const reviewVisible = sql`exists (
+      select 1 from ${reviews}
+      inner join ${lecturers} on ${lecturers.id} = ${reviews.lecturerId} and ${activeLecturer}
+      where ${reviews.id} = ${reviewId} and ${visibleReview}
+    )`;
     const change = liked
-      ? db.insert(reviewLikes).values({ reviewId, browserId }).onConflictDoNothing()
+      ? db
+          .insert(reviewLikes)
+          .select(
+            sql`select ${reviewId}, ${browserId}, (unixepoch() * 1000) where ${reviewVisible}`,
+          )
+          .onConflictDoNothing()
       : db
           .delete(reviewLikes)
-          .where(and(eq(reviewLikes.reviewId, reviewId), eq(reviewLikes.browserId, browserId)));
+          .where(
+            and(
+              eq(reviewLikes.reviewId, reviewId),
+              eq(reviewLikes.browserId, browserId),
+              reviewVisible,
+            ),
+          );
     const count = db
-      .select({ count: sql<number>`count(*)` })
-      .from(reviewLikes)
-      .where(eq(reviewLikes.reviewId, reviewId));
+      .select({
+        count: sql<number>`(select count(*) from ${reviewLikes} where ${reviewLikes.reviewId} = ${reviews.id})`,
+      })
+      .from(reviews)
+      .innerJoin(lecturers, and(eq(lecturers.id, reviews.lecturerId), activeLecturer))
+      .where(and(eq(reviews.id, reviewId), visibleReview));
     const [, [row]] = await db.batch([change, count]);
-    return row.count;
+    return row?.count ?? null;
   });
 }
 

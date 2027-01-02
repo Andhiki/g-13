@@ -41,7 +41,8 @@ export type UpdateRoadmap = (
 const yesNo = (value: unknown) => (value === "ya" || value === "tidak" ? value : undefined);
 const standing = (value: unknown): CourseStanding | undefined =>
   typeof value === "boolean" || value === "taken" ? value : undefined;
-const exposure = (value: unknown): Exposure | undefined => exposureValues.find((x) => x === value);
+const exposure = (value: unknown): Exposure | undefined =>
+  exposureValues.find((candidate) => candidate === value);
 
 /**
  * The roadmap's URL, checked for shape only. Whether the curriculum, interest, internship

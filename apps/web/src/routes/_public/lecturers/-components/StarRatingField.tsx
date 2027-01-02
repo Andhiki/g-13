@@ -157,7 +157,13 @@ export function StarRatingField({
               error={error}
               onChange={onChange}
             />
-            <Typography as="span" variant="caption" color="muted" aria-live="polite">
+            <Typography
+              as="span"
+              variant="caption"
+              color="muted"
+              aria-live="polite"
+              className="tabular-nums"
+            >
               {value ? `${value}/5` : text("Not rated")}
             </Typography>
           </div>

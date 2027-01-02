@@ -97,9 +97,135 @@ type SavePayload = {
   confirmedConflictIds?: AnnouncementId[];
 };
 
-type Replacement = { conflicts: AnnouncementConflict[] } & (
-  { kind: "save"; payload: SavePayload } | { kind: "enable"; input: AnnouncementLifecycleInput }
-);
+type AnnouncementDialog =
+  | { kind: "closed" }
+  | {
+      kind: "form";
+      announcement: AdminAnnouncement | null;
+      conflicts?: { payload: SavePayload; list: AnnouncementConflict[] };
+    }
+  | {
+      kind: "confirm";
+      input: AnnouncementLifecycleInput;
+      label: string;
+      conflicts?: { input: AnnouncementLifecycleInput; list: AnnouncementConflict[] };
+    };
+
+function useAnnouncementMutations(onCreated: (id: string, status: AnnouncementStatus) => void) {
+  const queryClient = useQueryClient();
+  const [dialog, setDialog] = useState<AnnouncementDialog>({ kind: "closed" });
+
+  async function invalidate() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin"] }),
+      queryClient.invalidateQueries({ queryKey: ["announcements"] }),
+    ]);
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: async ({ announcementId, values, confirmedConflictIds }: SavePayload) => {
+      const data = { ...values, confirmedConflictIds };
+      if (announcementId) {
+        const updated = await updateAdminAnnouncement({ data: { ...data, announcementId } });
+        return "conflicts" in updated ? updated : { id: updated.announcementId, created: false };
+      }
+      const created = await createAdminAnnouncement({ data });
+      return "conflicts" in created ? created : { id: created.id, created: true };
+    },
+    onSuccess: async (result, payload) => {
+      if ("conflicts" in result) {
+        setDialog((current) =>
+          current.kind === "form"
+            ? { ...current, conflicts: { payload, list: result.conflicts } }
+            : current,
+        );
+        return;
+      }
+      await invalidate();
+      setDialog({ kind: "closed" });
+      if (result.created) {
+        const { enabled, startsAt, endsAt } = payload.values;
+        const status = resolveAnnouncementStatus({
+          enabled,
+          startsAt: new Date(startsAt),
+          endsAt: endsAt === null ? null : new Date(endsAt),
+        });
+        onCreated(result.id, status);
+      }
+    },
+  });
+
+  const lifecycleMutation = useMutation({
+    mutationFn: (input: AnnouncementLifecycleInput) =>
+      changeAdminAnnouncementLifecycle({ data: input }),
+    onSuccess: async (result, input) => {
+      if ("conflicts" in result) {
+        setDialog((current) =>
+          current.kind === "confirm"
+            ? { ...current, conflicts: { input, list: result.conflicts } }
+            : current,
+        );
+        return;
+      }
+      await invalidate();
+      setDialog({ kind: "closed" });
+    },
+    // A rejected change usually means another admin changed the announcement first.
+    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
+  });
+
+  return {
+    dialog,
+    saveMutation,
+    lifecycleMutation,
+    openCreate: () => {
+      saveMutation.reset();
+      setDialog({ kind: "form", announcement: null });
+    },
+    openEdit: (announcement: AdminAnnouncement) => {
+      saveMutation.reset();
+      setDialog({ kind: "form", announcement });
+    },
+    closeForm: () => setDialog({ kind: "closed" }),
+    confirmLifecycle: (input: AnnouncementLifecycleInput, label: string) => {
+      lifecycleMutation.reset();
+      setDialog({ kind: "confirm", input, label });
+    },
+    closeConfirmation: () => setDialog({ kind: "closed" }),
+    clearConflicts: () =>
+      setDialog((current) =>
+        current.kind === "closed" ? current : { ...current, conflicts: undefined },
+      ),
+  };
+}
+
+function announcementEmptyAction({
+  urlQuery,
+  status,
+  onClearSearch,
+  onCreate,
+}: {
+  urlQuery: string;
+  status: AnnouncementStatus;
+  onClearSearch: () => void;
+  onCreate: () => void;
+}) {
+  if (urlQuery) {
+    return (
+      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
+        Clear search
+      </Button.Root>
+    );
+  }
+  if (status === "live") {
+    return (
+      <FancyButton.Root size="small" onClick={onCreate}>
+        Add announcement
+      </FancyButton.Root>
+    );
+  }
+  return undefined;
+}
 
 function AnnouncementReplacementModal({
   conflicts,
@@ -142,169 +268,28 @@ function AnnouncementReplacementModal({
   );
 }
 
-function useAnnouncementMutations(onCreated: (id: string, status: AnnouncementStatus) => void) {
-  const queryClient = useQueryClient();
-  const [formModal, setFormModal] = useState<{
-    open: boolean;
-    announcement: AdminAnnouncement | null;
-  }>({ open: false, announcement: null });
-  const [confirmation, setConfirmation] = useState<{
-    input: AnnouncementLifecycleInput;
-    label: string;
-  } | null>(null);
-  const [replacement, setReplacement] = useState<Replacement | null>(null);
-
-  async function invalidate() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["admin"] }),
-      queryClient.invalidateQueries({ queryKey: ["announcements"] }),
-    ]);
-  }
-
-  const saveMutation = useMutation({
-    mutationFn: async ({ announcementId, values, confirmedConflictIds }: SavePayload) => {
-      const data = { ...values, confirmedConflictIds };
-      if (announcementId) {
-        const updated = await updateAdminAnnouncement({ data: { ...data, announcementId } });
-        return "conflicts" in updated ? updated : { id: updated.announcementId, created: false };
-      }
-      const created = await createAdminAnnouncement({ data });
-      return "conflicts" in created ? created : { id: created.id, created: true };
-    },
-    onSuccess: async (result, payload) => {
-      if ("conflicts" in result) {
-        setReplacement({ kind: "save", payload, conflicts: result.conflicts });
-        return;
-      }
-      setReplacement(null);
-      await invalidate();
-      setFormModal({ open: false, announcement: null });
-      if (result.created) {
-        const { enabled, startsAt, endsAt } = payload.values;
-        const status = resolveAnnouncementStatus({
-          enabled,
-          startsAt: new Date(startsAt),
-          endsAt: endsAt === null ? null : new Date(endsAt),
-        });
-        onCreated(result.id, status);
-      }
-    },
-  });
-
-  const lifecycleMutation = useMutation({
-    mutationFn: (input: AnnouncementLifecycleInput) =>
-      changeAdminAnnouncementLifecycle({ data: input }),
-    onSuccess: async (result, input) => {
-      if ("conflicts" in result) {
-        setReplacement({ kind: "enable", input, conflicts: result.conflicts });
-        return;
-      }
-      setReplacement(null);
-      await invalidate();
-      setConfirmation(null);
-    },
-    // A rejected change usually means another admin changed the announcement first.
-    onError: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
-  });
-
-  return {
-    formModal,
-    confirmation,
-    replacement,
-    saveMutation,
-    lifecycleMutation,
-    openCreate: () => {
-      saveMutation.reset();
-      setFormModal({ open: true, announcement: null });
-    },
-    openEdit: (announcement: AdminAnnouncement) => {
-      saveMutation.reset();
-      setFormModal({ open: true, announcement });
-    },
-    closeForm: () => setFormModal({ open: false, announcement: null }),
-    confirmLifecycle: (input: AnnouncementLifecycleInput, label: string) => {
-      lifecycleMutation.reset();
-      setConfirmation({ input, label });
-    },
-    closeConfirmation: () => setConfirmation(null),
-    clearReplacement: () => setReplacement(null),
-  };
-}
-
-function announcementEmptyAction({
-  needle,
-  status,
-  onClearSearch,
-  onCreate,
-}: {
-  needle: string;
-  status: AnnouncementStatus;
-  onClearSearch: () => void;
-  onCreate: () => void;
-}) {
-  if (needle) {
-    return (
-      <Button.Root size="small" variant="neutral" mode="stroke" onClick={onClearSearch}>
-        Clear search
-      </Button.Root>
-    );
-  }
-  if (status === "live") {
-    return (
-      <FancyButton.Root size="small" onClick={onCreate}>
-        Add announcement
-      </FancyButton.Root>
-    );
-  }
-  return undefined;
-}
-
 function AnnouncementModals({
   mutations,
 }: {
   mutations: ReturnType<typeof useAnnouncementMutations>;
 }) {
-  const {
-    formModal,
-    confirmation,
-    replacement,
-    saveMutation,
-    lifecycleMutation,
-    closeForm,
-    closeConfirmation,
-    clearReplacement,
-  } = mutations;
+  const { dialog, saveMutation, lifecycleMutation, closeForm, closeConfirmation, clearConflicts } =
+    mutations;
 
-  const replacementMutation = replacement?.kind === "save" ? saveMutation : lifecycleMutation;
-  const replacementModal = replacement && (
-    <AnnouncementReplacementModal
-      conflicts={replacement.conflicts}
-      pending={replacementMutation.isPending}
-      isError={replacementMutation.isError}
-      onClose={() => {
-        replacementMutation.reset();
-        clearReplacement();
-      }}
-      onConfirm={(confirmedConflictIds) => {
-        if (replacement.kind === "save") {
-          saveMutation.mutate({ ...replacement.payload, confirmedConflictIds });
-        } else {
-          lifecycleMutation.mutate({ ...replacement.input, confirmedConflictIds });
-        }
-      }}
-    />
-  );
-
-  const confirmCopy = confirmation ? CONFIRM_COPY[confirmation.input.action] : null;
+  const formDialog = dialog.kind === "form" ? dialog : null;
+  const confirmDialog = dialog.kind === "confirm" ? dialog : null;
+  const formConflicts = formDialog?.conflicts;
+  const confirmConflicts = confirmDialog?.conflicts;
+  const confirmCopy = confirmDialog ? CONFIRM_COPY[confirmDialog.input.action] : null;
 
   return (
     <>
       <AnnouncementFormModal
-        open={formModal.open}
-        announcement={formModal.announcement}
+        open={formDialog !== null}
+        announcement={formDialog?.announcement ?? null}
         pending={saveMutation.isPending}
         error={
-          saveMutation.isError && !replacement
+          saveMutation.isError && !formConflicts
             ? actionError(saveMutation.error, "Could not save the announcement.", {
                 CONFLICT: "This announcement was deleted. Copy your text before you close this.",
               })
@@ -312,24 +297,37 @@ function AnnouncementModals({
         }
         onClose={closeForm}
         onSubmit={(values) =>
-          saveMutation.mutate({ announcementId: formModal.announcement?.id, values })
+          saveMutation.mutate({ announcementId: formDialog?.announcement?.id, values })
         }
       >
-        {replacement?.kind === "save" && replacementModal}
+        {formConflicts && (
+          <AnnouncementReplacementModal
+            conflicts={formConflicts.list}
+            pending={saveMutation.isPending}
+            isError={saveMutation.isError}
+            onClose={() => {
+              saveMutation.reset();
+              clearConflicts();
+            }}
+            onConfirm={(confirmedConflictIds) =>
+              saveMutation.mutate({ ...formConflicts.payload, confirmedConflictIds })
+            }
+          />
+        )}
       </AnnouncementFormModal>
       <ConfirmActionModal
-        open={confirmation !== null}
-        destructive={confirmation?.input.action === "delete"}
+        open={confirmDialog !== null}
+        destructive={confirmDialog?.input.action === "delete"}
         title={confirmCopy?.title ?? ""}
         description={
           <span>
-            <strong className="text-text-strong-950">{confirmation?.label}</strong>.{" "}
+            <strong className="text-text-strong-950">{confirmDialog?.label}</strong>.{" "}
             {confirmCopy?.description}
           </span>
         }
         confirmLabel={confirmCopy?.confirmLabel ?? ""}
         error={
-          lifecycleMutation.isError && !replacement
+          lifecycleMutation.isError && !confirmConflicts
             ? actionError(lifecycleMutation.error, "Could not update the announcement.", {
                 CONFLICT: alreadyChanged,
               })
@@ -338,10 +336,23 @@ function AnnouncementModals({
         pending={lifecycleMutation.isPending}
         onClose={closeConfirmation}
         onConfirm={() => {
-          if (confirmation) lifecycleMutation.mutate(confirmation.input);
+          if (confirmDialog) lifecycleMutation.mutate(confirmDialog.input);
         }}
       >
-        {replacement?.kind === "enable" && replacementModal}
+        {confirmConflicts && (
+          <AnnouncementReplacementModal
+            conflicts={confirmConflicts.list}
+            pending={lifecycleMutation.isPending}
+            isError={lifecycleMutation.isError}
+            onClose={() => {
+              lifecycleMutation.reset();
+              clearConflicts();
+            }}
+            onConfirm={(confirmedConflictIds) =>
+              lifecycleMutation.mutate({ ...confirmConflicts.input, confirmedConflictIds })
+            }
+          />
+        )}
       </ConfirmActionModal>
     </>
   );
@@ -352,7 +363,7 @@ function AdminAnnouncementsPage() {
   const {
     query,
     setQuery,
-    needle,
+    urlQuery,
     status,
     setStatus,
     hasRows,
@@ -377,7 +388,7 @@ function AdminAnnouncementsPage() {
         }
       />
       <AdminFilterBar
-        ariaLabel="Announcement status filters"
+        ariaLabel="Status filters"
         tabs={announcementStatuses.map((value) => ({
           value,
           label: announcementStatusAppearance[value].label,
@@ -424,18 +435,18 @@ function AdminAnnouncementsPage() {
         isEmpty={visibleRows.length === 0}
         emptyState={{
           icon: <RiMegaphoneLine />,
-          title: needle ? "No matching announcements" : emptyStateCopy[status].title,
-          description: needle
+          title: urlQuery ? "No matching announcements" : emptyStateCopy[status].title,
+          description: urlQuery
             ? "Try another search term or clear the search to see announcements."
             : emptyStateCopy[status].description,
           action: announcementEmptyAction({
-            needle,
+            urlQuery,
             status,
             onClearSearch: () => setQuery(""),
             onCreate: mutations.openCreate,
           }),
         }}
-        needle={needle}
+        searchTerm={urlQuery}
       >
         {visibleRows.map((announcement) => (
           <AdminAnnouncementRow

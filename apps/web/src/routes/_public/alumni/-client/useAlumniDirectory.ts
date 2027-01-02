@@ -21,7 +21,7 @@ export function useAlumniDirectory(
   initialData: AlumniDirectoryData | null,
 ): AlumniDirectoryState & { reload: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const retry = useQuery({
+  const retryQuery = useQuery({
     queryKey: ["alumni-directory", attempt],
     queryFn: ({ signal }) => fetchAlumniDirectory(signal),
     enabled: attempt > 0,
@@ -35,7 +35,7 @@ export function useAlumniDirectory(
       ? { status: "ready", data: initialData, reload }
       : { status: "unavailable", reload };
   }
-  if (retry.isPending) return { status: "loading", reload };
-  if (retry.isError) return { status: "unavailable", reload };
-  return { status: "ready", data: retry.data, reload };
+  if (retryQuery.isPending) return { status: "loading", reload };
+  if (retryQuery.isError) return { status: "unavailable", reload };
+  return { status: "ready", data: retryQuery.data, reload };
 }

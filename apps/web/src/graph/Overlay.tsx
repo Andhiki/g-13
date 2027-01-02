@@ -138,8 +138,8 @@ function MapControlPanelBody({
   const { text } = useLocale();
   // Mount the controls on first open: while closed they are invisible but still
   // measured on every map render (segmented-control indicators force layout).
-  const [mounted, setMounted] = useState(open);
-  if (open && !mounted) setMounted(true);
+  const [isContentMounted, setIsContentMounted] = useState(open);
+  if (open && !isContentMounted) setIsContentMounted(true);
   return (
     <div
       id={controlsId}
@@ -159,7 +159,7 @@ function MapControlPanelBody({
       >
         {text(title)}
       </Typography>
-      {mounted && children}
+      {isContentMounted && children}
     </div>
   );
 }
@@ -190,7 +190,7 @@ export function MapControlPanel({
   onOpenChange: (open: boolean) => void;
 }) {
   const { text, language } = useLocale();
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggleButtonRef = useRef<HTMLButtonElement>(null);
   // Escape closes the panel while it is open, including from inside its fields;
   // selects in the panel take Escape first, and modals pause page shortcuts.
   useKeyboardShortcuts(
@@ -199,7 +199,7 @@ export function MapControlPanel({
           escape: {
             run: () => {
               onOpenChange(false);
-              toggle.current?.focus();
+              toggleButtonRef.current?.focus();
             },
             allowInInput: true,
           },
@@ -239,7 +239,7 @@ export function MapControlPanel({
         className={`absolute right-0 ${anchorEdge} size-10 rounded-10 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 transition-opacity duration-100 motion-reduce:transition-none`}
       />
       <Button.Root
-        ref={toggle}
+        ref={toggleButtonRef}
         variant="neutral"
         mode="ghost"
         size="medium"
@@ -285,9 +285,9 @@ export function Overlay({
   panelCopy?: PanelCopy;
   shortcutDescription?: string;
 }) {
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
   useKeyboardShortcuts({
-    f: { run: () => setPanelOpen((open) => !open), description: shortcutDescription },
+    f: { run: () => setIsPanelOpen((open) => !open), description: shortcutDescription },
   });
   const compact = useMediaQuery(compactQuery);
 
@@ -310,8 +310,8 @@ export function Overlay({
             <div className="pointer-events-auto size-10 shrink-0 min-[1100px]:hidden">
               <MapControlDrawer
                 copy={panelCopy}
-                open={compact && panelOpen}
-                onOpenChange={setPanelOpen}
+                open={compact && isPanelOpen}
+                onOpenChange={setIsPanelOpen}
               >
                 {children}
               </MapControlDrawer>
@@ -325,8 +325,8 @@ export function Overlay({
               controlsId="desktop-map-controls"
               shortcut="F"
               className="top-[52px] max-[1100px]:hidden"
-              open={panelOpen}
-              onOpenChange={setPanelOpen}
+              open={isPanelOpen}
+              onOpenChange={setIsPanelOpen}
             >
               {children}
             </MapControlPanel>

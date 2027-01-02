@@ -113,7 +113,7 @@ function hashId(name: string, batch: number): number {
  * Duplicate ids are dropped so page overlaps during a refresh cannot show a person twice.
  */
 export function collectAlumni(pages: StrapiAlumniResponse[]): AlumniDirectoryData {
-  const seen = new Set<number>();
+  const seenIds = new Set<number>();
   const items: AlumniCard[] = [];
   let total = 0;
   for (const page of pages) {
@@ -122,8 +122,8 @@ export function collectAlumni(pages: StrapiAlumniResponse[]): AlumniDirectoryDat
       const decoded = decodeStrapiAlumni(record);
       // A record whose relations are not objects is malformed upstream; skip it.
       const card = Option.isSome(decoded) ? sanitizeAlumni(decoded.value) : null;
-      if (!card || seen.has(card.id)) continue;
-      seen.add(card.id);
+      if (!card || seenIds.has(card.id)) continue;
+      seenIds.add(card.id);
       items.push(card);
     }
     const reported = page?.meta?.pagination?.total;

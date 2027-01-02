@@ -4,7 +4,7 @@ import type { VariantProps } from "tailwind-variants";
 import { tv } from "./tv";
 
 const badgeVariants = tv({
-  base: "inline-flex items-center justify-center whitespace-nowrap rounded-full leading-none transition duration-200 ease-out",
+  base: "inline-flex items-center justify-center whitespace-nowrap rounded-full leading-none transition-colors duration-200 ease-out",
   variants: {
     size: {
       small: "h-4 gap-1 px-1.5 text-[10px] leading-3",

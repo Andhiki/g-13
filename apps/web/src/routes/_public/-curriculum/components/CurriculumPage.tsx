@@ -31,7 +31,7 @@ export function CurriculumPage() {
     ? data.all.filter((course) => courseLabels(course).some((label) => label === category))
     : data.all;
   const [detailsHeight, setDetailsHeight] = useState(courseLayout.sheetHeights[0]);
-  const stage = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [semesterNavigation, setSemesterNavigation] = useState<{ semester: number } | null>(null);
   const reportSemesters = (next: number[]) => {
     setVisibleSemesters((previous) => (previous.join(",") === next.join(",") ? previous : next));
@@ -99,14 +99,14 @@ export function CurriculumPage() {
         }
       >
         <div
-          ref={stage}
+          ref={stageRef}
           aria-hidden={view !== "map"}
           inert={view !== "map"}
           className="fixed inset-x-0 bottom-0 top-[var(--app-header-height)] overflow-hidden"
           style={{ opacity: view === "map" ? 1 : 0 }}
         >
           <CurriculumMap
-            stage={stage}
+            stageRef={stageRef}
             active={view === "map"}
             navigation={semesterNavigation}
             resetVersion={resetVersion}

@@ -12,13 +12,13 @@ describe("adminSearchSegments", () => {
     ]);
   });
 
-  test("returns plain text without a needle or match", () => {
+  test("returns plain text without a search term or match", () => {
     expect(adminSearchSegments("Algoritma", "  ")).toEqual([{ text: "Algoritma", match: false }]);
     expect(adminSearchSegments("Algoritma", "xyz")).toEqual([{ text: "Algoritma", match: false }]);
     expect(adminSearchSegments("", "a")).toEqual([]);
   });
 
-  test("trims the needle like the server", () => {
+  test("trims the search term like the server", () => {
     expect(adminSearchSegments("IF101", " if1 ")).toEqual([
       { text: "IF1", match: true },
       { text: "01", match: false },

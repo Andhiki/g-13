@@ -50,7 +50,7 @@ function Trigger({
   return (
     <SelectTriggerPrimitive
       className={cn(
-        "group/trigger flex h-10 min-h-10 min-w-0 shrink-0 items-center rounded-10 bg-bg-white-0 text-left text-paragraph-sm text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none focus-visible:outline-solid transition duration-200 ease-out hover:bg-bg-weak-50 hover:ring-transparent focus:outline-none focus-visible:ring-stroke-strong-950 focus-visible:text-text-strong-950 data-placeholder:text-text-sub-600 data-disabled:pointer-events-none data-disabled:bg-bg-weak-50 data-disabled:text-text-disabled-300 data-disabled:shadow-none data-disabled:ring-transparent",
+        "group/trigger flex h-10 min-h-10 min-w-0 shrink-0 items-center rounded-10 bg-bg-white-0 text-left text-paragraph-sm text-text-strong-950 shadow-regular-xs ring-1 ring-inset ring-stroke-soft-200 outline-none focus-visible:outline-solid transition-[color,background-color,box-shadow] duration-200 ease-out hover:bg-bg-weak-50 hover:ring-transparent focus:outline-none focus-visible:ring-stroke-strong-950 focus-visible:text-text-strong-950 data-placeholder:text-text-sub-600 data-disabled:pointer-events-none data-disabled:bg-bg-weak-50 data-disabled:text-text-disabled-300 data-disabled:shadow-none data-disabled:ring-transparent",
         variant === "compact"
           ? "w-auto gap-1 pl-3 pr-2.5 focus-visible:outline-[1.5px] focus-visible:outline-offset-1"
           : "w-full gap-2 pl-3 pr-2.5 focus-visible:outline-2 focus-visible:outline-offset-1",
@@ -59,7 +59,7 @@ function Trigger({
       {...props}
     >
       {children}
-      <RiArrowDownSLine className="ml-auto size-5 shrink-0 text-text-sub-600 transition duration-200 ease-out group-data-open/trigger:rotate-180" />
+      <RiArrowDownSLine className="ml-auto size-5 shrink-0 text-text-sub-600 transition-transform duration-200 ease-out group-data-open/trigger:rotate-180" />
     </SelectTriggerPrimitive>
   );
 }
@@ -100,7 +100,7 @@ function Item({
   return (
     <SelectItemPrimitive
       className={cn(
-        "group relative flex cursor-[var(--interactive-cursor)] select-none items-center gap-2 rounded-lg p-2 pr-9 text-paragraph-sm text-text-strong-950 transition duration-200 ease-out data-disabled:pointer-events-none data-disabled:text-text-disabled-300 data-highlighted:bg-bg-weak-50 data-highlighted:outline-0",
+        "group relative flex cursor-[var(--interactive-cursor)] select-none items-center gap-2 rounded-lg p-2 pr-9 text-paragraph-sm text-text-strong-950 transition-colors duration-200 ease-out data-disabled:pointer-events-none data-disabled:text-text-disabled-300 data-highlighted:bg-bg-weak-50 data-highlighted:outline-0",
         typeof className === "string" ? className : undefined,
       )}
       {...props}

@@ -11,7 +11,7 @@ const firstPage: NotificationCursor | null = null;
 export const notificationReadMutationKey = ["notifications", "mark-read"];
 export const notificationArchiveMutationKey = ["notifications", "archive"];
 
-export function notificationsQuery(filter: NotificationFilter = "all") {
+export function notificationsQueryOptions(filter: NotificationFilter = "all") {
   return infiniteQueryOptions({
     queryKey: ["notifications", "list", filter],
     queryFn: ({ pageParam }: { pageParam: NotificationCursor | null }) =>
@@ -22,7 +22,7 @@ export function notificationsQuery(filter: NotificationFilter = "all") {
   });
 }
 
-export function notificationPopoverQuery() {
+export function notificationPopoverQueryOptions() {
   return adminQueryOptions(["notifications", "popover"] as const, () =>
     loadNotifications({ data: { filter: "unread" } }),
   );

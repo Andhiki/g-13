@@ -81,10 +81,10 @@ const sheetSnapPoints = courseLayout.sheetHeights.map((height) => height / 100);
 
 function CourseDrawerToolbar({
   courseId,
-  closeButton,
+  closeButtonRef,
 }: {
   courseId: string;
-  closeButton: React.RefObject<HTMLButtonElement | null>;
+  closeButtonRef: React.RefObject<HTMLButtonElement | null>;
 }) {
   const { text } = useLocale();
   return (
@@ -94,7 +94,7 @@ function CourseDrawerToolbar({
     >
       <CopyCourseButton key={courseId} value={courseId} label={text("Course ID")} />
       <Drawer.Close asChild>
-        <CompactButton ref={closeButton} aria-label={text("Close course details")}>
+        <CompactButton ref={closeButtonRef} aria-label={text("Close course details")}>
           <RiCloseLine className="size-5" aria-hidden="true" />
         </CompactButton>
       </Drawer.Close>
@@ -104,7 +104,7 @@ function CourseDrawerToolbar({
 
 function CourseDrawerContent({
   content,
-  closeButton,
+  closeButtonRef,
   select,
   footer,
 }: {
@@ -113,7 +113,7 @@ function CourseDrawerContent({
     data: Curriculum;
     relations: readonly PrerequisiteRelation[];
   };
-  closeButton: React.RefObject<HTMLButtonElement | null>;
+  closeButtonRef: React.RefObject<HTMLButtonElement | null>;
   select: (id: string) => void;
   footer?: ReactNode;
 }) {
@@ -126,13 +126,13 @@ function CourseDrawerContent({
       aria-label={text("Details for {{v0}}", { v0: courseName(content.course) })}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
-        closeButton.current?.focus();
+        closeButtonRef.current?.focus();
       }}
       style={{ "--course-details-width": `${courseLayout.detailsWidth}px` }}
       className="min-[650px]:mt-[var(--app-header-height)] min-[650px]:max-w-[var(--course-details-width)] pt-0 max-[650px]:h-[75dvh]"
     >
       <Drawer.Handle aria-label={text("Course details height")} className="min-[650px]:hidden" />
-      <CourseDrawerToolbar courseId={content.course.id} closeButton={closeButton} />
+      <CourseDrawerToolbar courseId={content.course.id} closeButtonRef={closeButtonRef} />
       <CoursePanelHeader course={content.course} credit={credit} labels={labels} />
       <Drawer.Description asChild>
         <Typography as="p" variant="caption" className="sr-only">
@@ -157,18 +157,18 @@ export function CourseDetails({
   onHeightChange,
 }: CourseDetailsProps) {
   const { text } = useLocale();
-  const closeButton = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const phone = useMediaQuery(courseLayout.phoneQuery, null);
   const selection = course ? { course, data, relations } : null;
   // Retain the content while ui-sdk runs the close animation.
-  const [lastSelection, setLastSelection] = useState(selection);
+  const [lastVisibleSelection, setLastVisibleSelection] = useState(selection);
   if (
     selection &&
-    (course !== lastSelection?.course ||
-      data !== lastSelection.data ||
-      relations !== lastSelection.relations)
+    (course !== lastVisibleSelection?.course ||
+      data !== lastVisibleSelection.data ||
+      relations !== lastVisibleSelection.relations)
   ) {
-    setLastSelection(selection);
+    setLastVisibleSelection(selection);
   }
   useEffect(() => {
     const courseId = course?.id;
@@ -176,10 +176,10 @@ export function CourseDetails({
       void loadCourseDetailsPanel();
       if (noteCourseOpen(courseId)) showStarNudgeToast(text);
       // Following a related course removes the pressed button; without focus, Escape does nothing.
-      if (document.activeElement === document.body) closeButton.current?.focus();
+      if (document.activeElement === document.body) closeButtonRef.current?.focus();
     }
   }, [course?.id, text]);
-  const content = selection ?? lastSelection;
+  const content = selection ?? lastVisibleSelection;
   // Wait for client media query detection before mounting the drawer so a mobile deep link
   // does not SSR with `side="left"` and jump to `side="bottom"` during hydration.
   if (phone === null) return null;
@@ -204,7 +204,7 @@ export function CourseDetails({
       {content && (
         <CourseDrawerContent
           content={content}
-          closeButton={closeButton}
+          closeButtonRef={closeButtonRef}
           select={select}
           footer={footer}
         />

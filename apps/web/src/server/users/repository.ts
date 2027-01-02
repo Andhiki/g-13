@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { authUser } from "@g13/db/schema/auth";
 import { Database } from "../database";
@@ -67,12 +67,21 @@ export function countPendingUsers(db: DrizzleDatabase) {
     .where(userStatusConditions.pending);
 }
 
-export function assignUserRole(input: AssignRoleInput, now: number) {
+export function assignUserRole(actorId: UserId, input: AssignRoleInput, now: number) {
   return Database.query(async (db) => {
+    const actorIsAdmin = sql`exists (
+      select 1 from auth_user as actor
+      where actor.id = ${actorId} and actor.role = 'admin'
+    )`;
+    const keepsAdmin = sql`(
+      ${authUser.role} <> 'admin'
+      or ${input.role} = 'admin'
+      or (select count(*) from auth_user as admins where admins.role = 'admin') > 1
+    )`;
     const [user] = await db
       .update(authUser)
       .set({ role: input.role, updatedAt: new Date(now) })
-      .where(eq(authUser.id, input.userId))
+      .where(and(eq(authUser.id, input.userId), actorIsAdmin, keepsAdmin))
       .returning({ id: authUser.id });
     return user !== undefined;
   });

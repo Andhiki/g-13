@@ -17,7 +17,7 @@ import { linkAdminCatalogCourse, setAdminPrerequisites } from "@/server/curricul
 import { CurriculumCourseActions, PlacementsSection } from "./CurriculumCourseEditing";
 import { timingChipTint } from "../-client/curriculum-enums";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
-import { curriculumEditInvalidation } from "../-client/queries";
+import { curriculumEditInvalidation } from "../-client/use-curriculum-mutation";
 
 const prerequisiteErrors = {
   unknown: "That course is not in this curriculum. Refresh and try again.",
@@ -71,7 +71,7 @@ export function CurriculumCourseInspector({
   return (
     <AdminInspectorPanel
       title="Course details"
-      ariaLabel="Selected curriculum course details"
+      ariaLabel="Course details"
       footer={
         <CurriculumCourseActions
           curriculumId={curriculumId}
@@ -98,7 +98,7 @@ export function CurriculumCourseInspector({
         label="Prerequisites"
         options={prerequisiteOptions}
         value={withTiming("before")}
-        placeholder="Add a course taken before…"
+        placeholder="Add prerequisite…"
         emptyText="No courses match this search."
         errorMessage={prerequisiteSaveError}
         onChange={savePrerequisites("before")}
@@ -109,7 +109,7 @@ export function CurriculumCourseInspector({
         label="Corequisites"
         options={prerequisiteOptions}
         value={withTiming("concurrent")}
-        placeholder="Add a course taken with it…"
+        placeholder="Add corequisite…"
         emptyText="No courses match this search."
         errorMessage={prerequisiteSaveError}
         onChange={savePrerequisites("concurrent")}
@@ -128,7 +128,7 @@ export function CurriculumCourseInspector({
       />
       <RelationField<CourseId>
         label="Same course as"
-        single
+        isSingle
         chipShowsDetail
         options={catalog.data ?? []}
         value={course.courseId ? [course.courseId] : []}
@@ -216,7 +216,7 @@ function RequiredByField({
       label="Required by"
       options={options}
       value={links.map(({ dependent }) => dependent.id)}
-      placeholder="Add a course that needs this one…"
+      placeholder="Add dependent course…"
       emptyText="No courses match this search."
       errorMessage={errorMessage}
       onChange={save}

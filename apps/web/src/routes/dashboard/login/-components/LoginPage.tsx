@@ -7,9 +7,10 @@ import type { loadAdminIdentity } from "@/server/auth/handler";
 
 type Identity = Awaited<ReturnType<typeof loadAdminIdentity>>;
 
+type SignInState = "idle" | "pending" | "error";
+
 export function LoginPage({ identity }: { identity: Identity }) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
+  const [signInState, setSignInState] = useState<SignInState>("idle");
 
   if (identity) {
     return (
@@ -27,20 +28,15 @@ export function LoginPage({ identity }: { identity: Identity }) {
   }
 
   async function signIn() {
-    setPending(true);
-    setError(false);
+    setSignInState("pending");
     try {
       const result = await authClient.signIn.social({
         provider: "github",
         callbackURL: "/dashboard",
       });
-      if (result.error) {
-        setError(true);
-        setPending(false);
-      }
+      if (result.error) setSignInState("error");
     } catch {
-      setError(true);
-      setPending(false);
+      setSignInState("error");
     }
   }
 
@@ -62,13 +58,13 @@ export function LoginPage({ identity }: { identity: Identity }) {
               // oxlint-disable-next-line shadcn/no-restyle -- OAuth sign-in keeps strong ink on the lighter surface; no existing lighter compound sets text color
               "w-full text-text-strong-950"
             }
-            isLoading={pending}
+            isLoading={signInState === "pending"}
             icon={<RiGithubFill className="size-4.5" />}
             onClick={() => void signIn()}
           >
             Sign in with GitHub
           </Button.Root>
-          {error && (
+          {signInState === "error" && (
             <Typography role="alert" variant="caption" color="danger" className="block text-center">
               Sign-in failed. Please try again.
             </Typography>

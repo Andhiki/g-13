@@ -43,7 +43,7 @@ function Cell({ className, ...props }: ComponentProps<"td">) {
   return (
     <td
       className={cn(
-        "h-16 px-3 transition duration-200 ease-out first:rounded-l-xl last:rounded-r-xl group-hover/row:bg-bg-weak-50",
+        "h-16 px-3 transition-colors duration-200 ease-out first:rounded-l-xl last:rounded-r-xl group-hover/row:bg-bg-weak-50",
         className,
       )}
       {...props}

@@ -12,9 +12,11 @@ import {
   requirementText,
   semesterLabel,
 } from "@/courses/course-utils";
-import { courseDetailsQuery, curriculumCatalogQuery, expandCatalog } from "@/curriculum/queries";
-import { browseArchive, loadExamCourse, paperLinks } from "@/routes/_public/exam/-shared/archive";
-import { examCourses } from "@/routes/_public/exam/-shared/catalog";
+import {
+  courseDetailsQueryOptions,
+  curriculumCatalogQueryOptions,
+  expandCatalog,
+} from "@/curriculum/queries";
 import { buildRoadmapToolUrl } from "./roadmap-url";
 import { canonicalUrl } from "@/seo/site";
 import { webMcpToolSchemas } from "./webmcp-schemas";
@@ -27,7 +29,7 @@ async function loadEdition(
   | { edition: CurriculumEdition; error?: undefined }
   | { edition?: undefined; error: { error: string; availableCurricula: string[] } }
 > {
-  const catalog = expandCatalog(await queryClient.ensureQueryData(curriculumCatalogQuery()));
+  const catalog = expandCatalog(await queryClient.ensureQueryData(curriculumCatalogQueryOptions()));
   const trimmed = typeof requestedId === "string" ? requestedId.trim() : "";
   const edition = trimmed
     ? catalog.find((entry) => entry.curriculum.id === trimmed)
@@ -133,7 +135,7 @@ function buildGetCourseTool(queryClient: QueryClient): WebMcpToolDefinition {
     let syllabusSummary: string | null;
     try {
       const details = await queryClient.ensureQueryData(
-        courseDetailsQuery(edition.curriculum.id, course.id),
+        courseDetailsQueryOptions(edition.curriculum.id, course.id),
       );
       syllabusSummary = details.syllabus?.description ?? null;
     } catch {
@@ -165,6 +167,11 @@ function buildFindExamPapersTool(): WebMcpToolDefinition {
     if (!rawCourse) return { error: "Parameter 'course' must be a non-empty string." };
     const requestedYear =
       typeof input.year === "string" && input.year.trim() ? input.year.trim() : undefined;
+
+    const [{ browseArchive, loadExamCourse, paperLinks }, { examCourses }] = await Promise.all([
+      import("@/routes/_public/exam/-shared/archive"),
+      import("@/routes/_public/exam/-shared/catalog"),
+    ]);
 
     const direct = examCourses.find((entry) => entry.id === rawCourse);
     const matchesList = direct

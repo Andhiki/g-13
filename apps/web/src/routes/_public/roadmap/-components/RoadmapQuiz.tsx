@@ -31,9 +31,9 @@ export function RoadmapQuiz({
   const index = questionIndex(questions, answers);
   const question = questions[index];
   const selected = answers[question.key];
-  const heading = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    heading.current?.focus();
+    headingRef.current?.focus();
   }, [question.key]);
   const advance = () => {
     const next = questions[index + 1];
@@ -52,7 +52,7 @@ export function RoadmapQuiz({
   // Focus follows a number key, so the Enter that comes next acts on the answer just picked.
   const chooseByKey = (value: string, choiceIndex: number) => {
     choose(value);
-    heading.current
+    headingRef.current
       ?.closest("section")
       ?.querySelector<HTMLElement>(`[aria-keyshortcuts="${choiceIndex + 1}"]`)
       ?.focus();
@@ -83,7 +83,7 @@ export function RoadmapQuiz({
             as="h1"
             variant="question"
             id="quiz-title"
-            ref={heading}
+            ref={headingRef}
             tabIndex={-1}
             className={
               // oxlint-disable-next-line shadcn/no-restyle -- programmatic focus target; keyboard focus is shown by the quiz choice and footer buttons

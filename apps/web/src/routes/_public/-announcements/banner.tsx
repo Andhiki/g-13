@@ -4,7 +4,7 @@ import { AnnouncementBannerRow } from "@/ui/announcement-banner";
 import { resolveAnnouncementCopy } from "@/ui/announcement-copy";
 import { useAnnouncementClock } from "@/ui/announcement-countdown";
 import { useLocale } from "@/useLocale";
-import { activeAnnouncementsQuery } from "./queries";
+import { activeAnnouncementsQueryOptions } from "./queries";
 import {
   DISMISSAL_RETENTION_MS,
   DISMISSED_ANNOUNCEMENTS_KEY,
@@ -25,7 +25,7 @@ const bannerSetupScript = `(function(){var bar=document.currentScript.previousEl
 
 export function AnnouncementBanner() {
   const { text, language } = useLocale();
-  const { data, dataUpdatedAt } = useQuery({ ...activeAnnouncementsQuery(), retry: false });
+  const { data, dataUpdatedAt } = useQuery({ ...activeAnnouncementsQueryOptions(), retry: false });
   const storedDismissals = useSyncExternalStore(subscribeDismissals, readDismissals, () => null);
   const dismissed = parseDismissedAnnouncements(storedDismissals);
 

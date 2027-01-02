@@ -28,11 +28,11 @@ async function resolveRecipientIds(
   db: DrizzleDatabase,
   recipients: NotificationRecipients,
 ): Promise<UserId[]> {
-  const excluded = new Set(recipients.excludeUserIds ?? []);
-  const ids = new Set<UserId>();
+  const excludedUserIds = new Set(recipients.excludeUserIds ?? []);
+  const recipientIds = new Set<UserId>();
 
   for (const id of recipients.userIds ?? []) {
-    if (id && !excluded.has(id)) ids.add(id);
+    if (id && !excludedUserIds.has(id)) recipientIds.add(id);
   }
 
   if (recipients.roles && recipients.roles.length > 0) {
@@ -41,11 +41,11 @@ async function resolveRecipientIds(
       .from(authUser)
       .where(inArray(authUser.role, [...recipients.roles]));
     for (const row of matched) {
-      if (!excluded.has(row.id)) ids.add(row.id);
+      if (!excludedUserIds.has(row.id)) recipientIds.add(row.id);
     }
   }
 
-  return [...ids];
+  return [...recipientIds];
 }
 
 async function insertNotification(

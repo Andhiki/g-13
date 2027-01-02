@@ -50,7 +50,7 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "graduation",
     question: "Can I take academic leave?",
     answer:
-      "Yes. You may take up to 2 semesters of leave starting from semester 5, as long as you are not currently taking your TA.",
+      "Yes. You may take up to 2 semesters of leave starting from semester 5, as long as you aren’t currently taking your TA.",
   },
   {
     section: "graduation",
@@ -74,7 +74,7 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "curriculum",
     question: "What specializations are available?",
     answer:
-      "There are six: Intelligent Computing, Artificial Intelligence (AI), Computing Infrastructure, Data Analysis, Software Engineering, and Digital Entrepreneurship.",
+      "6 specializations are available: Intelligent Computing, Artificial Intelligence (AI), Computing Infrastructure, Data Analysis, Software Engineering, and Digital Entrepreneurship.",
   },
   {
     section: "curriculum",
@@ -119,7 +119,7 @@ export const questions: { section: SectionId; question: string; answer: string }
   {
     section: "thesis",
     question: "What are the TA stages?",
-    answer: "The process has three stages: Proposal (2 SKS), Seminar (1 SKS), and TA (6 SKS).",
+    answer: "The process has 3 stages: Proposal (2 SKS), Seminar (1 SKS), and TA (6 SKS).",
   },
   {
     section: "thesis",
@@ -143,7 +143,7 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "transition",
     question: "Who does Kurikulum 2026 apply to?",
     answer:
-      "It applies to the 2026 cohort onward. It is not mandatory for the 2025 cohort or earlier.",
+      "It applies to the 2026 cohort onward. It isn’t mandatory for the 2025 cohort or earlier.",
   },
   {
     section: "transition",
@@ -155,7 +155,7 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "transition",
     question: "What if a new compulsory course is added in 2026?",
     answer:
-      "Courses that are compulsory in 2026 but were not compulsory in 2021 are not mandatory for students from the 2025 cohort and earlier.",
+      "Courses that are compulsory in 2026 but weren’t compulsory in 2021 aren’t mandatory for students from the 2025 cohort and earlier.",
   },
   {
     section: "transition",
@@ -182,7 +182,7 @@ export const questions: { section: SectionId; question: string; answer: string }
     section: "transition",
     question: "What happens if two 2021 courses merge into one 2026 course?",
     answer:
-      "You can take either the original pair of 2021 courses or the new 2026 equivalent, canceling one old course. You cannot claim all three courses.",
+      "You can take either the original pair of 2021 courses or the new 2026 equivalent, canceling one old course. You can’t claim all 3 courses.",
   },
   {
     section: "transition",
