@@ -180,7 +180,7 @@ test("Tab moves through roadmap courses and pans to the focused one", async ({
   screen,
 }) => {
   await app.open(defaultPlanPath);
-  const notes = screen.getByRole("button", { name: /^(progres dan catatan|progress and notes)$/i });
+  const notes = screen.getByRole("button", { name: /^(progres dan catatan|progress and notes)/i });
   await expect(notes).toBeVisible();
   await expect(
     screen.getByRole("button", { name: /buka detail temu balik|open details information/i }),

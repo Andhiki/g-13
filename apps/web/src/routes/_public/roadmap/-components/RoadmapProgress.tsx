@@ -8,6 +8,7 @@ import { CheckboxRow } from "@/ui/checkbox";
 import { useEarlyClick } from "@/ui/early-click";
 import { Modal } from "@/ui/modal";
 import { SegmentedControl } from "@/ui/segmented-control";
+import { dismissStarNudgeToast } from "@/ui/star-nudge-toast";
 import { Typography } from "@/ui/typography";
 import type { PlanningInput, Progress } from "../-shared/planning-input";
 import { finishedIds, passedCredits } from "../-shared/progress";
@@ -70,13 +71,16 @@ function ProgressList({
 
 function ProgressForm({
   input,
+  draft,
+  setDraft,
   onSave,
 }: {
   input: PlanningInput;
+  draft: Progress;
+  setDraft: (draft: Progress) => void;
   onSave: (progress: Progress) => void;
 }) {
   const { text, courseName, language } = useLocale("roadmap");
-  const [draft, setDraft] = useState<Progress>(input.progress ?? { semester: 1, changed: {} });
   // A student in semester 8 can only target 8, as the saved link will say.
   const target: PlanningInput = draft.semester === 8 ? { ...input, lulus: 8 } : input;
   const fromStart = getRoadmap({ ...target, progress: null });
@@ -234,10 +238,20 @@ export function RoadmapProgress({
 }) {
   const { text } = useLocale("roadmap");
   const [open, setOpen] = useState(false);
+  // Kept outside the closing dialog, so a stray tap does not lose the ticks. It belongs to the plan
+  // it was started on.
+  const plan = JSON.stringify([answers.kurikulum, answers.semester, answers.selesai]);
+  const [draft, setDraft] = useState<{ plan: string; progress: Progress } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEarlyClick(trigger);
   return (
-    <Modal.Root open={open} onOpenChange={setOpen}>
+    <Modal.Root
+      open={open}
+      onOpenChange={(value) => {
+        if (value) dismissStarNudgeToast();
+        setOpen(value);
+      }}
+    >
       <Modal.Trigger ref={trigger} asChild>
         <Button.Root variant="neutral" mode="stroke">
           {answers.semester ? (
@@ -257,9 +271,14 @@ export function RoadmapProgress({
       <Modal.Content className="max-w-[560px]">
         <ProgressForm
           input={input}
+          draft={
+            draft?.plan === plan ? draft.progress : (input.progress ?? { semester: 1, changed: {} })
+          }
+          setDraft={(progress) => setDraft({ plan, progress })}
           onSave={({ semester, changed }) => {
             update(validateRoadmapSearch({ ...answers, semester, selesai: changed }));
             setOpen(false);
+            setDraft(null);
             onSaved(semester);
           }}
         />
