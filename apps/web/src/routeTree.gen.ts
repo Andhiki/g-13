@@ -24,6 +24,7 @@ import { Route as PublicFaqRouteImport } from './routes/_public/faq'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicResourcesRouteImport } from './routes/_public/resources'
 import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
+import { Route as PublicTebakRouteImport } from './routes/_public/tebak'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
 import { Route as ApiCurriculumRouteImport } from './routes/api/curriculum'
 import { Route as ApiLecturersRouteImport } from './routes/api/lecturers'
@@ -117,6 +118,11 @@ const PublicResourcesRoute = PublicResourcesRouteImport.update({
 const PublicRoadmapRoute = PublicRoadmapRouteImport.update({
   id: '/roadmap',
   path: '/roadmap',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicTebakRoute = PublicTebakRouteImport.update({
+  id: '/tebak',
+  path: '/tebak',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const ApiAlumniRoute = ApiAlumniRouteImport.update({
@@ -240,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PublicPrivacyRoute
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
+  '/tebak': typeof PublicTebakRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
   '/api/lecturers': typeof ApiLecturersRoute
@@ -273,6 +280,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PublicPrivacyRoute
   '/resources': typeof PublicResourcesRoute
   '/roadmap': typeof PublicRoadmapRoute
+  '/tebak': typeof PublicTebakRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
   '/api/lecturers': typeof ApiLecturersRoute
@@ -309,6 +317,7 @@ export interface FileRoutesById {
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/resources': typeof PublicResourcesRoute
   '/_public/roadmap': typeof PublicRoadmapRoute
+  '/_public/tebak': typeof PublicTebakRoute
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
   '/api/lecturers': typeof ApiLecturersRoute
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/resources'
     | '/roadmap'
+    | '/tebak'
     | '/api/alumni'
     | '/api/curriculum'
     | '/api/lecturers'
@@ -379,6 +389,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/resources'
     | '/roadmap'
+    | '/tebak'
     | '/api/alumni'
     | '/api/curriculum'
     | '/api/lecturers'
@@ -414,6 +425,7 @@ export interface FileRouteTypes {
     | '/_public/privacy'
     | '/_public/resources'
     | '/_public/roadmap'
+    | '/_public/tebak'
     | '/api/alumni'
     | '/api/curriculum'
     | '/api/lecturers'
@@ -556,6 +568,13 @@ declare module '@tanstack/react-router' {
       path: '/roadmap'
       fullPath: '/roadmap'
       preLoaderRoute: typeof PublicRoadmapRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/tebak': {
+      id: '/_public/tebak'
+      path: '/tebak'
+      fullPath: '/tebak'
+      preLoaderRoute: typeof PublicTebakRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/api/alumni': {
@@ -701,6 +720,7 @@ interface PublicRouteRouteChildren {
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicResourcesRoute: typeof PublicResourcesRoute
   PublicRoadmapRoute: typeof PublicRoadmapRoute
+  PublicTebakRoute: typeof PublicTebakRoute
   PublicIndexRoute: typeof PublicIndexRoute
   PublicAlumniAllRoute: typeof PublicAlumniAllRoute
   PublicLecturersLecturerIdRoute: typeof PublicLecturersLecturerIdRoute
@@ -714,6 +734,7 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicResourcesRoute: PublicResourcesRoute,
   PublicRoadmapRoute: PublicRoadmapRoute,
+  PublicTebakRoute: PublicTebakRoute,
   PublicIndexRoute: PublicIndexRoute,
   PublicAlumniAllRoute: PublicAlumniAllRoute,
   PublicLecturersLecturerIdRoute: PublicLecturersLecturerIdRoute,

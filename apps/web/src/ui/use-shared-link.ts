@@ -8,9 +8,12 @@ type SharedLink = {
 
 export function useSharedLink({
   selection,
+  content,
   copiedDuration,
 }: {
   selection: string;
+  /** Copied instead of the page's address. */
+  content?: string;
   copiedDuration?: number;
 }) {
   const [result, setResult] = useState<SharedLink | null>(null);
@@ -37,7 +40,7 @@ export function useSharedLink({
     attempt.current = snapshot;
     let status: SharedLink["status"] = "copied";
     try {
-      await navigator.clipboard.writeText(snapshot.url);
+      await navigator.clipboard.writeText(content ?? snapshot.url);
     } catch {
       status = "manual";
     }

@@ -103,6 +103,7 @@ const routes = {
   "/roadmap": null,
   "/robots.txt": null,
   "/sitemap.xml": null,
+  "/tebak": null,
 } satisfies Record<FileRouteTypes["to"], null>;
 
 const serverFnTemplate = "/_serverFn/$serverFn";

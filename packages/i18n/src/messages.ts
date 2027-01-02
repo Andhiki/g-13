@@ -9,7 +9,8 @@ export type MessageNamespace =
   | "lecturers"
   | "notifications"
   | "faq"
-  | "privacy";
+  | "privacy"
+  | "tebak";
 export type Messages = Record<string, string>;
 
 const loaders = {
@@ -23,6 +24,7 @@ const loaders = {
     notifications: () => import("./locales/id/notifications.json").then((module) => module.default),
     faq: () => import("./locales/id/faq.json").then((module) => module.default),
     privacy: () => import("./locales/id/privacy.json").then((module) => module.default),
+    tebak: () => import("./locales/id/tebak.json").then((module) => module.default),
   },
   en: {
     common: () => import("./locales/en/common.json").then((module) => module.default),
@@ -34,6 +36,7 @@ const loaders = {
     notifications: () => import("./locales/en/notifications.json").then((module) => module.default),
     faq: () => import("./locales/en/faq.json").then((module) => module.default),
     privacy: () => import("./locales/en/privacy.json").then((module) => module.default),
+    tebak: () => import("./locales/en/tebak.json").then((module) => module.default),
   },
 };
 
