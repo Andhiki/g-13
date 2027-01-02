@@ -56,34 +56,32 @@ function useRelationSave<Id extends string>({
   async function runSave(initial: { next: Id[]; previous: Id[]; undoing: boolean }) {
     inFlightRef.current = true;
     let current = initial;
-    try {
-      while (true) {
-        setSaveState({ kind: "saving", optimistic: current.next });
-        try {
-          await onChange(current.next);
-        } catch (error) {
-          const pending = queuedRef.current;
-          if (!pending) {
-            setSaveState({ kind: "failed", message: errorMessage(error) });
-            return;
-          }
-          queuedRef.current = null;
-          current = pending;
-          continue;
-        }
+    while (true) {
+      setSaveState({ kind: "saving", optimistic: current.next });
+      try {
+        await onChange(current.next);
+      } catch (error) {
         const pending = queuedRef.current;
         if (!pending) {
-          setSaveState({
-            kind: "saved",
-            undoTo: canUndo && !current.undoing ? current.previous : null,
-          });
+          inFlightRef.current = false;
+          setSaveState({ kind: "failed", message: errorMessage(error) });
           return;
         }
         queuedRef.current = null;
         current = pending;
+        continue;
       }
-    } finally {
-      inFlightRef.current = false;
+      const pending = queuedRef.current;
+      if (!pending) {
+        inFlightRef.current = false;
+        setSaveState({
+          kind: "saved",
+          undoTo: canUndo && !current.undoing ? current.previous : null,
+        });
+        return;
+      }
+      queuedRef.current = null;
+      current = pending;
     }
   }
 
