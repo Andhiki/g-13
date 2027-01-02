@@ -3,7 +3,7 @@ import { Clock, Effect } from "effect";
 import { canManageUsers } from "@g13/auth";
 import { Forbidden } from "../http-failure";
 import { Database } from "../database";
-import { dispatchNotification } from "../notifications/dispatch";
+import { dispatchOptionalNotification } from "../notifications/dispatch";
 import { UserNotFound } from "./errors";
 import { assignUserRole, getAdminUser, listAdminUsers, selectUserHasRows } from "./repository";
 import type { AssignRoleInput, UserStatus } from "./schemas";
@@ -49,15 +49,13 @@ export const approveUserRole = Effect.fn("approveUserRole")(function* (
     return yield* new UserNotFound();
   }
   // Notification delivery never blocks a role change.
-  yield* Effect.exit(
-    dispatchNotification({
-      type: "user.role_updated",
-      resourceType: "user",
-      resourceId: input.userId,
-      actorId: actor.id,
-      payload: { role: input.role },
-      recipients: { userIds: [input.userId], excludeUserIds: [actor.id] },
-    }),
-  );
+  yield* dispatchOptionalNotification({
+    type: "user.role_updated",
+    resourceType: "user",
+    resourceId: input.userId,
+    actorId: actor.id,
+    payload: { role: input.role },
+    recipients: { userIds: [input.userId], excludeUserIds: [actor.id] },
+  });
   return { userId: input.userId, role: input.role };
 });

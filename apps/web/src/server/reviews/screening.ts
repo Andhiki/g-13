@@ -3,6 +3,7 @@ import { HttpClient } from "effect/http";
 import englishEntries from "@dsojevic/profanity-list/en.json";
 // oxlint-disable-next-line import/no-namespace -- the CommonJS fallback below needs the whole module object
 import * as indonesianBadwords from "indonesian-badwords";
+import { logDependencyFailure } from "../dependency-failure";
 import { truncateTraceText } from "./langfuse";
 import type { OmniModerationObservation, OmniResultDetail } from "./langfuse";
 import { isRecord, postModerationJson, providerModel } from "./moderation-http";
@@ -193,6 +194,13 @@ export class OmniModeration extends Context.Service<
         return OmniModeration.of({
           classify: (input) =>
             classifyWithOmni(input, apiKey()).pipe(
+              Effect.tap(({ observation }) =>
+                Effect.sync(() => {
+                  if (!observation?.error) return;
+                  const { error: reason, httpStatus } = observation;
+                  logDependencyFailure({ dependency: "openai", reason, httpStatus });
+                }),
+              ),
               Effect.provideService(HttpClient.HttpClient, client),
             ),
         });

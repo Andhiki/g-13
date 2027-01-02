@@ -16,7 +16,7 @@ test("review failure codes map to their messages", () => {
     "Security verification failed. Please try again.",
   );
   expect(submissionErrorMessage({ code: "UNAVAILABLE" }, text)).toBe(
-    "Reviews are temporarily unavailable. Please try again later.",
+    "Your review was not sent because of a problem on our side. Nothing you wrote is lost. Submit it again in a few minutes.",
   );
 });
 

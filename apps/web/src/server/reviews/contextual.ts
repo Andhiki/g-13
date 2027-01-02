@@ -1,5 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
+import { logDependencyFailure } from "../dependency-failure";
 import { truncateTraceText } from "./langfuse";
 import type { QwenModerationObservation, TokenUsageDetails } from "./langfuse";
 import { isRecord, postModerationJson, providerModel } from "./moderation-http";
@@ -284,6 +285,11 @@ export class ReviewContextualScreening extends Context.Service<
         return ReviewContextualScreening.of({
           screen: (input) =>
             classifyWithGroq(input, apiKey(), { timeoutMs: SUBMISSION_TIMEOUT_MS }).pipe(
+              Effect.tap(({ observation: { error: reason, httpStatus } }) =>
+                Effect.sync(() => {
+                  if (reason) logDependencyFailure({ dependency: "groq", reason, httpStatus });
+                }),
+              ),
               Effect.map((run) => ({
                 result: contextualResult(run.classification),
                 observation: run.observation,

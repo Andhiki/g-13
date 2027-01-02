@@ -4,7 +4,8 @@ import type { FailureCode } from "@/server/failure-code";
 const SUBMISSION_ERROR_MESSAGES: Partial<Record<FailureCode, string>> = {
   CAPTCHA_REJECTED: "Security verification failed. Please try again.",
   NOT_FOUND: "The lecturer or course may no longer be available. Refresh the page and try again.",
-  UNAVAILABLE: "Reviews are temporarily unavailable. Please try again later.",
+  UNAVAILABLE:
+    "Your review was not sent because of a problem on our side. Nothing you wrote is lost. Submit it again in a few minutes.",
 };
 
 type Text = (key: string, values?: Record<string, unknown>) => string;
