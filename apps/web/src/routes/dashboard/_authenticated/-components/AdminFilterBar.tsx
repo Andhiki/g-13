@@ -9,7 +9,7 @@ import { DetailsToggleButton } from "./AdminPageHeader";
 type AdminFilterTab<T extends string> = {
   value: T;
   label: string;
-  /** The tab holds at least one row. A dot, because counting a tab scans it. */
+  /** Rows in this tab wait for a moderator. A dot, because counting a tab scans it. */
   has?: boolean;
 };
 

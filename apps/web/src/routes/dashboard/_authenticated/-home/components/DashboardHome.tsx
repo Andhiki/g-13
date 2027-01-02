@@ -161,7 +161,11 @@ export function DashboardHome({ initialData }: { initialData: DashboardHomeData 
           <QueueSection
             title="Pending reviews"
             total={pendingReviews.total}
-            link={<Link to="/dashboard/lecturer-reviews">All reviews</Link>}
+            link={
+              <Link to="/dashboard/lecturer-reviews" search={{ status: "pending" }}>
+                All pending
+              </Link>
+            }
             empty={{
               illustration: <HalftoneIllustration glyph="review" done />,
               title: "No reviews waiting",

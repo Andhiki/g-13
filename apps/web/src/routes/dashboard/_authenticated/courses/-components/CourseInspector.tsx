@@ -13,8 +13,12 @@ import { setAdminCourseLecturers } from "@/server/teaching/handler";
 import { Link } from "@tanstack/react-router";
 import { RiArrowRightSLine } from "@remixicon/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LoadFailure } from "@/routes/dashboard/_authenticated/-components/LoadFailure";
 import { RelationField } from "@/routes/dashboard/_authenticated/-components/RelationField";
-import { adminLecturerOptionsQuery } from "@/routes/dashboard/_authenticated/-client/relation-options";
+import {
+  adminLecturerOptionsQuery,
+  retryFailedLoads,
+} from "@/routes/dashboard/_authenticated/-client/relation-options";
 import { relationSaveError } from "@/routes/dashboard/_authenticated/-client/relation-save-error";
 import { adminCourseCurriculaQuery, adminCourseLecturersQuery } from "../-client/queries";
 import type { AdminCourse } from "./AdminCourseRow";
@@ -24,24 +28,29 @@ function CourseRelations({ course }: { course: AdminCourse }) {
   const lecturers = useQuery(adminCourseLecturersQuery(course.id));
   const options = useQuery(adminLecturerOptionsQuery());
   const curricula = useQuery(adminCourseCurriculaQuery(course.id));
+  const retryLecturers = retryFailedLoads(lecturers, options);
 
   return (
     <>
-      <RelationField
-        label="Lecturers"
-        options={options.data ?? []}
-        value={lecturers.data?.map((lecturer) => lecturer.id) ?? []}
-        disabled={!lecturers.data || !options.data}
-        placeholder="Add a lecturer…"
-        emptyText="No lecturers match this search."
-        errorMessage={relationSaveError}
-        onChange={async ({ add, remove }) => {
-          await setAdminCourseLecturers({
-            data: { courseId: course.id, add, remove },
-          });
-          await queryClient.invalidateQueries({ queryKey: ["admin"] });
-        }}
-      />
+      {retryLecturers ? (
+        <LoadFailure message="Could not load lecturers." onRetry={retryLecturers} />
+      ) : (
+        <RelationField
+          label="Lecturers"
+          options={options.data ?? []}
+          value={lecturers.data?.map((lecturer) => lecturer.id) ?? []}
+          disabled={!lecturers.data || !options.data}
+          placeholder="Add a lecturer…"
+          emptyText="No lecturers match this search."
+          errorMessage={relationSaveError}
+          onChange={async ({ add, remove }) => {
+            await setAdminCourseLecturers({
+              data: { courseId: course.id, add, remove },
+            });
+            await queryClient.invalidateQueries({ queryKey: ["admin"] });
+          }}
+        />
+      )}
       <section aria-labelledby="course-curricula-heading">
         <Typography
           id="course-curricula-heading"
@@ -51,6 +60,12 @@ function CourseRelations({ course }: { course: AdminCourse }) {
         >
           Curricula
         </Typography>
+        {curricula.isLoadingError && (
+          <LoadFailure
+            message="Could not load curricula."
+            onRetry={() => void curricula.refetch()}
+          />
+        )}
         {curricula.data?.length === 0 && (
           <Typography variant="caption" color="muted">
             No curriculum lists this course.

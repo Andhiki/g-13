@@ -98,7 +98,7 @@ function NotificationRow({
             onArchive(item.id);
           }
         }}
-        className={`relative z-10 flex touch-pan-y items-start justify-between gap-3 px-4 py-3 ${
+        className={`relative z-10 flex touch-pan-y flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3 ${
           unread ? "bg-bg-weak-50/70" : "bg-bg-white-0"
         }`}
       >
@@ -127,7 +127,16 @@ function NotificationRow({
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {linkTarget && (
-            <Button.Root asChild size="xxsmall" variant="neutral" mode="stroke" compact>
+            <Button.Root
+              asChild
+              size="xxsmall"
+              variant="neutral"
+              mode="stroke"
+              compact
+              onClick={() => {
+                if (unread) onMarkRead(item.id);
+              }}
+            >
               <Link to={linkTarget.to} search={linkTarget.search}>
                 <RiExternalLinkLine className="size-3.5" />
                 {text("action.open")}

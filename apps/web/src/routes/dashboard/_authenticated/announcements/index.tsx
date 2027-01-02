@@ -355,11 +355,10 @@ function AdminAnnouncementsPage() {
     needle,
     status,
     setStatus,
-    hasRows,
     listState,
     rows: visibleRows,
     pagination,
-  } = useAdminList("live", adminAnnouncementsQuery, initialData.hasRows);
+  } = useAdminList(announcementStatuses, "live", adminAnnouncementsQuery, initialData.hasRows);
   const selection = useAdminSelection(visibleRows, listState);
   const mutations = useAnnouncementMutations((id, createdStatus) => {
     setStatus(createdStatus);
@@ -381,7 +380,6 @@ function AdminAnnouncementsPage() {
         tabs={announcementStatuses.map((value) => ({
           value,
           label: announcementStatusAppearance[value].label,
-          has: hasRows[value],
         }))}
         activeTab={status}
         onTabChange={(value) => {
@@ -410,7 +408,7 @@ function AdminAnnouncementsPage() {
           )
         }
         {...listState}
-        errorMessage="Could not load announcements. Refresh or sign in again."
+        errorMessage="Could not load announcements. Try again or sign in again."
         pagination={{ ...pagination, label: "announcements" }}
         columns={announcementTableColumns}
         header={

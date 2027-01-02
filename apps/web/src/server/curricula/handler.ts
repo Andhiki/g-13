@@ -6,7 +6,7 @@ import { curriculumCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
 import { runAndPurge } from "../edge-cache";
 import { selfRequestError } from "../incidents/capture";
-import { runHandler, validateRequest } from "../runtime";
+import { runAdminPage, runHandler, validateRequest } from "../runtime";
 import {
   CourseCurriculaInput,
   CreateCurriculumCourseInput,
@@ -59,7 +59,7 @@ export const loadAdminCurriculum = createServerFn({ method: "GET" })
   .middleware([authorize("moderate")])
   .validator(validateRequest(CurriculumEditionInput))
   .handler(({ data, context: { session } }) =>
-    runHandler(inspectCurriculum(session.user, data), session.user),
+    runAdminPage(inspectCurriculum(session.user, data), session.user),
   );
 
 export const loadAdminCourseCurricula = createServerFn({ method: "GET" })
