@@ -14,8 +14,8 @@ import type { BreadcrumbItem } from "./structured-data";
 
 const socialPreviewImage = {
   url: `${siteOrigin}/social-preview.png`,
-  width: "1895",
-  height: "1174",
+  width: "1200",
+  height: "630",
   type: "image/png",
 } as const;
 

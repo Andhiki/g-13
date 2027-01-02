@@ -28,7 +28,6 @@ import { ReviewSortMenu } from "./ReviewSortMenu";
 import type { loadLecturerDetail } from "@/server/lecturers/handler";
 import { courseDisplayName } from "@/server/reviews/course-search";
 import { updateReviewLike } from "@/server/reviews/handler";
-import type { ReviewOrder } from "@/server/reviews/schemas";
 import {
   defaultReviewOrder,
   lecturerBrowserLikesQueryOptions,
@@ -41,6 +40,7 @@ import { applyReviewLikeResult } from "../-client/mutations";
 import { createReviewLikeQueue } from "../-client/review-like-queue";
 import { likeErrorMessage } from "../-client/submission-error-message";
 import { validateLecturerSearch } from "../-shared/search";
+import type { LecturerDetailSearch } from "../-shared/search";
 import { Route } from "../../lecturers.$lecturerId";
 
 type LecturerDetail = NonNullable<Awaited<ReturnType<typeof loadLecturerDetail>>>;
@@ -227,8 +227,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const { text, language } = useLocale("lecturers");
   const courseFilterId = useId();
   const likes = useReviewLikes(lecturerId);
-  const [reviewOrder, setReviewOrder] = useState<ReviewOrder>(defaultReviewOrder);
-  const { course: courseParam } = Route.useSearch();
+  const { course: courseParam, sort: reviewOrder = defaultReviewOrder } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { courses, taughtCourses, reviewCount } = data.lecturer;
   const selectedCourse = [...courses, ...taughtCourses].find(({ id }) => id === courseParam);
@@ -238,14 +237,15 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
     selectedCourse && !courses.some(({ id }) => id === courseId)
       ? [...courses, selectedCourse]
       : courses;
-  const setCourseId = (next: CourseId | null) => {
+  const filterReviews = (filter: LecturerDetailSearch) => {
     void navigate({
-      search: { course: next ?? undefined },
+      search: (previous) => ({ ...previous, ...filter }),
       replace: true,
       resetScroll: false,
       state: true,
     });
   };
+  const setCourseId = (next: CourseId | null) => filterReviews({ course: next ?? undefined });
   const reviewQuery = useInfiniteQuery(
     lecturerReviewsQueryOptions(lecturerId, courseId, reviewOrder),
   );
@@ -327,7 +327,13 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
                     ))}
                   </Select.Content>
                 </Select.Root>
-                <ReviewSortMenu kind="review" value={reviewOrder} onValueChange={setReviewOrder} />
+                <ReviewSortMenu
+                  kind="review"
+                  value={reviewOrder}
+                  onValueChange={(order) =>
+                    filterReviews({ sort: order === defaultReviewOrder ? undefined : order })
+                  }
+                />
               </div>
             </div>
           ) : (

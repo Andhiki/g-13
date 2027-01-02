@@ -1,11 +1,21 @@
 import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 
-type CurriculumSearch = { kurikulum?: string; mk?: string; tampilan?: "daftar" };
+type CurriculumSearch = {
+  kurikulum?: string;
+  mk?: string;
+  tampilan?: "daftar";
+  kategori?: string;
+};
 
 /** A non-empty URL search value as text; TanStack parses `?kurikulum=2026` as a number. */
 export function searchText(value: unknown): string | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/** The text of a page's search field in its URL. */
+export function searchQuery(value: unknown): string | undefined {
+  return searchText(value)?.trim() || undefined;
 }
 
 /**
@@ -26,13 +36,15 @@ export function stringifyRouterSearch(search: Record<string, unknown>): string {
 }
 
 /**
- * The map's URL: an edition, a course, and `tampilan=daftar` for the list view. Which exist is only known once the catalog loads,
- * so an unknown edition shows the newest one and an unknown course selects nothing.
+ * The map's URL: an edition, a course, and `tampilan=daftar` for the list view with its `kategori`
+ * filter. Which exist is only known once the catalog loads, so an unknown edition shows the newest
+ * one, an unknown course selects nothing, and an unknown category filters nothing.
  */
 export function validateCurriculumSearch(search: Record<string, unknown>): CurriculumSearch {
   return {
     kurikulum: searchText(search.kurikulum),
     mk: searchText(search.mk),
     tampilan: search.tampilan === "daftar" ? "daftar" : undefined,
+    kategori: searchText(search.kategori),
   };
 }

@@ -6,7 +6,7 @@ export type SubmissionErrors = Partial<Record<SubmissionField, string>>;
 const messages: Record<SubmissionField, string> = {
   lecturerId: "Select a lecturer.",
   courseId: "Select a course from the results.",
-  termLabel: "Enter a term using 1–60 characters.",
+  termLabel: "Select a term.",
   anonymous: "Choose how your name is displayed.",
   authorName: "Enter a display name using 1–80 characters.",
   clarity: "Choose a rating from 1 to 5.",
