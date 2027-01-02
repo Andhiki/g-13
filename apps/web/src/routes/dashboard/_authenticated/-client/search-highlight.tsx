@@ -2,17 +2,17 @@ import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import { adminSearchSegments } from "@/server/admin/schemas";
 
-const AdminSearchNeedle = createContext("");
+const AdminSearchTerm = createContext("");
 
-/** Provides the needle the visible rows were fetched with. */
+/** Provides the search term the visible rows were fetched with. */
 export function AdminSearchHighlightScope({
-  needle,
+  searchTerm,
   children,
 }: {
-  needle: string;
+  searchTerm: string;
   children: ReactNode;
 }) {
-  return <AdminSearchNeedle value={needle}>{children}</AdminSearchNeedle>;
+  return <AdminSearchTerm value={searchTerm}>{children}</AdminSearchTerm>;
 }
 
 /**
@@ -23,9 +23,9 @@ export function AdminSearchHighlightScope({
 // react-doctor-disable-next-line react-doctor/only-export-components
 export function createSearchHighlight<const F extends string>(fields: readonly F[]) {
   return function SearchHighlight({ field, children }: { field: F; children: string }) {
-    const needle = useContext(AdminSearchNeedle);
+    const searchTerm = useContext(AdminSearchTerm);
     if (!fields.includes(field)) return children;
-    const segments = adminSearchSegments(children, needle).map((segment, index) =>
+    const segments = adminSearchSegments(children, searchTerm).map((segment, index) =>
       segment.match ? (
         <mark
           key={index}

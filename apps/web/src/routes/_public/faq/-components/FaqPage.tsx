@@ -22,7 +22,7 @@ export function FaqPage() {
   const navigate = Route.useNavigate();
   const linked = questions.find((item) => questionSlug(item.question) === tanya);
   const linkedSlug = linked && questionSlug(linked.question);
-  const [open, setOpen] = useState<Partial<Record<SectionId, string>>>(
+  const [openItemBySection, setOpenItemBySection] = useState<Partial<Record<SectionId, string>>>(
     linked ? { [linked.section]: linkedSlug } : {},
   );
   // The question last opened by a click here, which is already on screen.
@@ -32,7 +32,7 @@ export function FaqPage() {
     setShownLink(linkedSlug);
     // A link followed while this page is open, such as from the global search.
     if (linked && linkedSlug !== clicked) {
-      setOpen({ ...open, [linked.section]: linkedSlug });
+      setOpenItemBySection({ ...openItemBySection, [linked.section]: linkedSlug });
       setQuery("");
       setSelectedSection("all");
     }
@@ -46,17 +46,17 @@ export function FaqPage() {
     return () => cancelAnimationFrame(frame);
   }, [linkedSlug, clicked]);
   const toggleQuestion = (section: SectionId, slug: string | undefined) => {
-    setOpen({ ...open, [section]: slug });
+    setOpenItemBySection({ ...openItemBySection, [section]: slug });
     setClicked(slug ?? null);
     // The address bar always links to the answer being read.
     void navigate({ search: { tanya: slug }, replace: true, resetScroll: false });
   };
-  const searchInput = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const locale = language === "id" ? "id-ID" : "en";
   // On mobile the search field is always on screen, so the shortcut only applies on desktop.
   useKeyboardShortcuts({
     "/": {
-      run: () => searchInput.current?.focus(),
+      run: () => searchInputRef.current?.focus(),
       description: "Search questions and answers",
       when: () => window.matchMedia("(min-width: 640px)").matches,
     },
@@ -97,7 +97,7 @@ export function FaqPage() {
           action={() => {}}
         >
           <SearchField
-            inputRef={searchInput}
+            inputRef={searchInputRef}
             name="query"
             toolParamDescription="Keywords to match in FAQ questions and answers."
             label={text("Search questions and answers")}
@@ -153,7 +153,7 @@ export function FaqPage() {
                 <Accordion.Root
                   collapsible
                   className="mt-2 divide-y divide-stroke-soft-200"
-                  value={[open[section.id] ?? []].flat()}
+                  value={[openItemBySection[section.id] ?? []].flat()}
                   onValueChange={([slug]) => toggleQuestion(section.id, slug)}
                 >
                   {section.items.map((item) => (

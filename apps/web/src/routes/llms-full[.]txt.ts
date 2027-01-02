@@ -2,16 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { loadExamArchiveIndex } from "@/agents/exam-index";
 import { buildLlmsFullTxt } from "@/agents/llms";
 import { curriculumCacheHeaders } from "@/cache-policy";
-import { questions, sections } from "@/routes/_public/faq/-shared/questions";
 import { loadCurriculumCatalog } from "@/server/curricula/handler";
 
 export const Route = createFileRoute("/llms-full.txt")({
   server: {
     handlers: {
       GET: async () => {
-        const [catalog, examIndex] = await Promise.all([
+        const [catalog, examIndex, { questions, sections }] = await Promise.all([
           loadCurriculumCatalog(),
           loadExamArchiveIndex(),
+          import("@/routes/_public/faq/-shared/questions"),
         ]);
         const body = buildLlmsFullTxt({
           catalog,

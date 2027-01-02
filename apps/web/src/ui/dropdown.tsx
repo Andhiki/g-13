@@ -48,7 +48,7 @@ function Item({
   return (
     <MenuItemPrimitive
       className={cn(
-        "group/item relative flex cursor-[var(--interactive-cursor)] select-none items-center gap-2 rounded-lg p-2 text-xs font-medium text-text-strong-950 outline-none transition duration-200 ease-out data-highlighted:bg-bg-weak-50 data-disabled:text-text-disabled-300",
+        "group/item relative flex cursor-[var(--interactive-cursor)] select-none items-center gap-2 rounded-lg p-2 text-xs font-medium text-text-strong-950 outline-none transition-colors duration-200 ease-out data-highlighted:bg-bg-weak-50 data-disabled:text-text-disabled-300",
         typeof className === "string" ? className : undefined,
       )}
       {...props}

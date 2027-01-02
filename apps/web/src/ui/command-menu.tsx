@@ -74,7 +74,7 @@ function Input({ className, ...props }: InputProps) {
   return (
     <CommandInput
       className={cn(
-        "w-full bg-transparent text-paragraph-sm text-text-strong-950 outline-none transition duration-200 ease-out placeholder:[transition:inherit] placeholder:text-text-sub-600 focus:outline-none",
+        "w-full bg-transparent text-paragraph-sm text-text-strong-950 outline-none transition-colors duration-200 ease-out placeholder:transition-colors placeholder:duration-200 placeholder:ease-out placeholder:text-text-sub-600 focus:outline-none",
         className,
       )}
       {...props}
@@ -113,7 +113,7 @@ function Item({ className, ...props }: ItemProps) {
       className={cn(
         "flex items-center gap-3 rounded-10 bg-bg-white-0 px-3 py-2.5",
         "cursor-[var(--interactive-cursor)] text-paragraph-sm text-text-strong-950",
-        "transition duration-200 ease-out data-highlighted:bg-bg-weak-50",
+        "transition-colors duration-200 ease-out data-highlighted:bg-bg-weak-50",
         className,
       )}
       {...props}

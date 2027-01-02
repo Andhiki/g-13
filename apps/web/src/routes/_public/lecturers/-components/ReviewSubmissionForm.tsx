@@ -268,6 +268,8 @@ function ReviewFormFooter({
   );
 }
 
+type SubmitState = { kind: "idle" } | { kind: "submitting" } | { kind: "error"; message: string };
+
 export function ReviewSubmissionForm({
   draft,
   onDraftChange,
@@ -291,21 +293,22 @@ export function ReviewSubmissionForm({
   const queryClient = useQueryClient();
   const publishMutation = useMutation(publishLecturerReviewMutationOptions(queryClient));
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
-  const form = useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [terms] = useState(() => reviewTerms(new Date()));
   const [errors, setErrors] = useState<SubmissionErrors>({});
-  const [message, setMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<SubmitState>({ kind: "idle" });
 
   useEffect(() => {
     requestAnimationFrame(() => {
-      form.current?.querySelector<HTMLElement>("#review-anonymous")?.focus({ preventScroll: true });
+      formRef.current
+        ?.querySelector<HTMLElement>("#review-anonymous")
+        ?.focus({ preventScroll: true });
     });
   }, []);
 
   const clearError = (name: keyof SubmissionErrors) =>
     setErrors((current) => ({ ...current, [name]: undefined }));
-  const isSubmitting = submitting || publishMutation.isPending;
+  const isSubmitting = submitState.kind === "submitting" || publishMutation.isPending;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -322,12 +325,12 @@ export function ReviewSubmissionForm({
       : { ...submission, anonymous: false, authorName: draft.authorName };
     const issues = getSubmissionErrors(input);
     setErrors(issues);
-    setMessage("");
+    setSubmitState({ kind: "idle" });
     if (Object.keys(issues).length) {
-      requestAnimationFrame(() => focusFirstError(form.current));
+      requestAnimationFrame(() => focusFirstError(formRef.current));
       return;
     }
-    setSubmitting(true);
+    setSubmitState({ kind: "submitting" });
     try {
       const challenge = await turnstileRef.current?.execute();
       if (challenge?.status === "passed") {
@@ -336,25 +339,26 @@ export function ReviewSubmissionForm({
           turnstileToken: challenge.token,
           browserId,
         });
+        setSubmitState({ kind: "idle" });
         onSubmitted(result);
-      } else {
-        setMessage(
-          text(
-            challenge?.status === "unavailable"
-              ? "The security check could not load. Check your connection, turn off any ad blocker for this page, then submit again."
-              : "Complete the security check and try again.",
-          ),
-        );
+        return;
       }
+      setSubmitState({
+        kind: "error",
+        message: text(
+          challenge?.status === "unavailable"
+            ? "The security check couldn’t load. Check your connection, turn off any ad blocker for this page, then submit again."
+            : "Complete the security check and try again.",
+        ),
+      });
     } catch (error: unknown) {
-      setMessage(submissionErrorMessage(error, text));
+      setSubmitState({ kind: "error", message: submissionErrorMessage(error, text) });
     }
-    setSubmitting(false);
   };
 
   return (
     <form
-      ref={form}
+      ref={formRef}
       noValidate
       className="flex min-h-0 flex-auto flex-col overflow-hidden"
       onSubmit={handleSubmit}
@@ -438,7 +442,11 @@ export function ReviewSubmissionForm({
         </fieldset>
       </Modal.Body>
       <TurnstileField ref={turnstileRef} />
-      <ReviewFormFooter message={message} isSubmitting={isSubmitting} onClose={onClose} />
+      <ReviewFormFooter
+        message={submitState.kind === "error" ? submitState.message : ""}
+        isSubmitting={isSubmitting}
+        onClose={onClose}
+      />
     </form>
   );
 }

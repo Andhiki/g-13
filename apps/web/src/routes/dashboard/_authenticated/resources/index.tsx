@@ -147,8 +147,8 @@ function AdminResourcesPage() {
         changeAdminResourceLifecycle({ data: input })
       }
       onResetView={() => setOrderedIds(null)}
-      transformRows={(rows, needle) =>
-        !needle && orderedIds
+      transformRows={(rows, urlQuery) =>
+        !urlQuery && orderedIds
           ? orderedIds
               .map((id) => rows.find((row) => row.id === id))
               .filter((row): row is AdminResource => row !== undefined)
@@ -168,11 +168,11 @@ function AdminResourcesPage() {
           {children}
         </SortableResourceRows>
       )}
-      renderRow={(resource, ctx, { query, needle, rowsCount }) => (
+      renderRow={(resource, ctx, { query, urlQuery, rowsCount }) => (
         <AdminResourceRow
           key={resource.id}
           resource={resource}
-          sortable={!query.trim() && !needle && !reorderMutation.isPending && rowsCount > 1}
+          sortable={!query.trim() && !urlQuery && !reorderMutation.isPending && rowsCount > 1}
           {...ctx}
         />
       )}

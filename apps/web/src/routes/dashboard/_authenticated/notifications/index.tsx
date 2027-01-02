@@ -24,13 +24,13 @@ import { AdminFilterBar } from "../-components/AdminFilterBar";
 import { AdminPageHeader } from "../-components/AdminPageHeader";
 import { DashboardEmptyState } from "../-components/DashboardEmptyState";
 import { DashboardPending, DashboardRoutePending } from "../-components/DashboardPending";
-import { notificationsQuery } from "./-client/queries";
+import { notificationsQueryOptions } from "./-client/queries";
 import { useNotificationActions } from "./-client/useNotificationActions";
 
 export const Route = createFileRoute("/dashboard/_authenticated/notifications/")({
   loader: ({ context }) =>
     loadAdminRoute(async () => {
-      const result = await context.queryClient.fetchInfiniteQuery(notificationsQuery());
+      const result = await context.queryClient.fetchInfiniteQuery(notificationsQueryOptions());
       return result.pages[0];
     }),
   pendingComponent: DashboardRoutePending,
@@ -110,7 +110,7 @@ function NotificationRow({
                 aria-label={text("status.unread")}
               />
             )}
-            <Typography as="p" variant="label" color="strong">
+            <Typography as="p" variant="label" color="strong" className="break-words">
               {text(titleKey, interpolation)}
             </Typography>
             <Typography
@@ -121,7 +121,7 @@ function NotificationRow({
               · {formatRelativeTime(item.createdAt, language)}
             </Typography>
           </div>
-          <Typography variant="paragraph" color="muted">
+          <Typography variant="paragraph" color="muted" className="break-words">
             {text(bodyKey, interpolation)}
           </Typography>
         </div>
@@ -243,10 +243,10 @@ function NotificationsListBody({
 function NotificationsPage() {
   const initialData = Route.useLoaderData();
   const { text } = useLocale("notifications");
-  const scrollArea = useRef<HTMLDivElement>(null);
-  const nextPage = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const nextPageSentinelRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<NotificationFilter>("all");
-  const list = useInfiniteQuery(notificationsQuery(filter));
+  const list = useInfiniteQuery(notificationsQueryOptions(filter));
   const actions = useNotificationActions();
 
   const visibleRows = list.data?.pages.flatMap((page) => page.rows) ?? [];
@@ -257,13 +257,13 @@ function NotificationsPage() {
   const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } = list;
 
   useEffect(() => {
-    const sentinel = nextPage.current;
+    const sentinel = nextPageSentinelRef.current;
     if (!sentinel || !hasNextPage || isFetching || isFetchNextPageError) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) void fetchNextPage({ cancelRefetch: false });
       },
-      { root: scrollArea.current, rootMargin: "0px 0px 160px 0px" },
+      { root: scrollAreaRef.current, rootMargin: "0px 0px 160px 0px" },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -276,7 +276,7 @@ function NotificationsPage() {
     actions.archiveMutation.isError;
   const selectFilter = (next: NotificationFilter) => {
     setFilter(next);
-    scrollArea.current?.scrollTo({ top: 0 });
+    scrollAreaRef.current?.scrollTo({ top: 0 });
   };
 
   return (
@@ -305,7 +305,7 @@ function NotificationsPage() {
         </Button.Root>
       </AdminFilterBar>
       <div
-        ref={scrollArea}
+        ref={scrollAreaRef}
         className={`min-h-0 flex-1 overflow-y-auto ${displayedRows.length === 0 ? "flex flex-col" : ""}`}
       >
         {(loadFailed || mutationError) && (
@@ -323,7 +323,7 @@ function NotificationsPage() {
           hasNextPage={hasNextPage}
           isFetchingNextPage={list.isFetchingNextPage}
           isFetchNextPageError={isFetchNextPageError}
-          nextPageRef={nextPage}
+          nextPageRef={nextPageSentinelRef}
           actions={actions}
           onViewAll={() => selectFilter("all")}
           onRetryNextPage={() => void fetchNextPage({ cancelRefetch: false })}

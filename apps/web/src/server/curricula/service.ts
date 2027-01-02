@@ -62,28 +62,34 @@ type Edge = {
  * be taken in one semester.
  */
 export function unsatisfiableCycle(edges: readonly Edge[]): CurriculumCourseId[] | null {
-  const dependents = new Map<CurriculumCourseId, CurriculumCourseId[]>();
+  const dependentsByCourseId = new Map<CurriculumCourseId, CurriculumCourseId[]>();
   for (const edge of edges) {
-    dependents.set(edge.prerequisiteId, [
-      ...(dependents.get(edge.prerequisiteId) ?? []),
+    dependentsByCourseId.set(edge.prerequisiteId, [
+      ...(dependentsByCourseId.get(edge.prerequisiteId) ?? []),
       edge.curriculumCourseId,
     ]);
   }
   /** The courses from `from` to `to`, each a prerequisite of the next. */
   const pathBetween = (from: CurriculumCourseId, to: CurriculumCourseId) => {
-    const previous = new Map<CurriculumCourseId, CurriculumCourseId | null>([[from, null]]);
+    const previousByCourseId = new Map<CurriculumCourseId, CurriculumCourseId | null>([
+      [from, null],
+    ]);
     const queue = [from];
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       if (next === to) {
         const path: CurriculumCourseId[] = [];
-        for (let step: CurriculumCourseId | null = next; step; step = previous.get(step) ?? null) {
+        for (
+          let step: CurriculumCourseId | null = next;
+          step;
+          step = previousByCourseId.get(step) ?? null
+        ) {
           path.unshift(step);
         }
         return path;
       }
-      for (const dependent of dependents.get(next) ?? []) {
-        if (!previous.has(dependent)) {
-          previous.set(dependent, next);
+      for (const dependent of dependentsByCourseId.get(next) ?? []) {
+        if (!previousByCourseId.has(dependent)) {
+          previousByCourseId.set(dependent, next);
           queue.push(dependent);
         }
       }
@@ -186,7 +192,9 @@ export const saveCoursePlacement = Effect.fn("saveCoursePlacement")(function* (
 ) {
   yield* requireCourseAccess(actor, input.curriculumCourseId, input.curriculumId);
   if (input.position === null) {
-    yield* insertPlacement(input.curriculumId, input.curriculumCourseId, input.placement);
+    if (!(yield* insertPlacement(input.curriculumId, input.curriculumCourseId, input.placement))) {
+      return yield* new CurriculumCourseNotFound();
+    }
     return { curriculumCourseId: input.curriculumCourseId };
   }
   const positions = yield* getPlacementPositions(input.curriculumId, input.curriculumCourseId);
@@ -261,14 +269,14 @@ function cycleAfterSaving(
   edges: readonly Edge[],
   { curriculumCourseId, timing, prerequisiteIds }: Omit<SetPrerequisitesInput, "curriculumId">,
 ) {
-  const chosen = new Set(prerequisiteIds);
+  const chosenPrerequisiteIds = new Set(prerequisiteIds);
   // The new edges come first, so a cycle is reported from the course being edited.
   return unsatisfiableCycle([
     ...prerequisiteIds.map((prerequisiteId) => ({ curriculumCourseId, prerequisiteId, timing })),
     ...edges.filter(
       (edge) =>
         edge.curriculumCourseId !== curriculumCourseId ||
-        (edge.timing !== timing && !chosen.has(edge.prerequisiteId)),
+        (edge.timing !== timing && !chosenPrerequisiteIds.has(edge.prerequisiteId)),
     ),
   ]);
 }
@@ -310,7 +318,7 @@ export const inspectCourseCurricula = Effect.fn("inspectCourseCurricula")(functi
 ) {
   if (!canModerate(actor.role)) return yield* new Forbidden();
   const rows = yield* getCourseCurriculaRows(courseId);
-  const entries = new Map<
+  const entryByCourseId = new Map<
     string,
     {
       curriculumId: CurriculumId;
@@ -323,30 +331,33 @@ export const inspectCourseCurricula = Effect.fn("inspectCourseCurricula")(functi
   >();
   for (const { semesterLabel, ...entry } of rows) {
     const key = `${entry.curriculumId}/${entry.id}`;
-    const existing = entries.get(key) ?? { ...entry, semesters: [] };
+    const existing = entryByCourseId.get(key) ?? { ...entry, semesters: [] };
     if (semesterLabel && !existing.semesters.includes(semesterLabel)) {
       existing.semesters.push(semesterLabel);
     }
-    entries.set(key, existing);
+    entryByCourseId.set(key, existing);
   }
-  return [...entries.values()];
+  return [...entryByCourseId.values()];
 });
 
 /** The elective groups of an edition with how many courses each holds, by name. */
 function groupsFor(electives: readonly CurriculumCourse[]): Curriculum["groups"] {
-  const groups = new Map<
+  const groupByLabel = new Map<
     string,
     { ids: Set<string>; kind: Curriculum["groups"][number]["kind"] }
   >();
   for (const course of electives) {
     for (const placement of course.placements) {
       if (placement.section === "core") continue;
-      const group = groups.get(placement.group) ?? { ids: new Set(), kind: placement.groupKind };
+      const group = groupByLabel.get(placement.group) ?? {
+        ids: new Set(),
+        kind: placement.groupKind,
+      };
       group.ids.add(course.id);
-      groups.set(placement.group, group);
+      groupByLabel.set(placement.group, group);
     }
   }
-  return [...groups]
+  return [...groupByLabel]
     .map(([name, { ids, kind }]) => ({ name, count: ids.size, kind }))
     .sort((a, b) => a.name.localeCompare(b.name, "id"));
 }
@@ -369,7 +380,7 @@ function composeCurriculumCatalog({
           .filter((row) => row.curriculumId === edition.id && row.curriculumCourseId === course.id)
           .map((row) => row.placement),
       }));
-    const order = new Map(all.map((course, index) => [course.id, index]));
+    const indexByCourseId = new Map(all.map((course, index) => [course.id, index]));
     const electives = all.filter((course) =>
       course.placements.some((placement) => placement.section !== "core"),
     );
@@ -388,7 +399,9 @@ function composeCurriculumCatalog({
       relations: prerequisites
         .filter((edge) => edge.curriculumId === edition.id)
         .map(({ source, target, timing }) => ({ source, target, timing }))
-        .sort((a, b) => (order.get(a.target) ?? 0) - (order.get(b.target) ?? 0)),
+        .sort(
+          (a, b) => (indexByCourseId.get(a.target) ?? 0) - (indexByCourseId.get(b.target) ?? 0),
+        ),
     };
   });
 }

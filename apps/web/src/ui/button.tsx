@@ -7,7 +7,7 @@ import { tv } from "./tv";
 export const buttonVariants = tv({
   base: [
     "group relative inline-flex items-center justify-center whitespace-nowrap outline-none",
-    "transition duration-200 ease-out focus:outline-none focus-visible:outline-solid",
+    "transition-[color,background-color,box-shadow] duration-200 ease-out focus:outline-none focus-visible:outline-solid",
     "disabled:pointer-events-none disabled:bg-bg-weak-50 disabled:text-text-disabled-300 disabled:ring-transparent",
     "pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
   ],

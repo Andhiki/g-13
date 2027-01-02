@@ -48,7 +48,7 @@ export function useLinkedSelection<
 
   if (syncedLinkId !== linkedId) {
     setSyncedLinkId(linkedId);
-    selection.setMobileDetailsOpen(!!linkedId);
+    selection.setIsMobileDetailsOpen(!!linkedId);
     setSelectedId(linkedId ?? null);
   }
 

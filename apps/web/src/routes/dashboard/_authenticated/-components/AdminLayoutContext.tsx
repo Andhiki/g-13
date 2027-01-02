@@ -2,16 +2,16 @@ import { createContext, useContext, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 const AdminLayoutContext = createContext<{
-  sidebarOpen: boolean;
-  setSidebarOpen: Dispatch<SetStateAction<boolean>>;
-  detailsOpen: boolean;
-  setDetailsOpen: Dispatch<SetStateAction<boolean>>;
+  isSidebarOpen: boolean;
+  setIsSidebarOpen: Dispatch<SetStateAction<boolean>>;
+  isDetailsOpen: boolean;
+  setIsDetailsOpen: Dispatch<SetStateAction<boolean>>;
 } | null>(null);
 
 export function AdminLayoutProvider({ children }: { children: ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [detailsOpen, setDetailsOpen] = useState(true);
-  const value = { sidebarOpen, setSidebarOpen, detailsOpen, setDetailsOpen };
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
+  const value = { isSidebarOpen, setIsSidebarOpen, isDetailsOpen, setIsDetailsOpen };
   return <AdminLayoutContext.Provider value={value}>{children}</AdminLayoutContext.Provider>;
 }
 

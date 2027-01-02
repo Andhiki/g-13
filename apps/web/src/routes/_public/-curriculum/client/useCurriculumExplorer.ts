@@ -11,17 +11,17 @@ const route = getRouteApi("/_public/");
 export function useCurriculumExplorer() {
   // The page stays mounted (hidden) while other pages show; their URLs have no curriculum
   // search, so keep the last one instead of throwing.
-  const current = useSearch({ from: "/_public/", shouldThrow: false });
-  const [last, setLast] = useState(current);
+  const currentSearch = useSearch({ from: "/_public/", shouldThrow: false });
+  const [lastSearch, setLastSearch] = useState(currentSearch);
   if (
-    current &&
-    (current.kurikulum !== last?.kurikulum ||
-      current.mk !== last?.mk ||
-      current.tampilan !== last?.tampilan)
+    currentSearch &&
+    (currentSearch.kurikulum !== lastSearch?.kurikulum ||
+      currentSearch.mk !== lastSearch?.mk ||
+      currentSearch.tampilan !== lastSearch?.tampilan)
   ) {
-    setLast(current);
+    setLastSearch(currentSearch);
   }
-  const { kurikulum, mk: courseId, tampilan } = current ?? last ?? {};
+  const { kurikulum, mk: courseId, tampilan } = currentSearch ?? lastSearch ?? {};
   const view: "map" | "list" = tampilan === "daftar" ? "list" : "map";
   const catalog = useCurriculumCatalog();
   const edition = editionFor(catalog, kurikulum);
@@ -50,9 +50,9 @@ export function useCurriculumExplorer() {
     });
   };
 
-  const data = edition.curriculum;
+  const curriculumData = edition.curriculum;
   const relations = edition.relations;
-  const selected = data.all.find((course) => course.id === courseId) ?? null;
+  const selected = curriculumData.all.find((course) => course.id === courseId) ?? null;
   const selectCourse = (id: string) => {
     if (id !== selected?.id) updateUrl(curriculum, id, trail.open(selected !== null));
   };
@@ -74,7 +74,7 @@ export function useCurriculumExplorer() {
 
   return {
     curriculum,
-    data,
+    data: curriculumData,
     relations,
     selected,
     view,

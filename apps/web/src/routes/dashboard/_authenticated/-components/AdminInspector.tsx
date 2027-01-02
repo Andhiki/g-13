@@ -34,10 +34,10 @@ export function AdminInspectorLayout({
   const desktop = useMediaQuery(desktopInspectorQuery, null) ?? true;
   const content = pending ? <AdminInspectorSkeleton title={title} /> : details;
   // Mount the drawer closed so one that starts open, from a linked record, still slides in.
-  const [entered, setEntered] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
   // The drawer must first render closed so it can slide in.
   // react-doctor-disable-next-line react-doctor/no-initialize-state
-  useEffect(() => setEntered(true), []); // oxlint-disable-line react/set-state-in-effect -- see above
+  useEffect(() => setHasEntered(true), []); // oxlint-disable-line react/set-state-in-effect -- see above
 
   return (
     <div
@@ -57,7 +57,7 @@ export function AdminInspectorLayout({
         </div>
       ) : (
         <Drawer.Root
-          open={entered && mobileOpen && !!content}
+          open={hasEntered && mobileOpen && !!content}
           onOpenChange={onMobileOpenChange}
           side="bottom"
         >
@@ -89,22 +89,22 @@ function AdminInspectorSkeleton({ title }: { title: string }) {
     <AdminInspectorPanel title={title} ariaLabel={`Loading ${title.toLowerCase()}`}>
       <div role="status" aria-busy="true" className="space-y-5">
         <span className="sr-only">Loading</span>
-        <div aria-hidden="true" className="space-y-2">
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-3 w-1/2" />
+        <div aria-hidden="true" className="space-y-1">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
         </div>
-        <div aria-hidden="true" className="space-y-3">
+        <div aria-hidden="true" className="space-y-2.5">
           <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
-            <Skeleton className="h-3 w-14" />
-            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-4 w-14" />
+            <Skeleton className="h-4 w-1/2" />
           </div>
           <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
-            <Skeleton className="h-3 w-14" />
-            <Skeleton className="h-3 w-2/3" />
+            <Skeleton className="h-4 w-14" />
+            <Skeleton className="h-4 w-2/3" />
           </div>
           <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
-            <Skeleton className="h-3 w-14" />
-            <Skeleton className="h-3 w-2/5" />
+            <Skeleton className="h-4 w-14" />
+            <Skeleton className="h-4 w-2/5" />
           </div>
         </div>
       </div>

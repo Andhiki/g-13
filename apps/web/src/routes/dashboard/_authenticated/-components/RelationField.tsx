@@ -31,10 +31,81 @@ export type RelationOption<Id extends string> = {
   detail?: string;
 };
 
+type SaveState<Id extends string> =
+  | { kind: "idle" }
+  | { kind: "saving"; optimistic: Id[] }
+  | { kind: "saved"; undoTo: Id[] | null }
+  | { kind: "failed"; message: string };
+
+function useRelationSave<Id extends string>({
+  value,
+  canUndo,
+  errorMessage,
+  onChange,
+}: {
+  value: readonly Id[];
+  canUndo: boolean;
+  errorMessage: (error: unknown) => string;
+  onChange: (next: Id[]) => Promise<void>;
+}) {
+  const [saveState, setSaveState] = useState<SaveState<Id>>({ kind: "idle" });
+  const inFlightRef = useRef(false);
+  const queuedRef = useRef<{ next: Id[]; previous: Id[]; undoing: boolean } | null>(null);
+  const shown = saveState.kind === "saving" ? saveState.optimistic : [...value];
+
+  async function runSave(initial: { next: Id[]; previous: Id[]; undoing: boolean }) {
+    inFlightRef.current = true;
+    let current = initial;
+    while (true) {
+      setSaveState({ kind: "saving", optimistic: current.next });
+      try {
+        await onChange(current.next);
+      } catch (error) {
+        const pending = queuedRef.current;
+        if (!pending) {
+          inFlightRef.current = false;
+          setSaveState({ kind: "failed", message: errorMessage(error) });
+          return;
+        }
+        queuedRef.current = null;
+        current = pending;
+        continue;
+      }
+      const pending = queuedRef.current;
+      if (!pending) {
+        inFlightRef.current = false;
+        setSaveState({
+          kind: "saved",
+          undoTo: canUndo && !current.undoing ? current.previous : null,
+        });
+        return;
+      }
+      queuedRef.current = null;
+      current = pending;
+    }
+  }
+
+  function save(next: Id[], undoing = false) {
+    const previous = shown;
+    if (inFlightRef.current) {
+      queuedRef.current = {
+        next,
+        previous: queuedRef.current?.previous ?? previous,
+        undoing,
+      };
+      setSaveState({ kind: "saving", optimistic: next });
+      return;
+    }
+    void runSave({ next, previous, undoing });
+  }
+
+  return { saveState, shown, save };
+}
+
 /**
  * A relationship edited where the record is inspected: chips for the linked records and a
  * searchable list to add more. Each change saves at once, so a finished save offers Undo.
- * `single` keeps at most one link, and choosing another replaces it. `chipShowsDetail` names a
+ * `isSingle` keeps at most one link, and choosing another replaces it. `chipShowsDetail` names a
  * chip by its option's detail, such as a course code, with the label on hover. With `onOpen`, a chip's
  * label opens the linked record. A failed save shows its reason under the field. Set `canUndo`
  * to false when saving the earlier links again would not restore them exactly.
@@ -45,7 +116,7 @@ export function RelationField<Id extends string>({
   value,
   placeholder,
   emptyText,
-  single = false,
+  isSingle = false,
   disabled = false,
   errorMessage,
   onChange,
@@ -59,7 +130,7 @@ export function RelationField<Id extends string>({
   value: readonly Id[];
   placeholder: string;
   emptyText: string;
-  single?: boolean;
+  isSingle?: boolean;
   disabled?: boolean;
   /** Why a save failed; the field returns to the saved links. */
   errorMessage: (error: unknown) => string;
@@ -72,44 +143,16 @@ export function RelationField<Id extends string>({
   canUndo?: boolean;
 }) {
   const id = useId();
-  const [field, setField] = useState<HTMLDivElement | null>(null);
-  // Shown while a save is in flight, so the chip moves at once.
-  const [optimistic, setOptimistic] = useState<Id[] | null>(null);
+  const [fieldElement, setFieldElement] = useState<HTMLDivElement | null>(null);
   // Each pick saves on its own, so the list closes and the inspector stays readable.
-  const [open, setOpen] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [status, setStatus] = useState<"saving" | "saved" | null>(null);
-  // The links before the last saved change.
-  const [undoTo, setUndoTo] = useState<Id[] | null>(null);
-  const latest = useRef(0);
-  const shown = optimistic ?? [...value];
+  const [isOpen, setIsOpen] = useState(false);
+  const { saveState, shown, save } = useRelationSave({ value, canUndo, errorMessage, onChange });
   const linkedIds = new Set(shown);
-  const byId = new Map(options.map((option) => [option.id, option]));
-  const labelOf = (optionId: Id) => byId.get(optionId)?.label ?? optionId;
+  const optionById = new Map(options.map((option) => [option.id, option]));
+  const labelOf = (optionId: Id) => optionById.get(optionId)?.label ?? optionId;
   const chipText = (optionId: Id) =>
-    (chipShowsDetail && byId.get(optionId)?.detail) || labelOf(optionId);
-
-  async function save(next: Id[], undoing = false) {
-    const change = ++latest.current;
-    const previous = shown;
-    setOptimistic(next);
-    setUndoTo(null);
-    setFailure(null);
-    setStatus("saving");
-    try {
-      await onChange(next);
-      if (change === latest.current) {
-        setStatus("saved");
-        if (canUndo && !undoing) setUndoTo(previous);
-      }
-    } catch (error) {
-      if (change === latest.current) {
-        setFailure(errorMessage(error));
-        setStatus(null);
-      }
-    }
-    if (change === latest.current) setOptimistic(null);
-  }
+    (chipShowsDetail && optionById.get(optionId)?.detail) || labelOf(optionId);
+  const undoTo = saveState.kind === "saved" ? saveState.undoTo : null;
 
   return (
     <div>
@@ -118,9 +161,9 @@ export function RelationField<Id extends string>({
           {label}
         </Typography>
         <SaveStatus
-          status={status}
+          state={saveState}
           label={label}
-          onUndo={undoTo ? () => void save(undoTo, true) : undefined}
+          onUndo={undoTo ? () => save(undoTo, true) : undefined}
         />
       </div>
       <Combobox
@@ -128,17 +171,17 @@ export function RelationField<Id extends string>({
         autoHighlight
         value={shown}
         itemToLabel={labelOf}
-        open={open}
-        onOpenChange={setOpen}
+        open={isOpen}
+        onOpenChange={setIsOpen}
         onValueChange={(next) => {
-          setOpen(false);
-          void save(single ? next.slice(-1) : next);
+          setIsOpen(false);
+          save(isSingle ? next.slice(-1) : next);
         }}
         disabled={disabled}
       >
         <ComboboxChips
-          ref={setField}
-          aria-invalid={failure !== null}
+          ref={setFieldElement}
+          aria-invalid={saveState.kind === "failed"}
           className="flex min-h-9 w-full flex-wrap items-center gap-1 rounded-10 border border-stroke-soft-200 bg-bg-white-0 p-1 transition-colors focus-within:border-stroke-strong-950 aria-invalid:border-error-base data-disabled:opacity-60"
         >
           <ComboboxValue>
@@ -170,7 +213,7 @@ export function RelationField<Id extends string>({
                     ) : (
                       <span
                         className="truncate"
-                        title={chipShowsDetail ? labelOf(linked) : byId.get(linked)?.detail}
+                        title={chipShowsDetail ? labelOf(linked) : optionById.get(linked)?.detail}
                       >
                         {chipText(linked)}
                       </span>
@@ -195,11 +238,11 @@ export function RelationField<Id extends string>({
                 event.preventDefault();
               }
             }}
-            className={`h-6 ${single ? "min-w-24" : "min-w-44"} flex-1 bg-transparent px-2 text-paragraph-sm text-text-strong-950 outline-none placeholder:text-text-sub-600`}
+            className={`h-6 ${isSingle ? "min-w-24" : "min-w-44"} flex-1 bg-transparent px-2 text-paragraph-sm text-text-strong-950 outline-none placeholder:text-text-sub-600`}
           />
         </ComboboxChips>
         <ComboboxContent
-          anchor={field}
+          anchor={fieldElement}
           side="bottom"
           align="start"
           sideOffset={4}
@@ -214,7 +257,7 @@ export function RelationField<Id extends string>({
               .map((option) => (
                 <RelationOptionItem key={option.id} option={option} />
               ))}
-            {single || shown.length === 0 ? null : (
+            {isSingle || shown.length === 0 ? null : (
               <ComboboxGroup className="mt-1 border-t border-stroke-soft-200 pt-1">
                 <ComboboxGroupLabel className="px-2 py-1 text-label-xs text-text-sub-600">
                   Linked
@@ -229,28 +272,28 @@ export function RelationField<Id extends string>({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-      {failure && <SaveFailure message={failure} />}
+      {saveState.kind === "failed" && <SaveFailure message={saveState.message} />}
     </div>
   );
 }
 
-function SaveStatus({
-  status,
+function SaveStatus<Id extends string>({
+  state,
   label,
   onUndo,
 }: {
-  status: "saving" | "saved" | null;
+  state: SaveState<Id>;
   label: string;
   onUndo: (() => void) | undefined;
 }) {
-  if (status === "saving") {
+  if (state.kind === "saving") {
     return (
       <Typography as="span" role="status" variant="caption" color="muted">
         Saving…
       </Typography>
     );
   }
-  if (status === "saved") {
+  if (state.kind === "saved") {
     return (
       <span className="flex items-center gap-1.5">
         <span role="status" className="flex items-center gap-1 text-success-dark">

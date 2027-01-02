@@ -35,31 +35,31 @@ function NavigationFooter({
   identity: DashboardIdentity;
   mobile?: boolean;
 }) {
-  const [failedImage, setFailedImage] = useState<string | null>(null);
-  const [signOutError, setSignOutError] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const [hasSignOutError, setHasSignOutError] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
   const firstName = getFirstName(identity.name);
 
   async function signOut() {
-    setSignOutError(false);
+    setHasSignOutError(false);
     try {
       const result = await authClient.signOut();
       if (result.error) {
-        setSignOutError(true);
+        setHasSignOutError(true);
         return;
       }
       queryClient.clear();
       await router.navigate({ to: "/dashboard/login" });
     } catch {
-      setSignOutError(true);
+      setHasSignOutError(true);
     }
   }
 
   return (
     <div className="mt-auto pt-4">
-      {signOutError && (
+      {hasSignOutError && (
         <div className="mb-1.5 px-2">
           <Typography role="alert" variant="caption" color="danger">
             Sign-out failed. Try again.
@@ -75,12 +75,12 @@ function NavigationFooter({
               className="min-w-0 justify-start"
               aria-label="Account menu"
             >
-              {identity.image && identity.image !== failedImage ? (
+              {identity.image && identity.image !== failedAvatarUrl ? (
                 <img
                   src={identity.image}
                   alt=""
                   className="size-5 shrink-0 rounded-full object-cover"
-                  onError={() => identity.image && setFailedImage(identity.image)}
+                  onError={() => identity.image && setFailedAvatarUrl(identity.image)}
                 />
               ) : (
                 <RiUser3Line
@@ -110,7 +110,7 @@ function NavigationFooter({
                 Public view
               </Link>
             </Dropdown.Item>
-            <Dropdown.Item className="px-2 py-1" onSelect={() => setSettingsOpen(true)}>
+            <Dropdown.Item className="px-2 py-1" onSelect={() => setIsSettingsOpen(true)}>
               <RiSettings3Line className="size-4 shrink-0 text-text-sub-600" />
               Settings
             </Dropdown.Item>
@@ -124,7 +124,7 @@ function NavigationFooter({
             </Dropdown.Item>
           </Dropdown.Content>
         </Dropdown.Root>
-        <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
+        <SettingsModal open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
         {!mobile && <NotificationsPopover />}
       </div>
     </div>
@@ -198,52 +198,62 @@ function ModerationSidebarSkeleton({ mobile = false }: { mobile?: boolean }) {
     >
       <span className="sr-only">Loading navigation</span>
       <div aria-hidden="true" className="space-y-4">
+        <div className="space-y-0.5">
+          <div className={rowClass}>
+            <Skeleton className="size-4 shrink-0" />
+            <Skeleton className="h-4 w-9" />
+          </div>
+        </div>
         <div className="space-y-1">
-          <div className="px-2.5 py-0.5">
-            <Skeleton className="h-3 w-16" />
+          <div className="px-2.5">
+            <Skeleton className="h-4 w-16" />
           </div>
           <div className="space-y-0.5">
             <div className={rowClass}>
               <Skeleton className="size-4 shrink-0" />
-              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-4 w-24" />
             </div>
             <div className={rowClass}>
               <Skeleton className="size-4 shrink-0" />
-              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-4 w-[70px]" />
             </div>
             <div className={rowClass}>
               <Skeleton className="size-4 shrink-0" />
-              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-4 w-24" />
             </div>
           </div>
         </div>
         <div className="space-y-1">
-          <div className="px-2.5 py-0.5">
-            <Skeleton className="h-3 w-12" />
+          <div className="px-2.5">
+            <Skeleton className="h-4 w-12" />
           </div>
           <div className="space-y-0.5">
             <div className={rowClass}>
               <Skeleton className="size-4 shrink-0" />
-              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-4 w-12" />
             </div>
             <div className={rowClass}>
               <Skeleton className="size-4 shrink-0" />
-              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-4 w-16" />
             </div>
             <div className={rowClass}>
               <Skeleton className="size-4 shrink-0" />
-              <Skeleton className="h-3 w-32" />
+              <Skeleton className="h-4 w-14" />
+            </div>
+            <div className={rowClass}>
+              <Skeleton className="size-4 shrink-0" />
+              <Skeleton className="h-4 w-28" />
             </div>
           </div>
         </div>
       </div>
       <div aria-hidden="true" className="mt-auto pt-4">
         <div className="flex items-center justify-between gap-1 border-t border-stroke-soft-200 pt-2">
-          <div className="flex h-7 items-center gap-2 px-2">
+          <div className="flex h-8 items-center gap-2 px-2">
             <Skeleton className="size-5 shrink-0 rounded-full" />
-            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-4 w-12" />
           </div>
-          {!mobile && <Skeleton className="size-7 shrink-0 rounded-lg" />}
+          {!mobile && <Skeleton className="size-8 shrink-0 rounded-lg" />}
         </div>
       </div>
     </div>
@@ -267,11 +277,11 @@ function ModerationNavBody({
 }
 
 export function ModerationSidebar({ identity }: { identity?: DashboardIdentity }) {
-  const { sidebarOpen } = useAdminLayout();
+  const { isSidebarOpen } = useAdminLayout();
   return (
     <aside
       id="moderation-sidebar"
-      inert={!sidebarOpen}
+      inert={!isSidebarOpen}
       className="absolute inset-y-0 start-0 hidden w-(--sidebar-width) flex-col py-2.5 pl-1 pr-2.5 md:flex"
     >
       <ModerationNavBody identity={identity} />

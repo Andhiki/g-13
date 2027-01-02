@@ -129,13 +129,13 @@ export function scheduleCourses(
     rules.beforeDoubleDegree.map((rule) => [rule.courseId, rule.semester] as const),
   );
   const proposalId = rules.proposalId;
-  const internshipSemester = answers.exposure.kind === "internship" ? answers.semesterPaparan : 6;
+  const internshipSemester = answers.exposure.kind === "internship" ? answers.exposureSemester : 6;
   for (const item of scheduled) {
     const early = earlySemesters.get(item.course.id);
     if (early !== undefined && answers.exposure.kind !== "double") item.semester = early;
-    if (endIds.has(item.course.id)) item.semester = answers.lulus;
+    if (endIds.has(item.course.id)) item.semester = answers.targetGraduationSemester;
     if (item.course.id === proposalId && rules.proposalAfterRequirements) {
-      item.semester = answers.lulus - 1;
+      item.semester = answers.targetGraduationSemester - 1;
     }
     if (item.kind === "internship" || item.course.id === rules.practicalWorkId) {
       item.semester = answers.internship.kind !== "none" ? internshipSemester : 6;

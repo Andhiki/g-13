@@ -12,36 +12,36 @@ import { courseDisplayName } from "@/server/reviews/course-search";
 type Review = Awaited<ReturnType<typeof loadLecturerReviewsPage>>["reviews"][number];
 type ReviewCardData = Omit<Review, "overall" | "likeCount">;
 
-/** Stands in for review cards while a page of reviews loads; `continued` sits under an existing list. */
+/** Stands in for review cards while a page of reviews loads; `isContinued` sits under an existing list. */
 export function ReviewListSkeleton({
   count,
-  continued = false,
+  isContinued = false,
 }: {
   count: number;
-  continued?: boolean;
+  isContinued?: boolean;
 }) {
   const { text } = useLocale("lecturers");
   return (
     <div
       role="status"
       aria-label={text("Loading reviews…")}
-      className={`divide-y divide-stroke-soft-200 border-b border-stroke-soft-200 ${continued ? "" : "border-t"}`}
+      className={`divide-y divide-stroke-soft-200 border-b border-stroke-soft-200 ${isContinued ? "" : "border-t"}`}
     >
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="py-3 sm:py-4">
-          <div className="space-y-2 py-0.5">
+          <div className="space-y-1.5 py-[3px]">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-3/5" />
           </div>
-          <Skeleton className="mt-3 h-6 w-56 rounded-md" />
-          <div className="mt-3 flex gap-4">
-            <Skeleton className="h-3.5 w-16" />
-            <Skeleton className="h-3.5 w-16" />
-            <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="mt-2 h-6 w-40 rounded-md" />
+          <div className="mt-2 flex gap-4">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-32" />
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <Skeleton className="h-3.5 w-40" />
-            <Skeleton className="h-8 w-14 rounded-lg" />
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <Skeleton className="h-4 w-64 max-w-[70%]" />
+            <Skeleton className="h-8 w-12 rounded-lg" />
           </div>
         </div>
       ))}

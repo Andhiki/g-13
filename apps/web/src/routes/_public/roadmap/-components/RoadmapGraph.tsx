@@ -131,7 +131,7 @@ export function RoadmapGraph({
 }) {
   const { text, language } = useLocale("roadmap");
   const [resetVersion, setResetVersion] = useState(0);
-  const stage = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
   const graph = getRoadmapGraph({ plan, target, current, summary, text }, language);
   const selectedCourse = graph.nodes.find(
     (node) => node.id === selectedId && node.type === "course",
@@ -185,7 +185,7 @@ export function RoadmapGraph({
 
   return (
     <section
-      ref={stage}
+      ref={stageRef}
       className="absolute inset-0 overflow-hidden bg-bg-weak-25"
       aria-label={text("Personal roadmap graph")}
     >
@@ -203,13 +203,13 @@ export function RoadmapGraph({
       >
         <GraphFocus
           resetKey={resetKey}
-          stage={stage}
+          stageRef={stageRef}
           selectedId={selectedId}
           navigation={navigation}
           overview={roadmapOverview}
         />
         <RoadmapSemesterViewport
-          stageRef={stage}
+          stageRef={stageRef}
           semesters={graph.semesters}
           enabled={selectedId === null}
           onVisibleSemesters={onVisibleSemesters}

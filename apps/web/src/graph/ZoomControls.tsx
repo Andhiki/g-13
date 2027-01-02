@@ -42,20 +42,20 @@ export function ZoomControls({
   onReset: () => void;
   selected: boolean;
 }) {
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   // Snapshot before opening: the panel is a popup, and a help screen must list the page's
   // shortcuts even though the registry pauses them behind the panel it is rendered in.
-  const [listed, setListed] = useState<ListedShortcut[]>([]);
+  const [listedShortcuts, setListedShortcuts] = useState<ListedShortcut[]>([]);
   const changeOpen = (open: boolean) => {
     if (open) {
-      setListed(
+      setListedShortcuts(
         shortcuts
           .list()
           .filter((item): item is ListedShortcut => !!item.description)
           .sort((a, b) => Number(/^\d/.test(b.keys)) - Number(/^\d/.test(a.keys))),
       );
     }
-    setShortcutsOpen(open);
+    setIsShortcutsOpen(open);
   };
   return (
     <Panel
@@ -71,10 +71,10 @@ export function ZoomControls({
             width={240}
             anchor="bottom"
             className="bottom-0"
-            open={shortcutsOpen}
+            open={isShortcutsOpen}
             onOpenChange={changeOpen}
           >
-            <ShortcutList items={listed} />
+            <ShortcutList items={listedShortcuts} />
           </MapControlPanel>
         </div>
         {active && !selected && <ZoomButtons onReset={onReset} />}

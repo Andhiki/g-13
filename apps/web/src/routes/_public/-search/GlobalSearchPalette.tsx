@@ -14,7 +14,7 @@ import {
 import { loadMessages } from "@g13/i18n/messages";
 import type { Messages } from "@g13/i18n/messages";
 import { formatLecturerRatingSummary, semesterLabel } from "@/courses/course-utils";
-import { curriculumCatalogQuery, expandCatalog } from "@/curriculum/queries";
+import { curriculumCatalogQueryOptions, expandCatalog } from "@/curriculum/queries";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { CommandMenu } from "@/ui/command-menu";
@@ -275,12 +275,26 @@ function QuickLinksGroup({
 function SearchSkeletonGroup() {
   const { text } = useLocale();
   return (
-    <div className="space-y-3 px-5 py-4" role="status">
+    <div className="px-2 py-3" role="status">
       <span className="sr-only">{text("Searching…")}</span>
-      <Skeleton className="h-3 w-20" />
-      <div className="space-y-2.5">
-        <Skeleton className="h-9 w-full rounded-10" />
-        <Skeleton className="h-9 w-5/6 rounded-10" />
+      <div className="flex h-[26px] items-center px-3 py-1">
+        <Skeleton className="h-3.5 w-20" />
+      </div>
+      <div>
+        <div className="flex h-[58px] items-center gap-3 rounded-10 px-3 py-2.5">
+          <Skeleton className="size-4 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Skeleton className="h-3.5 w-3/5" />
+            <Skeleton className="h-3 w-2/5" />
+          </div>
+        </div>
+        <div className="flex h-[58px] items-center gap-3 rounded-10 px-3 py-2.5">
+          <Skeleton className="size-4 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Skeleton className="h-3.5 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -330,7 +344,7 @@ function PaletteFooter() {
 
 function useGlobalSearchData(open: boolean, query: string, language: "id" | "en") {
   const coursesQuery = useQuery({
-    ...curriculumCatalogQuery(),
+    ...curriculumCatalogQueryOptions(),
     enabled: open,
     select: expandCatalog,
     retry: false,

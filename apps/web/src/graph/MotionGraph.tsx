@@ -74,9 +74,9 @@ const defaultMeasurement: NodeMeasurement = {
 };
 
 /** A node whose position changes in this transition, to follow its CSS transition clock. */
-function findMovingNode<N extends Node>(targets: N[], starts: Map<string, Node>) {
+function findMovingNode<N extends Node>(targets: N[], startNodeById: Map<string, Node>) {
   return targets.find((node) => {
-    const start = starts.get(node.id);
+    const start = startNodeById.get(node.id);
     return (
       start &&
       Math.hypot(start.position.x - node.position.x, start.position.y - node.position.y) > 0.01
@@ -86,11 +86,11 @@ function findMovingNode<N extends Node>(targets: N[], starts: Map<string, Node>)
 
 function snapshotLiveNodes<N extends Node>(
   nodes: N[],
-  elements: Map<string | undefined, HTMLElement>,
+  nodeElementById: Map<string | undefined, HTMLElement>,
   getInternalNode: ReturnType<typeof useReactFlow>["getInternalNode"],
 ) {
   return nodes.map((node) => {
-    const domElement = elements.get(node.id);
+    const domElement = nodeElementById.get(node.id);
     if (!domElement) return node;
     const style = getComputedStyle(domElement);
     const transform = new DOMMatrixReadOnly(style.transform);
@@ -149,8 +149,8 @@ function buildRoutingNodes<N extends Node>(
   });
 }
 
-function areNodesInitialized(state: ReactFlowState, initialized: boolean) {
-  if (initialized) return true;
+function areNodesInitialized(state: ReactFlowState, isViewportReady: boolean) {
+  if (isViewportReady) return true;
   if (state.nodeLookup.size === 0) return false;
   return Array.from(state.nodeLookup.values()).every(
     (node) =>
@@ -181,12 +181,12 @@ function buildTransitionNodes<N extends Node>(targets: N[], leaving: N[], animat
 }
 
 /** Marks the graph element while zoomed out, holding the mark still while anything moves. */
-function useCompactNodes(element: HTMLDivElement | null, moving: boolean) {
+function useCompactNodes(element: HTMLDivElement | null, isMoving: boolean) {
   const compact = useStore((state) => state.transform[2] < 0.7);
   useLayoutEffect(() => {
-    if (!element || moving) return;
+    if (!element || isMoving) return;
     element.setAttribute("data-compact-nodes", String(compact));
-  }, [element, compact, moving]);
+  }, [element, compact, isMoving]);
   useLayoutEffect(
     () => () => {
       element?.removeAttribute("data-compact-nodes");
@@ -201,32 +201,32 @@ function useMotionGraphRouting<N extends Node>({
   selectedId,
   resetKey,
   navigation,
-  active,
+  isActive,
 }: {
   nodes: N[];
   edges: Edge[];
   selectedId: string | null;
   resetKey: string;
   navigation: { semester: number } | null;
-  active: boolean;
+  isActive: boolean;
 }) {
   const { getViewport, setViewport, getInternalNode, viewportInitialized } = useReactFlow();
   const [routes, setRoutes] = useState<Awaited<ReturnType<typeof getConnectionRoutes>>>(new Map());
-  const [initialized, setInitialized] = useState(false);
-  const nodesInitialized = useStore((state) => areNodesInitialized(state, initialized));
+  const [isViewportReady, setIsViewportReady] = useState(false);
+  const nodesInitialized = useStore((state) => areNodesInitialized(state, isViewportReady));
   const element = useStore((state) => state.domNode);
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
-  const [displayed, setDisplayed] = useState(nodes);
+  const [displayedNodes, setDisplayedNodes] = useState(nodes);
   const [origin, setOrigin] = useState<XYPosition>({ x: 0, y: 0 });
-  const [moving, setMoving] = useState(false);
-  const [viewportMoving, setViewportMoving] = useState(false);
-  useCompactNodes(element, moving || viewportMoving);
-  const current = useRef(displayed);
-  const measurements = useRef(new Map<string, NodeMeasurement>());
+  const [isNodesMoving, setIsNodesMoving] = useState(false);
+  const [isViewportMoving, setIsViewportMoving] = useState(false);
+  useCompactNodes(element, isNodesMoving || isViewportMoving);
+  const displayedNodesRef = useRef(displayedNodes);
+  const nodeMeasurementsRef = useRef(new Map<string, NodeMeasurement>());
   const [routingError, setRoutingError] = useState<Error>();
-  const motion = useRef({
-    previous: { selectedId, resetKey, navigation, active },
+  const animationStateRef = useRef({
+    previous: { selectedId, resetKey, navigation, isActive },
     cameraMoving: false,
     inFlight: false,
     offset: { x: 0, y: 0 },
@@ -235,69 +235,74 @@ function useMotionGraphRouting<N extends Node>({
   const routeRequest = useEffectEvent((nodes: RoutingNode[]) => routingRequest(nodes, edges));
 
   useLayoutEffect(() => {
-    if (!viewportInitialized || !nodesInitialized || !element) return;
-    const before = motion.current.previous;
+    if (!viewportInitialized || !nodesInitialized || !element) {
+      animationStateRef.current.inFlight = false;
+      return;
+    }
+    const before = animationStateRef.current.previous;
     const reset = before.resetKey !== resetKey || before.navigation !== navigation;
     const selectionChanged = before.selectedId !== selectedId;
     const returning = !reset && selectionChanged && selectedId === null;
-    motion.current.previous = { selectedId, resetKey, navigation, active };
-    if (reset) motion.current.offset = { x: 0, y: 0 };
-    const elements = new Map(
+    animationStateRef.current.previous = { selectedId, resetKey, navigation, isActive };
+    if (reset) animationStateRef.current.offset = { x: 0, y: 0 };
+    const nodeElementById = new Map(
       Array.from(element.querySelectorAll<HTMLElement>(".react-flow__node")).map((node) => [
         node.dataset.id,
         node,
       ]),
     );
     const snapshot =
-      active && motion.current.inFlight
-        ? snapshotLiveNodes(current.current, elements, getInternalNode)
-        : current.current;
-    current.current = snapshot;
-    setDisplayed(snapshot);
-    const starts = new Map(snapshot.map((node) => [node.id, node]));
+      isActive && animationStateRef.current.inFlight
+        ? snapshotLiveNodes(displayedNodesRef.current, nodeElementById, getInternalNode)
+        : displayedNodesRef.current;
+    displayedNodesRef.current = snapshot;
+    setDisplayedNodes(snapshot);
+    const startNodeById = new Map(snapshot.map((node) => [node.id, node]));
     const anchorId = selectedId ?? before.selectedId;
-    const anchor = starts.get(anchorId ?? "");
+    const anchor = startNodeById.get(anchorId ?? "");
     const destination = nodes.find((node) => node.id === anchorId);
     if (!reset && selectionChanged && anchor && destination) {
-      motion.current.offset = {
+      animationStateRef.current.offset = {
         x: anchor.position.x - destination.position.x,
         y: anchor.position.y - destination.position.y,
       };
     }
-    setOrigin(motion.current.offset);
-    const measure = (node: N) => measureGraphNode(node, getInternalNode, measurements.current);
+    setOrigin(animationStateRef.current.offset);
+    const measure = (node: N) =>
+      measureGraphNode(node, getInternalNode, nodeMeasurementsRef.current);
     const targets = nodes
       .filter((node) => !node.hidden)
       .map((node) => ({
         ...node,
         measured: measure(node).measured,
         position: {
-          x: node.position.x + motion.current.offset.x,
-          y: node.position.y + motion.current.offset.y,
+          x: node.position.x + animationStateRef.current.offset.x,
+          y: node.position.y + animationStateRef.current.offset.y,
         },
       }));
     const targetIds = new Set(targets.map((node) => node.id));
-    const leaving = current.current.filter((node) => !targetIds.has(node.id));
+    const leaving = displayedNodesRef.current.filter((node) => !targetIds.has(node.id));
     const startViewport = getViewport();
     const selected = targets.find((node) => node.id === selectedId);
     const endViewport = selected ? focusViewport(targets, selected, width, height) : startViewport;
-    motion.current.cameraMoving = selected !== undefined && !reset && before.active === active;
-    if (!active) void setViewport(startViewport);
+    animationStateRef.current.cameraMoving =
+      selected !== undefined && !reset && before.isActive === isActive;
+    if (!isActive) void setViewport(startViewport);
     const animate =
-      active &&
-      before.active &&
+      isActive &&
+      before.isActive &&
       !reset &&
-      (selectionChanged || selectedId !== null || motion.current.inFlight) &&
+      (selectionChanged || selectedId !== null || animationStateRef.current.inFlight) &&
       !prefersReducedMotion();
-    motion.current.inFlight = animate;
-    setMoving(true);
+    animationStateRef.current.inFlight = animate;
+    setIsNodesMoving(true);
     let frame = 0;
     let cancelled = false;
     let started = 0;
     let nodeProgress = 0;
     let routesReady = false;
-    const movingNode = findMovingNode(targets, starts);
-    const movingElement = movingNode ? elements.get(movingNode.id) : undefined;
+    const movingNode = findMovingNode(targets, startNodeById);
+    const movingElement = movingNode ? nodeElementById.get(movingNode.id) : undefined;
     let nodeAnimation: Animation | undefined;
     const render = (time: number) => {
       // Follow the CSS clock: React may commit card destinations after this loop starts.
@@ -319,7 +324,7 @@ function useMotionGraphRouting<N extends Node>({
       nodeProgress = animate ? Math.max(nodeProgress, Math.min(1, elapsed / animationDuration)) : 1;
       const progress = nodeProgress;
       const t = ease(progress);
-      if (motion.current.cameraMoving) {
+      if (animationStateRef.current.cameraMoving) {
         void setViewport({
           x: mix(startViewport.x, endViewport.x, t),
           y: mix(startViewport.y, endViewport.y, t),
@@ -330,15 +335,15 @@ function useMotionGraphRouting<N extends Node>({
       // react-doctor-disable-next-line react-doctor/effect-raf-loop-needs-cancel
       if (progress < 1) frame = requestAnimationFrame(render);
       else if (routesReady) {
-        motion.current.inFlight = false;
-        setMoving(false);
-        current.current = targets;
-        setDisplayed(targets);
+        animationStateRef.current.inFlight = false;
+        setIsNodesMoving(false);
+        displayedNodesRef.current = targets;
+        setDisplayedNodes(targets);
       }
     };
     const next = buildTransitionNodes(targets, leaving, animate);
-    current.current = next;
-    setDisplayed(next);
+    displayedNodesRef.current = next;
+    setDisplayedNodes(next);
     started = performance.now();
     // react-doctor-disable-next-line react-doctor/effect-raf-loop-needs-cancel
     if (returning && animate) frame = requestAnimationFrame(render);
@@ -348,7 +353,7 @@ function useMotionGraphRouting<N extends Node>({
       (nextRoutes) => {
         if (cancelled) return;
         setRoutes(nextRoutes);
-        setInitialized(true);
+        setIsViewportReady(true);
         routesReady = true;
         cancelAnimationFrame(frame);
         if (animate) frame = requestAnimationFrame(render);
@@ -364,7 +369,7 @@ function useMotionGraphRouting<N extends Node>({
     };
   }, [
     nodes,
-    active,
+    isActive,
     selectedId,
     resetKey,
     navigation,
@@ -381,9 +386,10 @@ function useMotionGraphRouting<N extends Node>({
   if (routingError) throw routingError;
   // A user pan or zoom stops the camera from following the selection.
   const stopCameraFollow = () => {
-    motion.current.cameraMoving = false;
+    animationStateRef.current.cameraMoving = false;
   };
-  return { displayed, routes, moving, origin, stopCameraFollow, setViewportMoving };
+  const isMoving = isNodesMoving && viewportInitialized && nodesInitialized && Boolean(element);
+  return { displayedNodes, routes, isMoving, origin, stopCameraFollow, setIsViewportMoving };
 }
 
 /**
@@ -436,21 +442,21 @@ export function MotionGraph<N extends Node>({
   navigation: { semester: number } | null;
   active?: boolean;
 }) {
-  const { displayed, routes, moving, origin, stopCameraFollow, setViewportMoving } =
+  const { displayedNodes, routes, isMoving, origin, stopCameraFollow, setIsViewportMoving } =
     useMotionGraphRouting({
       nodes,
       edges,
       selectedId,
       resetKey,
       navigation,
-      active,
+      isActive: active,
     });
 
   const revealFocus = useRevealFocus(selectedId);
   // The course details list the same connections by name, so the lines are only decoration there.
   const visibleEdges = edges.map((edge) => ({
     ...edge,
-    data: { ...edge.data, moving, active },
+    data: { ...edge.data, moving: isMoving, active },
     domAttributes: { ...edge.domAttributes, "aria-hidden": true },
   }));
   return (
@@ -467,12 +473,12 @@ export function MotionGraph<N extends Node>({
             revealFocus(event);
             onFocusCapture?.(event);
           }}
-          onMoveEnd={() => setViewportMoving(false)}
+          onMoveEnd={() => setIsViewportMoving(false)}
           onMoveStart={(event) => {
-            setViewportMoving(true);
+            setIsViewportMoving(true);
             if (event) stopCameraFollow();
           }}
-          nodes={displayed}
+          nodes={displayedNodes}
           edges={visibleEdges}
         />
       </ConnectionPaths.Provider>

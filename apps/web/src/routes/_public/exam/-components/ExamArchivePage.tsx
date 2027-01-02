@@ -358,35 +358,35 @@ export function ExamArchivePage() {
   const [filter, setFilter] = useState<{ course: string; exam: ExamFilter } | null>(null);
   // A filter belongs to the course it was picked for.
   const exam = filter && filter.course === location[0] ? filter.exam : "all";
-  const searchInput = useRef<HTMLInputElement>(null);
-  const focusSearch = useRef(false);
-  const list = useRef<HTMLDivElement>(null);
-  const focusNextFolder = useRef(false);
-  const previousLocation = useRef(location);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const shouldFocusSearchRef = useRef(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const shouldFocusNextFolderRef = useRef(false);
+  const previousLocationRef = useRef(location);
   const locationKey = JSON.stringify(location);
-  const lastGAt = useRef<number | null>(null);
+  const lastGKeyTimeRef = useRef<number | null>(null);
   const goFirstLink = (event: KeyboardEvent) => {
-    lastGAt.current = null;
-    if (event.target instanceof Node && list.current?.contains(event.target)) return;
-    focusLink(list, "first");
+    lastGKeyTimeRef.current = null;
+    if (event.target instanceof Node && listRef.current?.contains(event.target)) return;
+    focusLink(listRef, "first");
   };
   const goListTop = () => {
-    if (lastGAt.current !== null && performance.now() - lastGAt.current < 1000) {
-      lastGAt.current = null;
-      focusLink(list, "first");
+    if (lastGKeyTimeRef.current !== null && performance.now() - lastGKeyTimeRef.current < 1000) {
+      lastGKeyTimeRef.current = null;
+      focusLink(listRef, "first");
     } else {
-      lastGAt.current = performance.now();
+      lastGKeyTimeRef.current = performance.now();
     }
   };
   const goListEnd = () => {
-    lastGAt.current = null;
-    focusLink(list, "last");
+    lastGKeyTimeRef.current = null;
+    focusLink(listRef, "last");
   };
   const focusCourseSearch = () => {
-    lastGAt.current = null;
-    if (searchInput.current) searchInput.current.focus();
+    lastGKeyTimeRef.current = null;
+    if (searchInputRef.current) searchInputRef.current.focus();
     else {
-      focusSearch.current = true;
+      shouldFocusSearchRef.current = true;
       // Runs from a keyboard shortcut, not during render.
       // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render
       void navigate({ search: folderSearch([]), resetScroll: false });
@@ -409,23 +409,23 @@ export function ExamArchivePage() {
   const searchHint = useShortcutHint("/");
   // Runs after each folder change; it reads the current location without re-running for it.
   const restoreFocus = useEffectEvent(() => {
-    const previous = previousLocation.current;
-    previousLocation.current = location;
-    if (focusSearch.current) {
-      focusSearch.current = false;
-      searchInput.current?.focus();
+    const previous = previousLocationRef.current;
+    previousLocationRef.current = location;
+    if (shouldFocusSearchRef.current) {
+      shouldFocusSearchRef.current = false;
+      searchInputRef.current?.focus();
     } else if (
       location.length < previous.length &&
       location.every((segment, index) => segment === previous[index])
     ) {
-      focusNextFolder.current = false;
+      shouldFocusNextFolderRef.current = false;
       const childLocationKey = JSON.stringify(previous.slice(0, location.length + 1));
-      const links = listLinks(list);
+      const links = listLinks(listRef);
       const child = links.find((link) => link.dataset.location === childLocationKey);
-      (child ?? links[0] ?? list.current)?.focus();
-    } else if (focusNextFolder.current) {
-      focusNextFolder.current = false;
-      (list.current?.querySelector<HTMLAnchorElement>("a") ?? list.current)?.focus();
+      (child ?? links[0] ?? listRef.current)?.focus();
+    } else if (shouldFocusNextFolderRef.current) {
+      shouldFocusNextFolderRef.current = false;
+      (listRef.current?.querySelector<HTMLAnchorElement>("a") ?? listRef.current)?.focus();
     }
   });
   useLayoutEffect(() => restoreFocus(), [locationKey]);
@@ -484,7 +484,7 @@ export function ExamArchivePage() {
                 action={() => {}}
               >
                 <SearchField
-                  inputRef={searchInput}
+                  inputRef={searchInputRef}
                   name="query"
                   toolParamDescription="Course name or alias (for example Basis Data or basdat)."
                   label={text("Search courses")}
@@ -496,7 +496,7 @@ export function ExamArchivePage() {
                   onKeyDown={(event) => {
                     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                       event.preventDefault();
-                      focusLink(list, "first");
+                      focusLink(listRef, "first");
                     }
                   }}
                 />
@@ -514,8 +514,8 @@ export function ExamArchivePage() {
             folder={folder}
             location={location}
             query={query}
-            list={list}
-            focusNextFolder={focusNextFolder}
+            list={listRef}
+            focusNextFolder={shouldFocusNextFolderRef}
             onOpenFolder={openFolder}
           />
         </div>
@@ -532,7 +532,7 @@ export function ExamArchivePage() {
             resetScroll: false,
           });
         }}
-        list={list}
+        list={listRef}
         onClose={() => openFolder(location)}
       />
     </main>

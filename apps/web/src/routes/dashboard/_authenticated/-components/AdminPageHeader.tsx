@@ -7,7 +7,7 @@ import { NotificationsPopover } from "./NotificationsPopover";
 import { MobileModerationMenu } from "./ModerationNavigation";
 
 export function AdminPageHeader({ title, action }: { title: string; action?: ReactNode }) {
-  const { sidebarOpen, setSidebarOpen } = useAdminLayout();
+  const { isSidebarOpen, setIsSidebarOpen } = useAdminLayout();
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-stroke-soft-200 px-3">
@@ -18,13 +18,13 @@ export function AdminPageHeader({ title, action }: { title: string; action?: Rea
           variant="neutral"
           mode="ghost"
           iconOnly
-          active={sidebarOpen}
+          active={isSidebarOpen}
           className="hidden size-7 shrink-0 md:inline-flex"
-          aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-          title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-          aria-expanded={sidebarOpen}
+          aria-label={isSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          title={isSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-expanded={isSidebarOpen}
           aria-controls="moderation-sidebar"
-          onClick={() => setSidebarOpen((open) => !open)}
+          onClick={() => setIsSidebarOpen((open) => !open)}
         >
           <RiLayoutLeftLine className="size-4 text-text-sub-600" />
         </Button.Root>

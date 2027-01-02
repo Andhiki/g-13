@@ -19,14 +19,14 @@ function persistLanguageCookie(language: Language) {
 export function LanguageSwitch() {
   const router = useRouter();
   const { i18n, t } = useTranslation();
-  const [pending, setPending] = useState(false);
+  const [isPending, setIsPending] = useState(false);
   const language: Language = i18n.resolvedLanguage === "en" ? "en" : "id";
 
   async function changeLanguage(nextLanguage: Language) {
     // The choices stay enabled while loading: disabling the focused one would drop focus.
-    if (pending || nextLanguage === language) return;
+    if (isPending || nextLanguage === language) return;
     const pathname = router.state.location.pathname;
-    setPending(true);
+    setIsPending(true);
     try {
       await Promise.all([
         loadMessages(nextLanguage, "common"),
@@ -42,7 +42,7 @@ export function LanguageSwitch() {
         action: { label: t("language.reload"), onAction: () => window.location.reload() },
       });
     }
-    setPending(false);
+    setIsPending(false);
   }
 
   return (
@@ -53,7 +53,7 @@ export function LanguageSwitch() {
         if (value === "id" || value === "en") void changeLanguage(value);
       }}
       aria-label={t("settings.language")}
-      aria-busy={pending}
+      aria-busy={isPending}
     >
       <SegmentedControl.Indicator />
       <SegmentedControl.Item

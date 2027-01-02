@@ -7,7 +7,7 @@
   "action.markRead": "Mark as read",
   "action.archive": "Archive",
   "action.open": "Open details",
-  "action.retry": "Retry loading notifications",
+  "action.retry": "Reload notifications",
   "action.viewAll": "View all notifications",
   "empty.unread": "No unread notifications.",
   "empty.all.title": "No notifications yet.",
@@ -18,8 +18,8 @@
   "empty.archived.contextDescription": "Notifications you archive stay available here, with their details still accessible.",
   "status.loading": "Loading notifications…",
   "status.unread": "Unread",
-  "error.load": "Notifications could not be loaded. Try refreshing.",
-  "error.update": "Notification could not be updated. Try again.",
+  "error.load": "Notifications couldn’t be loaded. Try refreshing.",
+  "error.update": "Notification couldn’t be updated. Try again.",
   "event.review.created.title": "New lecturer review",
   "event.review.created.body": "{{authorName}} submitted a review for {{lecturerName}} ({{courseCode}}, {{termLabel}}).",
   "event.user.pending_approval.title": "New account awaiting approval",
@@ -27,5 +27,5 @@
   "event.user.role_updated.title": "Account role updated",
   "event.user.role_updated.body": "Your account role was updated to {{role}}.",
   "event.unknown.title": "New activity",
-  "event.unknown.body": "There is a new update on {{resourceType}} ({{resourceId}})."
+  "event.unknown.body": "New update on {{resourceType}} ({{resourceId}})."
 }

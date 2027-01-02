@@ -82,7 +82,7 @@ export function RoadmapResult({
   };
   useKeyboardShortcuts(semesterShortcuts(lastSemester, navigateToSemester));
   const selected = plan.courses.find((x) => x.course.id === selectedId);
-  const data = input.edition.curriculum;
+  const curriculumData = input.edition.curriculum;
   const repeated = selected && input.progress?.changed[selected.course.id] === "taken";
   const waiting = repeated
     ? plan.courses.filter(
@@ -107,7 +107,7 @@ export function RoadmapResult({
         home={
           <Link
             to="/"
-            search={{ kurikulum: data.id }}
+            search={{ kurikulum: curriculumData.id }}
             className={buttonVariants({
               variant: "neutral",
               mode: "stroke",
@@ -152,7 +152,7 @@ export function RoadmapResult({
           target={answers.lulus}
           current={input.progress?.semester}
           summary={text("roadmapSummary", {
-            curriculum: data.id,
+            curriculum: curriculumData.id,
             interest: text(
               answers.minat && answers.minat !== "tanpa-minat"
                 ? answers.minat.replace(/^Lab /, "")
@@ -186,8 +186,8 @@ export function RoadmapResult({
       </main>
       <CourseDetails
         modal={false}
-        course={selected?.course ?? data.all.find((course) => course.id === selectedId) ?? null}
-        data={data}
+        course={selected?.course ?? curriculumData.all.find((x) => x.id === selectedId) ?? null}
+        data={curriculumData}
         relations={input.edition.relations}
         select={choose}
         close={closeCourse}

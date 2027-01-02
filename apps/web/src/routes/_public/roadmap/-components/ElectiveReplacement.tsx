@@ -37,7 +37,7 @@ export function ElectiveReplacement({
   replace: (id: string) => void;
 }) {
   const { text, courseName } = useLocale("roadmap");
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
   const available = offeredReplacements(input, plan, item);
   const course = available.find((x) => x.id === choice);
@@ -68,13 +68,13 @@ export function ElectiveReplacement({
     : "";
 
   return (
-    <Modal.Root open={open} onOpenChange={setOpen}>
+    <Modal.Root open={isOpen} onOpenChange={setIsOpen}>
       <Button.Root
         variant="neutral"
         mode="stroke"
         onClick={() => {
           setChoice(null);
-          setOpen(true);
+          setIsOpen(true);
         }}
       >
         {text("Replace elective course")}
@@ -145,7 +145,7 @@ export function ElectiveReplacement({
             onClick={() => {
               if (!course) return;
               replace(course.id);
-              setOpen(false);
+              setIsOpen(false);
             }}
           >
             {text("Use this course")}

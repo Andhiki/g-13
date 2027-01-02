@@ -2,7 +2,7 @@ import type { CourseId } from "@g13/domain/courses";
 import { RiArrowRightUpLine } from "@remixicon/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { courseLecturerReviewsQuery } from "@/curriculum/queries";
+import { courseLecturerReviewsQueryOptions } from "@/curriculum/queries";
 import type { CourseLecturer } from "@/curriculum/queries";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
@@ -22,7 +22,7 @@ function LecturerReviewsDialogBody({
   courseId: CourseId | null;
 }) {
   const { text } = useLocale();
-  const query = useInfiniteQuery(courseLecturerReviewsQuery(lecturer.id, courseId));
+  const query = useInfiniteQuery(courseLecturerReviewsQueryOptions(lecturer.id, courseId));
   const reviews = query.data?.pages.flatMap((page) => page.reviews) ?? [];
 
   if (query.isPending) {

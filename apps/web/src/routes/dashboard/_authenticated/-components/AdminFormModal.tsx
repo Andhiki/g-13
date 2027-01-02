@@ -35,6 +35,8 @@ export function useFormFields<T extends Record<string, unknown>>(initial: T | ((
   return { values, errors, setErrors, setValue, setError, clearError, field };
 }
 
+type FormGuard = "clean" | "dirty" | "confirming-discard";
+
 /**
  * A dashboard form in a dialog. Escape, the close button or a click outside asks before it
  * drops typed text; the form's own Cancel button closes at once.
@@ -54,40 +56,42 @@ export function AdminFormModal({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const [typed, setTyped] = useState(false);
-  const [discarding, setDiscarding] = useState(false);
+  const [guard, setGuard] = useState<FormGuard>("clean");
   // Every opening starts clean, also after a save or Cancel closed the last one.
-  if (!open && (typed || discarding)) {
-    setTyped(false);
-    setDiscarding(false);
-  }
+  if (!open && guard !== "clean") setGuard("clean");
 
   return (
     <Modal.Root
       open={open}
       onOpenChange={(nextOpen) => {
         if (nextOpen || pending) return;
-        if (typed) setDiscarding(true);
-        else onClose();
+        if (guard === "dirty") setGuard("confirming-discard");
+        else if (guard === "clean") onClose();
       }}
     >
       <Modal.Content className={contentClassName} aria-describedby={undefined}>
         {open && (
-          <div key={formKey} className="contents" onInput={() => setTyped(true)}>
+          <div
+            key={formKey}
+            className="contents"
+            onInput={() => {
+              if (guard === "clean") setGuard("dirty");
+            }}
+          >
             {children}
           </div>
         )}
         <ConfirmActionModal
-          open={open && discarding}
+          open={open && guard === "confirming-discard"}
           title="Discard your changes?"
-          description="What you typed in this form has not been saved."
+          description="What you typed in this form hasn’t been saved."
           confirmLabel="Discard changes"
           cancelLabel="Keep editing"
           pending={false}
-          onClose={() => setDiscarding(false)}
+          onClose={() => setGuard("dirty")}
           onConfirm={() => {
             // A closing dialog keeps its last open content on screen, so this prompt closes first.
-            flushSync(() => setDiscarding(false));
+            flushSync(() => setGuard("clean"));
             onClose();
           }}
         />

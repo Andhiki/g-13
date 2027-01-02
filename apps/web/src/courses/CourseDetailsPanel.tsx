@@ -5,7 +5,7 @@ import type {
   Syllabus,
 } from "@g13/domain/curricula";
 import { useQuery } from "@tanstack/react-query";
-import { courseDetailsQuery } from "@/curriculum/queries";
+import { courseDetailsQueryOptions } from "@/curriculum/queries";
 import type { CourseLecturer } from "@/curriculum/queries";
 import { uncoveredPrerequisiteText } from "./prerequisite-text";
 import { useLocale } from "../useLocale";
@@ -242,7 +242,7 @@ export function CourseDetailsPanel({
 }) {
   const { text, courseName } = useLocale();
   const [selectedLecturer, setSelectedLecturer] = useState<CourseLecturer | null>(null);
-  const detailsQuery = useQuery(courseDetailsQuery(data.id, course.id));
+  const detailsQuery = useQuery(courseDetailsQueryOptions(data.id, course.id));
   const lecturers = detailsQuery.data?.lecturers ?? [];
   const byId = new Map(data.all.map((item) => [item.id, item]));
   const relate = (id: CurriculumCourse["id"], timing: PrerequisiteTiming): RelatedCourse[] => {
@@ -366,8 +366,8 @@ function CourseSyllabus({
   if (isPending) {
     return (
       <div role="status" aria-label={text("Loading syllabus…")} className="mt-3 pb-1">
-        <Skeleton className="mb-5 h-3 w-3/5" />
-        <div className="space-y-3 pl-5">
+        <Skeleton className="mb-4 h-4 w-4/5" />
+        <div className="space-y-1.5 pl-5">
           {SKELETON_LINES.map(({ id, width }) => (
             <Skeleton key={id} className={`h-4 ${width}`} />
           ))}

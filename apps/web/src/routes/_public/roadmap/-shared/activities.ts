@@ -18,7 +18,7 @@ export function planActivities(answers: PlanningInput, finished: ReadonlySet<str
     const semester =
       answers.exposure.kind === "double"
         ? 5
-        : place(answers.semesterPaparan, finished.has("exposure"));
+        : place(answers.exposureSemester, finished.has("exposure"));
     activities.push({
       recommendedCredits: carriesInternship ? internshipCredits : 0,
       id: "exposure",
@@ -38,7 +38,7 @@ export function planActivities(answers: PlanningInput, finished: ReadonlySet<str
     );
     const semester =
       answers.exposure.kind === "internship"
-        ? place(answers.semesterPaparan, finished.has("exposure"))
+        ? place(answers.exposureSemester, finished.has("exposure"))
         : place(6, done);
     const fullSemester =
       answers.internship.kind === "activity" || answers.internship.option.fullSemester;

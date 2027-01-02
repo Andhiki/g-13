@@ -53,10 +53,10 @@ function SegmentedControlIndicator({ className, ...props }: IndicatorProps) {
     <SegmentedControlIndicatorPrimitive
       className={cn(
         // floating bg: the CSS variables measure the checked item inside this track
-        "absolute -z-10 rounded-md bg-bg-white-0 shadow-toggle-switch",
-        "top-[var(--segmented-control-indicator-top)] left-[var(--segmented-control-indicator-left)]",
+        "absolute top-0 left-0 -z-10 rounded-md bg-bg-white-0 shadow-toggle-switch",
         "h-[var(--segmented-control-indicator-height)] w-[var(--segmented-control-indicator-width)]",
-        "transition-[top,left,width,height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
+        "translate-x-[var(--segmented-control-indicator-left)] translate-y-[var(--segmented-control-indicator-top)]",
+        "transition-[transform,translate,width,height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
         // no slide-in on the first placement
         "data-[activation-direction=none]:transition-none",
         className,
@@ -72,8 +72,8 @@ function SegmentedControlItem({ className, ...props }: ItemProps) {
       className={cn(
         // base; z-10 lifts the label above the indicator
         "relative z-10 flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-label-sm text-text-sub-600 outline-none pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-full pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']",
-        "transition duration-200 ease-out",
-        "focus:outline-none",
+        "transition-colors duration-200 ease-out motion-reduce:transition-none",
+        "focus:outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-base",
         "data-checked:text-text-strong-950",
         className,
       )}

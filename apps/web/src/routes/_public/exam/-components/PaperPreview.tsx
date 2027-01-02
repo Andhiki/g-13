@@ -88,8 +88,8 @@ export function PaperPreview({
   const { share, copyLink } = useSharedLink({
     selection: JSON.stringify([...location, paper?.id]),
   });
-  const modalTitle = useRef<HTMLHeadingElement>(null);
-  const shownPaper = useRef<string | null>(null);
+  const modalTitleRef = useRef<HTMLHeadingElement>(null);
+  const shownPaperIdRef = useRef<string | null>(null);
   const papers: ListedPaper[] = years.flatMap((year) =>
     year.papers.map((item) => ({ paper: item, year: year.name })),
   );
@@ -100,9 +100,9 @@ export function PaperPreview({
   function move(step: -1 | 1) {
     const next = index === -1 ? undefined : papers[index + step];
     if (!next) return;
-    shownPaper.current = next.paper.id;
+    shownPaperIdRef.current = next.paper.id;
     // The button that reaches either end turns off, and would drop the focus out of the dialog.
-    if (!papers[index + 2 * step]) modalTitle.current?.focus();
+    if (!papers[index + 2 * step]) modalTitleRef.current?.focus();
     onShow(next);
   }
 
@@ -126,13 +126,13 @@ export function PaperPreview({
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          shownPaper.current = paper?.id ?? null;
-          modalTitle.current?.focus();
+          shownPaperIdRef.current = paper?.id ?? null;
+          modalTitleRef.current?.focus();
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           const row = list.current?.querySelector<HTMLAnchorElement>(
-            `[data-paper="${shownPaper.current}"]`,
+            `[data-paper="${shownPaperIdRef.current}"]`,
           );
           (row ?? list.current)?.focus();
         }}
@@ -146,7 +146,7 @@ export function PaperPreview({
         <Modal.Header className="flex min-w-0 items-center justify-between gap-4 p-4">
           <Modal.Title asChild>
             <Typography
-              ref={modalTitle}
+              ref={modalTitleRef}
               as="h2"
               tabIndex={-1}
               variant="label"

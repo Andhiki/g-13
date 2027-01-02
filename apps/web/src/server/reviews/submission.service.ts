@@ -99,19 +99,23 @@ export const submitReview = Effect.fn("submitReview")(function* (
   );
 
   const { lecturerId, courseId, termLabel, clarity, support, organization, body } = review;
-  yield* createReview({
-    id: reviewId,
-    lecturerId,
-    courseId,
-    termLabel,
-    authorName,
-    clarity,
-    support,
-    organization,
-    body,
-    pendingReasons: pendingReasons.length ? pendingReasons : null,
-    status,
-  });
+  if (
+    !(yield* createReview({
+      id: reviewId,
+      lecturerId,
+      courseId,
+      termLabel,
+      authorName,
+      clarity,
+      support,
+      organization,
+      body,
+      pendingReasons: pendingReasons.length ? pendingReasons : null,
+      status,
+    }))
+  ) {
+    return yield* new ReviewReferenceNotFound();
+  }
   if (status === "pending") {
     // Notification delivery never blocks a submission.
     yield* Effect.exit(

@@ -36,7 +36,7 @@ test("incompatible choices are skipped by the quiz and never reach the planner",
   expect(answers.paparan).toBeUndefined();
   expect(answers.durasi).toBeUndefined();
   // A required course and an unknown course are not electives, so the planner ignores both.
-  expect(planningInput(answers, catalog)?.ganti).toEqual({});
+  expect(planningInput(answers, catalog)?.electiveReplacements).toEqual({});
   expect(answers.lulus).toBe(8);
   expect(answers.semesterPaparan).toBe(6);
   expect(quizQuestions(answers, catalog).map((x) => x.key)).toEqual([

@@ -46,8 +46,8 @@ function foldAscii(value: string) {
   return value.replaceAll(/[A-Z]/g, (char) => char.toLowerCase());
 }
 
-export function adminSearchSegments(text: string, needle: string): AdminSearchSegment[] {
-  const target = foldAscii(needle.trim());
+export function adminSearchSegments(text: string, searchTerm: string): AdminSearchSegment[] {
+  const target = foldAscii(searchTerm.trim());
   if (!text) return [];
   if (!target) return [{ text, match: false }];
   const haystack = foldAscii(text);

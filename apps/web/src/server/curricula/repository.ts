@@ -393,12 +393,16 @@ export function insertCurriculumCourse(
         .returning({ id: curriculumCourses.id }),
       db
         .insert(coursePlacements)
-        .values({
-          curriculumId,
-          curriculumCourseId: course.id,
-          position: 0,
-          ...placementRow(placement),
-        })
+        .select(
+          sql`select ${curriculumId}, ${course.id}, 0, ${placement.section}, ${placement.label}, ${placement.group}, ${placement.groupKind}, ${placement.semester}, ${placement.semesterLabel}, ${placement.credits}, ${placement.prerequisiteRaw}, ${placement.printedPage}, ${placement.pdfPage}
+          where exists (
+            select 1 from ${curriculumCourses}
+            where ${courseKey(curriculumId, course.id)}
+          ) and not exists (
+            select 1 from ${coursePlacements}
+            where ${placementKey(curriculumId, course.id)}
+          )`,
+        )
         .onConflictDoNothing(),
     ]);
     return inserted.length > 0;
@@ -459,24 +463,29 @@ export function getPlacementPositions(
   });
 }
 
-/** Adds the placement after the course's others. */
+/** Adds the placement after the course's others. Returns false if the course no longer exists. */
 export function insertPlacement(
   curriculumId: CurriculumId,
   curriculumCourseId: CurriculumCourseId,
   placement: Placement,
 ) {
-  return Database.query((db) =>
-    db.insert(coursePlacements).values({
-      curriculumId,
-      curriculumCourseId,
-      position: nextPosition(
-        coursePlacements,
-        coursePlacements.position,
-        placementKey(curriculumId, curriculumCourseId),
-      ),
-      ...placementRow(placement),
-    }),
-  );
+  return Database.query(async (db) => {
+    const [inserted] = await db
+      .insert(coursePlacements)
+      .select(
+        sql`select ${curriculumId}, ${curriculumCourseId}, ${nextPosition(
+          coursePlacements,
+          coursePlacements.position,
+          placementKey(curriculumId, curriculumCourseId),
+        )}, ${placement.section}, ${placement.label}, ${placement.group}, ${placement.groupKind}, ${placement.semester}, ${placement.semesterLabel}, ${placement.credits}, ${placement.prerequisiteRaw}, ${placement.printedPage}, ${placement.pdfPage}
+        where exists (
+          select 1 from ${curriculumCourses}
+          where ${courseKey(curriculumId, curriculumCourseId)}
+        )`,
+      )
+      .returning({ position: coursePlacements.position });
+    return inserted !== undefined;
+  });
 }
 
 export function updatePlacement(

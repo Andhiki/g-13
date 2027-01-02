@@ -79,43 +79,65 @@ export type TurnstileFieldHandle = {
 
 const CHALLENGE_TIMEOUT_MS = 15_000;
 
+type ChallengeState =
+  | { status: "idle" }
+  | {
+      status: "pending";
+      seq: number;
+      dispatched: boolean;
+      resolve: (result: ChallengeResult) => void;
+      timer: ReturnType<typeof setTimeout> | null;
+    };
+
 export function TurnstileField({ ref }: { ref?: Ref<TurnstileFieldHandle> }) {
   const { text } = useLocale("lecturers");
   const queryClient = useQueryClient();
-  const [interactive, setInteractive] = useState(false);
+  const [isInteractive, setIsInteractive] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
-  const pendingRef = useRef<{
-    resolve: (result: ChallengeResult) => void;
-    timer: ReturnType<typeof setTimeout>;
-  } | null>(null);
+  const execSeqRef = useRef(0);
+  const stateRef = useRef<ChallengeState>({ status: "idle" });
 
-  function settle(result: ChallengeResult) {
-    const pending = pendingRef.current;
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    pendingRef.current = null;
-    setInteractive(false);
-    pending.resolve(result);
+  function settle(result: ChallengeResult, seq?: number) {
+    const state = stateRef.current;
+    if (state.status !== "pending") return;
+    if (seq !== undefined && state.seq !== seq) return;
+    if (state.timer !== null) clearTimeout(state.timer);
+    stateRef.current = { status: "idle" };
+    setIsInteractive(false);
+    state.resolve(result);
+  }
+
+  // Only settle/update from widget callbacks once the current execution has been dispatched.
+  function settleFromWidget(result: ChallengeResult) {
+    const state = stateRef.current;
+    if (state.status !== "pending" || !state.dispatched) return;
+    settle(result, state.seq);
   }
 
   // Someone has to act on the widget now, so only its own timeout may end the challenge.
   function startInteraction() {
-    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
-    setInteractive(true);
+    const state = stateRef.current;
+    if (state.status !== "pending" || !state.dispatched) return;
+    if (state.timer !== null) {
+      clearTimeout(state.timer);
+      state.timer = null;
+    }
+    setIsInteractive(true);
   }
 
   function endInteraction() {
-    const pending = pendingRef.current;
-    if (pending) {
-      pending.timer = setTimeout(() => settle({ status: "incomplete" }), CHALLENGE_TIMEOUT_MS);
-    }
-    setInteractive(false);
+    const state = stateRef.current;
+    if (state.status !== "pending" || !state.dispatched) return;
+    if (state.timer !== null) clearTimeout(state.timer);
+    const { seq } = state;
+    state.timer = setTimeout(() => settle({ status: "incomplete" }, seq), CHALLENGE_TIMEOUT_MS);
+    setIsInteractive(false);
   }
 
   useEffect(() => {
-    if (interactive) containerRef.current?.focus();
-  }, [interactive]);
+    if (isInteractive) containerRef.current?.focus();
+  }, [isInteractive]);
 
   /** Renders the widget once; after a failed load, calling it again retries. */
   async function mountWidget() {
@@ -128,10 +150,10 @@ export function TurnstileField({ ref }: { ref?: Ref<TurnstileFieldHandle> }) {
         execution: "execute",
         appearance: "interaction-only",
         "response-field": false,
-        callback: (token) => settle({ status: "passed", token }),
-        "error-callback": () => settle({ status: "incomplete" }),
-        "expired-callback": () => settle({ status: "incomplete" }),
-        "timeout-callback": () => settle({ status: "incomplete" }),
+        callback: (token) => settleFromWidget({ status: "passed", token }),
+        "error-callback": () => settleFromWidget({ status: "incomplete" }),
+        "expired-callback": () => settleFromWidget({ status: "incomplete" }),
+        "timeout-callback": () => settleFromWidget({ status: "incomplete" }),
         "before-interactive-callback": startInteraction,
         "after-interactive-callback": endInteraction,
       });
@@ -164,20 +186,22 @@ export function TurnstileField({ ref }: { ref?: Ref<TurnstileFieldHandle> }) {
       new Promise<ChallengeResult>((resolve) => {
         // Drop any earlier pending challenge before starting a new one.
         settle({ status: "incomplete" });
+        const seq = ++execSeqRef.current;
         const timer = setTimeout(
-          () => settle({ status: widgetIdRef.current ? "incomplete" : "unavailable" }),
+          () => settle({ status: widgetIdRef.current ? "incomplete" : "unavailable" }, seq),
           CHALLENGE_TIMEOUT_MS,
         );
-        const pending = { resolve, timer };
-        pendingRef.current = pending;
+        stateRef.current = { status: "pending", seq, dispatched: false, resolve, timer };
         mountWidget()
           .then(({ api, widgetId }) => {
-            if (pendingRef.current !== pending) return;
+            const state = stateRef.current;
+            if (state.status !== "pending" || state.seq !== seq) return;
             api.reset(widgetId);
+            state.dispatched = true;
             api.execute(widgetId);
           })
           .catch(() => {
-            if (pendingRef.current === pending) settle({ status: "unavailable" });
+            settle({ status: "unavailable" }, seq);
           });
       }),
   }));
@@ -187,8 +211,8 @@ export function TurnstileField({ ref }: { ref?: Ref<TurnstileFieldHandle> }) {
     <div
       ref={containerRef}
       tabIndex={-1}
-      role={interactive ? "group" : undefined}
-      aria-label={interactive ? text("Security check") : undefined}
+      role={isInteractive ? "group" : undefined}
+      aria-label={isInteractive ? text("Security check") : undefined}
     />
   );
 }

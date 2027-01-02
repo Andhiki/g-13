@@ -15,11 +15,11 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
   const conflicts: Conflict[] = [];
   const add = (key: string, values: Conflict["values"] = {}) => conflicts.push({ key, values });
 
-  const after = plan.courses.filter((x) => x.semester > answers.lulus);
+  const after = plan.courses.filter((x) => x.semester > answers.targetGraduationSemester);
   if (after.length) {
     add("{{v0}} courses remain after semester {{v1}}: {{v2}}.", {
       v0: after.length,
-      v1: answers.lulus,
+      v1: answers.targetGraduationSemester,
       v2: after.map((x) => x.course),
     });
   }
@@ -109,7 +109,7 @@ export function findConflicts(plan: Roadmap, answers: PlanningInput, blocked: Se
   if (
     answers.exposure.kind === "exchange" &&
     answers.internship.kind !== "none" &&
-    answers.semesterPaparan === 6
+    answers.exposureSemester === 6
   ) {
     add(
       "Student exchange and internship are both planned in semester 6. Move the exposure or confirm the activity schedule.",

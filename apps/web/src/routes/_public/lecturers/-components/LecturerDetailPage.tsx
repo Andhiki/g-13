@@ -206,7 +206,7 @@ function useReviewLikes(lecturerId: string) {
   let error = "";
   if (storedBrowserId === false) error = text("Enable browser storage to like reviews.");
   else if (likeError !== null) error = likeErrorMessage(likeError, text);
-  else if (likesQuery.isError) error = text("Could not update like. Please try again.");
+  else if (likesQuery.isError) error = text("Couldn’t update like. Try again.");
 
   return {
     browserId,
@@ -221,6 +221,9 @@ function useReviewLikes(lecturerId: string) {
     },
   };
 }
+
+type ReviewModalState =
+  { kind: "closed" } | { kind: "writing" } | { kind: "submitted"; tracked: boolean };
 
 export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const { data } = useSuspenseQuery(lecturerDetailQueryOptions(lecturerId));
@@ -253,22 +256,19 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
   const publishedIds = new Set(publishedReviews.map(({ id }) => id));
   const hasReviews = reviewCount > 0;
   const filtered = hasReviews && courseId !== null;
-  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
-  const [pendingConfirmation, setPendingConfirmation] = useState<"tracked" | "untracked" | null>(
-    null,
-  );
+  const [reviewModal, setReviewModal] = useState<ReviewModalState>({ kind: "closed" });
   const { pendingReviews, trackPendingReview } = usePendingReviews(lecturerId, publishedIds);
 
   const handleReviewSubmitted: ComponentProps<typeof ReviewSubmissionDialog>["onSubmitted"] = ({
     reviewId,
     status,
   }) => {
-    setReviewDialogOpen(false);
     if (status === "published") {
+      setReviewModal({ kind: "closed" });
       toast.success(text("Your review is published."));
       return;
     }
-    setPendingConfirmation(trackPendingReview(reviewId) ? "tracked" : "untracked");
+    setReviewModal({ kind: "submitted", tracked: trackPendingReview(reviewId) });
   };
 
   return (
@@ -277,7 +277,7 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
         <LinkBack />
         <LecturerDetailHeader
           lecturer={data.lecturer}
-          onWriteReview={() => setReviewDialogOpen(true)}
+          onWriteReview={() => setReviewModal({ kind: "writing" })}
         />
         <LecturerCoursesSection lecturer={data.lecturer} />
         {hasReviews && <AverageRatingsSection lecturer={data.lecturer} />}
@@ -379,14 +379,14 @@ export function LecturerDetailPage({ lecturerId }: { lecturerId: string }) {
         lecturerId={data.lecturer.id}
         lecturerName={data.lecturer.name}
         browserId={likes.browserId}
-        open={reviewDialogOpen}
-        onClose={() => setReviewDialogOpen(false)}
+        open={reviewModal.kind === "writing"}
+        onClose={() => setReviewModal({ kind: "closed" })}
         onSubmitted={handleReviewSubmitted}
       />
       <PendingReviewConfirmation
-        open={pendingConfirmation !== null}
-        tracked={pendingConfirmation === "tracked"}
-        onClose={() => setPendingConfirmation(null)}
+        open={reviewModal.kind === "submitted"}
+        tracked={reviewModal.kind === "submitted" && reviewModal.tracked}
+        onClose={() => setReviewModal({ kind: "closed" })}
       />
     </main>
   );

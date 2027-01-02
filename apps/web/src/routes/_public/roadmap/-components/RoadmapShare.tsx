@@ -15,8 +15,8 @@ export function RoadmapShare({ selection }: { selection: string }) {
   const { text } = useLocale("roadmap");
   const { share, copyLink, dismiss } = useSharedLink({ selection, copiedDuration: 2000 });
   const reducedMotion = useReducedMotion();
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEarlyClick(trigger);
+  const triggerButtonRef = useRef<HTMLButtonElement>(null);
+  useEarlyClick(triggerButtonRef);
   const copied = share?.status === "copied";
   const manualUrl = share?.status === "manual" ? share.url : null;
 
@@ -32,7 +32,7 @@ export function RoadmapShare({ selection }: { selection: string }) {
         <Tooltip.Root>
           <Tooltip.Trigger asChild>
             <Button.Root
-              ref={trigger}
+              ref={triggerButtonRef}
               variant="neutral"
               mode="stroke"
               onClick={() => void sharePlan()}

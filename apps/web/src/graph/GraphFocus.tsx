@@ -12,7 +12,7 @@ export function GraphFocus({
   selectedId,
   navigation,
   resetKey,
-  stage,
+  stageRef,
   overview,
   onOverviewReady,
 }: {
@@ -20,7 +20,7 @@ export function GraphFocus({
   selectedId: string | null;
   navigation: { semester: number } | null;
   resetKey: string;
-  stage: RefObject<HTMLElement | null>;
+  stageRef: RefObject<HTMLElement | null>;
   overview: {
     titleSelector: string;
     anchor: (
@@ -33,9 +33,9 @@ export function GraphFocus({
   onOverviewReady?: (ready: boolean) => void;
 }) {
   const { viewportInitialized, setCenter, setViewport, getNode } = useReactFlow();
-  const previous = useRef({ navigation, resetKey, initialized: false });
+  const previousFocusStateRef = useRef({ navigation, resetKey, initialized: false });
   const computeOverview = useEffectEvent(() => {
-    const root = stage.current;
+    const root = stageRef.current;
     const title = root?.querySelector<HTMLElement>(overview.titleSelector);
     if (!root || !title || title.offsetWidth === 0) return null;
     const anchor = overview.anchor(title, getNode);
@@ -64,19 +64,19 @@ export function GraphFocus({
 
   useLayoutEffect(() => {
     if (!viewportInitialized) return;
-    const wasInitialized = previous.current.initialized;
+    const wasInitialized = previousFocusStateRef.current.initialized;
     const changed =
       !wasInitialized ||
-      previous.current.navigation !== navigation ||
-      previous.current.resetKey !== resetKey;
+      previousFocusStateRef.current.navigation !== navigation ||
+      previousFocusStateRef.current.resetKey !== resetKey;
     if (selectedId !== null) {
       if (!wasInitialized) {
-        previous.current = { navigation, resetKey, initialized: true };
+        previousFocusStateRef.current = { navigation, resetKey, initialized: true };
         onOverviewReady?.(true);
       }
       return;
     }
-    previous.current = { navigation, resetKey, initialized: true };
+    previousFocusStateRef.current = { navigation, resetKey, initialized: true };
     if (!changed) return;
 
     let cancelled = false;
@@ -128,12 +128,12 @@ export function useVisibleSemesters(
   measure: () => number[],
   onVisibleSemesters: (semesters: number[]) => void,
 ) {
-  const lastVisible = useRef<string | null>(null);
+  const lastVisibleKeyRef = useRef<string | null>(null);
   const update = useCallback(() => {
     const next = measure();
     const key = next.join(",");
-    if (lastVisible.current !== key) {
-      lastVisible.current = key;
+    if (lastVisibleKeyRef.current !== key) {
+      lastVisibleKeyRef.current = key;
       onVisibleSemesters(next);
     }
   }, [measure, onVisibleSemesters]);
@@ -142,7 +142,7 @@ export function useVisibleSemesters(
 
   useEffect(() => {
     if (!enabled) return;
-    lastVisible.current = null;
+    lastVisibleKeyRef.current = null;
     // Reports which semester lanes are visible in the viewport after render.
     // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent
     update();

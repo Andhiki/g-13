@@ -27,45 +27,45 @@ export function useAdminList<
   listQuery: (
     offset: number,
     status: Status,
-    needle: string,
+    urlQuery: string,
   ) => UseQueryOptions<Data, Error, Data, Key>,
   initialHasRows: Record<Status, boolean>,
 ) {
-  const needle = useSearch({ strict: false, select: (search) => search.q ?? "" });
+  const urlQuery = useSearch({ strict: false, select: (search) => search.q ?? "" });
   const navigate = useNavigate();
-  const [query, setQuery] = useState(needle);
-  const [syncedNeedle, setSyncedNeedle] = useState(needle);
+  const [query, setQuery] = useState(urlQuery);
+  const [syncedUrlQuery, setSyncedUrlQuery] = useState(urlQuery);
   const [offset, setOffset] = useState(0);
   const [status, setStatusState] = useState<Status>(initialStatus);
-  const nextNeedle = query.trim().slice(0, adminSearchMaxLength);
-  const searchPending = nextNeedle !== needle;
+  const nextUrlQuery = query.trim().slice(0, adminSearchMaxLength);
+  const searchPending = nextUrlQuery !== urlQuery;
 
   // The URL can change without typing, such as a sidebar link that drops `q`.
-  if (syncedNeedle !== needle) {
-    setSyncedNeedle(needle);
+  if (syncedUrlQuery !== urlQuery) {
+    setSyncedUrlQuery(urlQuery);
     setOffset(0);
-    if (nextNeedle !== needle) setQuery(needle);
+    if (nextUrlQuery !== urlQuery) setQuery(urlQuery);
   }
 
   useEffect(() => {
-    if (nextNeedle === needle) return;
+    if (nextUrlQuery === urlQuery) return;
     const timer = setTimeout(() => {
       void navigate({
         to: ".",
-        search: (previous) => ({ ...previous, q: nextNeedle || undefined }),
+        search: (previous) => ({ ...previous, q: nextUrlQuery || undefined }),
         replace: true,
       });
     }, 200);
     return () => clearTimeout(timer);
-  }, [navigate, nextNeedle, needle]);
+  }, [navigate, nextUrlQuery, urlQuery]);
 
-  const result = useQuery(listQuery(offset, status, needle));
+  const result = useQuery(listQuery(offset, status, urlQuery));
   const rows = (searchPending ? [] : (result.data?.rows ?? [])) as Data["rows"];
 
   return {
     query,
     setQuery,
-    needle,
+    urlQuery,
     searchPending,
     status,
     /** Switches tab and returns to the first page. */

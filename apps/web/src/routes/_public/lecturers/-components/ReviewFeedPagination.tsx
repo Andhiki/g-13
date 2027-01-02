@@ -20,9 +20,9 @@ type PaginationQuery = Pick<
 export function ReviewFeedPagination({ query }: { query: PaginationQuery }) {
   const { text } = useLocale("lecturers");
   const { fetchNextPage, hasNextPage, isFetching, isError, isFetchNextPageError } = query;
-  const nextPage = useRef<HTMLDivElement>(null);
+  const nextPageSentinelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const sentinel = nextPage.current;
+    const sentinel = nextPageSentinelRef.current;
     if (!sentinel || !hasNextPage || isFetching || isError) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -43,10 +43,10 @@ export function ReviewFeedPagination({ query }: { query: PaginationQuery }) {
       {query.isPending ? (
         <ReviewListSkeleton count={3} />
       ) : (
-        query.isFetchingNextPage && <ReviewListSkeleton count={2} continued />
+        query.isFetchingNextPage && <ReviewListSkeleton count={2} isContinued />
       )}
       {(hasNextPage || query.isError) && (
-        <div ref={nextPage} className="mt-3">
+        <div ref={nextPageSentinelRef} className="mt-3">
           <Button.Root
             size="small"
             variant="neutral"

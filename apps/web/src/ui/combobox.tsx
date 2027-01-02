@@ -45,7 +45,7 @@ function Input({
       <RiSearchLine aria-hidden="true" className="size-5 shrink-0 text-text-sub-600" />
       <ComboboxInputPrimitive
         className={cn(
-          "h-full w-full min-w-0 bg-transparent text-form-control text-text-strong-950 outline-none transition duration-200 ease-out placeholder:text-text-sub-600",
+          "h-full w-full min-w-0 bg-transparent text-form-control text-text-strong-950 outline-none transition-colors duration-200 ease-out placeholder:text-text-sub-600",
           typeof className === "string" ? className : undefined,
         )}
         {...props}
@@ -102,7 +102,7 @@ function Item<T = string>({
   return (
     <ComboboxItemPrimitive
       className={cn(
-        "flex min-h-9 cursor-[var(--interactive-cursor)] items-center gap-3 rounded-md bg-bg-white-0 px-2 py-1.5 text-paragraph-sm text-text-strong-950 transition duration-200 ease-out data-highlighted:bg-bg-weak-50",
+        "flex min-h-9 cursor-[var(--interactive-cursor)] items-center gap-3 rounded-md bg-bg-white-0 px-2 py-1.5 text-paragraph-sm text-text-strong-950 transition-colors duration-200 ease-out data-highlighted:bg-bg-weak-50",
         typeof className === "string" ? className : undefined,
       )}
       {...props}

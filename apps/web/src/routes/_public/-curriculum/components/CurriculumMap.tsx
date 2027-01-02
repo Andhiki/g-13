@@ -26,22 +26,22 @@ const curriculumOverview = {
 
 /** Where each semester lane sits, and how far down its core courses reach. */
 function semesterBoundsOf(nodes: MapNode[]) {
-  const bounds: { semester: number; x: number; bottom: number }[] = [];
+  const bounds: { semester: number; laneX: number; bottom: number }[] = [];
   for (let semester = 1; semester <= 8; semester++) {
     if (!nodes.some((node) => node.id === `lane-semester-${semester}`)) continue;
-    const x = LANE_X + (semester - 1) * LANE_STEP;
+    const laneX = LANE_X + (semester - 1) * LANE_STEP;
     const bottom = Math.max(
       140,
       ...nodes.flatMap((node) =>
         node.type === "course" &&
         isCore(node.data.course) &&
-        node.position.x >= x &&
-        node.position.x < x + LANE_WIDTH
+        node.position.x >= laneX &&
+        node.position.x < laneX + LANE_WIDTH
           ? [node.position.y + courseLayout.cardHeight]
           : [],
       ),
     );
-    bounds.push({ semester, x, bottom });
+    bounds.push({ semester, laneX, bottom });
   }
   return bounds;
 }
@@ -65,8 +65,8 @@ function SemesterViewport({
     const semesters: number[] = [];
     const top = width < 1100 ? 116 : 76;
     const laneWidth = LANE_WIDTH * viewport.zoom;
-    for (const { semester, x, bottom } of semesterBounds) {
-      const left = viewport.x + (x + origin.x) * viewport.zoom;
+    for (const { semester, laneX, bottom } of semesterBounds) {
+      const left = viewport.x + (laneX + origin.x) * viewport.zoom;
       if (
         Math.min(width, left + laneWidth) - Math.max(0, left) >= laneWidth / 2 &&
         viewport.y + (bottom + origin.y) * viewport.zoom > top &&
@@ -128,7 +128,7 @@ function MapTitle({ selectedId }: { selectedId: string | null }) {
 }
 
 export function CurriculumMap({
-  stage,
+  stageRef,
   active,
   navigation,
   resetVersion,
@@ -140,7 +140,7 @@ export function CurriculumMap({
   nodes,
   edges,
 }: {
-  stage: RefObject<HTMLDivElement | null>;
+  stageRef: RefObject<HTMLDivElement | null>;
   active: boolean;
   navigation: { semester: number } | null;
   resetVersion: number;
@@ -155,14 +155,14 @@ export function CurriculumMap({
   const { text } = useLocale();
   const resetKey = `${curriculum}:${resetVersion}`;
   const mapRef = useRef<HTMLDivElement>(null);
-  const [startedWithSelection] = useState(selectedId !== null);
+  const [didStartWithSelection] = useState(selectedId !== null);
   const setOverviewReady = useCallback((ready: boolean) => {
     if (mapRef.current) mapRef.current.dataset.overviewReady = ready ? "true" : "false";
   }, []);
   return (
     <div
       ref={mapRef}
-      data-overview-ready={startedWithSelection ? "true" : "false"}
+      data-overview-ready={didStartWithSelection ? "true" : "false"}
       className="group/map absolute inset-0 bg-bg-weak-25"
     >
       <CourseGraph<MapNode>
@@ -183,7 +183,7 @@ export function CurriculumMap({
       >
         <GraphFocus
           active={active}
-          stage={stage}
+          stageRef={stageRef}
           navigation={navigation}
           resetKey={resetKey}
           selectedId={selectedId}

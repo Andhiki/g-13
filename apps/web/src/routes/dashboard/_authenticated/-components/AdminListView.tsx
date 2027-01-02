@@ -9,8 +9,8 @@ import { DashboardPending } from "./DashboardPending";
 
 export function AdminListView({
   inspectorTitle,
-  detailsVisible,
-  mobileDetailsOpen,
+  isDetailsVisible,
+  isMobileDetailsOpen,
   onMobileDetailsOpenChange,
   details,
   isPending = false,
@@ -22,12 +22,12 @@ export function AdminListView({
   header,
   isEmpty,
   emptyState,
-  needle = "",
+  searchTerm = "",
   children,
 }: {
   inspectorTitle: string;
-  detailsVisible: boolean;
-  mobileDetailsOpen: boolean;
+  isDetailsVisible: boolean;
+  isMobileDetailsOpen: boolean;
   onMobileDetailsOpenChange: (open: boolean) => void;
   details: ReactNode;
   isPending?: boolean;
@@ -39,15 +39,15 @@ export function AdminListView({
   header: ReactNode;
   isEmpty: boolean;
   emptyState: ComponentProps<typeof DashboardEmptyState>;
-  needle?: string;
+  searchTerm?: string;
   children: ReactNode;
 }) {
   return (
     <AdminInspectorLayout
       title={inspectorTitle}
-      desktopOpen={detailsVisible}
+      desktopOpen={isDetailsVisible}
       pending={isPending}
-      mobileOpen={mobileDetailsOpen}
+      mobileOpen={isMobileDetailsOpen}
       onMobileOpenChange={onMobileDetailsOpenChange}
       details={!isPending && !isError && details}
     >
@@ -66,7 +66,9 @@ export function AdminListView({
           <>
             <AdminTableHeader columns={columns}>{header}</AdminTableHeader>
             {isEmpty && <DashboardEmptyState {...emptyState} />}
-            <AdminSearchHighlightScope needle={needle}>{children}</AdminSearchHighlightScope>
+            <AdminSearchHighlightScope searchTerm={searchTerm}>
+              {children}
+            </AdminSearchHighlightScope>
           </>
         )}
       </div>

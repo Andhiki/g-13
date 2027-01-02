@@ -57,10 +57,10 @@ function RoadmapResultLoader({
 export function RoadmapPage() {
   const answers = Route.useSearch();
   const navigate = Route.useNavigate();
-  const restored = useRef(false);
+  const hasRestoredRef = useRef(false);
   useEffect(() => {
-    if (restored.current) return;
-    restored.current = true;
+    if (hasRestoredRef.current) return;
+    hasRestoredRef.current = true;
     const saved = !answers.kurikulum ? readStoredRoadmap() : null;
     if (saved) void navigate({ search: saved, replace: true });
   }, [answers, navigate]);

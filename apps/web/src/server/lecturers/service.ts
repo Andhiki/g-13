@@ -33,11 +33,11 @@ type DirectoryData = Effect.Success<typeof getLecturerDirectoryData>;
 type DetailData = NonNullable<Effect.Success<ReturnType<typeof getLecturerDetailData>>>;
 
 function composeLecturerDirectory(data: DirectoryData) {
-  const coursesByLecturer = new Map<LecturerId, DirectoryData["courseAggregates"]>();
+  const coursesByLecturerId = new Map<LecturerId, DirectoryData["courseAggregates"]>();
   for (const course of data.courseAggregates) {
-    const lecturerCourses = coursesByLecturer.get(course.lecturerId) ?? [];
+    const lecturerCourses = coursesByLecturerId.get(course.lecturerId) ?? [];
     lecturerCourses.push(course);
-    coursesByLecturer.set(course.lecturerId, lecturerCourses);
+    coursesByLecturerId.set(course.lecturerId, lecturerCourses);
   }
 
   return {
@@ -46,7 +46,7 @@ function composeLecturerDirectory(data: DirectoryData) {
       name: lecturer.name,
       reviewCount: Number(lecturer.reviewCount),
       overallAverage: overallAverage(lecturer),
-      courses: (coursesByLecturer.get(lecturer.id) ?? []).map((course) => ({
+      courses: (coursesByLecturerId.get(lecturer.id) ?? []).map((course) => ({
         courseId: course.courseId,
         code: course.code,
         nameId: course.nameId,
@@ -72,8 +72,8 @@ function composeLecturerDetail(data: DetailData) {
 export const getLecturerDirectory = Effect.map(getLecturerDirectoryData, composeLecturerDirectory);
 
 export const getLecturerDetail = Effect.fn("getLecturerDetail")(function* (lecturerId: LecturerId) {
-  const data = yield* getLecturerDetailData(lecturerId);
-  return data ? composeLecturerDetail(data) : null;
+  const detail = yield* getLecturerDetailData(lecturerId);
+  return detail ? composeLecturerDetail(detail) : null;
 });
 
 export const inspectLecturers = Effect.fn("inspectLecturers")(function* (

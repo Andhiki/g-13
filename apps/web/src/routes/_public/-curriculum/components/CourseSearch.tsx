@@ -28,15 +28,15 @@ export function CourseSearch({
 }) {
   const { text, courseName } = useLocale();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   useEarlyClick(triggerRef);
   const changeOpen = (nextOpen: boolean) => {
-    setOpen(nextOpen);
+    setIsOpen(nextOpen);
     if (!nextOpen) setQuery("");
   };
   useKeyboardShortcuts({
-    "/": { run: () => setOpen(true), description: "Search courses" },
+    "/": { run: () => setIsOpen(true), description: "Search courses" },
   });
   const searchHint = useShortcutHint("/");
   const results = searchCourses(data.all, query).slice(0, MAX_RESULTS);
@@ -51,14 +51,14 @@ export function CourseSearch({
         aria-label={text("Search courses")}
         aria-haspopup="dialog"
         aria-keyshortcuts={searchHint.ariaKeyshortcuts}
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(true)}
       >
         <span className="min-w-0 flex-1 truncate text-left">{text("Search courses")}</span>
         <Kbd.Root aria-hidden="true">{searchHint.text}</Kbd.Root>
       </Button.Root>
       <CommandMenu.Dialog
-        open={open}
+        open={isOpen}
         onOpenChange={changeOpen}
         className="max-[650px]:my-0 max-[650px]:h-dvh max-[650px]:max-h-none max-[650px]:w-full max-[650px]:max-w-none max-[650px]:rounded-none"
         onCloseAutoFocus={(event) => {

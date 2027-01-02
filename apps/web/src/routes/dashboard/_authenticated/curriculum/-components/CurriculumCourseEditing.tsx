@@ -18,9 +18,16 @@ import { Typography } from "@/ui/typography";
 import { textOnly } from "../-client/curriculum-course";
 import type { AdminCurriculumCourse } from "../-client/curriculum-course";
 import { notLinkedAppearance } from "../-client/curriculum-enums";
-import { useCurriculumMutation } from "../-client/queries";
+import { useCurriculumMutation } from "../-client/use-curriculum-mutation";
 import { CurriculumCourseFormModal } from "./CurriculumCourseFormModal";
 import { PlacementForm } from "./PlacementFormModal";
+
+type PlacementDialog =
+  | { kind: "closed" }
+  | { kind: "edit"; position: number | null; placement: Placement | null }
+  | { kind: "remove"; position: number };
+
+type CourseDialog = "closed" | "edit" | "delete";
 
 /** Where the edition lists the course, each placement editable and removable. */
 export function PlacementsSection({
@@ -31,23 +38,21 @@ export function PlacementsSection({
   course: AdminCurriculumCourse;
 }) {
   const target = { curriculumId, curriculumCourseId: course.id };
-  const [editing, setEditing] = useState<{
-    position: number | null;
-    placement: Placement | null;
-  }>();
-  const [removing, setRemoving] = useState<number>();
+  const [dialog, setDialog] = useState<PlacementDialog>({ kind: "closed" });
+  const editDialog = dialog.kind === "edit" ? dialog : null;
+  const removeDialog = dialog.kind === "remove" ? dialog : null;
   const save = useCurriculumMutation(
     (placement: Placement) =>
       saveAdminCoursePlacement({
-        data: { ...target, position: editing?.position ?? null, placement },
+        data: { ...target, position: editDialog?.position ?? null, placement },
       }),
     "Could not save the placement.",
-    () => setEditing(undefined),
+    () => setDialog({ kind: "closed" }),
   );
   const remove = useCurriculumMutation(
     (position: number) => deleteAdminCoursePlacement({ data: { ...target, position } }),
     "Could not remove the placement.",
-    () => setRemoving(undefined),
+    () => setDialog({ kind: "closed" }),
   );
 
   return (
@@ -84,7 +89,7 @@ export function PlacementsSection({
                   title="Edit placement"
                   onClick={() => {
                     save.reset();
-                    setEditing({ position, placement });
+                    setDialog({ kind: "edit", position, placement });
                   }}
                 >
                   <RiEditLine aria-hidden="true" className="size-3.5" />
@@ -99,7 +104,7 @@ export function PlacementsSection({
                   disabled={course.placements.length === 1}
                   onClick={() => {
                     remove.reset();
-                    setRemoving(position);
+                    setDialog({ kind: "remove", position });
                   }}
                 >
                   <RiDeleteBinLine aria-hidden="true" className="size-3.5" />
@@ -127,38 +132,38 @@ export function PlacementsSection({
         className="mt-1.5"
         onClick={() => {
           save.reset();
-          setEditing({ position: null, placement: null });
+          setDialog({ kind: "edit", position: null, placement: null });
         }}
       >
         <RiAddLine aria-hidden="true" className="size-3.5" />
         Add placement
       </Button.Root>
       <AdminFormModal
-        open={editing !== undefined}
+        open={editDialog !== null}
         pending={save.isPending}
-        formKey={String(editing?.position ?? "new")}
+        formKey={String(editDialog?.position ?? "new")}
         contentClassName="max-w-[640px]"
-        onClose={() => setEditing(undefined)}
+        onClose={() => setDialog({ kind: "closed" })}
       >
         <PlacementForm
-          placement={editing?.placement ?? null}
+          placement={editDialog?.placement ?? null}
           pending={save.isPending}
           error={save.errorMessage}
-          onClose={() => setEditing(undefined)}
+          onClose={() => setDialog({ kind: "closed" })}
           onSubmit={(placement) => save.mutate(placement)}
         />
       </AdminFormModal>
       <ConfirmActionModal
-        open={removing !== undefined}
+        open={removeDialog !== null}
         title="Remove placement?"
         description={`${course.title} will no longer be listed there.`}
         confirmLabel="Remove placement"
         destructive
         pending={remove.isPending}
         error={remove.errorMessage}
-        onClose={() => setRemoving(undefined)}
+        onClose={() => setDialog({ kind: "closed" })}
         onConfirm={() => {
-          if (removing !== undefined) remove.mutate(removing);
+          if (removeDialog) remove.mutate(removeDialog.position);
         }}
       />
     </section>
@@ -176,19 +181,18 @@ export function CurriculumCourseActions({
   onDeleted: () => void;
 }) {
   const target = { curriculumId, curriculumCourseId: course.id };
-  const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [dialog, setDialog] = useState<CourseDialog>("closed");
   const update = useCurriculumMutation(
     (details: { code: string; title: string; englishTitle: string }) =>
       updateAdminCurriculumCourse({ data: { ...target, ...details } }),
     "Could not save the course.",
-    () => setEditing(false),
+    () => setDialog("closed"),
   );
   const remove = useCurriculumMutation(
     () => deleteAdminCurriculumCourse({ data: target }),
     "Could not delete the course.",
     () => {
-      setDeleting(false);
+      setDialog("closed");
       onDeleted();
     },
   );
@@ -203,7 +207,7 @@ export function CurriculumCourseActions({
             tone: "neutral",
             onClick: () => {
               update.reset();
-              setEditing(true);
+              setDialog("edit");
             },
           },
           {
@@ -212,28 +216,28 @@ export function CurriculumCourseActions({
             tone: "error",
             onClick: () => {
               remove.reset();
-              setDeleting(true);
+              setDialog("delete");
             },
           },
         ]}
       />
       <CurriculumCourseFormModal
-        open={editing}
+        open={dialog === "edit"}
         course={course}
         pending={update.isPending}
         error={update.errorMessage}
-        onClose={() => setEditing(false)}
+        onClose={() => setDialog("closed")}
         onSubmit={({ code, title, englishTitle }) => update.mutate({ code, title, englishTitle })}
       />
       <ConfirmActionModal
-        open={deleting}
+        open={dialog === "delete"}
         title="Delete course?"
         description={`${course.title} and its placements and prerequisite links will be removed from this edition.`}
         confirmLabel="Delete course"
         destructive
         pending={remove.isPending}
         error={remove.errorMessage}
-        onClose={() => setDeleting(false)}
+        onClose={() => setDialog("closed")}
         onConfirm={() => remove.mutate()}
       />
     </>
