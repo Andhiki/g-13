@@ -80,6 +80,7 @@ const routes = {
   "/api/alumni": null,
   "/api/curriculum": null,
   "/api/lecturers": null,
+  "/api/syllabus-topics": null,
   "/api/auth/$": null,
   "/dashboard": null,
   "/dashboard/announcements": null,

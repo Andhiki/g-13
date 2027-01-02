@@ -55,6 +55,7 @@ const passthroughPaths = new Set([
   "/api/alumni",
   "/api/curriculum",
   "/api/lecturers",
+  "/api/syllabus-topics",
   "/llms.txt",
   "/llms-full.txt",
   "/.well-known/ai-catalog.json",

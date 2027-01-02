@@ -27,6 +27,7 @@ import { Route as PublicRoadmapRouteImport } from './routes/_public/roadmap'
 import { Route as ApiAlumniRouteImport } from './routes/api/alumni'
 import { Route as ApiCurriculumRouteImport } from './routes/api/curriculum'
 import { Route as ApiLecturersRouteImport } from './routes/api/lecturers'
+import { Route as ApiSyllabusTopicsRouteImport } from './routes/api/syllabus-topics'
 import { Route as DashboardAuthenticatedRouteRouteImport } from './routes/dashboard/_authenticated/route'
 import { Route as PublicAlumniAllRouteImport } from './routes/_public/alumni_.all'
 import { Route as PublicLecturersIndexRouteImport } from './routes/_public/lecturers.index'
@@ -133,6 +134,11 @@ const ApiLecturersRoute = ApiLecturersRouteImport.update({
   path: '/api/lecturers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSyllabusTopicsRoute = ApiSyllabusTopicsRouteImport.update({
+  id: '/api/syllabus-topics',
+  path: '/api/syllabus-topics',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardAuthenticatedRouteRoute =
   DashboardAuthenticatedRouteRouteImport.update({
     id: '/_authenticated',
@@ -237,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
   '/api/lecturers': typeof ApiLecturersRoute
+  '/api/syllabus-topics': typeof ApiSyllabusTopicsRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -269,6 +276,7 @@ export interface FileRoutesByTo {
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
   '/api/lecturers': typeof ApiLecturersRoute
+  '/api/syllabus-topics': typeof ApiSyllabusTopicsRoute
   '/': typeof PublicIndexRoute
   '/alumni/all': typeof PublicAlumniAllRoute
   '/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -304,6 +312,7 @@ export interface FileRoutesById {
   '/api/alumni': typeof ApiAlumniRoute
   '/api/curriculum': typeof ApiCurriculumRoute
   '/api/lecturers': typeof ApiLecturersRoute
+  '/api/syllabus-topics': typeof ApiSyllabusTopicsRoute
   '/_public/': typeof PublicIndexRoute
   '/_public/alumni_/all': typeof PublicAlumniAllRoute
   '/_public/lecturers/$lecturerId': typeof PublicLecturersLecturerIdRoute
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/api/alumni'
     | '/api/curriculum'
     | '/api/lecturers'
+    | '/api/syllabus-topics'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
     | '/api/auth/$'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/api/alumni'
     | '/api/curriculum'
     | '/api/lecturers'
+    | '/api/syllabus-topics'
     | '/'
     | '/alumni/all'
     | '/lecturers/$lecturerId'
@@ -406,6 +417,7 @@ export interface FileRouteTypes {
     | '/api/alumni'
     | '/api/curriculum'
     | '/api/lecturers'
+    | '/api/syllabus-topics'
     | '/_public/'
     | '/_public/alumni_/all'
     | '/_public/lecturers/$lecturerId'
@@ -435,6 +447,7 @@ export interface RootRouteChildren {
   ApiAlumniRoute: typeof ApiAlumniRoute
   ApiCurriculumRoute: typeof ApiCurriculumRoute
   ApiLecturersRoute: typeof ApiLecturersRoute
+  ApiSyllabusTopicsRoute: typeof ApiSyllabusTopicsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -564,6 +577,13 @@ declare module '@tanstack/react-router' {
       path: '/api/lecturers'
       fullPath: '/api/lecturers'
       preLoaderRoute: typeof ApiLecturersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/syllabus-topics': {
+      id: '/api/syllabus-topics'
+      path: '/api/syllabus-topics'
+      fullPath: '/api/syllabus-topics'
+      preLoaderRoute: typeof ApiSyllabusTopicsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/_authenticated': {
@@ -769,6 +789,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAlumniRoute: ApiAlumniRoute,
   ApiCurriculumRoute: ApiCurriculumRoute,
   ApiLecturersRoute: ApiLecturersRoute,
+  ApiSyllabusTopicsRoute: ApiSyllabusTopicsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

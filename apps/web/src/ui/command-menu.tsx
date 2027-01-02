@@ -16,6 +16,7 @@ import type {
   CommandProps,
 } from "@ui-sdk/react/command";
 import type { PartProps } from "@ui-sdk/react/primitive";
+import { useLocale } from "../useLocale";
 import { Modal } from "./modal";
 import { cn } from "./tv";
 
@@ -49,6 +50,7 @@ function Dialog({
   onOpenChange,
   ...props
 }: DialogProps) {
+  const { text } = useLocale("common");
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange} presentation="dialog">
       <Modal.Content
@@ -61,6 +63,14 @@ function Dialog({
       >
         <Command
           className="grid min-h-0 flex-auto auto-cols-auto grid-flow-row grid-rows-[auto_minmax(0,1fr)_auto] divide-y divide-stroke-soft-200 max-[650px]:flex-1"
+          announcement={(change) => {
+            if (change.type !== "results") return null;
+            if (change.loading) return text("Searching…");
+            if (change.count === 0) return text("No matching results.");
+            return text(change.count === 1 ? "{{count}} result" : "{{count}} results", {
+              count: change.count,
+            });
+          }}
           {...props}
         >
           {children}

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 import { Effect, Schema } from "effect";
-import { CurriculumEdition } from "@g13/domain/curricula";
+import { CourseTopics, CurriculumEdition } from "@g13/domain/curricula";
 import { curriculumCacheTag } from "@/cache-policy";
 import { authorize } from "../auth/middleware";
 import { runAndPurge } from "../edge-cache";
@@ -32,6 +32,7 @@ import {
 } from "./service";
 
 const decodeCatalog = Schema.decodeUnknownEffect(Schema.Array(CurriculumEdition));
+const decodeTopics = Schema.decodeUnknownEffect(Schema.Array(CourseTopics));
 
 /**
  * Every curriculum edition, for the public map and roadmap. It is read through /api/curriculum,
@@ -47,6 +48,21 @@ export const loadCurriculumCatalog = createServerFn({ method: "GET" }).handler((
         return yield* Effect.die(selfRequestError("/api/curriculum", response.status));
       }
       return yield* decodeCatalog(yield* Effect.tryPromise(() => response.json()));
+    }).pipe(Effect.orDie),
+  ),
+);
+
+/** What each course teaches, read through /api/syllabus-topics as the catalog is above. */
+export const loadSyllabusTopics = createServerFn({ method: "GET" }).handler(() =>
+  runHandler(
+    Effect.gen(function* () {
+      const response = yield* Effect.tryPromise(() =>
+        env.SELF.fetch("https://self.internal/api/syllabus-topics"),
+      );
+      if (!response.ok) {
+        return yield* Effect.die(`/api/syllabus-topics answered ${response.status}`);
+      }
+      return yield* decodeTopics(yield* Effect.tryPromise(() => response.json()));
     }).pipe(Effect.orDie),
   ),
 );

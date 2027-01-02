@@ -1,4 +1,4 @@
-import type { CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
+import type { CourseTopics, CurriculumCourse, CurriculumEdition } from "@g13/domain/curricula";
 import type { Language } from "@g13/i18n";
 import { courseSearchRank } from "@/courses/course-utils";
 import { queryWords } from "@/text-match";
@@ -6,8 +6,14 @@ import { searchLecturers } from "../lecturers/-shared/lecturer-search";
 import type { ExamCourseSummary } from "../exam/-shared/contracts";
 
 const MAX_RESULTS_PER_GROUP = 5;
+const MIN_TOPIC_QUERY_LENGTH = 3;
+const EXCERPT_LENGTH = 80;
+const EXCERPT_LEAD = 20;
 
 export type SearchGroupId = "courses" | "lecturers" | "exams" | "resources" | "faq";
+
+/** Topics are listed in the Courses group, but load and fail on their own. */
+export type SearchSourceId = SearchGroupId | "topics";
 
 export type SearchLecturerEntry = {
   id: string;
@@ -31,6 +37,8 @@ export type SearchCourseHit = {
   key: string;
   editionId: string;
   course: CurriculumCourse;
+  /** The syllabus topic that matched, cut around the match; absent when the course itself did. */
+  topic?: string;
 };
 
 export type SearchLecturerHit = {
@@ -84,8 +92,8 @@ type SearchGroup<Hit extends SearchHit = SearchHit> = {
 export type SearchResult = {
   groups: SearchGroup[];
   total: number;
-  loadingSources: SearchGroupId[];
-  failedSources: SearchGroupId[];
+  loadingSources: SearchSourceId[];
+  failedSources: SearchSourceId[];
 };
 
 export type ExamSearchMatcher = (query: string) => ExamCourseSummary[];
@@ -161,6 +169,66 @@ export function matchCourseHits(
     )
     .slice(0, limit)
     .map(({ hit }) => hit);
+}
+
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+
+/** Where `word` first starts a word of `text`, or -1. Looking anywhere would find "git" in "digital". */
+function wordStart(text: string, word: string): number {
+  let index = text.indexOf(word);
+  while (index > 0 && LETTER_OR_DIGIT.test(text[index - 1])) index = text.indexOf(word, index + 1);
+  return index;
+}
+
+/** Cuts a topic so the match stays visible when a narrow row truncates it. */
+function topicExcerpt(topic: string, match: number): string {
+  let start = 0;
+  if (match > EXCERPT_LEAD) {
+    const space = topic.indexOf(" ", match - EXCERPT_LEAD);
+    start = space === -1 || space > match ? match : space + 1;
+  }
+  const end = start + EXCERPT_LENGTH;
+  return `${start > 0 ? "…" : ""}${topic.slice(start, end).trimEnd()}${end < topic.length ? "…" : ""}`;
+}
+
+/**
+ * Courses whose syllabus has one topic with a word starting with every query word, newest edition
+ * first. Courses the query already finds by name are left out.
+ */
+function matchTopicHits(
+  editions: readonly CurriculumEdition[],
+  topics: readonly CourseTopics[],
+  query: string,
+  limit: number,
+): SearchCourseHit[] {
+  if (query.trim().length < MIN_TOPIC_QUERY_LENGTH) return [];
+  const words = queryWords(query, "id");
+  const hits: SearchCourseHit[] = [];
+  for (const { curriculum } of [...editions].reverse()) {
+    const courses = new Map(curriculum.all.map((course) => [course.id, course]));
+    for (const entry of topics) {
+      if (entry.curriculumId !== curriculum.id) continue;
+      const course = courses.get(entry.courseId);
+      if (!course) continue;
+      for (const topic of entry.topics) {
+        // Indonesian has no casing rules of its own, and this is twice as fast on every keystroke.
+        const text = topic.toLowerCase();
+        const starts = words.map((word) => wordStart(text, word));
+        if (starts.includes(-1)) continue;
+        if (courseSearchRank(course, words) !== null) break;
+        hits.push({
+          kind: "course",
+          key: `course:${curriculum.id}:${course.id}`,
+          editionId: curriculum.id,
+          course,
+          topic: topicExcerpt(topic, Math.min(...starts)),
+        });
+        break;
+      }
+      if (hits.length === limit) return hits;
+    }
+  }
+  return hits;
 }
 
 /**
@@ -281,8 +349,8 @@ function collectSource<Hit extends SearchHit>(
   source: SourceState<unknown>,
   match: () => Hit[],
   groups: SearchGroup[],
-  loadingSources: SearchGroupId[],
-  failedSources: SearchGroupId[],
+  loadingSources: SearchSourceId[],
+  failedSources: SearchSourceId[],
 ) {
   if (source.status === "loading") {
     loadingSources.push(id);
@@ -300,6 +368,7 @@ export function buildSearchResult({
   query,
   language,
   courses,
+  topics,
   lecturers,
   exams,
   resources,
@@ -309,6 +378,7 @@ export function buildSearchResult({
   query: string;
   language: Language;
   courses: SourceState<readonly CurriculumEdition[]>;
+  topics: SourceState<readonly CourseTopics[]>;
   lecturers: SourceState<readonly SearchLecturerEntry[]>;
   exams: SourceState<ExamSearchMatcher>;
   resources: SourceState<readonly SearchResourceEntry[]>;
@@ -316,8 +386,8 @@ export function buildSearchResult({
   limitPerGroup?: number;
 }): SearchResult {
   const groups: SearchGroup[] = [];
-  const loadingSources: SearchGroupId[] = [];
-  const failedSources: SearchGroupId[] = [];
+  const loadingSources: SearchSourceId[] = [];
+  const failedSources: SearchSourceId[] = [];
 
   if (!query.trim()) {
     return { groups, total: 0, loadingSources, failedSources };
@@ -326,11 +396,32 @@ export function buildSearchResult({
   collectSource(
     "courses",
     courses,
-    () => (courses.status === "ready" ? matchCourseHits(courses.data, query, limitPerGroup) : []),
+    () =>
+      courses.status === "ready"
+        ? [
+            ...matchCourseHits(courses.data, query, limitPerGroup),
+            ...(topics.status === "ready"
+              ? matchTopicHits(courses.data, topics.data, query, limitPerGroup)
+              : []),
+          ]
+        : [],
     groups,
     loadingSources,
     failedSources,
   );
+  // Topic rows need the course they belong to, so without courses they do not matter.
+  if (courses.status !== "error" && topics.status === "error") failedSources.push("topics");
+  if (courses.status !== "error" && topics.status === "loading") {
+    // Topic matches are added under the course names, so the groups below wait for them instead
+    // of being pushed down. This holds for any query, so typing never hides a group again.
+    loadingSources.push("topics");
+    return {
+      groups,
+      total: groups.flatMap(({ items }) => items).length,
+      loadingSources,
+      failedSources,
+    };
+  }
   collectSource(
     "lecturers",
     lecturers,
