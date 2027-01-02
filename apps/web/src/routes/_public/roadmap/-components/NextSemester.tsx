@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { lazy, useRef, useState } from "react";
+import type { CurriculumCourse } from "@g13/domain/curricula";
 import { RiArrowGoBackLine, RiCalendarTodoLine, RiFileCopyLine } from "@remixicon/react";
 import { creditsFor } from "@/courses/course-utils";
 import { uncoveredPrerequisiteText } from "@/courses/prerequisite-text";
@@ -6,8 +7,10 @@ import { activity, choice, interest, required } from "@/curriculum/category-appe
 import type { EnumAppearance } from "@/curriculum/category-appearance";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
+import { DeferredContent } from "@/ui/deferred-content";
 import { useEarlyClick } from "@/ui/early-click";
 import { FormTextarea } from "@/ui/form-control";
+import { Loading } from "@/ui/loading";
 import { Modal } from "@/ui/modal";
 import { SegmentedControl } from "@/ui/segmented-control";
 import { toast } from "@/ui/toast";
@@ -17,11 +20,16 @@ import { formatConflict } from "../-shared/conflict-format";
 import { registrationList, semesterPlan, takenTogether } from "../-shared/next-semester";
 import type { PlannedCourse, Roadmap } from "../-shared/planner";
 import type { PlanningInput } from "../-shared/planning-input";
+import { drillTargets, minimumTargets } from "../-shared/registration-drill";
 import { replaceElective } from "../-shared/replacements";
 import { isMovable, lastPlanningSemester, planningLimit } from "../-shared/schedule";
 import { lowerCreditLimits } from "../-shared/search";
 import type { RoadmapSearch } from "../-shared/search";
 import { ElectiveReplacement } from "./ElectiveReplacement";
+
+const RegistrationDrill = lazy(() =>
+  import("./RegistrationDrill").then((module) => ({ default: module.RegistrationDrill })),
+);
 
 const kindAppearance: Record<PlannedCourse["kind"], EnumAppearance> = {
   required: { label: "Wajib", ...required },
@@ -159,6 +167,44 @@ function MovedCourses({
   );
 }
 
+function RegistrationDrillDialog({
+  targets,
+  edition,
+}: {
+  targets: readonly CurriculumCourse[];
+  edition: readonly CurriculumCourse[];
+}) {
+  const { text } = useLocale("roadmap");
+  // Kept outside the dialog, so closing it does not lose the time to beat.
+  const [best, setBest] = useState<number | null>(null);
+  return (
+    <Modal.Root>
+      <Modal.Trigger asChild>
+        <Button.Root variant="neutral" mode="ghost">
+          {text("Registration drill")}
+        </Button.Root>
+      </Modal.Trigger>
+      <Modal.Content className="h-[min(680px,calc(100dvh-2rem))] max-w-[600px] data-[presentation=sheet]:h-[85dvh]">
+        <Modal.Header>
+          <Modal.Title asChild>
+            <Typography as="h2" variant="subtitle1">
+              {text("Registration drill")}
+            </Typography>
+          </Modal.Title>
+          <Modal.Description asChild>
+            <Typography as="p" variant="paragraph" color="muted" className="mt-1">
+              {text("Practice only. This does not register you for anything.")}
+            </Typography>
+          </Modal.Description>
+        </Modal.Header>
+        <DeferredContent fallback={<Loading />}>
+          <RegistrationDrill targets={targets} edition={edition} best={best} setBest={setBest} />
+        </DeferredContent>
+      </Modal.Content>
+    </Modal.Root>
+  );
+}
+
 function NextSemesterPlan({
   input,
   answers,
@@ -174,6 +220,7 @@ function NextSemesterPlan({
   const [manualList, setManualList] = useState<string | null>(null);
   const { plan, courses, activities, credits, later, conflicts } = semesterPlan(input, semester);
   const limit = answers.batas ?? planningLimit;
+  const targets = drillTargets(courses);
   const list = registrationList(courses, courseName);
 
   const status = useRef<HTMLDivElement>(null);
@@ -305,6 +352,14 @@ function NextSemesterPlan({
         )}
       </Modal.Body>
       <Modal.Footer>
+        {targets.length >= minimumTargets && (
+          <RegistrationDrillDialog
+            // A best time only counts for the same courses.
+            key={targets.map((course) => course.id).join()}
+            targets={targets}
+            edition={input.edition.curriculum.all}
+          />
+        )}
         <Button.Root
           variant="neutral"
           disabled={courses.length === 0}
